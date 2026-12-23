@@ -2395,15 +2395,18 @@ invoke_world_dump() {
 invoke_world_repo() {
     # setup_databases has loaded the complete converted world (converted with selection all). The other rows
     # selections build no raid modules, so the two package files that clear the raid script names are applied.
-    # Selection rows also gets the rows of Tortoise's row packages (package file 63). Not all and both: those build C++
-    # dungeon modules, whose dungeons the file would change.
+    # Selections rows and both also get the rows of Tortoise's row packages (package file 63). Selection rows gets file 64
+    # too: the dungeons and zones that selection both runs with C++ modules. Selection all gets neither.
     step_header "05a: World Content - converted world of the database repository"
     local names=() name
     if [[ "$CFG_SELECTION" != "all" ]]; then
         names+=(53_raid_script_name_shadow.sql 54_raid_script_name_shadow_module_scripts.sql)
     fi
-    if [[ "$CFG_SELECTION" == "rows" ]]; then
+    if [[ "$CFG_SELECTION" == "rows" || "$CFG_SELECTION" == "both" ]]; then
         names+=(63_tortoise_d6_rows.sql)
+    fi
+    if [[ "$CFG_SELECTION" == "rows" ]]; then
+        names+=(64_tortoise_d6_rows_cpp_covered.sql)
     fi
     if [[ ${#names[@]} -eq 0 ]]; then
         ok "The converted world is loaded; nothing to add for selection all."

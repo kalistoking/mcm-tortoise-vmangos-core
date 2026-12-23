@@ -371,6 +371,10 @@ The rows package files `53_raid_script_name_shadow.sql` and `54_raid_script_name
 With selection `all` the raid modules are built and register those names: both installers skip 53 and 54 and the names stay set. A raid module
 listed in `modules.off` of selection `all` leaves its names without a script; `tools/testlab_pipeline/module_script_names.py` clears them.
 
+Over the converted world the installers also apply the rows of Tortoise's row packages: selection `rows` the package files 63 and 64,
+selection `both` file 63 only (file 64 holds the dungeons and zones its C++ modules run), selection `all` neither. A module added to or
+removed from `modules/COMPILES.txt` moves its rows between the two files.
+
 ### Names of modules that are not built
 
 The world data names the script of every Tortoise module. Step 05a (`unbuilt_script_names.py`) clears, in the tables the core reads, the names that

@@ -3025,16 +3025,19 @@ function Invoke-WorldDump {
 function Invoke-WorldRepo {
     # setup_databases.ps1 has loaded the complete converted world (converted with selection all). The other rows
     # selections build no raid modules, so the two package files that clear the raid script names are applied.
-    # Selection rows also gets the rows of Tortoise's row packages (package file 63). Not all and both: those build C++
-    # dungeon modules, whose dungeons the file would change.
+    # Selections rows and both also get the rows of Tortoise's row packages (package file 63). Selection rows gets file 64
+    # too: the dungeons and zones that selection both runs with C++ modules. Selection all gets neither.
     param($Context)
     Write-PipelineHeader -StepName "05a: World Content - converted world of the database repository"
     $names = @()
     if ($Context.Selection -cne "all") {
         $names += @("53_raid_script_name_shadow.sql", "54_raid_script_name_shadow_module_scripts.sql")
     }
-    if ($Context.Selection -ceq "rows") {
+    if ($Context.Selection -ceq "rows" -or $Context.Selection -ceq "both") {
         $names += "63_tortoise_d6_rows.sql"
+    }
+    if ($Context.Selection -ceq "rows") {
+        $names += "64_tortoise_d6_rows_cpp_covered.sql"
     }
     if ($names.Count -eq 0) {
         Write-Ok "The converted world is loaded; nothing to add for selection all."
