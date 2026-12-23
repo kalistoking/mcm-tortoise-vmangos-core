@@ -41,36 +41,33 @@ void HomeMovementGenerator<Creature>::_setTargetLocation(Creature & owner)
     owner.ModifyAuraState(AURA_STATE_HEALTHLESS_10_PERCENT, false);
     owner.ModifyAuraState(AURA_STATE_HEALTHLESS_5_PERCENT, false);
 
-    if (!owner.HasStaticFlag(CREATURE_STATIC_FLAG_SESSILE))
+    float x = 0.0f;
+    float y = 0.0f;
+    float z = 0.0f;
+    float o = 0.0f;
+    bool setFacing = false;
+    // at apply we can select more nice return points base at current movegen
+    if (owner.GetMotionMaster()->empty() || !owner.GetMotionMaster()->top()->GetResetPosition(owner, x, y, z))
     {
-        float x = 0.0f;
-        float y = 0.0f;
-        float z = 0.0f;
-        float o = 0.0f;
-        bool setFacing = false;
-        // at apply we can select more nice return points base at current movegen
-        if (owner.GetMotionMaster()->empty() || !owner.GetMotionMaster()->top()->GetResetPosition(owner, x, y, z))
-        {
-            owner.GetRespawnCoord(x, y, z, &o);
-            setFacing = true;
-        }
-
-        PathFinder path(&owner);
-        path.calculate(x, y, z, true);
-        if (path.getPathType() & PATHFIND_NORMAL)
-        {
-            Movement::MoveSplineInit init(owner, "HomeMovementGenerator<Creature>::_setTargetLocation");
-
-            if (setFacing)
-                init.SetFacing(o);
-
-            init.Move(&path);
-            init.SetWalk(false);
-            init.Launch();
-        }
-        else // too far away or no path
-            owner.NearTeleportTo(x, y, z, setFacing ? o : owner.GetOrientation());
+        owner.GetRespawnCoord(x, y, z, &o);
+        setFacing = true;
     }
+
+    PathFinder path(&owner);
+    path.calculate(x, y, z, true);
+    if (path.getPathType() & PATHFIND_NORMAL)
+    {
+        Movement::MoveSplineInit init(owner, "HomeMovementGenerator<Creature>::_setTargetLocation");
+
+        if (setFacing)
+            init.SetFacing(o);
+
+        init.Move(&path);
+        init.SetWalk(false);
+        init.Launch();
+    }
+    else // too far away or no path
+        owner.NearTeleportTo(x, y, z, setFacing ? o : owner.GetOrientation());
 
     arrived = false;
 
@@ -90,7 +87,7 @@ void HomeMovementGenerator<Creature>::Finalize(Creature& owner)
         if (owner.GetTemporaryFactionFlags() & TEMPFACTION_RESTORE_REACH_HOME)
             owner.ClearTemporaryFaction();
 
-        owner.SetWalk(!owner.HasUnitState(UNIT_STATE_RUNNING), false);
+        owner.SetWalk(!owner.HasUnitState(UNIT_STATE_RUNNING) && !owner.IsLevitating(), false);
         owner.LoadCreatureAddon(true);
         owner.AI()->JustReachedHome();
     }

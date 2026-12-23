@@ -274,7 +274,10 @@ void ChargeMovementGenerator<T>::Finalize(T& unit)
 template<class T>
 void ChargeMovementGenerator<T>::ComputePath(T& attacker, Unit& victim)
 {
+    Vector3 attackPos; // attacker position
     Vector3 victimPos; // victim position
+    Vector3 chargeVect; // vector of the charge
+    Vector3 victimSpd; // speed vector of victim
     float o;
 
     if (GenericTransport* t = attacker.GetTransport())
@@ -285,43 +288,56 @@ void ChargeMovementGenerator<T>::ComputePath(T& attacker, Unit& victim)
     if (m_speed > 24.0f)
         m_speed = 24.0f;
 
+    attacker.GetPosition(attackPos.x, attackPos.y, attackPos.z);
     victim.GetPosition(victimPos.x, victimPos.y, victimPos.z);
+    chargeVect = victimPos - attackPos;
+    chargeVect = chargeVect.direction(); // unit vector
 
     // Base path is to current victim position
-    m_forceDestination = attacker.HasUnitMovementFlag(MOVEFLAG_FALLINGFAR) && attacker.GetPositionZ() > victim.GetPositionZ();
-    path.calculate(victimPos.x, victimPos.y, victimPos.z, m_forceDestination);
+    path.calculate(victimPos.x, victimPos.y, victimPos.z, false);
 
-    Player* victimPlayer = sWorld.getConfig(CONFIG_BOOL_ENABLE_MOVEMENT_EXTRAPOLATION_CHARGE) ?
-        victim.ToPlayer() : nullptr;
+    float const meleeReach = m_meleeReach > 0.0f ? m_meleeReach : attacker.GetMeleeReach();
 
     // Improved path to victim future estimated position
-    if (victimPlayer && victimPlayer->IsMoving() && victimPlayer->IsMovedByPlayer())
+    if (Player* victimPlayer = victim.ToPlayer())
     {
-        // We need to account for:
-        // 1. Time for stun aura to be applied (spell batching)
-        // 2. Time client has been moving for since last packet
-        // 3. Time it will take for him to ACK the root (latency)
-        m_extrapolateDelay += (WorldTimer::getMSTime() - victimPlayer->m_movementInfo.stime);
-
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_8_4
-        // latency is not part of ping packet in older clients so we cant use it
-        m_extrapolateDelay += victimPlayer->GetSession()->GetLatency();
-#endif
-
-        if (m_extrapolateDelay > 1500)
-            m_extrapolateDelay = 1500;
-
-        if (victimPlayer->ExtrapolateMovement(victimPlayer->m_movementInfo, m_extrapolateDelay, victimPos.x, victimPos.y, victimPos.z, o))
+        if (victimPlayer->ExtrapolateMovement(victimPlayer->m_movementInfo, 1000, victimSpd.x, victimSpd.y, victimSpd.z, o) &&
+            victimPlayer->ExtrapolateMovement(victimPlayer->m_movementInfo, 0, victimPos.x, victimPos.y, victimPos.z, o))
         {
-            victim.UpdateAllowedPositionZ(victimPos.x, victimPos.y, victimPos.z);
-            path.calculate(victimPos.x, victimPos.y, victimPos.z, m_forceDestination);
-            path.UpdateForMelee(&victim, m_meleeReach);
+            // Victim speed per sec.
+            victimSpd -= victimPos;
+            // Only the component of the speed in the direction of the charge
+            float victimSpeed = victimSpd.dot(chargeVect);
+            if (std::fabs(victimSpeed) > 0.1f)
+            {
+                float currDistance = path.Length();
+                uint32 pathTravelTime;
+                // Collision time: speed * t = distance + victimSpeed * t
+                if (m_speed > 2 * victimSpeed) // don't reach the target if it moves at more than half the charge speed
+                    pathTravelTime = uint32(1000 * currDistance / (m_speed - victimSpeed));
+                else
+                    pathTravelTime = uint32(1000 * 2 * currDistance / m_speed);
+
+                pathTravelTime = uint32(pathTravelTime * 0.45f); // attenuation factor (empirical)
+                m_extrapolateDelay = (WorldTimer::getMSTime() - victimPlayer->m_movementInfo.stime) + pathTravelTime;
+                if (m_extrapolateDelay > 1500)
+                    m_extrapolateDelay = 1500;
+
+                if (victimPlayer->ExtrapolateMovement(victimPlayer->m_movementInfo, m_extrapolateDelay, victimPos.x, victimPos.y, victimPos.z, o))
+                {
+                    victim.UpdateAllowedPositionZ(victimPos.x, victimPos.y, victimPos.z);
+                    path.calculate(victimPos.x, victimPos.y, victimPos.z, false);
+                    path.UpdateForMelee(&victim, meleeReach);
+                }
+            }
+            else
+                path.UpdateForMelee(&victim, meleeReach);
         }
-    } 
+    }
     else
     {
-        // TODO: PvE victim position prediction. Is it blizzlike to have position prediction?
-        path.UpdateForMelee(&victim, m_meleeReach); // Relocate last path point to hitbox rather than exact position of victim
+        // Relocate the last path point to the hitbox rather than the exact position of the victim
+        path.UpdateForMelee(&victim, meleeReach);
     }
 }
 

@@ -15,6 +15,7 @@ mod-dynamic-visibility	*	module has no counterpart in the reference: our own pla
 mod-generic-spell-ai	*	module has no counterpart in the reference: our own platform module
 mod-gm-ticket-template	*	module has no counterpart in the reference: our own platform module
 mod-hardcore	*	module has no counterpart in the reference: our own platform module
+mod-threat-meter	*	module has no counterpart in the reference: our own platform module
 mod-honor-rules	*	module has no counterpart in the reference: our own platform module
 mod-instance-data-slot	*	module has no counterpart in the reference: our own platform module
 mod-object-scaling	*	module has no counterpart in the reference: our own platform module

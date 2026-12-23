@@ -114,9 +114,8 @@ void HostileReference::fireStatusChanged(ThreatRefStatusChangeEvent& pThreatRefS
 
 void HostileReference::addThreat(float pMod)
 {
+    // not clamped at 0: a temporary drop (Fade) gives back exactly what it took
     iThreat += pMod;
-    if (iThreat < 0)
-        iThreat = 0;
 
     // the threat is changed. Source and target unit have to be availabe
     // if the link was cut before relink it again
@@ -131,7 +130,7 @@ void HostileReference::addThreat(float pMod)
     if (isValid() && pMod >= 0)
     {
         Unit* pVictimOwner = getTarget()->GetOwner();
-        if (pVictimOwner && pVictimOwner->IsTargetableBy(getSource()->getOwner()))
+        if (pVictimOwner && pVictimOwner->IsAlive())
             getSource()->addThreat(pVictimOwner, 0.0f);     // create a threat to the owner of a pet, if the pet attacks
     }
 }
@@ -154,8 +153,8 @@ void HostileReference::updateOnlineStatus()
     // target is no player or not gamemaster
     // target is not in flight
     if (isValid() &&
-            (getTarget()->GetTypeId() != TYPEID_PLAYER || !((Player*)getTarget())->IsGameMaster()) &&
-            !getTarget()->IsTaxiFlying())
+            ((getTarget()->GetTypeId() != TYPEID_PLAYER || !((Player*)getTarget())->IsGameMaster()) ||
+             !getTarget()->IsTaxiFlying()))
         online = true;
 
     setAccessibleState(accessible);
@@ -333,22 +332,17 @@ HostileReference* ThreatContainer::selectNextVictim(Creature* pAttacker, Hostile
                 continue;
             }
 
-            // Skip this unit if low priority
-            if (!allowLowPriorityTargets)
+            // Skip this unit if low priority: immune to the attacker's melee school, a secondary threat target (fear, gouge etc),
+            // or out of the chase distance of an attacker that cannot move
+            if (!allowLowPriorityTargets && (target->IsImmuneToDamage(pAttacker->GetMeleeDamageSchoolMask()) ||
+                    target->IsSecondaryThreatTarget() ||
+                    (attackerImmobilized && !target->IsWithinDist(pAttacker, pAttacker->GetMaxChaseDistance(target)))))
             {
-                float attackDistance = pAttacker->GetMaxChaseDistance(target);
-                // second choice targets are: immune to attacker's autoattack damage school / is secondary threat target (fear, gouge etc) /
-                // is outside of attacker's caster chase distance if rooted caster / is unreachable by attacker's melee attacks if rooted melee.
-                if ( target->IsImmuneToDamage(pAttacker->GetMeleeDamageSchoolMask()) || target->IsSecondaryThreatTarget() ||
-                   ( attackerImmobilized && pAttacker->HasDistanceCasterMovement() &&!target->IsWithinDist(pAttacker, attackDistance, true, SizeFactor::None)) ||
-                   ( attackerImmobilized && !pAttacker->CanReachWithMeleeAutoAttack(target)))
-                {
-                    // current victim is a second choice target, so don't compare threat with it below
-                    if (currentRef == pCurrentVictim)
-                        pCurrentVictim = nullptr;
-                    ++iter;
-                    continue;
-                }
+                // current victim is a second choice target, so don't compare threat with it below
+                if (currentRef == pCurrentVictim)
+                    pCurrentVictim = nullptr;
+                ++iter;
+                continue;
             }
 
             if (pCurrentVictim)                             // select 1.3/1.1 better target in comparison current target
@@ -430,6 +424,11 @@ void ThreatManager::addThreat(Unit* pVictim, float threat, bool crit, SpellSchoo
 
     MANGOS_ASSERT(getOwner()->GetTypeId() == TYPEID_UNIT);
 
+    // a no-threat spell only ever takes threat away from someone already on the list
+    if (pThreatSpell && pThreatSpell->HasAttribute(SPELL_ATTR_EX_NO_THREAT) &&
+            (threat >= 0.0f || !iThreatContainer.getReferenceByTarget(pVictim)))
+        return;
+
     // don't add assist threat to targets under hard CC
     // check for fear, blind, freezing trap, reckless charge, banish, etc.
     if (isAssistThreat)
@@ -442,6 +441,19 @@ void ThreatManager::addThreat(Unit* pVictim, float threat, bool crit, SpellSchoo
     }
 
     float totalThreat = ThreatCalcHelper::CalcThreat(pVictim, threat, crit, schoolMask, pThreatSpell);
+    if (pVictim->IsCreature() && static_cast<Creature*>(pVictim)->IsTotem())
+    {
+        if (Unit* owner = pVictim->GetOwner())
+        {
+            int32 const transferPercent = pVictim->GetTotalAuraModifier(SPELL_AURA_TRANSFER_TOTEM_THREAT);
+            if (transferPercent > 0)
+            {
+                float const transferredThreat = totalThreat * transferPercent / 100.0f;
+                addThreatDirectly(owner, transferredThreat);
+                totalThreat -= transferredThreat;
+            }
+        }
+    }
     addThreatDirectly(pVictim, totalThreat, pThreatSpell && pThreatSpell->HasAttribute(SPELL_ATTR_EX_NO_THREAT));
 }
 

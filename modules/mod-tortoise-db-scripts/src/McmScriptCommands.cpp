@@ -17,7 +17,9 @@
 */
 
 #include "Group.h"
+#include <mutex>
 #include <set>
+#include <vector>
 #include "McmTwDefine.h"
 #include "Map.h"
 #include "ScriptMgr.h"
@@ -1540,7 +1542,7 @@ bool Map::ScriptCommand_MeetingStone(const TwScriptInfo& script, WorldObject* so
         return ShouldAbortScript(script);
     }
 
-    if (!McmTw::Unsup_IsPlayerInQueue(sLFGMgr, pPlayer->GetObjectGuid()))
+    if (!pPlayer->IsInLFG())
         sLFGMgr.AddToQueue(pPlayer, script.meetingstone.areaId);
 
     return false;
@@ -1885,9 +1887,14 @@ bool Map::ScriptCommand_ServerVariable(const TwScriptInfo& script, WorldObject* 
     uint32 const value = script.serverVariable.mode == SERVER_VARIABLE_NOW ? uint32(time(nullptr)) : script.serverVariable.value;
     bool const memoryOnly = script.serverVariable.flags & SERVER_VARIABLE_FLAG_NO_SAVE;
     if (script.serverVariable.mode == SERVER_VARIABLE_ADD)
-        McmTw::Unsup_AddSavedVariable(sObjectMgr, script.serverVariable.index, value, memoryOnly);
+    {
+        static std::mutex addLock;                          // two maps adding in one tick both count
+        std::lock_guard<std::mutex> guard(addLock);
+        uint64 const sum = uint64(sObjectMgr.GetSavedVariable(script.serverVariable.index)) + value;
+        sObjectMgr.SetSavedVariable(script.serverVariable.index, sum > 0xFFFFFFFFu ? 0xFFFFFFFFu : uint32(sum), !memoryOnly);
+    }
     else if (memoryOnly)
-        McmTw::Unsup_SetSavedVariableMemoryOnly(sObjectMgr, script.serverVariable.index, value);
+        sObjectMgr.SetSavedVariable(script.serverVariable.index, value, false);
     else
         sObjectMgr.SetSavedVariable(script.serverVariable.index, value, true);
 
@@ -3220,8 +3227,8 @@ bool Map::ScriptCommand_SetBaseDamage(TwScriptInfo const& script, WorldObject* s
     float maxDamage = 0.0f;
     if (CreatureClassLevelStats const* pCLS = pSource->GetClassLevelStats())
     {
-        float const average = (attType == RANGED_ATTACK ? pCLS->ranged_damage : pCLS->melee_damage) * pInfo->damage_multiplier * Creature::_GetDamageMod(pSource->IsPet() ? 0 : pInfo->rank);
-        float const variance = average * pInfo->damage_variance;
+        float const average = (attType == RANGED_ATTACK ? pCLS->ranged_damage : pCLS->melee_damage) * pCLS->Multiplier(pInfo->damage_multiplier) * Creature::_GetDamageMod(pSource->IsPet() ? 0 : pInfo->rank);
+        float const variance = average * (attType == RANGED_ATTACK ? pCLS->RangedVariance(pInfo->damage_variance) : pCLS->MeleeVariance(pInfo->damage_variance));
         minDamage = average - variance;
         maxDamage = average + variance;
     }
@@ -3832,7 +3839,7 @@ bool Map::ScriptCommand_Launch(TwScriptInfo const& script, WorldObject* source, 
     if (Player* pPlayer = pSource->ToPlayer())
     {
         pPlayer->SetLaunched(true);
-        McmTw::Unsup_SetXYSpeed(pPlayer, h);
+        pPlayer->SetXYSpeed(h);
     }
 
     pSource->KnockBack(angle, h, v);
@@ -4109,7 +4116,11 @@ bool Map::ScriptCommand_SetCreatureState(TwScriptInfo const& script, WorldObject
         return ShouldAbortScript(script);
     }
 
-    McmTw::Unsup_SetScriptRegenState(pSource, uint16(script.setCreatureState.stateBits), script.setCreatureState.on != 0);
+    CreatureStateFlag const bits = CreatureStateFlag(script.setCreatureState.stateBits & (CSTATE_REGEN_HEALTH | CSTATE_REGEN_MANA));
+    if (script.setCreatureState.on)
+        pSource->AddCreatureState(bits);
+    else
+        pSource->ClearCreatureState(bits);
     return false;
 }
 
@@ -4133,3 +4144,69 @@ bool Map::ScriptCommand_SetCreatureState(TwScriptInfo const& script, WorldObject
 // ---- group: spare2 ---- begin
 // the handler bodies of the commands 192-199 that must sit beside this file's helpers (a batch's own handlers go in ScriptCommands_<batch>.cpp)
 // ---- group: spare2 ---- end
+
+// the queued steps of a generic script that are due now, run inside the step that started it
+void Map::ScriptsProcessNow(uint32 scriptId, ObjectGuid sourceGuid, ObjectGuid targetGuid)
+{
+    std::vector<ScriptAction> due;
+    {
+        std::lock_guard<MapMutexType> lock(m_scriptSchedule_lock);
+        for (auto it = m_scriptSchedule.begin(); it != m_scriptSchedule.end() && it->first <= sWorld.GetGameTime();)
+        {
+            if (it->second.script->id == scriptId && it->second.sourceGuid == sourceGuid && it->second.targetGuid == targetGuid)
+            {
+                due.push_back(it->second);
+                it = m_scriptSchedule.erase(it);
+                sScriptMgr.DecreaseScheduledScriptCount();
+            }
+            else
+                ++it;
+        }
+    }
+
+    for (ScriptAction const& step : due)
+    {
+        bool playerGone = false;
+        if (RunScriptStep(step, playerGone) == 1)
+        {
+            std::lock_guard<MapMutexType> lock(m_scriptSchedule_lock);
+            TerminateScript(step);
+            break;
+        }
+    }
+}
+
+// drops the queued steps of a generic script (the ids of other script tables overlap: only the generic script's own rows)
+void Map::CancelGenericScript(uint32 scriptId, ObjectGuid sourceGuid, bool allSources)
+{
+    auto const script = sGenericScripts.find(scriptId);
+    if (script == sGenericScripts.end())
+        return;
+
+    auto const cancels = [&](ScriptAction const& action)
+    {
+        if (!allSources && action.sourceGuid != sourceGuid)
+            return false;
+        for (auto const& step : script->second)
+            if (&step.second == action.script)
+                return true;
+        return false;
+    };
+
+    std::lock_guard<MapMutexType> lock(m_scriptSchedule_lock);
+    auto const drop = [&](auto& schedule)
+    {
+        for (auto it = schedule.begin(); it != schedule.end();)
+        {
+            if (cancels(it->second))
+            {
+                it = schedule.erase(it);
+                sScriptMgr.DecreaseScheduledScriptCount();
+            }
+            else
+                ++it;
+        }
+    };
+    drop(m_scriptSchedule);
+    drop(m_scriptScheduleMs);
+}

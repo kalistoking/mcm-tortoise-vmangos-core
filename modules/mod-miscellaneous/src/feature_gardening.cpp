@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 #include "scriptPCH.h"
+#include "ScriptObjects.h"
 
 namespace mod_miscellaneous
 {
@@ -325,8 +326,40 @@ bool GOHello_go_farm_grow_activate(Player* pPlayer, GameObject* pGo)
     }
 }
 
+// Looting a harvest takes its planter and soil with it (Tortoise LootHandler.cpp:520-540).
+class GardeningHarvestLoot : public PlayerScript
+{
+public:
+    GardeningHarvestLoot() : PlayerScript("mod-miscellaneous_gardening_harvest", { PLAYERHOOK_ON_LOOT_ITEM }) {}
+
+    void OnLootItem(Player* player, Item* /*item*/, uint32 /*count*/, ObjectGuid lootGuid) override
+    {
+        if (!lootGuid.IsGameObject())
+            return;
+
+        uint32 const entry = lootGuid.GetEntry();
+        if (entry != 1000342 && entry != 1000349 && entry != 1000356 && entry != 1000364)
+            return;
+
+        GameObject* harvest = player->GetMap()->GetGameObject(lootGuid);
+        if (!harvest || !harvest->loot.isLooted())
+            return;
+
+        for (uint32 baseEntry : { 1000334u, 1000335u })      // planter, soil
+        {
+            if (GameObject* base = harvest->FindNearestGameObject(baseEntry, 0.8f))
+            {
+                base->Despawn();
+                base->UpdateObjectVisibility();
+            }
+        }
+    }
+};
+
 void AddSC_gardening()
 {
+    new GardeningHarvestLoot();
+
     Script *newscript;
 
     newscript = new Script;

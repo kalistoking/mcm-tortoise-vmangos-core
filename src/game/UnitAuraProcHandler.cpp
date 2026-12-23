@@ -260,9 +260,9 @@ pAuraProcHandler AuraProcHandler[TOTAL_AURAS] =
     &Unit::HandleNULLProc,                                  //221 SPELL_AURA_MOD_ATTACK_POWER_AREA
     &Unit::HandleNULLProc,                                  //222 SPELL_AURA_MOD_ATTACK_POWER_PERCENT_AREA
     &Unit::HandleNULLProc,                                  //223 SPELL_AURA_MOD_ITEM_PROC_CHANCE
-    &Unit::HandleNULLProc,                                  //224 SPELL_AURA_MOD_BLOCK_DAMAGE_PERCENT
+    &Unit::HandleModBlockDamagePercentAuraProc,             //224 SPELL_AURA_MOD_BLOCK_DAMAGE_PERCENT
     &Unit::HandleNULLProc,                                  //225 SPELL_AURA_MOD_GATHERING_ITEM_CHANCE
-    &Unit::HandleNULLProc,                                  //226 SPELL_AURA_MOD_RAGE_FROM_DAMAGE_DEALT
+    &Unit::HandleModRageFromDamageDealtAuraProc,            //226 SPELL_AURA_MOD_RAGE_FROM_DAMAGE_DEALT
 };
 
 // Fonctions Nostalrius
@@ -1882,6 +1882,29 @@ SpellAuraProcResult Unit::HandleAddTargetTriggerAuraProc(Unit* pVictim, uint32 /
     return SPELL_AURA_PROC_OK;
 }
 
+SpellAuraProcResult Unit::HandleModBlockDamagePercentAuraProc(Unit* /*pVictim*/, uint32 /*amount*/, uint32 /*originalAmount*/, Aura* /*triggeredByAura*/, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 procEx, uint32 /*cooldown*/)
+{
+    return (procEx & PROC_EX_BLOCK) ? SPELL_AURA_PROC_OK : SPELL_AURA_PROC_CANT_TRIGGER;
+}
+
+SpellAuraProcResult Unit::HandleModRageFromDamageDealtAuraProc(Unit* pVictim, uint32 amount, uint32 /*originalAmount*/, Aura* triggeredByAura, SpellEntry const* /*procSpell*/, uint32 procFlag, uint32 /*procEx*/, uint32 /*cooldown*/)
+{
+    if (!amount || !pVictim || pVictim == this || GetPowerType() != POWER_RAGE || !IsPlayer())
+        return SPELL_AURA_PROC_FAILED;
+
+    if (!(procFlag & (PROC_FLAG_TAKE_MELEE_SWING | PROC_FLAG_TAKE_MELEE_ABILITY | PROC_FLAG_TAKE_RANGED_ATTACK |
+                      PROC_FLAG_TAKE_RANGED_ABILITY | PROC_FLAG_TAKE_HARMFUL_ABILITY | PROC_FLAG_TAKE_HARMFUL_SPELL |
+                      PROC_FLAG_TAKE_HARMFUL_PERIODIC | PROC_FLAG_TAKEN_ANY_DAMAGE)))
+        return SPELL_AURA_PROC_FAILED;
+
+    int32 const percent = triggeredByAura->GetModifier()->m_amount;
+    if (percent <= 0)
+        return SPELL_AURA_PROC_FAILED;
+
+    static_cast<Player*>(this)->RewardRage(amount * uint32(percent) / 100, false);
+    return SPELL_AURA_PROC_OK;
+}
+
 SpellAuraProcResult Unit::HandleModResistanceAuraProc(Unit* /*pVictim*/, uint32 amount, uint32 originalAmount, Aura* triggeredByAura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/)
 {
     SpellEntry const* spellInfo = triggeredByAura->GetSpellProto();
@@ -1982,6 +2005,10 @@ SpellAuraProcResult Unit::HandleRemoveByDamageChanceProc(Unit* pVictim, uint32 a
 SpellAuraProcResult Unit::HandleRemoveFearByDamageChanceProc(Unit* pVictim, uint32 amount, uint32 originalAmount, Aura* triggeredByAura, SpellEntry const *procSpell, uint32 procFlag, uint32 procEx, uint32 cooldown)
 {
     if (!originalAmount)
+        return SPELL_AURA_PROC_FAILED;
+
+    // hits of a world boss never break a fear
+    if (pVictim && pVictim->IsCreature() && static_cast<Creature*>(pVictim)->IsWorldBoss())
         return SPELL_AURA_PROC_FAILED;
 
     switch (triggeredByAura->GetSpellProto()->Mechanic)

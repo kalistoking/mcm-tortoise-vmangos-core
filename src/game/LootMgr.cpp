@@ -28,7 +28,11 @@
 #include "Conditions.h"
 #include "Group.h"
 #include "BattleGroundMgr.h"
+#include "Player.h"
+#include "SpellAuras.h"
 #include "Utilities/Random.h"
+#include "Player.h"
+#include "SpellAuras.h"
 #include "ScriptObjects.h"
 
 static eConfigFloatValues const qualityToRate[MAX_ITEM_QUALITY] =
@@ -60,7 +64,7 @@ public:
     bool HasQuestDrop() const;                          // True if group includes at least 1 quest drop entry
     bool HasQuestDropForPlayer(Player const* player) const;
     // The same for active quests of the player
-    void Process(Loot& loot) const;                     // Rolls an item from the group (if any) and adds the item to the loot
+    void Process(Loot& loot, Player const* lootOwner) const; // Rolls an item from the group (if any) and adds the item to the loot
     float RawTotalChance() const;                       // Overall chance for the group (without equal chanced items)
     float TotalChance() const;                          // Overall chance for the group
 
@@ -70,7 +74,7 @@ private:
     LootStoreItemList ExplicitlyChanced;                // Entries with chances defined in DB
     LootStoreItemList EqualChanced;                     // Zero chances - every entry takes the same chance
 
-    LootStoreItem const* Roll(Loot const& loot) const;                 // Rolls an item from the group, returns nullptr if all miss their chances
+    LootStoreItem const* Roll(Loot const& loot, Player const* lootOwner) const; // Rolls an item from the group, returns nullptr if all miss their chances
     bool hasConditionalEqualChancedItem;
 };
 
@@ -252,9 +256,23 @@ void LootStore::ReportNotExistedId(uint32 id) const
 // --------- LootStoreItem ---------
 //
 
+// Some auras raise the drop chance of one gathered item (percent, per item id)
+static float GetGatheringItemChanceMod(Player const* lootOwner, uint32 itemId)
+{
+    if (!lootOwner)
+        return 0.0f;
+
+    float chanceMod = 0.0f;
+    for (Aura const* aura : lootOwner->GetAurasByType(SPELL_AURA_MOD_GATHERING_ITEM_CHANCE))
+        if (aura->GetModifier()->m_miscvalue == int32(itemId))
+            chanceMod += aura->GetModifier()->m_amount;
+
+    return chanceMod;
+}
+
 // Checks if the entry (quest, non-quest, reference) takes it's chance (at loot generation)
 // RATE_DROP_ITEMS is no longer used for all types of entries
-bool LootStoreItem::Roll(bool rate) const
+bool LootStoreItem::Roll(bool rate, Player const* lootOwner) const
 {
     if (chance >= 100.0f)
         return true;
@@ -266,7 +284,7 @@ bool LootStoreItem::Roll(bool rate) const
 
     float qualityModifier = pProto && rate ? sWorld.getConfig(qualityToRate[pProto->Quality]) : 1.0f;
 
-    return roll_chance_f(chance * qualityModifier);
+    return roll_chance_f(chance * qualityModifier * (100.0f + GetGatheringItemChanceMod(lootOwner, itemid)) / 100.0f);
 }
 
 // Checks correctness of values
@@ -411,14 +429,9 @@ bool LootStoreItem::AllowedForTeam(Loot const& loot) const
 
         // Team check
         Team conditionTeam = condition->GetTeam();
-        if (conditionTeam == ALLIANCE || conditionTeam == HORDE)
-        {
-            if (TEAM_CROSSFACTION == loot.GetTeam())
-                return true;
-
-            if (conditionTeam != loot.GetTeam())
-                return false;
-        }
+        // a faction condition fails also for a mixed loot team
+        if ((conditionTeam == ALLIANCE || conditionTeam == HORDE) && conditionTeam != loot.GetTeam())
+            return false;
 
         // Check non-player dependant conditions
         if (ConditionEntry::CanBeUsedWithoutPlayer(conditionId))
@@ -1072,7 +1085,7 @@ void LootTemplate::LootGroup::AddEntry(LootStoreItem& item)
 }
 
 // Rolls an item from the group, returns nullptr if all miss their chances
-LootStoreItem const* LootTemplate::LootGroup::Roll(Loot const& loot) const
+LootStoreItem const* LootTemplate::LootGroup::Roll(Loot const& loot, Player const* lootOwner) const
 {
     if (!ExplicitlyChanced.empty())                         // First explicitly chanced entries are checked
     {
@@ -1086,7 +1099,7 @@ LootStoreItem const* LootTemplate::LootGroup::Roll(Loot const& loot) const
             if (i.chance >= 100.0f)
                 return &i;
 
-            Roll -= i.chance;
+            Roll -= i.chance * (100.0f + GetGatheringItemChanceMod(lootOwner, i.itemid)) / 100.0f;
             if (Roll < 0)
                 return &i;
         }
@@ -1111,14 +1124,27 @@ LootStoreItem const* LootTemplate::LootGroup::Roll(Loot const& loot) const
     return nullptr;                                            // Empty drop from the group
 }
 
+// An item that starts a quest counts as a quest drop
+static bool ItemStartsQuest(uint32 itemId)
+{
+    ItemPrototype const* pItem = sObjectMgr.GetItemPrototype(itemId);
+    return pItem && pItem->StartQuest;
+}
+
+static bool ItemStartsQuestPlayerHasNotDone(Player const* player, uint32 itemId)
+{
+    ItemPrototype const* pItem = sObjectMgr.GetItemPrototype(itemId);
+    return pItem && pItem->StartQuest && !player->GetQuestRewardStatus(pItem->StartQuest);
+}
+
 // True if group includes at least 1 quest drop entry
 bool LootTemplate::LootGroup::HasQuestDrop() const
 {
     for (const auto& i : ExplicitlyChanced)
-        if (i.needs_quest)
+        if (i.needs_quest || ItemStartsQuest(i.itemid))
             return true;
     for (const auto& i : EqualChanced)
-        if (i.needs_quest)
+        if (i.needs_quest || ItemStartsQuest(i.itemid))
             return true;
     return false;
 }
@@ -1127,18 +1153,18 @@ bool LootTemplate::LootGroup::HasQuestDrop() const
 bool LootTemplate::LootGroup::HasQuestDropForPlayer(Player const* player) const
 {
     for (const auto& i : ExplicitlyChanced)
-        if (player->HasQuestForItem(i.itemid))
+        if (player->HasQuestForItem(i.itemid) || ItemStartsQuestPlayerHasNotDone(player, i.itemid))
             return true;
     for (const auto& i : EqualChanced)
-        if (player->HasQuestForItem(i.itemid))
+        if (player->HasQuestForItem(i.itemid) || ItemStartsQuestPlayerHasNotDone(player, i.itemid))
             return true;
     return false;
 }
 
 // Rolls an item from the group (if any takes its chance) and adds the item to the loot
-void LootTemplate::LootGroup::Process(Loot& loot) const
+void LootTemplate::LootGroup::Process(Loot& loot, Player const* lootOwner) const
 {
-    LootStoreItem const* item = Roll(loot);
+    LootStoreItem const* item = Roll(loot, lootOwner);
     if (item != nullptr)
         loot.AddItem(*item);
 }
@@ -1229,14 +1255,14 @@ void LootTemplate::Process(Loot& loot, LootStore const& store, Player* lootOwner
         if (groupId > Groups.size())
             return;                                         // Error message already printed at loading stage
 
-        Groups[groupId - 1].Process(loot);
+        Groups[groupId - 1].Process(loot, lootOwner);
         return;
     }
 
     // Rolling non-grouped items
     for (const auto& itr : Entries)
     {
-        if (!itr.Roll(rate))
+        if (!itr.Roll(rate, lootOwner))
             continue;                                       // Bad luck for the entry
 
         if (itr.mincountOrRef < 0)                          // References processing
@@ -1259,7 +1285,7 @@ void LootTemplate::Process(Loot& loot, LootStore const& store, Player* lootOwner
 
     // Now processing groups
     for (const auto& group : Groups)
-        group.Process(loot);
+        group.Process(loot, lootOwner);
 }
 
 // True if template includes at least 1 quest drop entry
@@ -1282,7 +1308,7 @@ bool LootTemplate::HasQuestDrop(uint8 groupId) const
             if (loot->HasQuestDrop(itr.group))
                 return true;
         }
-        else if (itr.needs_quest)
+        else if (itr.needs_quest || ItemStartsQuest(itr.itemid))
             return true;                                    // quest drop found
     }
 
@@ -1315,7 +1341,7 @@ bool LootTemplate::HasQuestDropForPlayer(Player const* player, uint8 groupId) co
             if (loot->HasQuestDropForPlayer(player, itr.group))
                 return true;
         }
-        else if (player->HasQuestForItem(itr.itemid))
+        else if (player->HasQuestForItem(itr.itemid) || ItemStartsQuestPlayerHasNotDone(player, itr.itemid))
             return true;                                    // active quest drop found
     }
 

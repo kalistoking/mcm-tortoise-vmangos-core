@@ -771,7 +771,10 @@ void WorldSession::HandleAreaTriggerOpcode(WorldPackets::Misc::AreaTrigger const
         // - Added minimum level requirements to all instances to prevent
         //   exploitive behavior.The minimum levels are very generous and should
         //   not affect the normal course of gameplay.
-        bool const bLevelCheck = pPlayer->GetLevel() < pTeleTrigger->requiredLevel && !sWorld.getConfig(CONFIG_BOOL_INSTANCE_IGNORE_LEVEL) && sWorld.GetWowPatch() >= WOW_PATCH_104;
+        // characters in the Lunatic challenge (spell 57736) may enter the low dungeons at any level
+        uint32 const targetMap = pTargetMap->id;
+        bool const bLunaticOverride = (targetMap == 36 || targetMap == 43 || targetMap == 389 || targetMap == 822) && pPlayer->HasSpell(57736);
+        bool const bLevelCheck = pPlayer->GetLevel() < pTeleTrigger->requiredLevel && !sWorld.getConfig(CONFIG_BOOL_INSTANCE_IGNORE_LEVEL) && sWorld.GetWowPatch() >= WOW_PATCH_104 && !bLunaticOverride;
         bool const bConditionCheck = pTeleTrigger->requiredCondition && !IsConditionSatisfied(pTeleTrigger->requiredCondition, pPlayer, pPlayer->GetMap(), pPlayer, CONDITION_FROM_AREATRIGGER);
 
         if (bLevelCheck || bConditionCheck)
@@ -798,6 +801,13 @@ void WorldSession::HandleAreaTriggerOpcode(WorldPackets::Misc::AreaTrigger const
 
                 SendAreaTriggerMessage(message);
             }
+            return;
+        }
+
+        // no leaving a raid through its exit while in combat
+        if (pPlayer->IsInCombat() && pTargetMap->IsContinent() && pPlayer->GetMap()->IsRaid())
+        {
+            SendAreaTriggerMessage("You are in combat.");
             return;
         }
     }

@@ -50,20 +50,11 @@ void RandomMovementGenerator::_setRandomLocation(Creature &creature)
     creature.AddUnitState(UNIT_STATE_ROAMING_MOVE);
     Movement::MoveSplineInit init(creature, "RandomMovementGenerator::_setRandomLocation");
     init.MoveTo(destX, destY, destZ, MOVE_PATHFINDING | MOVE_EXCLUDE_STEEP_SLOPES);
-    init.SetWalk(!creature.HasExtraFlag(CREATURE_FLAG_EXTRA_ALWAYS_RUN));
+    init.SetWalk(true);
     init.Launch();
 
-    if (i_wanderSteps) // Creature has yet to do steps before pausing
-    {
-        --i_wanderSteps;
-        i_nextMoveTime.Reset(50);
-    }
-    else
-    {
-        // Creature has made all its steps, time for a little break
-        i_nextMoveTime.Reset(urand(4, 10) * IN_MILLISECONDS); // Retails seems to use rounded numbers so we do as well
-        i_wanderSteps = urand(0, ((i_wanderDistance <= 1.0f) ? 2 : 8));
-    }
+    // one leg, then a fixed break
+    i_nextMoveTime.Reset(10 * IN_MILLISECONDS);
 }
 
 void RandomMovementGenerator::Initialize(Creature &creature)
@@ -72,7 +63,7 @@ void RandomMovementGenerator::Initialize(Creature &creature)
         return;
 
     creature.AddUnitState(UNIT_STATE_ROAMING | UNIT_STATE_ROAMING_MOVE);
-    i_nextMoveTime.Reset(1000);
+    i_nextMoveTime.Reset(50);
 }
 
 void RandomMovementGenerator::Reset(Creature &creature)

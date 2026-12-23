@@ -2062,6 +2062,11 @@ class Player final: public Unit
         /***                 MISC GAME SYSTEMS                 ***/
         /*********************************************************/
 
+    public:
+        // Illusion items: others may choose to see the wearer's own model (.toggleillusions), as in Tortoise.
+        bool hasIllusion = false;
+        bool hasIllusionsDisabled = false;
+
     private:
         bool m_isStandUpScheduled;
         uint32 m_detectInvisibilityTimer;
@@ -2462,7 +2467,6 @@ class Player final: public Unit
         void SendInstanceResetWarning(uint32 mapId, uint32 resetTime) const;
 
         void ResetInstances(InstanceResetMethod method);
-        void ResetPersonalInstanceOnLeaveDungeon(uint32 mapId);
         void SendResetInstanceSuccess(uint32 mapId) const;
         void SendResetInstanceFailed(uint32 reason, uint32 mapId) const;
         void SendResetFailedNotify();

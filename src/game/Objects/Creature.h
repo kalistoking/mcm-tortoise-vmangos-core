@@ -382,9 +382,6 @@ class Creature : public Unit
                 ClearCreatureState(CSTATE_ALREADY_SEARCH_ASSIST);
         }
         bool HasSearchedAssistance() const { return HasCreatureState(CSTATE_ALREADY_SEARCH_ASSIST); }
-        bool CanBeTargetedByCallForHelp(Unit const* pFriend, Unit const* pEnemy, bool checkfaction = true) const;
-        bool CanRespondToCallForHelpAgainst(Unit const* pEnemy) const;
-        bool CanFleeFromCallForHelpAgainst(Unit const* pEnemy) const;
         bool CanAssistTo(Unit const* pFriend, Unit const* pEnemy, bool checkfaction = true) const;
         bool CanInitiateAttack() const;
         bool CanHaveTarget() const { return !HasExtraFlag(CREATURE_FLAG_EXTRA_NO_TARGET); }

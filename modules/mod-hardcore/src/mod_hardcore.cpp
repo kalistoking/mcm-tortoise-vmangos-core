@@ -13,6 +13,7 @@
 #include "mod_hardcore_internal.h"
 #include "../../mod-player-state/src/mod_player_state_api.h"
 #include "../../mod-shop/src/mod_shop_api.h"
+#include "../../mod-titles/src/mod_titles_api.h"
 #include <set>
 #include <string>
 #include <algorithm>
@@ -50,128 +51,6 @@ namespace mod_hardcore
         return false;
     }
 
-    // The titles of Tortoise's title system that hardcore characters get (Player.h:811 and :846).
-    enum HardcoreTitles : uint8
-    {
-        TITLE_STILL_ALIVE = 18,
-        TITLE_IMMORTAL    = 52,
-    };
-
-    // ---- Hardcore titles: Tortoise Player.cpp:25716-25800 (HasTitle, AwardTitle, SendEarnedTitles, ChangeTitle) ----
-    // The titles live in `character_titles` (guid, title, active); the active one is PLAYER_BYTES_3 byte 2.
-    struct TitleState
-    {
-        bool loaded = false;
-        std::set<uint8> titles;
-        uint8 active = 0;
-    };
-
-    TitleState& Titles(Player* player)
-    {
-        TitleState& state = McmObjectData<TitleState>(player, "mod-hardcore.titles");
-        if (!state.loaded)
-        {
-            state.loaded = true;
-            std::unique_ptr<QueryResult> result(CharacterDatabase.PQuery("SELECT `title`, `active` FROM `character_titles` WHERE `guid` = %u", player->GetGUIDLow()));
-            if (result)
-            {
-                do
-                {
-                    Field* fields = result->Fetch();
-                    uint8 const title = fields[0].GetUInt8();
-                    state.titles.insert(title);
-                    if (fields[1].GetUInt8())
-                        state.active = title;
-                } while (result->NextRow());
-            }
-        }
-        return state;
-    }
-
-    bool HasTitle(Player* player, uint8 title)
-    {
-        return title == 0 || Titles(player).titles.count(title) > 0;
-    }
-
-    // Tortoise Player::SendAddonMessage (Player.cpp:25809)
-    void SendAddonMessage(Player* player, std::string const& prefix, std::string const& message)
-    {
-        WorldPacket data;
-        std::string const text = prefix + "\t" + message;
-        ChatHandler::BuildChatPacket(data, CHAT_MSG_GUILD, text.c_str(), LANG_ADDON, player->GetChatTag(), player->GetObjectGuid(), player->GetName());
-        player->GetSession()->SendPacket(&data);
-    }
-
-    void SendEarnedTitles(Player* player)
-    {
-        TitleState& state = Titles(player);
-        std::string text = "TW_AVAILABLE_TITLES:0:";
-        text += player->GetByteValue(PLAYER_BYTES_3, 2) == 0 ? "1;" : "0;";
-        for (uint8 title : state.titles)
-            text += std::to_string(title) + ":" + std::to_string(state.active == title ? 1 : 0) + ";";
-        text.pop_back();
-        SendAddonMessage(player, "TWT_TITLES", text);
-    }
-
-    void ChangeTitle(Player* player, uint8 title)
-    {
-        TitleState& state = Titles(player);
-        if (!HasTitle(player, title))
-            ChatHandler(player).PSendSysMessage("You have not earned that title.");
-        else
-        {
-            player->SetByteValue(PLAYER_BYTES_3, 2, title);
-            state.active = title;
-            CharacterDatabase.PExecute("UPDATE `character_titles` SET `active` = 0 WHERE `guid` = %u", player->GetGUIDLow());
-            CharacterDatabase.PExecute("UPDATE `character_titles` SET `active` = 1 WHERE `guid` = %u AND `title` = %u", player->GetGUIDLow(), uint32(title));
-        }
-        SendEarnedTitles(player);
-    }
-
-    // A negative title takes the title away (Tortoise: for GMs from .title).
-    void AwardTitle(Player* player, int8 title)
-    {
-        TitleState& state = Titles(player);
-        if (title < 0)
-        {
-            title = -title;
-            if (HasTitle(player, uint8(title)))
-            {
-                state.titles.erase(uint8(title));
-                CharacterDatabase.PExecute("DELETE FROM `character_titles` WHERE `guid` = %u AND `title` = %u", player->GetGUIDLow(), uint32(title));
-                ChangeTitle(player, 0);
-            }
-            return;
-        }
-
-        if (HasTitle(player, uint8(title)))
-            return;
-
-        CharacterDatabase.PExecute("INSERT INTO `character_titles` (`guid`, `title`) VALUES (%u, %u)", player->GetGUIDLow(), uint32(title));
-        SendAddonMessage(player, "TWT_TITLES", "newTitle:" + std::to_string(title));
-        state.titles.insert(uint8(title));
-
-        // the only title the player has: it is enabled
-        if (state.titles.size() == 1)
-        {
-            ChangeTitle(player, uint8(title));
-            return;
-        }
-        SendEarnedTitles(player);
-    }
-
-    // Tortoise Player::HasEarnedTitle, the two hardcore cases (Player.cpp:25557-25570)
-    bool HasEarnedHardcoreTitle(Player* player, uint8 title)
-    {
-        if (HasTitle(player, title))
-            return false;
-        if (title == TITLE_STILL_ALIVE)
-            return player->GetLevel() != PLAYER_MAX_LEVEL && StatusOf(player) == HARDCORE_STATUS_ALIVE;
-        if (title == TITLE_IMMORTAL)
-            return StatusOf(player) == HARDCORE_STATUS_IMMORTAL;
-        return false;
-    }
-
     // ---- Shop refunds for a hardcore character: Tortoise Player.cpp:5942-5996 (death) and 5463-5530 (delete) ----
     // Returns the tokens paid back: the full price of every purchase of the character that is not refunded yet.
     int64 RefundShopPurchases(uint32 accountId, uint32 guidLow, bool& committed)
@@ -200,7 +79,7 @@ namespace mod_hardcore
     class HardcorePlayer : public PlayerScript
     {
     public:
-        HardcorePlayer() : PlayerScript("mod-hardcore_player", { PLAYERHOOK_ON_LOGIN, PLAYERHOOK_ON_SAVE, PLAYERHOOK_ON_LEVEL_CHANGED, PLAYERHOOK_ON_ADDON_MESSAGE }) {}
+        HardcorePlayer() : PlayerScript("mod-hardcore_player", { PLAYERHOOK_ON_LOGIN, PLAYERHOOK_ON_SAVE, PLAYERHOOK_ON_LEVEL_CHANGED }) {}
 
         void OnLogin(Player* player) override
         {
@@ -211,15 +90,6 @@ namespace mod_hardcore
                 if (value > 0)
                     SetMessageLevel(player, value);
             }
-
-            // Tortoise Player.cpp:17269: titles the character has earned and does not have yet
-            Titles(player);
-            for (uint8 title : { uint8(TITLE_STILL_ALIVE), uint8(TITLE_IMMORTAL) })
-                if (HasEarnedHardcoreTitle(player, title))
-                    AwardTitle(player, int8(title));
-            TitleState& state = Titles(player);
-            if (state.active && player->GetByteValue(PLAYER_BYTES_3, 2) != state.active)
-                player->SetByteValue(PLAYER_BYTES_3, 2, state.active);
         }
 
         // A level set with .hcmessages is written with the character; the same row mod-player-state reads.
@@ -244,26 +114,6 @@ namespace mod_hardcore
                 player->RemoveQuest(QUEST_STAY_AWHILE_AND_LISTEN);
         }
 
-        // Tortoise ChatHandler.cpp:1432-1458: the title addon asks for the list and picks the active title
-        bool OnAddonMessage(Player* from, std::string const& msg) override
-        {
-            if (!from || !from->GetSession() || !strstr(msg.c_str(), "TW_TITLES"))
-                return false;
-
-            if (char const* change = strstr(msg.c_str(), "ChangeTitle:"))
-            {
-                std::string digits;
-                for (char const* p = change + 12; *p && isdigit(uint8(*p)); ++p)
-                    digits += *p;
-                if (digits.empty() || digits.length() > 3)
-                    return true;
-                ChangeTitle(from, uint8(std::min(255, atoi(digits.c_str()))));
-                return true;
-            }
-            if (strstr(msg.c_str(), "Titles:List"))
-                SendEarnedTitles(from);
-            return true;
-        }
     };
 
     uint8 ApiStatusOf(uint32 guidLow) { return StatusOfGuid(guidLow); }
@@ -318,16 +168,15 @@ namespace mod_hardcore
         // Player::SetupHardcoreMode: Tortoise Player.cpp:25111
         if (oldStatus == HARDCORE_STATUS_NONE && newStatus == HARDCORE_STATUS_ALIVE)
         {
-            AwardTitle(player, TITLE_STILL_ALIVE);
-            ChangeTitle(player, TITLE_STILL_ALIVE);
+            mod_titles::Award(player, mod_titles::TITLE_STILL_ALIVE);
+            mod_titles::Change(player, mod_titles::TITLE_STILL_ALIVE);
         }
         // reaching the top level alive: Tortoise Player.cpp:3883-3886
         else if (newStatus == HARDCORE_STATUS_IMMORTAL)
         {
-            if (HasTitle(player, TITLE_STILL_ALIVE))
-                AwardTitle(player, -int8(TITLE_STILL_ALIVE));
-            AwardTitle(player, TITLE_IMMORTAL);
-            ChangeTitle(player, TITLE_IMMORTAL);
+            mod_titles::Remove(player, mod_titles::TITLE_STILL_ALIVE);
+            mod_titles::Award(player, mod_titles::TITLE_IMMORTAL);
+            mod_titles::Change(player, mod_titles::TITLE_IMMORTAL);
         }
         // the death: the purchases of the character are paid back (Tortoise Player.cpp:5942-5996)
         else if (newStatus == HARDCORE_STATUS_DEAD && player->GetSession())
@@ -359,7 +208,6 @@ void Addmod_hardcoreScripts()
         return;
     }
 
-    CharacterDatabase.DirectExecute("CREATE TABLE IF NOT EXISTS `character_titles` (`guid` int(10) unsigned NOT NULL DEFAULT 0, `title` int(10) unsigned NOT NULL DEFAULT 0, `active` tinyint(4) NOT NULL DEFAULT 0, PRIMARY KEY (`guid`, `title`)) ENGINE=InnoDB DEFAULT CHARSET=utf8");
     new mod_hardcore::HardcorePlayer();
     new mod_hardcore::HardcoreWorld();
     mod_hardcore::RegisterRules();

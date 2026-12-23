@@ -34,17 +34,16 @@ Unit* SpellCaster::SelectMagnetTarget(Unit* victim, Spell* spell, SpellEffectInd
     if (!victim)
         return nullptr;
 
-    SpellEntry const* pProto = spell->m_spellInfo;
-    if (!pProto) return nullptr;
+    SpellEntry const* pProto = spell ? spell->m_spellInfo : nullptr;   // no spell: a white swing
     // Example spell: Cause Insanity (Hakkar)
-    if (pProto->AttributesEx & SPELL_ATTR_EX_NO_REDIRECTION)
+    if (pProto && (pProto->AttributesEx & SPELL_ATTR_EX_NO_REDIRECTION))
         return victim;
     // Magic case
 
-    if (pProto->AttributesEx3 & SPELL_ATTR_EX3_SUPPRESS_TARGET_PROCS)
+    if (pProto && (pProto->AttributesEx3 & SPELL_ATTR_EX3_SUPPRESS_TARGET_PROCS))
         return victim;
 
-    if ((pProto->DmgClass == SPELL_DAMAGE_CLASS_MAGIC || pProto->SpellVisual == 7250) && pProto->Dispel != DISPEL_POISON && !(pProto->Attributes & SPELL_ATTR_IS_ABILITY))
+    if (pProto && (pProto->DmgClass == SPELL_DAMAGE_CLASS_MAGIC || pProto->SpellVisual == 7250) && pProto->Dispel != DISPEL_POISON && !(pProto->Attributes & SPELL_ATTR_IS_ABILITY))
     {
         Unit::AuraList const& magnetAuras = victim->GetAurasByType(SPELL_AURA_SPELL_MAGNET);
         for (const auto magnetAura : magnetAuras)
@@ -62,6 +61,21 @@ Unit* SpellCaster::SelectMagnetTarget(Unit* victim, Spell* spell, SpellEffectInd
                     return magnet;
                 }
             }
+        }
+    }
+    // Melee and ranged attacks: a chance to be drawn to the protector (Intervene, Shield Guard)
+    else
+    {
+        for (auto const hitTriggerAura : victim->GetAurasByType(SPELL_AURA_ADD_CASTER_HIT_TRIGGER))
+        {
+            Unit* magnet = hitTriggerAura->GetCaster();
+            if (!magnet || !magnet->IsAlive() || !IsValidAttackTarget(magnet) || !roll_chance_i(hitTriggerAura->GetModifier()->m_amount))
+                continue;
+
+            if (SpellAuraHolder* holder = hitTriggerAura->GetHolder())
+                if (holder->DropAuraCharge())
+                    victim->RemoveSpellAuraHolder(holder);
+            return magnet;
         }
     }
 
@@ -213,17 +227,7 @@ SpellMissInfo SpellCaster::SpellHitResult(Unit* pVictim, SpellEntry const* pSpel
         }
     }
 
-    // Wands deal spell school damage but are ranged weapon attacks, so
-    // their hit roll uses the ranged hit table, which is keyed on the
-    // Wands skill, rather than the spell hit table, which is keyed on
-    // level difference. The attack type check mirrors the wand crit handling
-    // in Unit::IsSpellCrit, and excludes the few spells that carry the
-    // attribute without being weapon attacks at all.
-    uint32 const dmgClass = pSpellEntry->GetWeaponAttackType() == RANGED_ATTACK &&
-                            pSpellEntry->HasAttribute(SPELL_ATTR_EX3_NORMAL_RANGED_ATTACK) ?
-                            SPELL_DAMAGE_CLASS_RANGED : pSpellEntry->DmgClass;
-
-    switch (dmgClass)
+    switch (pSpellEntry->DmgClass)
     {
         case SPELL_DAMAGE_CLASS_NONE:
             return SPELL_MISS_NONE;
@@ -368,7 +372,7 @@ float SpellCaster::GetMeleeMissChance(Unit const* pVictim, WeaponAttackType attT
     float skillDiffBonus = 0.0f;
     if (pVictim->IsPlayer())
         skillDiffBonus = skillDiff * 0.04f;
-    else if (skillDiff < -10)
+    else if (!pSpellEntry || skillDiff < -10)                 // white swings: 0.2% for every skill point
         skillDiffBonus = skillDiff * 0.2f;
     else
         skillDiffBonus = skillDiff * 0.1f;
@@ -387,14 +391,33 @@ float SpellCaster::GetMeleeMissChance(Unit const* pVictim, WeaponAttackType attT
                 modOwner->ApplySpellMod(pSpellEntry->Id, SPELLMOD_RESIST_MISS_CHANCE, hitChance, pSpell);
         }
 
-        // Bonuses from attacker aura and ratings
-        hitChance += pUnit->GetWeaponBasedAuraModifier(attType, SPELL_AURA_MOD_HIT_CHANCE);
+        // Bonuses from attacker aura and ratings. A white swing counts every hit aura, whatever weapon it asks for.
+        if (pSpellEntry)
+            hitChance += pUnit->GetWeaponBasedAuraModifier(attType, SPELL_AURA_MOD_HIT_CHANCE);
+        else
+        {
+            for (auto const& aura : pUnit->GetAurasByType(SPELL_AURA_MOD_HIT_CHANCE))
+                if (attType == RANGED_ATTACK || aura->GetId() != 22780)    // [Ranged Hit Bonus +3]
+                    hitChance += aura->GetModifier()->m_amount;
+        }
+
+        if (pUnit->IsPet())
+        {
+            if (Unit* owner = pUnit->GetOwner())
+            {
+                for (const auto aura : pUnit->GetAurasByType(SPELL_AURA_MOD_PET_MELEE_HIT_PERCENT_OF_OWNER))
+                    hitChance += owner->m_modSpellHitChance * aura->GetModifier()->m_amount / 100.0f;
+
+                for (const auto aura : owner->GetAurasByType(SPELL_AURA_MOD_PET_MELEE_HIT_PERCENT_OF_OWNER))
+                    hitChance += owner->m_modSpellHitChance * aura->GetModifier()->m_amount / 100.0f;
+            }
+        }
     }
 
     // There is some code in 1.12 that explicitly adds a modifier that causes the first 1% of +hit gained from
     // talents or gear to be ignored against monsters with more than 10 Defense Skill above the attacking players Weapon Skill.
     // https://us.forums.blizzard.com/en/wow/t/bug-hit-tables/185675/33
-    if (skillDiff < -10 && hitChance > 0)
+    if (pSpellEntry && skillDiff < -10 && hitChance > 0)
         hitChance -= 1.0f;
 
     // World of Warcraft Client Patch 1.8.0 (2005-10-11)
@@ -546,7 +569,8 @@ void SpellCaster::RollMeleeOutcomeAgainst(MeleeHitOutcome& outHitOutcome, uint32
         canParry = true;
         canBlock = !(pCreatureAttacker && GetMeleeDamageSchoolMask() != SPELL_SCHOOL_MASK_NORMAL) &&
                   (!pSpellEntry || pSpellEntry->HasAttribute(SPELL_ATTR_EX3_COMPLETELY_BLOCKED));
-        canGlancing = IsCharmerOrOwnerPlayerOrPlayerItself() && !pVictim->IsCharmerOrOwnerPlayerOrPlayerItself() &&
+        canGlancing = (IsPlayer() || IsPet()) &&
+                     !pVictim->IsPlayer() && !(pVictim->IsCreature() && (static_cast<Creature const*>(pVictim)->IsPet() || static_cast<Creature const*>(pVictim)->IsTotem())) &&
                      (!pSpellEntry || pSpellEntry->IsNextMeleeSwingSpell());
         canCrushing = pCreatureAttacker && !IsPet() && !pCreatureAttacker->HasStaticFlag(CREATURE_STATIC_FLAG_2_NO_CRUSHING_BLOWS) &&
                      (!pSpellEntry || pSpellEntry->IsNextMeleeSwingSpell());
@@ -729,45 +753,145 @@ void SpellCaster::RollMeleeOutcomeAgainst(MeleeHitOutcome& outHitOutcome, uint32
     outHitOutcome = MELEE_HIT_NORMAL;
 }
 
-// Melee based spells hit result calculations
-SpellMissInfo SpellCaster::MeleeSpellHitResult(Unit const* pVictim, SpellEntry const* pSpellEntry, Spell* pSpell, nonstd::optional<bool>* pIsCrit, uint32* pMeleeHitInfo)
+// Melee based spells hit result calculations. As in Tortoise, abilities are rolled in stages (miss, mechanic resist,
+// dodge, parry, full block) and crit is rolled on its own (Spell::AddUnitTarget), not from the white swing table.
+SpellMissInfo SpellCaster::MeleeSpellHitResult(Unit const* pVictim, SpellEntry const* pSpellEntry, Spell* pSpell, nonstd::optional<bool>* /*pIsCrit*/, uint32* /*pMeleeHitInfo*/)
 {
-    // Wands use the ranged attack type.
-    WeaponAttackType attType = (pSpellEntry->DmgClass == SPELL_DAMAGE_CLASS_RANGED ||
-        pSpellEntry->HasAttribute(SPELL_ATTR_EX3_NORMAL_RANGED_ATTACK)) ? RANGED_ATTACK : BASE_ATTACK;
+    WeaponAttackType const attType = pSpellEntry->DmgClass == SPELL_DAMAGE_CLASS_RANGED ? RANGED_ATTACK : BASE_ATTACK;
 
-    MeleeHitOutcome hitOutcome;
-    uint32 hitInfo = 0;
-    RollMeleeOutcomeAgainst(hitOutcome, hitInfo, pVictim, attType, pSpellEntry, pSpell);
+    // Warrior spell Execute (5308) should never dodge, miss, resist ... Only the trigger can (20647)
+    if (pSpellEntry->IsFitToFamily<SPELLFAMILY_WARRIOR, CF_WARRIOR_EXECUTE>() && pSpellEntry->Id != 20647)
+        return SPELL_MISS_NONE;
 
-    if (pIsCrit)
-        *pIsCrit = (hitOutcome == MELEE_HIT_CRIT);
+    // Hammer of Wrath should not use weapon skill, but Bloodthirst should.
+    // bonus from skills is 0.04% per skill Diff
+    int32 const attackerWeaponSkill = (pSpellEntry->rangeIndex == SPELL_RANGE_IDX_COMBAT || pSpellEntry->EquippedItemClass == ITEM_CLASS_WEAPON) ?
+                                      int32(GetWeaponSkillValue(attType, pVictim)) : GetSkillMaxForLevel();
+    int32 const skillDiff = attackerWeaponSkill - int32(pVictim->GetSkillMaxForLevel(this));
+    int32 const fullSkillDiff = attackerWeaponSkill - int32(pVictim->GetDefenseSkillValue(this));
+    int32 const minWeaponSkill = std::min(int32(GetSkillMaxForLevel(pVictim)), attackerWeaponSkill);
+    int32 const cappedSkillDiff = minWeaponSkill - int32(pVictim->GetSkillMaxForLevel(this));
 
-    // Needed by Next Melee spells, to fill the hit info for SMSG_ATTACKERSTATEUPDATE.
-    if (pMeleeHitInfo)
-        *pMeleeHitInfo = hitInfo;
+    uint32 const roll = urand(0, 9999);
 
-    SpellMissInfo missInfo = MeleeHitOutcomeToSpellMissInfo(hitOutcome);
-
-    // Should magic spells get deflected instead of parried?
-    // cmangos has it this way but unsure if this is vanilla
-    /*
-    if (missInfo == SPELL_MISS_PARRY)
+    // Roll miss
+    float missChance = 0.0f;
+    if (pVictim->IsStandingUp() && !pSpellEntry->HasAttribute(SPELL_ATTR_EX3_ALWAYS_HIT))
     {
-        SpellSchoolMask schoolMask;
-        if (pSpell)
-            schoolMask = pSpell->m_spellSchoolMask;
+        missChance = 5.0f - fullSkillDiff * (pVictim->IsPlayer() ? 0.04f : 0.2f);
+
+        // Low level reduction
+        if (!pVictim->IsPlayer() && pVictim->GetLevel() < 10)
+            missChance *= pVictim->GetLevel() / 10.0f;
+
+        float hitChance = 0.0f;
+        if (Unit const* pUnit = ToUnit())
+        {
+            if (Player* modOwner = pUnit->GetSpellModOwner())
+                modOwner->ApplySpellMod(pSpellEntry->Id, SPELLMOD_RESIST_MISS_CHANCE, hitChance, pSpell);
+
+            hitChance += pUnit->GetWeaponBasedAuraModifier(attType, SPELL_AURA_MOD_HIT_CHANCE);
+
+            if (pUnit->IsPet())
+            {
+                if (Unit* owner = pUnit->GetOwner())
+                {
+                    for (const auto aura : pUnit->GetAurasByType(SPELL_AURA_MOD_PET_MELEE_HIT_PERCENT_OF_OWNER))
+                        hitChance += owner->m_modSpellHitChance * aura->GetModifier()->m_amount / 100.0f;
+
+                    for (const auto aura : owner->GetAurasByType(SPELL_AURA_MOD_PET_MELEE_HIT_PERCENT_OF_OWNER))
+                        hitChance += owner->m_modSpellHitChance * aura->GetModifier()->m_amount / 100.0f;
+                }
+            }
+        }
+
+        // Hit chance depends from victim auras
+        if (attType == RANGED_ATTACK)
+            hitChance += pVictim->GetTotalAuraModifier(SPELL_AURA_MOD_ATTACKER_RANGED_HIT_CHANCE);
         else
-            schoolMask = pSpellEntry->GetSpellSchoolMask();
+            hitChance += pVictim->GetTotalAuraModifier(SPELL_AURA_MOD_ATTACKER_MELEE_HIT_CHANCE);
 
-        if ((schoolMask & SPELL_SCHOOL_MASK_MAGIC) &&
-            pSpellEntry->rangeIndex != SPELL_RANGE_IDX_COMBAT &&
-            pSpellEntry->rangeIndex != SPELL_RANGE_IDX_SELF_ONLY)
-            missInfo = SPELL_MISS_DEFLECT;
+        missChance = std::max(0.0f, std::min(60.0f, missChance - hitChance));
     }
-    */
 
-    return missInfo;
+    uint32 tmp = uint32(missChance * 100.0f);
+    if (roll < tmp)
+        return SPELL_MISS_MISS;
+
+    // Chance resist mechanic for spell (effect resistance handled later)
+    if (pSpellEntry->Mechanic)
+    {
+        tmp += std::max(0, pVictim->GetTotalAuraModifierByMiscValue(SPELL_AURA_MOD_MECHANIC_RESISTANCE, pSpellEntry->Mechanic) * 100);
+        if (roll < tmp)
+            return SPELL_MISS_RESIST;
+    }
+
+    // Same spells cannot be parry/dodge
+    if (pSpellEntry->HasAttribute(SPELL_ATTR_NO_ACTIVE_DEFENSE))
+        return SPELL_MISS_NONE;
+
+    // Ranged attack cannot be parry/dodge
+    if (attType == RANGED_ATTACK)
+        return SPELL_MISS_NONE;
+
+    bool canDodge = true;
+    bool canParry = true;
+    bool canBlock = pSpellEntry->HasAttribute(SPELL_ATTR_EX3_COMPLETELY_BLOCKED);
+
+    // Check for attack from behind
+    if (!pVictim->HasInArc(this))
+    {
+        // Can`t dodge from behind in PvP (but its possible in PvE)
+        if (IsPlayer() && pVictim->IsPlayer())
+            canDodge = false;
+
+        // Can`t parry or block
+        canParry = false;
+        canBlock = false;
+    }
+
+    if (Creature const* pCreatureVictim = pVictim->ToCreature())
+    {
+        if (pCreatureVictim->HasExtraFlag(CREATURE_FLAG_EXTRA_NO_PARRY))
+            canParry = false;
+        if (pCreatureVictim->HasExtraFlag(CREATURE_FLAG_EXTRA_NO_BLOCK))
+            canBlock = false;
+    }
+    else if (Player const* pPlayerVictim = pVictim->ToPlayer())
+    {
+        if (!pPlayerVictim->CanParry())
+            canParry = false;
+        if (!pPlayerVictim->CanBlock())
+            canBlock = false;
+    }
+
+    float const levelMultiplier = !pVictim->IsPlayer() && pVictim->GetLevel() < 10 ? pVictim->GetLevel() / 10.0f : 1.0f;
+
+    if (canDodge)
+    {
+        int32 const dodgeModifier = pVictim->IsPlayer() ? skillDiff * 4 : skillDiff * 10;
+        int32 const dodgeChance = std::max(0, int32(pVictim->GetUnitDodgeChance() * 100.0f) - dodgeModifier);
+
+        tmp += uint32(dodgeChance * levelMultiplier);
+        if (roll < tmp)
+            return SPELL_MISS_DODGE;
+    }
+
+    if (canParry)
+    {
+        int32 const parryModifier = pVictim->IsPlayer() ? skillDiff * 4 : cappedSkillDiff < -10 ? 60 * cappedSkillDiff : 20 * cappedSkillDiff;
+        int32 const parryChance = std::max(0, int32(pVictim->GetUnitParryChance() * 100.0f) - parryModifier);
+
+        tmp += uint32(parryChance * levelMultiplier);
+        if (roll < tmp)
+            return SPELL_MISS_PARRY;
+    }
+
+    // Fully blockable spells miss on a block rolled here, partial blocks are rolled in damage calculation
+    if (canBlock && pVictim->RollSpellBlockChanceOutcome(this, attType))
+        return SPELL_MISS_BLOCK;
+
+    return SPELL_MISS_NONE;
 }
 
 SpellMissInfo SpellCaster::MagicSpellHitResult(Unit const* pVictim, SpellEntry const* pSpellEntry, Spell* pSpell)
@@ -828,11 +952,9 @@ int32 SpellCaster::MagicSpellHitChance(Unit const* pVictim, SpellEntry const* pS
     else
         modHitChance = 94 - (leveldif - 2) * lchance;
 
-    // Miss chance due to level difference is capped according to tests on classic.
-    // Test: lvl 1 player casts Fireball on a lvl 60 player in a duel
-    // Result: 83 hits 284 resists, hit ratio of 22%
-    if (modHitChance < 22)
-        modHitChance = 22;
+    // A player's miss chance from the level difference is capped at two in three
+    if (IsPlayer() && modHitChance < 33)
+        modHitChance = 33;
 
     // Spellmod from SPELLMOD_RESIST_MISS_CHANCE
     if (Unit* pUnit = ToUnit())
@@ -864,7 +986,34 @@ int32 SpellCaster::MagicSpellHitChance(Unit const* pVictim, SpellEntry const* pS
 
     // Increase hit chance from attacker SPELL_AURA_MOD_SPELL_HIT_CHANCE and attacker ratings
     if (Unit* pUnit = ToUnit())
+    {
         modHitChance += int32(pUnit->m_modSpellHitChance);
+
+        if (Creature const* creature = pUnit->ToCreature())
+        {
+            Totem const* totem = creature->ToTotem();
+            Unit* owner = totem ? pUnit->GetOwner() : nullptr;
+            Player const* playerOwner = owner ? owner->ToPlayer() : nullptr;
+
+            if (playerOwner && playerOwner->GetClass() == CLASS_SHAMAN &&
+                playerOwner->GetTotem(TOTEM_SLOT_FIRE) == totem &&
+                (pSpellEntry->GetSpellSchoolMask() & SPELL_SCHOOL_MASK_FIRE) &&
+                pSpellEntry->HasEffect(SPELL_EFFECT_SCHOOL_DAMAGE))
+                modHitChance += int32(playerOwner->m_modSpellHitChance);
+        }
+
+        if (pUnit->IsPet())
+        {
+            if (Unit* owner = pUnit->GetOwner())
+            {
+                for (const auto aura : pUnit->GetAurasByType(SPELL_AURA_MOD_PET_SPELL_HIT_PERCENT_OF_OWNER))
+                    modHitChance += owner->m_modSpellHitChance * aura->GetModifier()->m_amount / 100.0f;
+
+                for (const auto aura : owner->GetAurasByType(SPELL_AURA_MOD_PET_SPELL_HIT_PERCENT_OF_OWNER))
+                    modHitChance += owner->m_modSpellHitChance * aura->GetModifier()->m_amount / 100.0f;
+            }
+        }
+    }
 
     // Nostalrius: sorts binaires.
     if (pSpellEntry->IsBinary())
@@ -902,10 +1051,12 @@ float SpellCaster::GetSpellResistChance(Unit const* victim, uint32 schoolMask, b
         float const skill = std::max(GetSkillMaxForLevel(victim), uint16(100));
         // Convert resistance value to vulnerability percentage through comparision with skill
         resistModHitChance = (float(resistModHitChance) / skill);
-        if (resistModHitChance < -0.75f)
-            resistModHitChance = -0.75f;
         return resistModHitChance;
     }
+
+    // Holy damage is never resisted by level or resistance
+    if (schoolMask & SPELL_SCHOOL_MASK_HOLY)
+        return 0.0f;
 
     uint32 const uiLevel = GetLevel();
 
@@ -987,6 +1138,7 @@ uint32 SpellCaster::SpellCriticalDamageBonus(SpellEntry const* spellProto, uint3
     uint32 creatureTypeMask = pVictim->GetCreatureTypeMask();
 
     float critPctDamageMod = pUnit ? pUnit->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_CRIT_PERCENT_VERSUS, creatureTypeMask) : 1;
+    critPctDamageMod *= pVictim->GetTotalAuraMultiplier(SPELL_AURA_MOD_CRIT_DAMAGE_BONUS_TAKEN);
 
     damage = (damage + crit_bonus) * critPctDamageMod;
 
@@ -1073,7 +1225,26 @@ void SpellCaster::SendHealSpellLog(Unit const* pTarget, uint32 spellId, uint32 a
 
 void SpellCaster::EnergizeBySpell(Unit* pTarget, uint32 spellId, uint32 amount, Powers powertype)
 {
-    SendEnergizeSpellLog(pTarget, spellId, amount, powertype);
+    uint32 logAmount = amount;
+    if (powertype == POWER_MANA && logAmount)
+    {
+        int32 const manaGainMod = pTarget->GetTotalAuraModifier(SPELL_AURA_MOD_MANA_GAIN_PERCENT);
+        if (manaGainMod)
+        {
+            float const multiplier = std::max(0.0f, (100.0f + manaGainMod) / 100.0f);
+            logAmount = uint32(float(logAmount) * multiplier);
+        }
+    }
+
+    SendEnergizeSpellLog(pTarget, spellId, logAmount, powertype);
+
+    // Power gains cause threat: five times the amount for energy, half for the rest.
+    if (Unit* pUnit = ToUnit())
+    {
+        float const multiplier = powertype == POWER_ENERGY ? 5.0f : 0.5f;
+        pTarget->GetHostileRefManager().threatAssist(pUnit, logAmount * multiplier, sSpellMgr.GetSpellEntry(spellId));
+    }
+
     // needs to be called after sending spell log
     pTarget->ModifyPower(powertype, amount);
 }
@@ -1141,6 +1312,9 @@ float SpellCaster::CalcArmorReducedDamage(Unit const* pVictim, uint32 const dama
     // Ignore enemy armor by SPELL_AURA_MOD_TARGET_RESISTANCE aura
     if (pUnit)
         armor += pUnit->GetTotalAuraModifierByMiscMask(SPELL_AURA_MOD_TARGET_RESISTANCE, SPELL_SCHOOL_MASK_NORMAL);
+
+    if (pUnit)
+        armor *= std::max(0.0f, (100.0f - pUnit->GetTotalAuraModifier(SPELL_AURA_MOD_IGNORE_TARGET_ARMOR)) / 100.0f);
 
     if (armor < 0.0f)
         armor = 0.0f;
@@ -1230,13 +1404,7 @@ float SpellCaster::CalculateSpellEffectValue(Unit const* target, SpellEntry cons
         spellProto->Effect[effect_index] != SPELL_EFFECT_WEAPON_PERCENT_DAMAGE &&
         spellProto->Effect[effect_index] != SPELL_EFFECT_KNOCK_BACK &&
         (spellProto->Effect[effect_index] != SPELL_EFFECT_APPLY_AURA || spellProto->EffectApplyAuraName[effect_index] != SPELL_AURA_MOD_DECREASE_SPEED))
-    {
-        CreatureClassLevelStats const* pCLS = sObjectMgr.GetCreatureClassLevelStats(1, GetLevel());
-        float CLSPowerCreature = pCLS->melee_damage;
-        CreatureClassLevelStats const* spellCLS = sObjectMgr.GetCreatureClassLevelStats(1, spellProto->spellLevel);
-        float CLSPowerSpell = spellCLS->melee_damage;
-        value = value * (CLSPowerCreature / CLSPowerSpell);
-    }
+        value *= 0.25f * std::exp(int32(GetLevel()) * (70 - int32(spellProto->spellLevel)) / 1000.0f);
     return value;
 }
 
@@ -1407,6 +1575,17 @@ float SpellCaster::MeleeDamageBonusDone(Unit const* pVictim, float pdamage, Weap
     if (pUnit)
         DonePercent *= pUnit->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_DONE_VERSUS, creatureTypeMask);
 
+    // Damage the victim takes from this player's own pet.
+    if (pUnit && pUnit->IsPet())
+    {
+        if (Unit* owner = pUnit->GetOwner())
+        {
+            for (auto const aura : pVictim->GetAurasByType(SPELL_AURA_MOD_DAMAGE_TAKEN_FROM_CASTER_PET))
+                if (aura->GetCasterGuid() == owner->GetObjectGuid())
+                    DonePercent *= (aura->GetModifier()->m_amount + 100.0f) / 100.0f;
+        }
+    }
+
     // final calculation
     // =================
 
@@ -1514,6 +1693,24 @@ float SpellCaster::SpellHealingBonusDone(Unit const* pVictim, SpellEntry const* 
                 case 3736: // Hateful Totem of the Third Wind / Increased Lesser Healing Wave / Savage Totem of the Third Wind
                     DoneTotal += i->GetModifier()->m_amount;
                     break;
+                case 5069: // Spiritual Healing
+                    DoneTotalMod *= (100.0f + i->GetModifier()->m_amount) / 100.0f;
+                    break;
+                case 5065: // Empowered Recovery
+                {
+                    if (!pVictim)
+                        break;
+
+                    for (Aura const* aura : pVictim->GetAurasByType(SPELL_AURA_PERIODIC_HEAL))
+                    {
+                        if (aura->GetSpellProto()->IsFitToFamily<SPELLFAMILY_PRIEST, CF_PRIEST_RENEW>())
+                        {
+                            DoneTotalMod *= (100.0f + i->GetModifier()->m_amount) / 100.0f;
+                            break;
+                        }
+                    }
+                    break;
+                }
                 default:
                     break;
             }
@@ -1539,6 +1736,25 @@ float SpellCaster::SpellHealingBonusDone(Unit const* pVictim, SpellEntry const* 
     return heal < 0 ? 0 : heal;
 }
 
+// Spell power a pet takes from its owner's ranged attack power, granted by auras on the pet or on the owner.
+static int32 GetPetSpellPowerFromOwner(Unit const* pet, SpellSchoolMask schoolMask)
+{
+    if (!pet->IsPet())
+        return 0;
+
+    Unit const* owner = pet->GetOwner();
+    if (!owner)
+        return 0;
+
+    int32 benefit = 0;
+    for (Unit const* holder : { pet, owner })
+        for (auto const aura : holder->GetAurasByType(SPELL_AURA_MOD_PET_SPELL_DAMAGE_PERCENT_OF_OWNER))
+            if ((aura->GetModifier()->m_miscvalue & schoolMask) != 0)
+                benefit += int32(owner->GetTotalAttackPowerValue(RANGED_ATTACK) * aura->GetModifier()->m_amount / 100.0f);
+
+    return benefit;
+}
+
 float SpellCaster:: SpellBaseHealingBonusDone(SpellSchoolMask schoolMask)
 {
     float AdvertisedBenefit = 0;
@@ -1549,6 +1765,12 @@ float SpellCaster:: SpellBaseHealingBonusDone(SpellSchoolMask schoolMask)
         for (const auto i : mHealingDone)
             if ((i->GetModifier()->m_miscvalue & schoolMask) != 0)
                 AdvertisedBenefit += i->GetModifier()->m_amount;
+
+        for (auto const aura : pUnit->GetAurasByType(SPELL_AURA_MOD_SPELL_HEALING_OF_ARMOR_PERCENT))
+            if ((aura->GetModifier()->m_miscvalue & schoolMask) != 0)
+                AdvertisedBenefit += int32(float(pUnit->GetArmor()) * aura->GetModifier()->m_amount / 100.0f);
+
+        AdvertisedBenefit += GetPetSpellPowerFromOwner(pUnit, schoolMask);
 
         // Healing bonus of spirit, intellect and strength
         if (GetTypeId() == TYPEID_PLAYER)
@@ -1634,9 +1856,23 @@ float SpellCaster::SpellDamageBonusDone(Unit const* pVictim, SpellEntry const* s
     if (pUnit)
         DoneTotalMod *= pUnit->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_DONE_VERSUS, creatureTypeMask);
 
+    // Damage the victim takes from this player's own pet.
+    if (pUnit && pUnit->IsPet())
+    {
+        if (Unit* owner = pUnit->GetOwner())
+        {
+            for (auto const aura : pVictim->GetAurasByType(SPELL_AURA_MOD_DAMAGE_TAKEN_FROM_CASTER_PET))
+                if (aura->GetCasterGuid() == owner->GetObjectGuid())
+                    DoneTotalMod *= (aura->GetModifier()->m_amount + 100.0f) / 100.0f;
+        }
+    }
+
     // Add flat bonus from spell damage creature
     if (pUnit)
         DoneTotal += pUnit->GetTotalAuraModifierByMiscMask(SPELL_AURA_MOD_DAMAGE_DONE_CREATURE, creatureTypeMask);
+
+    // Bonus damage that does not go through the spell power coefficient.
+    float DoneTotalNoCoeff = 0.0f;
 
     // done scripted mod (take it from owner)
     Unit* owner = pUnit ? pUnit->GetOwner() : nullptr;
@@ -1656,19 +1892,45 @@ float SpellCaster::SpellDamageBonusDone(Unit const* pVictim, SpellEntry const* s
                     DoneTotal += i->GetModifier()->m_amount;
                     break;
                 }
-                case 4555: // Improved Moonfire (Idol of the moon)
+                case 4555: // Improved Moonfire
                 {
-                    // Idol of the moon was bugged during vanilla 1.12
-                    // Following math is based on reported numbers from classic and an old post on allakhazam and wowhead classic
-                    // Direct damage bonus = 17/8 % and Dot damage bonus = 17/tickcount %
-                    // Further information and discussion can be found at vmangos PR #2802
-                    uint32 divisor = 800;
-                    if (damagetype == DOT)
+                    DoneTotalMod += i->GetModifier()->m_amount / 100.0f;
+                    break;
+                }
+                case 5066: // Planning Ahead
+                {
+                    if (!owner->HasAura(51578))
+                        DoneTotalMod += i->GetModifier()->m_amount / 100.0f;
+                    break;
+                }
+                case 5067: // Trap Mastery
+                {
+                    DoneTotalMod += i->GetModifier()->m_amount / 100.0f;
+                    break;
+                }
+                case 5068: // Untamed Trapper
+                {
+                    float const attackPower = owner->GetTotalAttackPowerValue(BASE_ATTACK);
+                    switch (spellProto->Id)
                     {
-                        divisor = 100 * spellProto->GetAuraMaxTicks();
+                        case 13797: // Immolation Trap
+                        case 14298:
+                        case 14299:
+                        case 14300:
+                        case 14301:
+                            if (effectIndex == EFFECT_INDEX_0)
+                                DoneTotalNoCoeff += int32(attackPower / 10.0f);
+                            break;
+                        case 13812: // Explosive Trap
+                        case 14314:
+                        case 14315:
+                            if (effectIndex == EFFECT_INDEX_0)
+                                DoneTotalNoCoeff += int32(attackPower / 6.5f);
+                            else if (effectIndex == EFFECT_INDEX_1)
+                                DoneTotalNoCoeff += int32(attackPower / 30.0f);
+                            break;
                     }
-
-                    DoneTotal += i->GetModifier()->m_amount * pdamage / divisor;
+                    break;
                 }
             }
         }
@@ -1703,7 +1965,7 @@ float SpellCaster::SpellDamageBonusDone(Unit const* pVictim, SpellEntry const* s
     // apply ap bonus and benefit affected by spell power implicit coeffs and spell level penalties
     DoneTotal = SpellBonusWithCoeffs(spellProto, effectIndex, DoneTotal, DoneAdvertisedBenefit, damagetype, true, this, spell);
 
-    float tmpDamage = (pdamage + DoneTotal * int32(stack)) * DoneTotalMod;
+    float tmpDamage = (pdamage + (DoneTotal + DoneTotalNoCoeff) * int32(stack)) * DoneTotalMod;
     // apply spellmod to Done damage (flat and pct)
     if (pUnit)
     {
@@ -1728,6 +1990,12 @@ int32 SpellCaster::SpellBaseDamageBonusDone(SpellSchoolMask schoolMask)
                 i->GetSpellProto()->EquippedItemInventoryTypeMask == 0)          //  0 == any inventory type (not wand then)
                 DoneAdvertisedBenefit += i->GetModifier()->m_amount;
         }
+
+        DoneAdvertisedBenefit += GetPetSpellPowerFromOwner(pUnit, schoolMask);
+
+        for (auto const aura : pUnit->GetAurasByType(SPELL_AURA_MOD_SPELL_DAMAGE_OF_INTELLECT_PERCENT))
+            if ((aura->GetModifier()->m_miscvalue & schoolMask) != 0)
+                DoneAdvertisedBenefit += int32(pUnit->GetStat(STAT_INTELLECT) * aura->GetModifier()->m_amount / 100.0f);
 
         if (GetTypeId() == TYPEID_PLAYER)
         {
@@ -2446,6 +2714,13 @@ void SpellCaster::AddGCD(SpellEntry const* spellEntry, uint32 forcedDuration /*=
     uint32 gcdRecTime = forcedDuration ? forcedDuration : spellEntry->StartRecoveryTime;
     if (!gcdRecTime)
         return;
+
+    // controlled units follow the cast speed like players (the player path passes an already scaled duration)
+    if (!forcedDuration && gcdRecTime >= 1000 && gcdRecTime <= 1500 && IsUnit() && !IsPlayer())
+    {
+        float const scaled = float(gcdRecTime) * GetFloatValue(UNIT_MOD_CAST_SPEED);
+        gcdRecTime = uint32(std::max(1000.0f, std::min(1500.0f, scaled)));
+    }
 
     m_GCDCatMap.emplace(spellEntry->StartRecoveryCategory, std::chrono::milliseconds(gcdRecTime) + sWorld.GetCurrentClockTime());
 }

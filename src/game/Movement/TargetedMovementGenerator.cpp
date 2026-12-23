@@ -130,33 +130,20 @@ void ChaseMovementGenerator<T>::_setTargetLocation(T &owner)
     {
         if (owner.CanReachWithMeleeAutoAttack(i_target.getTarget()))
         {
-            bool futureOkay = true;
-
-            if (i_target->IsMoving())
-            {
-                Position futurePos;
-                if (i_target->ExtrapolateMovement(i_target->m_movementInfo, 200, futurePos.x, futurePos.y, futurePos.z, futurePos.o))
-                    if (!i_target->CanReachWithMeleeAutoAttackAtPosition(&owner, futurePos.x, futurePos.y, futurePos.z))
-                        futureOkay = false;
-            }
-
-            if (futureOkay)
-            {
-                losResult = owner.IsWithinLOSInMap(i_target.getTarget());
-                losChecked = true;
-                if (losResult)
-                    return;
-            }
+            losResult = owner.IsWithinLOSInMap(i_target.getTarget());
+            losChecked = true;
+            if (losResult)
+                return;
         }
 
         // Avoid collisions between mobs.
         // This function takes on a random angle.
+        // It fails when the walk ray cannot leave the target's nav polygon (target standing just
+        // off the mesh, at a wall or ledge); it then leaves the target's own position in x, y, z
+        // and the chase paths there, as Tortoise does. Giving up instead kept the chaser standing
+        // and its target "unreachable", so its AI stopped updating.
         if (!i_target->GetRandomAttackPoint(&owner, x, y, z))
-        {
-            traceFog("fog_nopoint", owner.GetPositionX(), owner.GetPositionY(), owner.GetPositionZ());
-            m_bReachable = false;
-            return;
-        }
+            traceFog("fog_nopoint", x, y, z);
     }
     // prevent redundant micro-movement for pets, other followers.
     else if (!i_target->IsMoving() && owner.movespline->Finalized() && !this->IsFarEnoughToMoveStationaryFollower(owner))
@@ -207,17 +194,6 @@ void ChaseMovementGenerator<T>::_setTargetLocation(T &owner)
     {
         traceFog("fog_nopath", owner.GetPositionX(), owner.GetPositionY(), owner.GetPositionZ());
         return;
-    }
-
-    if (owner.IsPet())
-    {
-        // prevent pets from going through closed doors
-        path.CutPathWithDynamicLoS();
-        if (path.getPath().size() == 2 && path.Length() < 0.1f)
-        {
-            m_bReachable = false;
-            return;
-        }
     }
 
     if (!m_bReachable && !!(pathType & PATHFIND_INCOMPLETE) && owner.HasUnitState(UNIT_STATE_ALLOW_INCOMPLETE_PATH))
@@ -277,15 +253,6 @@ void ChaseMovementGenerator<T>::_setTargetLocation(T &owner)
     {
         G3D::Vector3 const fd = owner.movespline->FinalDestination();
         traceFog(m_bReachable ? "fog_go" : "fog_go_unreach", fd.x, fd.y, fd.z);
-    }
-
-    // Fly-hack
-    if (Player* player = i_target->ToPlayer())
-    {
-        float allowed_dist = owner.GetCombatReach(false) + i_target->GetCombatReach(false) + 5.0f;
-        G3D::Vector3 dest = owner.movespline->FinalDestination();
-        if ((player->GetPositionZ() - allowed_dist - 5.0f) > dest.z)
-            player->GetCheatData()->OnUnreachable(&owner);
     }
 }
 
@@ -364,7 +331,7 @@ bool ChaseMovementGenerator<T>::Update(T &owner, uint32 const&  time_diff)
                     targetMoved = true;
 
                 if (!targetMoved)
-                    targetMoved = (dest.x != i_target->GetPositionX() || dest.y != i_target->GetPositionY() || dest.z != i_target->GetPositionZ());
+                    targetMoved = !i_target->IsWithinDist3d(dest.x, dest.y, dest.z, 0.5f);
 
                 // Chase movement may be interrupted
                 if (!targetMoved)
@@ -375,13 +342,6 @@ bool ChaseMovementGenerator<T>::Update(T &owner, uint32 const&  time_diff)
                 {
                     m_bRecalculateTravel = true;
                     owner.GetMotionMaster()->SetNeedAsyncUpdate();
-                }
-                else
-                {
-                    // Fly-hack
-                    if (Player* player = i_target->ToPlayer())
-                        if ((player->GetPositionZ() - allowed_dist - 5.0f) > dest.z)
-                            player->GetCheatData()->OnUnreachable(&owner);
                 }
             }
         }
@@ -426,21 +386,6 @@ bool ChaseMovementGenerator<T>::Update(T &owner, uint32 const&  time_diff)
                     else if (m_bCanSpread)
                         DoSpreadIfNeeded(owner, i_target.getTarget());
                 }
-            }
-        }
-
-        // In melee reach but without sight of the target (e.g. backed out onto a ledge):
-        // a target standing still never triggers a new path above, so the chaser would
-        // stand there without swinging or casting. Force a new path now and then.
-        m_losRepathTimer.Update(time_diff);
-        if (m_losRepathTimer.Passed())
-        {
-            m_losRepathTimer.Reset(1000);
-            if (owner.IsCreature() && !m_fOffset && !owner.HasUnitState(UNIT_STATE_ALLOW_LOS_ATTACK) &&
-                owner.CanReachWithMeleeAutoAttack(i_target.getTarget()) && !owner.IsWithinLOSInMap(i_target.getTarget()))
-            {
-                m_bRecalculateTravel = true;
-                owner.GetMotionMaster()->SetNeedAsyncUpdate();
             }
         }
 
@@ -639,9 +584,12 @@ void FollowMovementGenerator<T>::_setTargetLocation(T &owner)
 
     float x, y, z;
 
-    // Can switch transports during follow movement.
+    Creature* const creatureOwner = owner.ToCreature();
+    bool const isPet = creatureOwner && creatureOwner->IsPet();
+
+    // Pets and players can switch transports during follow movement, other followers stay where they are.
     GenericTransport* transport = i_target.getTarget()->GetTransport();
-    if (transport != owner.GetTransport())
+    if ((isPet || owner.IsPlayer()) && transport != owner.GetTransport())
     {
         if (owner.GetTransport())
             owner.GetTransport()->RemoveFollowerFromTransport(i_target.getTarget(), &owner);
@@ -697,21 +645,38 @@ void FollowMovementGenerator<T>::_setTargetLocation(T &owner)
     PathFinder path(&owner);
 
     // allow pets following their master to cheat while generating paths
+    bool const petFollowing = isPet && owner.HasUnitState(UNIT_STATE_FOLLOW);
     Movement::MoveSplineInit init(owner, "FollowMovementGenerator<T>::_setTargetLocation");
     path.SetTransport(transport);
-    path.calculate(x, y, z, true);
+    path.calculate(x, y, z, petFollowing);
 
     PathType pathType = path.getPathType();
     m_bReachable = pathType & (PATHFIND_NORMAL | PATHFIND_DEST_FORCED);
 
+    if (!petFollowing && pathType == PATHFIND_NOPATH)
+        return;
+
     if (!m_bReachable && !!(pathType & PATHFIND_INCOMPLETE) && owner.HasUnitState(UNIT_STATE_ALLOW_INCOMPLETE_PATH))
         m_bReachable = true;
 
+    // Enforce stricter checking inside dungeons
+    if (m_bReachable && owner.GetMap() && owner.GetMap()->IsDungeon())
+    {
+        // Check dest coords to ensure reachability
+        G3D::Vector3 const endPos = path.getActualEndPosition();
+        if (!owner.CanReachWithMeleeAutoAttackAtPosition(i_target.getTarget(), endPos[0], endPos[1], endPos[2]))
+            m_bReachable = false;
+    }
+
     m_bRecalculateTravel = false;
 
-    // Prevent redundant moves
-    // He is flying too high for me. Moving a few meters wont change anything.
-    if (path.Length() < 4.0f && (i_target->GetPositionZ() - owner.GetPositionZ()) > 10.0f)
+    // Try to prevent redundant micro-moves
+    float const pathLength = path.Length();
+    if (pathLength < 0.4f ||
+        (pathLength < 4.0f && (i_target->GetPositionZ() - owner.GetPositionZ()) > 10.0f) || // He is flying too high for me. Moving a few meters wont change anything.
+        (!petFollowing && (pathType & PATHFIND_NOPATH)) ||
+        (!petFollowing && (pathType & PATHFIND_INCOMPLETE) && !owner.HasUnitState(UNIT_STATE_ALLOW_INCOMPLETE_PATH)) ||
+        (!petFollowing && !m_bReachable && !(owner.IsPlayer() && owner.HasUnitState(UNIT_STATE_FOLLOW))))
     {
         if (owner.IsWithinLOSInMap(i_target.getTarget()))
         {
@@ -725,25 +690,39 @@ void FollowMovementGenerator<T>::_setTargetLocation(T &owner)
     m_bTargetReached = false;
     init.Move(&path);
 
-    float const dist = path.Length();
-    if (owner.GetCharmerOrOwnerGuid() == i_target->GetObjectGuid() && dist > owner.GetSpeed(MOVE_RUN) &&
-       (!i_target->IsInCombat() && !owner.IsInCombat() || i_target->IsPlayer() && i_target->IsMounted()))
+    if (petFollowing)
     {
-        float speed = i_target->GetSpeedForMovementInfo(i_target->m_movementInfo);
-        if (!speed || dist > 10.0f)
-            speed = std::max(speed, owner.GetSpeedForMovementInfo(owner.m_movementInfo));
+        float const dist = path.Length();
+        init.SetWalk(false);
+        float const speedupDistance = m_fOffset * 2.0f + owner.GetObjectBoundingRadius() + i_target->GetObjectBoundingRadius();
+        if (dist > speedupDistance)
+        {
+            Unit* pOwner = owner.GetCharmerOrOwner();
+            if (pOwner && ((!pOwner->IsInCombat() && !owner.IsInCombat()) || (pOwner->IsPlayer() && pOwner->IsMounted())))
+            {
+                float distFactor = 1.0f;
+                if (pOwner->IsMounted())
+                    distFactor += 0.04f * (dist - speedupDistance * 2);
+                else
+                    distFactor += 0.04f * (dist - speedupDistance);
 
-        float distFactor = 1.0f + 0.04f * (dist - speed);
-        if (distFactor < 1.0f) distFactor = 1.0f;
-        if (distFactor > 2.1f) distFactor = 2.1f;
-        speed *= distFactor;
+                if (distFactor < 1.0f)
+                    distFactor = 1.0f;
 
-        init.SetVelocity(speed);
+                if (distFactor > 2.1f)
+                    distFactor = 2.1f;
+
+                init.SetVelocity(distFactor * owner.GetSpeed(MOVE_RUN));
+            }
+        }
+        else if (dist < 2.0f)
+            init.SetWalk(true);
+
+        init.SetFacing(i_target->GetOrientation());
     }
     else
-        init.SetWalk(dist < 2.0f);
+        init.SetWalk(owner.IsCreature() && i_target->IsWalking()); // other followers walk when the target walks
 
-    init.SetFacing(i_target->GetOrientation());
     init.Launch();
     m_checkDistanceTimer.Reset(500);
 }
@@ -785,11 +764,7 @@ bool FollowMovementGenerator<T>::Update(T &owner, uint32 const&  time_diff)
     {
         m_checkDistanceTimer.Reset(100);
         //More distance let have better performance, less distance let have more sensitive reaction at target move.
-        if (!owner.movespline->Finalized() &&
-                 ((!m_fOffset && i_target->IsWithinDist(&owner, 0.0f)) ||
-                 (i_target->IsPlayer() && !i_target->IsMoving() &&
-                 Geometry::GetDistance3D(owner.movespline->FinalDestination(), i_target->GetPosition()) > (m_fOffset + owner.GetObjectBoundingRadius() + i_target->GetObjectBoundingRadius() + 0.5f) &&
-                 Geometry::GetDistance3D(owner.GetPosition(), i_target->GetPosition()) <= (m_fOffset + owner.GetObjectBoundingRadius() + i_target->GetObjectBoundingRadius() + 0.5f))))
+        if (!owner.movespline->Finalized() && !m_fOffset && i_target->IsWithinDist(&owner, 0.0f))
         {
             owner.movespline->_Interrupt();
             interrupted = true;
@@ -813,7 +788,7 @@ bool FollowMovementGenerator<T>::Update(T &owner, uint32 const&  time_diff)
 
             // Follow movement may be interrupted
             if (!targetMoved && owner.movespline->Finalized())
-                targetMoved = this->IsFarEnoughToMoveStationaryFollower(owner);
+                targetMoved = !owner.IsWithinDist3d(dest.x, dest.y, dest.z, m_fOffset + i_target->GetObjectBoundingRadius() + 0.5f);
 
             if (targetMoved)
             {

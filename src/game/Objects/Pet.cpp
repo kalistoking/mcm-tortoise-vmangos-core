@@ -659,11 +659,11 @@ void Pet::SetDeathState(DeathState s)                       // overwrite virtual
 
         SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_STUNNED);
 
-        // Despawn after 1 hour for hunter pets.
-        if (GetPetType() == HUNTER_PET)
-            m_corpseDecayTimer = 3600000;
-        else
+        // Corpses stay for 1 hour, a summoned demon's for 15 seconds.
+        if (GetPetType() == SUMMON_PET)
             m_corpseDecayTimer = 15000;
+        else
+            m_corpseDecayTimer = 3600000;
     }
     else if (GetDeathState() == ALIVE)
     {
@@ -1372,50 +1372,42 @@ bool Pet::InitStatsForLevel(uint32 petlevel, Unit const* owner)
     float healthMod = owner->IsPlayer() ? 1.0f : _GetHealthMod(cinfo->rank);
     float damageMod = owner->IsPlayer() ? 1.0f : _GetDamageMod(cinfo->rank);
 
+    // Every pet starts from 50 armor per level; the creature's own health, mana and damage are those of its template level, not of the pet level.
+    SetCreateResistance(SPELL_SCHOOL_NORMAL, int32(petlevel * 50));
+    CreatureClassLevelStats const* pTemplate = sObjectMgr.GetCreatureClassLevelStats(cinfo->unit_class, cinfo->level_max);
+    float const templateHealth = std::round(pTemplate->health * cinfo->health_multiplier);
+    float const templateMana = std::round(pTemplate->mana * cinfo->mana_multiplier);
+
     switch (GetPetType())
     {
         case SUMMON_PET:
         {
+            SetBaseWeaponDamage(BASE_ATTACK, MINDAMAGE, float(damageMod * (petlevel * 1.15 * 1.05) * (float)GetAttackTime(BASE_ATTACK) / 2000));
+            SetBaseWeaponDamage(BASE_ATTACK, MAXDAMAGE, float(damageMod * (petlevel * 1.45 * 1.05) * (float)GetAttackTime(BASE_ATTACK) / 2000));
+
             PetLevelInfo const* pInfo = sObjectMgr.GetPetLevelInfo(creatureId, petlevel);
-            CreatureClassLevelStats const* pCLS = GetClassLevelStats();
-
-            // damage is only set in db for some creatures
-            if (pInfo && pInfo->dmgMin && pInfo->dmgMax)
-            {
-                SetBaseWeaponDamage(BASE_ATTACK, MINDAMAGE, damageMod * pInfo->dmgMin);
-                SetBaseWeaponDamage(BASE_ATTACK, MAXDAMAGE, damageMod * pInfo->dmgMax);
-            }
-            else
-            {
-                float const meleeDamageAverage = pCLS->melee_damage * cinfo->damage_multiplier * damageMod;
-                float const meleeDamageVariance = meleeDamageAverage * cinfo->damage_variance;
-                SetBaseWeaponDamage(BASE_ATTACK, MINDAMAGE, meleeDamageAverage - meleeDamageVariance);
-                SetBaseWeaponDamage(BASE_ATTACK, MAXDAMAGE, meleeDamageAverage + meleeDamageVariance);
-            }
-
-            if (pInfo && pInfo->armor)
-                SetCreateResistance(SPELL_SCHOOL_NORMAL, int32(pInfo->armor));
-            else
-                SetCreateResistance(SPELL_SCHOOL_NORMAL, pCLS->armor * cinfo->armor_multiplier);
-
             if (pInfo)                                      // exist in DB
             {
                 SetCreateHealth(pInfo->health * healthMod);
                 SetCreateMana(pInfo->mana);
+
+                if (pInfo->armor > 0)
+                    SetCreateResistance(SPELL_SCHOOL_NORMAL, int32(pInfo->armor));
 
                 for (int stat = 0; stat < MAX_STATS; ++stat)
                     SetCreateStat(Stats(stat), float(pInfo->stats[stat]));
             }
             else
             {
-                SetCreateHealth(pCLS->health * cinfo->health_multiplier * healthMod);
-                SetCreateMana(pCLS->mana * cinfo->mana_multiplier);
+                // remove the elite bonus of the template's value
+                SetCreateHealth(uint32(templateHealth / cinfo->level_max / (1 + 2 * cinfo->rank) * petlevel * healthMod));
+                SetCreateMana(uint32(templateMana / cinfo->level_max / (1 + 2 * cinfo->rank) * petlevel * healthMod));
 
-                SetCreateStat(STAT_STRENGTH, pCLS->strength);
-                SetCreateStat(STAT_AGILITY, pCLS->agility);
-                SetCreateStat(STAT_STAMINA, pCLS->stamina);
-                SetCreateStat(STAT_INTELLECT, pCLS->intellect);
-                SetCreateStat(STAT_SPIRIT, pCLS->spirit);
+                SetCreateStat(STAT_STRENGTH, 22);
+                SetCreateStat(STAT_AGILITY, 22);
+                SetCreateStat(STAT_STAMINA, 25);
+                SetCreateStat(STAT_INTELLECT, 28);
+                SetCreateStat(STAT_SPIRIT, 27);
             }
             break;
         }
@@ -1439,17 +1431,13 @@ bool Pet::InitStatsForLevel(uint32 petlevel, Unit const* owner)
             else                                            // not exist in DB, use some default fake data
             {
                 sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Hunter pet levelstats missing in DB");
-                CreatureClassLevelStats const* pCLS = GetClassLevelStats();
+                SetCreateHealth(uint32(templateHealth / cinfo->level_max / (1 + 2 * cinfo->rank) * petlevel * healthMod));
 
-                // disregard template multiplier
-                SetCreateHealth(pCLS->health * healthMod);
-                SetCreateResistance(SPELL_SCHOOL_NORMAL, pCLS->armor);
-
-                SetCreateStat(STAT_STRENGTH, pCLS->strength);
-                SetCreateStat(STAT_AGILITY, pCLS->agility);
-                SetCreateStat(STAT_STAMINA, pCLS->stamina);
-                SetCreateStat(STAT_INTELLECT, pCLS->intellect);
-                SetCreateStat(STAT_SPIRIT, pCLS->spirit);
+                SetCreateStat(STAT_STRENGTH, 22);
+                SetCreateStat(STAT_AGILITY, 22);
+                SetCreateStat(STAT_STAMINA, 25);
+                SetCreateStat(STAT_INTELLECT, 28);
+                SetCreateStat(STAT_SPIRIT, 27);
             }
             break;
         }
@@ -1460,21 +1448,13 @@ bool Pet::InitStatsForLevel(uint32 petlevel, Unit const* owner)
 
             ToggleUnitFlagsFromStaticFlags();
 
-            CreatureClassLevelStats const* pCLS = GetClassLevelStats();
-            SetCreateHealth(pCLS->health * cinfo->health_multiplier * healthMod);
-            SetCreateMana(pCLS->mana * cinfo->mana_multiplier);
-            SetCreateResistance(SPELL_SCHOOL_NORMAL, pCLS->armor * cinfo->armor_multiplier);
+            SetCreateHealth(uint32(templateHealth * healthMod));
+            SetCreateMana(uint32(templateMana));
 
-            float const meleeDamageAverage = pCLS->melee_damage * cinfo->damage_multiplier * damageMod;
+            float const meleeDamageAverage = pTemplate->melee_damage * cinfo->damage_multiplier * damageMod;
             float const meleeDamageVariance = meleeDamageAverage * cinfo->damage_variance;
             SetBaseWeaponDamage(BASE_ATTACK, MINDAMAGE, meleeDamageAverage - meleeDamageVariance);
             SetBaseWeaponDamage(BASE_ATTACK, MAXDAMAGE, meleeDamageAverage + meleeDamageVariance);
-
-            SetCreateStat(STAT_STRENGTH, pCLS->strength);
-            SetCreateStat(STAT_AGILITY, pCLS->agility);
-            SetCreateStat(STAT_STAMINA, pCLS->stamina);
-            SetCreateStat(STAT_INTELLECT, pCLS->intellect);
-            SetCreateStat(STAT_SPIRIT, pCLS->spirit);
             break;
         }
         default:
@@ -2098,6 +2078,15 @@ void Pet::InitPetCreateSpells()
         }
     }
 
+    // Pet Avoidance passives.
+    if (Player* playerOwner = GetOwner() ? GetOwner()->ToPlayer() : nullptr)
+    {
+        if (playerOwner->GetClass() == CLASS_WARLOCK && getPetType() == SUMMON_PET && GetLevel() >= 50)
+            AddSpell(46024);
+        else if (playerOwner->GetClass() == CLASS_HUNTER && getPetType() == HUNTER_PET)
+            AddSpell(46023);
+    }
+
     LearnPetPassives();
 
     CastPetAuras(false);
@@ -2330,11 +2319,7 @@ void Pet::CastPetAuras(bool current)
 
 void Pet::CastPetAura(PetAura const* aura)
 {
-    uint32 auraId = aura->GetAura(GetEntry());
-    if (!auraId)
-        return;
-
-    CastSpell(this, auraId, true);
+    CastPetAuraOnUnit(aura, this);
 }
 
 void Pet::RemoveAllCooldowns(bool sendOnly)

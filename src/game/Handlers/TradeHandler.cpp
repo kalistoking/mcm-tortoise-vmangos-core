@@ -27,6 +27,7 @@
 #include "Opcodes.h"
 #include "Player.h"
 #include "Item.h"
+#include "Chat.h"
 #include "Spell.h"
 #include "SocialMgr.h"
 #include "Language.h"
@@ -99,6 +100,25 @@ void WorldSession::SendUpdateTrade(bool trader_state /*= true*/)
 }
 
 //==============================================================
+// A raid item traded inside its window is bound for good, and the raid map is told who passed it to whom.
+static void EndRaidTradeOnExchange(Item* item, Player* from, Player* to)
+{
+    if (!item->IsSoulBound() || !item->IsRaidTradeable())
+        return;
+
+    item->EndRaidTradeWindow();
+
+    ItemPrototype const* proto = item->GetProto();
+    if (!proto || !*proto->Name1)
+        return;
+
+    std::string const announce = std::string(from->GetName()) + " trades item " + proto->Name1 + " to " + to->GetName() + ".";
+    WorldPacket data;
+    ChatHandler::BuildChatPacket(data, CHAT_MSG_SYSTEM, announce.c_str());
+    from->GetMap()->SendToPlayers(&data);
+}
+
+//==============================================================
 // transfer the items to the players
 
 void WorldSession::MoveItems(Item* myItems[], Item* hisItems[])
@@ -140,6 +160,8 @@ void WorldSession::MoveItems(Item* myItems[], Item* hisItems[])
                     myItems[i]->DeleteAllFromDB();
                 }
 
+                EndRaidTradeOnExchange(myItems[i], _player, trader);
+
                 // store
                 trader->MoveItemToInventory(traderDst, myItems[i], true, true);
 
@@ -165,6 +187,8 @@ void WorldSession::MoveItems(Item* myItems[], Item* hisItems[])
                     hisItems[i]->DeleteFromInventoryDB();
                     hisItems[i]->DeleteAllFromDB();
                 }
+
+                EndRaidTradeOnExchange(hisItems[i], trader, _player);
 
                 // store
                 _player->MoveItemToInventory(playerDst, hisItems[i], true, true);
@@ -718,6 +742,15 @@ void WorldSession::HandleSetTradeItemOpcode(WorldPackets::Trade::SetTradeItem co
     // check cheating, can't fail with correct client operations
     Item* item = _player->GetItemByPos(packet.bag, packet.slot);
     if (!item || (packet.tradeSlot != TRADE_SLOT_NONTRADED && !item->CanBeTraded()))
+    {
+        SendTradeStatus(TRADE_STATUS_TRADE_CANCELED);
+        return;
+    }
+
+    // a soulbound item passes only in its raid trade window, to a raider it was looted with, on that raid map
+    if (packet.tradeSlot != TRADE_SLOT_NONTRADED && item->IsSoulBound() &&
+        (_player->GetGroup() != my_trade->GetTrader()->GetGroup() ||
+         !item->CanRaidTradeTo(my_trade->GetTrader()->GetObjectGuid(), _player->GetMapId())))
     {
         SendTradeStatus(TRADE_STATUS_TRADE_CANCELED);
         return;

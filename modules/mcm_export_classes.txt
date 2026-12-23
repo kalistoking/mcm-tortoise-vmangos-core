@@ -42,6 +42,8 @@ TargetedEmoteCleanupEvent
 McmLabRollScope
 ScriptedAI
 BasicAI
+GuardAI
+TotemAI
 Script
 ScriptedInstance
 ScriptedFollowerAI

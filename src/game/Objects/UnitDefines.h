@@ -63,7 +63,7 @@ enum MovementChangeType
 
 // For this time difference is computed regen value
 #define REGEN_TIME_PLAYER_FULL     2000
-#define REGEN_TIME_CREATURE_FULL   5000
+#define REGEN_TIME_CREATURE_FULL   2000
 
 #define UNIT_PVP_COMBAT_TIMER 5500
 

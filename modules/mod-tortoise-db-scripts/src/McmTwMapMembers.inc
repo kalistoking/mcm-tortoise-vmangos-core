@@ -146,6 +146,6 @@ bool ScriptCommand_SendGossipMenu(const TwScriptInfo& script, WorldObject* sourc
 bool ScriptCommand_CloseGossip(const TwScriptInfo& script, WorldObject* source, WorldObject* target);
 bool ScriptCommand_UnitList(const TwScriptInfo& script, WorldObject* source, WorldObject* target);
 bool ScriptCommand_SetAttackTimer(const TwScriptInfo& script, WorldObject* source, WorldObject* /*target*/);
-void ScriptsProcessNow(uint32, ObjectGuid, ObjectGuid) {}                      // inert: no step scheduler of the TW kind on this core (boot line)
-void CancelGenericScript(uint32, ObjectGuid, bool = false) {}                  // inert, as above
+void ScriptsProcessNow(uint32 scriptId, ObjectGuid sourceGuid, ObjectGuid targetGuid);   // McmScriptCommands.cpp
+void CancelGenericScript(uint32 scriptId, ObjectGuid sourceGuid, bool allSources = false);   // McmScriptCommands.cpp
 void AddMapTimer(uint32 ms, uint32 scriptId, ObjectGuid sourceGuid, ObjectGuid targetGuid);   // McmScriptCommands.cpp

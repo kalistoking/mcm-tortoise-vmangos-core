@@ -449,6 +449,11 @@ class Aura
         void HandleManaShield(bool apply, bool Real);
         // Nostalrius
         void HandleAuraAuraSpell(bool apply, bool real);
+        void HandleEnableFlying(bool apply, bool real);
+        void HandleModHealingFromArmor(bool apply, bool real);
+        void HandleAuraModPetStatsFromOwner(bool apply, bool real);
+        void HandleAuraModAttackPowerArea(bool apply, bool real);
+        void HandleAuraModAttackPowerPercentArea(bool apply, bool real);
         void HandleInterruptRegen(bool apply, bool real);
 
         virtual ~Aura();

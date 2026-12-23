@@ -320,7 +320,7 @@ void WorldSession::HandleSendMailCallback(WorldSession::AsyncMailSendRequest* re
         // Turtle specific: an item bound to the account can be mailed
         if (!item->HasFlag(ITEM_FIELD_FLAGS, ITEM_DYNFLAG_BOA))
         {
-            if (!item->CanBeTraded())
+            if (!item->CanBeTraded() || item->IsSoulBound())
             {
                 SendMailResult(0, MAIL_SEND, MAIL_ERR_INTERNAL_ERROR);
                 return;

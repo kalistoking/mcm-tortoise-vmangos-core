@@ -64,7 +64,7 @@ void PetEventAI::MoveInLineOfSight(Unit* pWho)
         return;
 #endif
 
-    if (m_creature->CanInitiateAttack() && pWho->IsTargetableBy(m_creature))
+    if (m_creature->CanInitiateAttack() && m_creature->IsValidAttackTarget(pWho))
     {
         float const attackRadius = m_creature->GetAttackDistance(pWho);
         if (m_creature->IsWithinDistInMap(pWho, attackRadius, true, SizeFactor::None) && m_creature->IsHostileTo(pWho) &&
@@ -221,7 +221,8 @@ void PetEventAI::UpdateAI(uint32 const uiDiff)
         if (m_creature->IsInCombat() && !(hasAliveOwner && pOwner->IsInCombat()))
             m_creature->OnLeaveCombat();
 
-        if (hasAliveOwner && m_creature->GetCharmInfo()->HasCommandState(COMMAND_FOLLOW) && !m_creature->HasUnitState(UNIT_STATE_FOLLOW))
+        if (hasAliveOwner && m_creature->GetCharmInfo()->HasCommandState(COMMAND_FOLLOW) && !m_creature->HasUnitState(UNIT_STATE_FOLLOW) &&
+            m_creature->GetMotionMaster()->GetCurrentMovementGeneratorType() != POINT_MOTION_TYPE)
         {
             m_creature->GetMotionMaster()->MoveFollow(m_creature->GetCharmerOrOwner(), PET_FOLLOW_DIST, m_creature->GetFollowAngle());
             if (m_creature->GetCharmInfo())

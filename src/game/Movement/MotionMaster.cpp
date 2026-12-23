@@ -379,11 +379,18 @@ void MotionMaster::MoveTargetedHome()
     Creature* pCreature = m_owner->ToCreature();
     if (!pCreature)
     {
+        // a player charmed by a creature has no home: when the charmer evades, he follows the charmer
+        if (Unit* charmer = m_owner->IsPlayer() ? m_owner->GetCharmer() : nullptr)
+        {
+            Mutate(new FollowMovementGenerator<Player>(*charmer, PET_FOLLOW_DIST, PET_FOLLOW_ANGLE));
+            return;
+        }
+
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "%s attempt targeted home", m_owner->GetGuidStr().c_str());
         return;
     }
 
-    if (!pCreature->GetFollowTargetGuid() || pCreature->HasStaticFlag(CREATURE_STATIC_FLAG_SESSILE))
+    if (!pCreature->GetFollowTargetGuid())
     {
         // Manual exception for linked mobs
         if (m_owner->IsLinkingEventTrigger() && m_owner->GetMap()->GetCreatureLinkingHolder()->TryFollowMaster(pCreature))
@@ -895,17 +902,6 @@ bool MotionMaster::MoveDistance(Unit const* pTarget, float distance)
         return false;
 
     if (m_owner->GetDistanceSqr(x, y, z) == 0.0f)
-        return false;
-
-    // LOS alone does not catch navmesh borders (fences, cliffs), and without
-    // a valid path the spline shortcuts straight through geometry, so verify
-    // reachability first. A shortcut flagged PATHFIND_NORMAL is a legitimate
-    // direct move (swimming to shore, maps without mmaps) and stays allowed.
-    PathFinder path(m_owner);
-    path.calculate(x, y, z);
-    PathType const pathType = path.getPathType();
-    if ((pathType & PATHFIND_NOPATH) ||
-        ((pathType & PATHFIND_SHORTCUT) && !(pathType & PATHFIND_NORMAL)))
         return false;
 
     if (m_owner->IsPlayer())

@@ -179,12 +179,6 @@ void WorldSession::HandleMoveWorldportAck()
             GetPlayer()->SendInstanceResetWarning(mEntry->id, timeleft);
         }
     }
-    else if (!mEntry->IsDungeon())
-    {
-        MapEntry const* oldMapEntry = sMapStorage.LookupEntry<MapEntry>(oldLoc.mapId);
-        if (oldMapEntry->IsDungeon())
-            GetPlayer()->ResetPersonalInstanceOnLeaveDungeon(oldLoc.mapId);
-    }
 
     GetPlayer()->RemoveAurasWithInterruptFlags(AURA_INTERRUPT_ENTER_WORLD_CANCELS);
 

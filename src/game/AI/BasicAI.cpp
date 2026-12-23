@@ -53,10 +53,7 @@ bool BasicAI::IsProximityAggroAllowedFor(Unit* pTarget) const
     if (m_creature->GetVictim() == pTarget)
         return true;
 
-    if (m_creature->GetMap()->IsDungeon())
-        return true;
-
-    return m_creature->HasExtraFlag(CREATURE_FLAG_EXTRA_NO_LEASH_EVADE);
+    return m_creature->GetMap()->IsDungeon();
 }
 
 void BasicAI::MoveInLineOfSight(Unit* pWho)

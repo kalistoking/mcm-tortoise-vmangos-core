@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Cartographer: every area of the `cartographer` table explored -> the player is told once; `.cartographer` lists what is left.
-// The Tortoise title (TITLE_CARTOGRAPHER) has no counterpart in this core: the module announces and counts, a title system can listen to the same hook.
+// The explorer of every area gets the Cartographer title (mod-titles).
 #include "scriptPCH.h"
 #include "ScriptObjects.h"
 #include "Mcm/McmHooks.h"
 #include "Chat.h"
 #include "Maps/Map.h"
+#include "../../mod-titles/src/mod_titles_api.h"
 #include <cstring>
 #include <memory>
 
@@ -98,8 +99,22 @@ namespace
             if (!player || !(g_mask[hit->explore_flag / 32 % PLAYER_EXPLORED_ZONES_SIZE] & (1u << (hit->explore_flag % 32))))
                 return false;
             if (HasAll(player))
+            {
                 ChatHandler(player).SendSysMessage("Congratulations! You have explored every area: you are a Cartographer.");
+                mod_titles::Award(player, mod_titles::TITLE_CARTOGRAPHER);
+            }
             return true;
+        }
+    };
+
+    class ModCartographerPlayer : public PlayerScript
+    {
+    public:
+        ModCartographerPlayer() : PlayerScript("mod-cartographer_player", { PLAYERHOOK_ON_LOGIN }) {}
+        void OnLogin(Player* player) override
+        {
+            if (HasAll(player))
+                mod_titles::Award(player, mod_titles::TITLE_CARTOGRAPHER);
         }
     };
 
@@ -118,5 +133,6 @@ namespace
 void Addmod_cartographerScripts()
 {
     new ModCartographerWorld();
+    new ModCartographerPlayer();
     new ModCartographerCommands();
 }

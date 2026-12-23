@@ -10,6 +10,8 @@
 #include <set>
 #include <string>
 #include "Creature.h"
+#include "Spells/SpellMgr.h"
+#include "Unit.h"
 #include "CreatureEventAI.h"
 #include "ThreatManager.h"
 #include "ScriptMgr.h"
@@ -55,8 +57,18 @@ namespace McmTw
     void SetHold(Creature* c, uint32 hold) { if (c) c->SetHold(CreatureHold(hold)); }
     bool IsVisibilityHold(Creature const* c) { return GetHold(c) == HOLD_HIDDEN; }
 
-    void AddSpellCooldown(Unit* /*u*/, uint32 /*spellId*/, uint32 /*itemId*/, time_t /*expiry*/) {}
-    void RemoveAllSpellCooldown(Unit* /*u*/) {}
+    void AddSpellCooldown(Unit* u, uint32 spellId, uint32 /*itemId*/, time_t expiry)
+    {
+        SpellEntry const* spell = sSpellMgr.GetSpellEntry(spellId);
+        time_t const now = time(nullptr);
+        if (u && spell && expiry > now)
+            u->AddCooldown(spell, nullptr, false, uint32(expiry - now) * IN_MILLISECONDS);
+    }
+    void RemoveAllSpellCooldown(Unit* u)
+    {
+        if (u)
+            u->RemoveAllCooldowns();
+    }
 
     // ---- gaps with an upstream equivalent
     bool IsScriptLoaded(uint32 id)

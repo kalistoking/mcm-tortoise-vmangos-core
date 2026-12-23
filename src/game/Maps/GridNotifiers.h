@@ -984,21 +984,19 @@ namespace MaNGOS
                 if (u == i_funit)
                     return;
 
-                // too far
-                if (!i_funit->IsWithinDistInMap(u, i_range))
+                if (!u->CanAssistTo(i_funit, i_enemy, false))
                     return;
 
-                if (!u->CanBeTargetedByCallForHelp(i_funit, i_enemy, false))
+                // too far
+                if (!i_funit->IsWithinDistInMap(u, i_range))
                     return;
 
                 // only if see assisted creature
                 if (!i_funit->IsWithinLOSInMap(u))
                     return;
 
-                if (u->CanRespondToCallForHelpAgainst(i_enemy) && u->AI())
+                if (u->AI())
                     u->AI()->AttackStart(i_enemy);
-                else if (u->CanFleeFromCallForHelpAgainst(i_enemy))
-                    u->MoveAwayFromTarget(i_enemy, 10.0f);
             }
 
         private:

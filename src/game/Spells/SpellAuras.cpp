@@ -29,6 +29,7 @@
 #include "ObjectMgr.h"
 #include "SpellMgr.h"
 #include "Player.h"
+#include "Pet.h"
 #include "PlayerAI.h"
 #include "UpdateMask.h"
 #include "Spell.h"
@@ -176,7 +177,7 @@ pAuraHandler AuraHandler[TOTAL_AURAS] =
     &Aura::HandleAddModifier,                               //108 SPELL_AURA_ADD_PCT_MODIFIER
     &Aura::HandleNoImmediateEffect,                         //109 SPELL_AURA_ADD_TARGET_TRIGGER
     &Aura::HandleModPowerRegenPCT,                          //110 SPELL_AURA_MOD_POWER_REGEN_PERCENT
-    &Aura::HandleUnused,                                    //111 SPELL_AURA_ADD_CASTER_HIT_TRIGGER
+    &Aura::HandleNoImmediateEffect,                         //111 SPELL_AURA_ADD_CASTER_HIT_TRIGGER implemented in SpellCaster::SelectMagnetTarget
     &Aura::HandleNoImmediateEffect,                         //112 SPELL_AURA_OVERRIDE_CLASS_SCRIPTS implemented in diff functions.
     &Aura::HandleNoImmediateEffect,                         //113 SPELL_AURA_MOD_RANGED_DAMAGE_TAKEN implemented in Unit::MeleeDamageBonusTaken
     &Aura::HandleNoImmediateEffect,                         //114 SPELL_AURA_MOD_RANGED_DAMAGE_TAKEN_PCT implemented in Unit::MeleeDamageBonusTaken
@@ -211,7 +212,7 @@ pAuraHandler AuraHandler[TOTAL_AURAS] =
     &Aura::HandleAuraModResistanceExclusive,                //143 SPELL_AURA_MOD_RESISTANCE_EXCLUSIVE
     &Aura::HandleAuraSafeFall,                              //144 SPELL_AURA_SAFE_FALL                         implemented in WorldSession::HandleMovementOpcodes
     &Aura::HandleUnused,                                    //145 SPELL_AURA_CHARISMA obsolete?
-    &Aura::HandleAuraPersuaded,                             //146 SPELL_AURA_PERSUADED obsolete?
+    &Aura::HandleUnused,                                    //146 SPELL_AURA_PERSUADED obsolete?
     &Aura::HandleModMechanicImmunityMask,                   //147 SPELL_AURA_MECHANIC_IMMUNITY_MASK            implemented in Unit::IsImmuneToSpell and Unit::IsImmuneToSpellEffect (check part)
     &Aura::HandleAuraRetainComboPoints,                     //148 SPELL_AURA_RETAIN_COMBO_POINTS
     &Aura::HandleNoImmediateEffect,                         //149 SPELL_AURA_RESIST_PUSHBACK
@@ -259,40 +260,40 @@ pAuraHandler AuraHandler[TOTAL_AURAS] =
     &Aura::HandleAuraModUseNormalSpeed,                     //191 SPELL_AURA_USE_NORMAL_MOVEMENT_SPEED
     // Nostalrius - custom
     &Aura::HandleAuraAuraSpell,                             //192 SPELL_AURA_AURA_SPELL
-    &Aura::HandleNoImmediateEffect,                         //193 SPELL_AURA_SPLIT_DAMAGE_GROUP_PCT          no effect in this core
-    &Aura::HandleNoImmediateEffect,                         //194 SPELL_AURA_MOD_AOE_DAMAGE_PERCENT_TAKEN    no effect in this core
+    &Aura::HandleNoImmediateEffect,                         //193 SPELL_AURA_SPLIT_DAMAGE_GROUP_PCT          implemented in Unit::CalculateDamageAbsorbAndResist
+    &Aura::HandleNoImmediateEffect,                         //194 SPELL_AURA_MOD_AOE_DAMAGE_PERCENT_TAKEN    implemented in Unit::MeleeDamageBonusTaken and Unit::SpellDamageBonusTaken
     &Aura::HandleNoImmediateEffect,                         //195 SPELL_AURA_MOD_HONOR_GAIN                  implemented in Player::RewardHonorOnDeath
-    &Aura::HandleNoImmediateEffect,                         //196 SPELL_AURA_ENABLE_FLYING
-    &Aura::HandleNoImmediateEffect,                         //197 SPELL_AURA_MOD_PERIODIC_DAMAGE_PERCENT_TAKEN
-    &Aura::HandleNoImmediateEffect,                         //198 SPELL_AURA_MOD_CRIT_DAMAGE_BONUS_TAKEN
-    &Aura::HandleNoImmediateEffect,                         //199 SPELL_AURA_MOD_SPELL_HEALING_OF_ARMOR_PERCENT
-    &Aura::HandleNoImmediateEffect,                         //200 SPELL_AURA_TRANSFER_TOTEM_THREAT
-    &Aura::HandleNoImmediateEffect,                         //201 SPELL_AURA_TRIGGER_AURA_ON_TOTEMS
-    &Aura::HandleNoImmediateEffect,                         //202 SPELL_AURA_MOD_PET_STAT_PERCENT_OF_OWNER
-    &Aura::HandleNoImmediateEffect,                         //203 SPELL_AURA_MOD_PET_ARMOR_PERCENT_OF_OWNER
-    &Aura::HandleNoImmediateEffect,                         //204 SPELL_AURA_MOD_PET_RESISTANCE_PERCENT_OF_OWNER
-    &Aura::HandleNoImmediateEffect,                         //205 SPELL_AURA_MOD_PET_ATTACK_POWER_PERCENT_OF_OWNER
-    &Aura::HandleNoImmediateEffect,                         //206 SPELL_AURA_MOD_PET_SPELL_DAMAGE_PERCENT_OF_OWNER
-    &Aura::HandleNoImmediateEffect,                         //207 SPELL_AURA_MOD_ATTACK_AND_SPELL_RANGE
-    &Aura::HandleNoImmediateEffect,                         //208 SPELL_AURA_MOD_REAGENT_CONSUMPTION_CHANCE
-    &Aura::HandleNoImmediateEffect,                         //209 SPELL_AURA_MOD_MECHANIC_DURATION
-    &Aura::HandleNoImmediateEffect,                         //210 SPELL_AURA_MOD_SELF_RESURRECTION_RECOVERY
-    &Aura::HandleNoImmediateEffect,                         //211 SPELL_AURA_MOD_PET_SPELL_CRIT_PERCENT_OF_OWNER
-    &Aura::HandleNoImmediateEffect,                         //212 SPELL_AURA_MOD_IGNORE_TARGET_ARMOR
-    &Aura::HandleNoImmediateEffect,                         //213 SPELL_AURA_MOD_SPELL_DAMAGE_OF_INTELLECT_PERCENT
-    &Aura::HandleNoImmediateEffect,                         //214 SPELL_AURA_MOD_MANA_GAIN_PERCENT
-    &Aura::HandleNoImmediateEffect,                         //215 SPELL_AURA_MOD_PET_SPELL_HIT_PERCENT_OF_OWNER
-    &Aura::HandleNoImmediateEffect,                         //216 SPELL_AURA_MOD_PET_MELEE_HIT_PERCENT_OF_OWNER
-    &Aura::HandleNoImmediateEffect,                         //217 SPELL_AURA_MOD_ENERGY_REGEN_TIME
-    &Aura::HandleNoImmediateEffect,                         //218 SPELL_AURA_PERIODIC_TRIGGER_SPELL2
-    &Aura::HandleNoImmediateEffect,                         //219 SPELL_AURA_219
-    &Aura::HandleNoImmediateEffect,                         //220 SPELL_AURA_MOD_DAMAGE_TAKEN_FROM_CASTER_PET
-    &Aura::HandleNoImmediateEffect,                         //221 SPELL_AURA_MOD_ATTACK_POWER_AREA
-    &Aura::HandleNoImmediateEffect,                         //222 SPELL_AURA_MOD_ATTACK_POWER_PERCENT_AREA
-    &Aura::HandleNoImmediateEffect,                         //223 SPELL_AURA_MOD_ITEM_PROC_CHANCE
-    &Aura::HandleNoImmediateEffect,                         //224 SPELL_AURA_MOD_BLOCK_DAMAGE_PERCENT
-    &Aura::HandleNoImmediateEffect,                         //225 SPELL_AURA_MOD_GATHERING_ITEM_CHANCE
-    &Aura::HandleNoImmediateEffect,                         //226 SPELL_AURA_MOD_RAGE_FROM_DAMAGE_DEALT
+    &Aura::HandleEnableFlying,                              //196 SPELL_AURA_ENABLE_FLYING
+    &Aura::HandleNoImmediateEffect,                         //197 SPELL_AURA_MOD_PERIODIC_DAMAGE_PERCENT_TAKEN implemented in Unit::MeleeDamageBonusTaken and Unit::SpellDamageBonusTaken
+    &Aura::HandleNoImmediateEffect,                         //198 SPELL_AURA_MOD_CRIT_DAMAGE_BONUS_TAKEN     implemented where critical damage is calculated
+    &Aura::HandleModHealingFromArmor,                       //199 SPELL_AURA_MOD_SPELL_HEALING_OF_ARMOR_PERCENT implemented in SpellCaster::SpellBaseHealingBonusDone
+    &Aura::HandleNoImmediateEffect,                         //200 SPELL_AURA_TRANSFER_TOTEM_THREAT           implemented in ThreatManager::addThreat
+    &Aura::HandleAuraAuraSpell,                             //201 SPELL_AURA_TRIGGER_AURA_ON_TOTEMS
+    &Aura::HandleAuraModPetStatsFromOwner,                  //202 SPELL_AURA_MOD_PET_STAT_PERCENT_OF_OWNER   implemented in Creature::UpdateStats
+    &Aura::HandleAuraModPetStatsFromOwner,                  //203 SPELL_AURA_MOD_PET_ARMOR_PERCENT_OF_OWNER  implemented in Pet::UpdateArmor
+    &Aura::HandleAuraModPetStatsFromOwner,                  //204 SPELL_AURA_MOD_PET_RESISTANCE_PERCENT_OF_OWNER implemented in Pet::UpdateResistances
+    &Aura::HandleAuraModPetStatsFromOwner,                  //205 SPELL_AURA_MOD_PET_ATTACK_POWER_PERCENT_OF_OWNER implemented in Pet::UpdateAttackPowerAndDamage
+    &Aura::HandleAuraModPetStatsFromOwner,                  //206 SPELL_AURA_MOD_PET_SPELL_DAMAGE_PERCENT_OF_OWNER implemented where pet spell power is calculated
+    &Aura::HandleNoImmediateEffect,                         //207 SPELL_AURA_MOD_ATTACK_AND_SPELL_RANGE      implemented in the range checks
+    &Aura::HandleNoImmediateEffect,                         //208 SPELL_AURA_MOD_REAGENT_CONSUMPTION_CHANCE  implemented in Spell::TakeReagents
+    &Aura::HandleNoImmediateEffect,                         //209 SPELL_AURA_MOD_MECHANIC_DURATION           implemented in SpellAuraHolder
+    &Aura::HandleNoImmediateEffect,                         //210 SPELL_AURA_MOD_SELF_RESURRECTION_RECOVERY  implemented in Spell::EffectSelfResurrect
+    &Aura::HandleAuraModPetStatsFromOwner,                  //211 SPELL_AURA_MOD_PET_SPELL_CRIT_PERCENT_OF_OWNER implemented in Unit::GetSpellCritChance
+    &Aura::HandleNoImmediateEffect,                         //212 SPELL_AURA_MOD_IGNORE_TARGET_ARMOR         implemented in armor reduction
+    &Aura::HandleNoImmediateEffect,                         //213 SPELL_AURA_MOD_SPELL_DAMAGE_OF_INTELLECT_PERCENT implemented in SpellBaseDamageBonusDone
+    &Aura::HandleNoImmediateEffect,                         //214 SPELL_AURA_MOD_MANA_GAIN_PERCENT           implemented in Unit::ModifyPower and Player::UpdateManaRegen
+    &Aura::HandleAuraModPetStatsFromOwner,                  //215 SPELL_AURA_MOD_PET_SPELL_HIT_PERCENT_OF_OWNER implemented in SpellCaster::MagicSpellHitChance
+    &Aura::HandleAuraModPetStatsFromOwner,                  //216 SPELL_AURA_MOD_PET_MELEE_HIT_PERCENT_OF_OWNER implemented in SpellCaster::GetMeleeMissChance
+    &Aura::HandleNoImmediateEffect,                         //217 SPELL_AURA_MOD_ENERGY_REGEN_TIME           implemented in Player::RegenerateAll
+    &Aura::HandleNoImmediateEffect,                         //218 SPELL_AURA_PERIODIC_TRIGGER_SPELL2         no spell gives it a triggered spell
+    &Aura::HandleNoImmediateEffect,                         //219 SPELL_AURA_219                             unused
+    &Aura::HandleNoImmediateEffect,                         //220 SPELL_AURA_MOD_DAMAGE_TAKEN_FROM_CASTER_PET implemented in the damage done bonuses
+    &Aura::HandleAuraModAttackPowerArea,                    //221 SPELL_AURA_MOD_ATTACK_POWER_AREA
+    &Aura::HandleAuraModAttackPowerPercentArea,             //222 SPELL_AURA_MOD_ATTACK_POWER_PERCENT_AREA
+    &Aura::HandleNoImmediateEffect,                         //223 SPELL_AURA_MOD_ITEM_PROC_CHANCE            implemented in Player::CastItemCombatSpell
+    &Aura::HandleNoImmediateEffect,                         //224 SPELL_AURA_MOD_BLOCK_DAMAGE_PERCENT        implemented where block is applied
+    &Aura::HandleNoImmediateEffect,                         //225 SPELL_AURA_MOD_GATHERING_ITEM_CHANCE       implemented in LootStoreItem::Roll
+    &Aura::HandleNoImmediateEffect,                         //226 SPELL_AURA_MOD_RAGE_FROM_DAMAGE_DEALT      proc, see Unit::HandleModRageFromDamageDealtAuraProc
 };
 
 static AuraType const frozenAuraTypes[] = { SPELL_AURA_MOD_ROOT, SPELL_AURA_MOD_STUN, SPELL_AURA_NONE };
@@ -465,14 +466,14 @@ AreaAura::AreaAura(SpellEntry const* spellproto, SpellEffectIndex eff, int32 *cu
         case SPELL_EFFECT_APPLY_AREA_AURA_PARTY:
             m_areaAuraType = AREA_AURA_PARTY;
             if (target->GetCharmerOrOwnerOrOwnGuid().IsCreature())
-                m_areaAuraType = AREA_AURA_CREATURE_GROUP;
+                m_areaAuraType = AREA_AURA_FRIEND;
             if (target->GetTypeId() == TYPEID_UNIT && ((Creature*)target)->IsTotem())
                 m_modifier.m_auraname = SPELL_AURA_NONE;
             break;
         case SPELL_EFFECT_APPLY_AREA_AURA_RAID:
             m_areaAuraType = AREA_AURA_RAID;
             if (target->GetCharmerOrOwnerOrOwnGuid().IsCreature())
-                m_areaAuraType = AREA_AURA_CREATURE_GROUP;
+                m_areaAuraType = AREA_AURA_FRIEND;
             if (target->GetTypeId() == TYPEID_UNIT && ((Creature*)target)->IsTotem())
                 m_modifier.m_auraname = SPELL_AURA_NONE;
             break;
@@ -662,7 +663,7 @@ void AreaAura::Update(uint32 diff)
                             Player* Target = itr->getSource();
                             if (Target && Target->IsAlive() && Target->GetSubGroup() == subgroup &&
                                (!Target->m_duel || owner == Target) && caster->IsFriendlyTo(Target) &&
-                               (caster->IsPvP() || !Target->IsPvP())) // auras dont affect pvp flagged targets if caster is not flagged
+                               (caster->IsPvP() || !Target->IsPvP() || Target->GetMapId() > 1)) // outside the continents pvp flagged targets get unflagged auras too
                             {
                                 if (caster->IsWithinDistInMap(Target, m_radius))
                                     targets.push_back(Target);
@@ -698,7 +699,7 @@ void AreaAura::Update(uint32 diff)
                             Player* Target = itr->getSource();
                             if (Target && Target->IsAlive() &&
                                 caster->IsFriendlyTo(Target) &&
-                               (caster->IsPvP() || !Target->IsPvP())) // auras dont affect pvp flagged targets if caster is not flagged
+                               (caster->IsPvP() || !Target->IsPvP() || Target->GetMapId() > 1)) // outside the continents pvp flagged targets get unflagged auras too
                             {
                                 if (caster->IsWithinDistInMap(Target, m_radius))
                                     targets.push_back(Target);
@@ -739,6 +740,31 @@ void AreaAura::Update(uint32 diff)
                 {
                     if (owner != caster && caster->IsWithinDistInMap(owner, m_radius))
                         targets.push_back(owner);
+                    else if (Pet* pet = caster->GetPet())
+                    {
+                        if (pet->IsAlive() && caster->IsWithinDistInMap(pet, m_radius))
+                            targets.push_back(pet);
+                    }
+
+                    switch (GetId())                        // Master Demonologist and Soul Link reach an enslaved demon
+                    {
+                        case 18731:
+                        case 18743:
+                        case 18744:
+                        case 18748:
+                        case 18749:
+                        case 18750:
+                        case 18751:
+                        case 18752:
+                        {
+                            Unit* charm = caster->GetCharm();
+                            if (caster->IsWarlockEnslavedDemon(charm) && caster->IsWithinDistInMap(charm, m_radius))
+                                targets.push_back(charm);
+                            break;
+                        }
+                        default:
+                            break;
+                    }
                     break;
                 }
                 case AREA_AURA_PET:
@@ -1225,7 +1251,7 @@ void Aura::TriggerSpell()
                         if (triggerTarget->GetTypeId() != TYPEID_PLAYER)
                             return;
                         Item* item = ((Player*)triggerTarget)->GetWeaponForAttack(BASE_ATTACK);
-                        if (!item)
+                        if (!item || item->IsRaidTradeable())
                             return;
                         uint32 enchant_id = 0;
                         switch (GetId())
@@ -1707,6 +1733,11 @@ void Aura::HandleAuraDummy(bool apply, bool Real)
         return;
 
     Unit* target = GetTarget();
+
+    // Spirit Armor (shaman talent): shield armor bonus of Player::UpdateArmor
+    if (GetId() >= 45951 && GetId() <= 45953)
+        if (Player* player = target->ToPlayer())
+            player->UpdateArmor();
 
     // AT APPLY
     if (apply)
@@ -2474,6 +2505,12 @@ std::pair<unsigned int, float> GetShapeshiftDisplayInfo(ShapeshiftForm form, Uni
     case FORM_TREE:
         display_id = 864;
         break;
+    case FORM_NEW_TREE:
+        if (target->IsPlayer())
+            display_id = Player::TeamForRace(target->GetRace()) == ALLIANCE ? 2451 : 864;
+        else
+            display_id = 15374;
+        break;
     case FORM_SPIRITOFREDEMPTION:
         display_id = 16031;
         break;
@@ -2485,6 +2522,43 @@ std::pair<unsigned int, float> GetShapeshiftDisplayInfo(ShapeshiftForm form, Uni
     case FORM_STEALTH:*/
     default:
         break;
+    }
+
+    // Glyph auras of the Turtle client change the look of a form.
+    if (target->IsPlayer())
+    {
+        struct GlyphDisplay { ShapeshiftForm form; uint32 glyph; uint32 alliance; uint32 horde; };
+        static GlyphDisplay const glyphs[] =
+        {
+            { FORM_CAT,       53002, 11444, 10054 },        // Frostsaber
+            { FORM_TRAVEL,    53005,  1992,  2161 },        // Forest Stag
+            { FORM_AQUA,      53026,  4591,  4591 },        // Orca
+            { FORM_BEAR,      53008, 19168, 19169 },        // Ice Bear
+            { FORM_DIREBEAR,  53008, 19168, 19169 },
+            { FORM_GHOSTWOLF, 53029,  3123,  4613 },        // Ghostwolf
+            { FORM_MOONKIN,   53020, 12237, 12237 },        // Frostkin
+            { FORM_BEAR,      53011, 20405, 20406 },        // Emerald Bear
+            { FORM_DIREBEAR,  53011, 20405, 20406 },
+            { FORM_MOONKIN,   53014, 20408, 20409 },        // Dreamkin
+            { FORM_CAT,       53017, 20410, 20410 },        // Panther
+            { FORM_TRAVEL,    36521, 20611, 20611 },        // White Stag
+            { FORM_NEW_TREE,  57571, 18031, 18031 },        // Arcane Treant
+            { FORM_NEW_TREE,  50923, 18030, 18030 },        // Autumn Treant
+            { FORM_NEW_TREE,  50926, 18029, 18029 },        // Golden Treant
+            { FORM_NEW_TREE,  50929,  6351,  6351 },        // Withered Treant
+            { FORM_MOONKIN,   53023,     0,     0 },        // Moon: the own model
+        };
+
+        for (auto const& glyph : glyphs)
+        {
+            if (glyph.form != form || !target->HasAura(glyph.glyph))
+                continue;
+
+            display_id = Player::TeamForRace(target->GetRace()) == ALLIANCE ? glyph.alliance : glyph.horde;
+            if (!display_id)
+                display_id = target->GetNativeDisplayId();
+            break;
+        }
     }
     return {display_id,mod};
 }
@@ -3151,6 +3225,9 @@ void Aura::HandleModPossess(bool apply, bool Real)
         pCaster->ModPossess(pTarget, apply, m_removeMode, GetSpellProto());
     }
 
+    // the possessed creature hates its possessor by its own health
+    pTarget->AddThreat(pCaster, float(pTarget->GetHealth()), false, GetSpellProto()->GetSpellSchoolMask());
+
     if (apply)
     {
         if (Player* pPlayerCaster = pCaster->ToPlayer())
@@ -3493,6 +3570,7 @@ void Aura::HandleModCharm(bool apply, bool Real)
         else
             target->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PLAYER_CONTROLLED);
 
+        caster->CastEnslavedDemonPetAuras();
         NotifyAuraScriptsCharmStateChanged(caster, target, true);
     }
     else
@@ -3500,7 +3578,10 @@ void Aura::HandleModCharm(bool apply, bool Real)
         Creature* pCreatureTarget = target->ToCreature();
         Player* pPlayerTarget = target->ToPlayer();
 
-        NotifyAuraScriptsCharmStateChanged(caster ? caster : target->GetCharmer(), target, false);
+        Unit* charmCaster = caster ? caster : target->GetCharmer();
+        NotifyAuraScriptsCharmStateChanged(charmCaster, target, false);
+        if (charmCaster)
+            charmCaster->RemoveEnslavedDemonPetAuras();
 
         target->SetCharmerGuid(ObjectGuid());
 
@@ -3798,6 +3879,26 @@ void Aura::HandleAuraModStun(bool apply, bool Real)
 
         if (!target->HasUnitState(UNIT_STATE_ROOT | UNIT_STATE_PENDING_ROOT))         // prevent allow move if have also root effect
             target->SetRooted(false);
+
+        // Wyvern Sting: the damage over time begins when the sleep ends
+        if (GetSpellProto()->IsFitToFamily<SPELLFAMILY_HUNTER, CF_HUNTER_MISC>())
+        {
+            Unit* caster = GetCaster();
+            if (!caster || !caster->IsPlayer())
+                return;
+
+            uint32 spellId = 0;
+            switch (GetId())
+            {
+                case 19386: spellId = 24131; break;
+                case 24132: spellId = 24134; break;
+                case 24133: spellId = 24135; break;
+                default: return;
+            }
+
+            if (SpellEntry const* spellInfo = sSpellMgr.GetSpellEntry(spellId))
+                caster->CastSpell(target, spellInfo, true, nullptr, this);
+        }
     }
 }
 
@@ -5708,6 +5809,10 @@ void Aura::HandleShapeshiftBoosts(bool apply)
         case FORM_MOONKIN:
             spellId1 = 24905;
             break;
+        case FORM_NEW_TREE:
+            spellId1 = 45707;
+            spellId2 = 45706;
+            break;
         case FORM_SPIRITOFREDEMPTION:
             spellId1 = 27792;
             spellId2 = 27795;                               // must be second, this important at aura remove to prevent to early iterator invalidation.
@@ -6062,12 +6167,9 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
 
             if (spellProto->Effect[GetEffIndex()] == SPELL_EFFECT_PERSISTENT_AREA_AURA)
             {
-                SpellMissInfo result = pCaster->SpellHitResult(target, spellProto, GetEffIndex(), false);
-                if (result != SPELL_MISS_NONE)
-                {
-                    pCaster->SendSpellMiss(target, GetId(), result);
+                // a tick that misses says nothing to the client
+                if (pCaster->SpellHitResult(target, spellProto, GetEffIndex(), false) != SPELL_MISS_NONE)
                     return;
-                }
             }
 
             // Check for immune (not use charges)
@@ -6107,12 +6209,16 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
             // Consecration: recalculate the damage on each tick
             if (spellProto->IsFitToFamily<SPELLFAMILY_PALADIN, CF_PALADIN_CONSECRATION>())
                 fdamage = pCaster->SpellDamageBonusDone(target, GetSpellProto(), GetEffIndex(), m_currentBasePoints, DOT, GetStackAmount());
-            // Curse of Agony damage-per-tick calculation
+            // Curse of Agony damage-per-tick calculation: only the last third is stronger, the first ticks
+            // are not reduced. A bound aura script does it itself.
             else if (spellProto->IsFitToFamily<SPELLFAMILY_WARLOCK, CF_WARLOCK_CURSE_OF_AGONY>())
-                fdamage += (-1 + ((int)GetAuraTicks() - 1) / 4) * (spellProto->CalculateSimpleValue(EFFECT_INDEX_0) / 2.0);
+            {
+                if (!GetAuraScript())
+                    fdamage += std::max((-1 + ((int)GetAuraTicks() - 1) / 4) * (spellProto->CalculateSimpleValue(EFFECT_INDEX_0) / 2.0), 0.0);
+            }
             // Starshards damage-per-tick calculation
             else if (spellProto->IsFitToFamily<SPELLFAMILY_PRIEST, CF_PRIEST_STARSHARDS>())
-                fdamage += (-1 + ((int)GetAuraTicks() - 1) / 2) * (spellProto->CalculateSimpleValue(EFFECT_INDEX_0) / 3.0);
+                fdamage += std::max((-1 + ((int)GetAuraTicks() - 1) / 2) * (spellProto->CalculateSimpleValue(EFFECT_INDEX_0) / 3.0), 0.0);
 
             if (GetAuraScript())
             {
@@ -6191,12 +6297,9 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
 
             if (spellProto->Effect[GetEffIndex()] == SPELL_EFFECT_PERSISTENT_AREA_AURA)
             {
-                SpellMissInfo result = pCaster->SpellHitResult(target, spellProto, GetEffIndex(), false);
-                if (result != SPELL_MISS_NONE)
-                {
-                    pCaster->SendSpellMiss(target, GetId(), result);
+                // a tick that misses says nothing to the client
+                if (pCaster->SpellHitResult(target, spellProto, GetEffIndex(), false) != SPELL_MISS_NONE)
                     return;
-                }
             }
 
             // Check for immune
@@ -6399,12 +6502,9 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
 
             if (spellProto->Effect[GetEffIndex()] == SPELL_EFFECT_PERSISTENT_AREA_AURA)
             {
-                SpellMissInfo result = pCaster->SpellHitResult(target, spellProto, GetEffIndex(), false);
-                if (result != SPELL_MISS_NONE)
-                {
-                    pCaster->SendSpellMiss(target, GetId(), result);
+                // a tick that misses says nothing to the client
+                if (pCaster->SpellHitResult(target, spellProto, GetEffIndex(), false) != SPELL_MISS_NONE)
                     return;
-                }
             }
 
             // Check for immune (not use charges)
@@ -6939,6 +7039,20 @@ SpellAuraHolder::SpellAuraHolder(SpellEntry const* spellproto, Unit* target, Uni
     Unit* unitCaster = caster && caster->IsType(TYPEMASK_UNIT) ? (Unit*)caster : nullptr;
 
     m_duration = m_maxDuration = spellproto->CalculateDuration(unitCaster, target, m_auraScript);
+
+    if (m_maxDuration > 0)
+    {
+        if (uint32 const mechanicMask = spellproto->GetAllSpellMechanicMask())
+        {
+            for (auto const aura : target->GetAurasByType(SPELL_AURA_MOD_MECHANIC_DURATION))
+            {
+                uint32 const mechanic = aura->GetModifier()->m_miscvalue;
+                if (mechanic && (mechanicMask & (1 << (mechanic - 1))))
+                    m_maxDuration = std::max<int32>(0, m_maxDuration + m_maxDuration * aura->GetModifier()->m_amount / 100);
+            }
+            m_duration = m_maxDuration;
+        }
+    }
 
     // Checking visual because of The Green Tower shield equip effect and Natural Shapeshifter talent.
     if (m_maxDuration == -1 || (m_isPassive && (spellproto->DurationIndex == 0 || !spellproto->SpellVisual)))
@@ -8077,6 +8191,8 @@ void SpellAuraHolder::CalculateForDebuffLimit()
         case 8122: // Psychic Scream (Ranks 1 to 4)
         case 605: // Mind Control (Ranks 1 to 3)
         case 6770: // Sap (Ranks 1 to 3)
+        case 2070: // Sap
+        case 11297: // Sap
         case 18202: // Rend (item spell)
         case 18075: // Rend (item spell)
         case 17511: // Poison
@@ -8147,6 +8263,10 @@ void SpellAuraHolder::CalculateForDebuffLimit()
         case 453: // Mind Soothe (Ranks 1 to 3)
         case 1714: // Curse of Tongues (Ranks 1 to 2)
         case 11103: // Impact (Ranks 1 to 5)
+        case 12357: // Impact
+        case 12358: // Impact
+        case 12359: // Impact
+        case 12360: // Impact
         case 11113: // Blast Wave (Ranks 1 to 5)
         case 2974: // Wing Clip (Ranks 1 to 3)
         case 3043: // Scorpid Sting (Ranks 1 to 4)
@@ -8185,12 +8305,14 @@ void SpellAuraHolder::CalculateForDebuffLimit()
         case 348: // Immolate (Ranks 1 to 8)
         case 23577: // Expose Weakness
         case 17315: // Puncture Armor
-        case 16928: // Armor Shatter
         case 17877: // Shadowburn (Ranks 1 to 6)
         case 23415: // Improved Blessing of Protection
         case 9035: // Hex of Weakness (Ranks 1 to 6)
         case 2944: // Devouring Plague (Ranks 1 to 6)
         case 24640: // Scorpid Poison (Ranks 1 to 4)
+        case 24583: // Scorpid Poison
+        case 24586: // Scorpid Poison
+        case 24587: // Scorpid Poison
         case 12766: // Poison Cloud
         case 2943: // Touch of Weakness (Rank 1)
         case 19249: // Touch of Weakness (Rank 2)
@@ -8236,6 +8358,8 @@ void SpellAuraHolder::CalculateForDebuffLimit()
         case 1490: // Curse of the Elements (Ranks 1 to 3)
         case 12323: // Piercing Howl
         case 11071: // Frostbite (Ranks 1 to 3)
+        case 12496: // Frostbite
+        case 12497: // Frostbite
         case 12543: // Hi-Explosive Bomb
         case 12798: // Revenge Stun (Rank 1)
         case 12809: // Concussion Blow
@@ -8247,11 +8371,20 @@ void SpellAuraHolder::CalculateForDebuffLimit()
         case 1130: // Hunter's Mark (Ranks 1 to 4)
         case 15286: // Vampiric Embrace
         case 15268: // Blackout (Ranks 1 to 5)
+        case 15323: // Blackout
+        case 15324: // Blackout
+        case 15325: // Blackout
+        case 15326: // Blackout
         case 15407: // Mind Flay (Ranks 1 to 6)
         case 16922: // Starfire Stun
         case 17364: // Stormstrike (Rank 1)
         case 16914: // Hurricane (Ranks 1 to 3)
+        case 45521: // Stormstrike (Rank 2)
         case 17794: // Shadow Vulnerability (Ranks 1 to 5)
+        case 17798: // Shadow Vulnerability
+        case 17797: // Shadow Vulnerability
+        case 17799: // Shadow Vulnerability
+        case 17800: // Shadow Vulnerability
         case 6789: // Death Coil (Ranks 1 to 3)
         case 17862: // Curse of Shadow (Ranks 1 to 2)
         case 18656: // Corruption (item spell)
@@ -8286,6 +8419,10 @@ void SpellAuraHolder::CalculateForDebuffLimit()
         case 23454: // Stun
         case 23694: // Improved Hamstring
         case 24423: // Screech (Ranks 1 to 4)
+        case 16928: // Armor Shatter
+        case 24577: // Screech
+        case 24578: // Screech
+        case 24579: // Screech
         case 5570: // Insect Swarm (Ranks 1 to 5)
         case 116: // Frostbolt (Ranks 1 to 11)
         case 25999: // Boar Charge
@@ -8486,12 +8623,75 @@ void Aura::HandleInterruptRegen(bool apply, bool real)
 }
 
 // Un nouvel aura ...
+void Aura::HandleEnableFlying(bool apply, bool real)
+{
+    if (!real)
+        return;
+
+    if (Player* player = GetTarget()->ToPlayer())
+        player->SetFlying(apply);
+}
+
+void Aura::HandleModHealingFromArmor(bool /*apply*/, bool /*Real*/)
+{
+    // only the number the client shows; the healing itself reads the aura
+    if (Player* player = GetTarget()->ToPlayer())
+        player->UpdateSpellDamageAndHealingBonus();
+}
+
+void Aura::HandleAuraModPetStatsFromOwner(bool /*apply*/, bool /*Real*/)
+{
+    Unit* target = GetTarget();
+    Pet* pet = nullptr;
+
+    if (Player* player = target->ToPlayer())
+        pet = player->GetPet();
+    else if (target->IsPet())
+        pet = static_cast<Pet*>(target);
+
+    if (pet)
+        pet->UpdateAllStats();
+
+    // an enslaved demon is not a pet, it gets its stamina and intellect share separately
+    if (target->IsPlayer())
+        target->UpdateEnslavedDemonPetStats();
+    else if (Unit* charmer = target->GetCharmer())
+        charmer->UpdateEnslavedDemonPetStats();
+}
+
+void Aura::HandleAuraModAttackPowerArea(bool apply, bool Real)
+{
+    HandleAuraModAttackPower(apply, Real);
+    GetTarget()->HandleAttackPowerModifier(RANGED_AP_MODS, IsPositive() ? AP_MOD_POSITIVE_FLAT : AP_MOD_NEGATIVE_FLAT, m_modifier.m_amount, apply);
+}
+
+void Aura::HandleAuraModAttackPowerPercentArea(bool apply, bool Real)
+{
+    HandleAuraModAttackPowerPercent(apply, Real);
+    GetTarget()->HandleAttackPowerModifier(RANGED_AP_MODS, AP_MOD_PCT, m_modifier.m_amount, apply);
+}
+
 void Aura::HandleAuraAuraSpell(bool apply, bool real)
 {
     Unit* target = GetTarget();
     if (!real || !target)
         return;
     uint32 spell = GetSpellProto()->EffectTriggerSpell[m_effIndex];
+    if (m_modifier.m_auraname == SPELL_AURA_TRIGGER_AURA_ON_TOTEMS)
+    {
+        // goes to the totems already standing; EffectSummonTotem gives it to new ones
+        if (spell)
+        {
+            target->CallForAllControlledUnits([spell, apply, target](Unit* totem)
+            {
+                if (apply)
+                    totem->AddAura(spell, ADD_AURA_PASSIVE, target);
+                else
+                    totem->RemoveAurasDueToSpell(spell);
+            }, CONTROLLED_TOTEMS);
+        }
+        return;
+    }
     if (apply)
         target->AddAura(spell, ADD_AURA_PASSIVE, target);
     else

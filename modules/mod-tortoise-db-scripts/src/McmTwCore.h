@@ -5,6 +5,7 @@
 #include <array>
 #include <functional>
 #include <map>
+#include <vector>
 #include "Common.h"
 #include "ObjectGuid.h"
 #include "Mcm/McmStore.h"
@@ -25,6 +26,11 @@ namespace McmTw
         bool healthMarkPercent = false;
         std::array<ObjectGuidSet, MAX_SCRIPT_UNIT_LISTS> unitLists;
         std::map<uint16, std::function<void()>> pendingSkillRestores;
+        // SF_GENERAL_DISTINCT_TARGETS: the units the random picks of the current script run took, kept on the run's source
+        uint32 distinctScript = 0;
+        time_t distinctTime = 0;
+        std::vector<void const*> distinctSteps;
+        ObjectGuidSet distinctPicked;
     };
 
     template<class T> ObjectState& State(T* o) { return McmObjectData<ObjectState>(static_cast<WorldObject*>(o), "tw.state"); }

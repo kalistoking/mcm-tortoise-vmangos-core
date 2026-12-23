@@ -428,7 +428,7 @@ GridUnload = 0
 GridCleanUpDelay = 300000
 CleanupTerrain = 1
 MapUpdateInterval = 100
-ChangeWeatherInterval = 600000
+ChangeWeatherInterval = 1200000
 PlayerSave.Interval = 900000
 PlayerSave.Stats.MinLevel = 0
 PlayerSave.Stats.SaveOnlyOnLogout = 1
@@ -1319,9 +1319,9 @@ RealmZone = 1
 TimeZoneOffset = 0
 DBC.Locale = 255
 DeclinedNames = 0
-StrictPlayerNames = 0
-StrictCharterNames = 0
-StrictPetNames = 0
+StrictPlayerNames = 1
+StrictCharterNames = 1
+StrictPetNames = 1
 MinPlayerName = 2
 MinCharterName = 2
 MinPetName = 2
@@ -1336,7 +1336,7 @@ ShowHealthValues = 1
 MaxPlayerLevel = 60
 StartPlayerLevel = 1
 StartPlayerMoney = 0
-MinHonorKills = 0
+MinHonorKills = 1
 RpDecay = 0.2
 MaintenanceDay = 3
 InstantLogout = 1
@@ -1353,13 +1353,13 @@ Instance.ResetTimeHour = 4
 Instance.UnloadDelay = 1800000
 Instance.PerHourLimit = 5
 Item.InstantSaveQuality = 6
-Item.PreventDataMining = 1
-Quests.LowLevelHideDiff = 4
-Quests.HighLevelHideDiff = 7
+Item.PreventDataMining = 0
+Quests.LowLevelHideDiff = -1
+Quests.HighLevelHideDiff = -1
 Quests.IgnoreRaid = 0
 Group.OfflineLeaderDelay = 300
 Guild.EventLogRecordsCount = 100
-MirrorTimer.Fatigue.Max = 60
+MirrorTimer.Fatigue.Max = 0
 MirrorTimer.Breath.Max = 60
 MirrorTimer.Environmental.Max = 1
 EnvironmentalDamage.Min = 605
@@ -1368,7 +1368,7 @@ MaxPrimaryTradeSkill = 2
 MinPetitionSigns = 9
 MaxGroupXPDistance = 74
 MailDeliveryDelay = 3600
-Mails.COD.ForceTag.MaxLevel = 0
+Mails.COD.ForceTag.MaxLevel = 61
 MassMailer.SendPerTick = 10
 Mail.ReturnedMail.PerTick = 5
 PetUnsummonAtMount = 0
@@ -1420,17 +1420,17 @@ Motd = "Welcome to World of Warcraft!"
 #
 ###################################################################################################################
 
-AllowTwoSide.Accounts = 0
-AllowTwoSide.Interaction.Chat = 0
-AllowTwoSide.Interaction.Channel = 0
+AllowTwoSide.Accounts = 1
+AllowTwoSide.Interaction.Chat = 1
+AllowTwoSide.Interaction.Channel = 1
 GM.JoinOppositeFactionChannels = 0
-AllowTwoSide.Interaction.Group = 0
-AllowTwoSide.Interaction.Guild = 0
-AllowTwoSide.Interaction.Trade = 0
-AllowTwoSide.Interaction.Auction = 0
-AllowTwoSide.Interaction.Mail = 0
-AllowTwoSide.WhoList = 0
-AllowTwoSide.AddFriend = 0
+AllowTwoSide.Interaction.Group = 1
+AllowTwoSide.Interaction.Guild = 1
+AllowTwoSide.Interaction.Trade = 1
+AllowTwoSide.Interaction.Auction = 1
+AllowTwoSide.Interaction.Mail = 1
+AllowTwoSide.WhoList = 1
+AllowTwoSide.AddFriend = 1
 
 ###################################################################################################################
 # CREATURE AND GAMEOBJECT SETTINGS
@@ -1700,14 +1700,14 @@ WorldChan.Cooldown = 0
 WorldChan.CooldownMaxLevel = 0
 WorldChan.CooldownScaling = 0
 WhisperDiffZone.MinLevel = 1
-YellMinLevel = 0
+YellMinLevel = 1
 YellRange.LinearScale.MaxLevel = 0
 YellRange.QuadraticScale.MaxLevel = 0
 ChannelInvite.MinLevel = 10
-PublicChansMute.BypassLevel = 61
+PublicChansMute.BypassLevel = 20
 WhisperRestriction = 0
-SayMinLevel = 0
-SayEmoteMinLevel = 0
+SayMinLevel = 1
+SayEmoteMinLevel = 1
 Antiflood.Sanction = 8
 
 ###################################################################################################
@@ -2646,8 +2646,8 @@ Visibility.GroupMode = 0
 Visibility.Distance.Continents = 250
 Visibility.Distance.Continents.Min = 60
 Visibility.Distance.Instances = 250
-Visibility.Distance.BG = 180
-Visibility.Distance.InFlight = 100
+Visibility.Distance.BG = 532
+Visibility.Distance.InFlight = 120
 Visibility.Distance.Grey.Unit = 1
 Visibility.Distance.Grey.Object = 10
 Visibility.RelocationLowerLimit = 10
@@ -2736,6 +2736,10 @@ Visibility.ForceActiveObjects = 1
 #
 #    Rate.Reputation.Gain
 #         Reputation Gain rate
+#         Default: 1
+#
+#    Rate.Reputation.LowLevel.Quest
+#         Reputation gain from grey quests
 #         Default: 1
 #
 #    Rate.Reputation.LowLevel.Kill
@@ -2848,7 +2852,7 @@ Rate.Loyalty = 1
 Rate.Energy = 1
 Rate.Drop.Item.Poor = 1
 Rate.Drop.Item.Normal = 1
-Rate.Drop.Item.Uncommon = 1
+Rate.Drop.Item.Uncommon = 2
 Rate.Drop.Item.Rare = 1
 Rate.Drop.Item.Epic = 1
 Rate.Drop.Item.Legendary = 1
@@ -2865,20 +2869,21 @@ Rate.Rest.InGame = 1
 Rate.Rest.Offline.InTavernOrCity = 1
 Rate.Rest.Offline.InWilderness = 1
 Rate.Damage.Fall = 1
-Rate.Auction.Time = 1
-Rate.Auction.Deposit = 1
-Rate.Auction.Cut = 1
+Rate.Auction.Time = 3
+Rate.Auction.Deposit = 0
+Rate.Auction.Cut = 0
 Auction.Deposit.Min = 0
-Auction.AccountConcurrentLimit = 0
+Auction.AccountConcurrentLimit = 5000
 Rate.Mining.Amount = 1
 Rate.Mining.Next = 1
 Rate.Talent = 1
 Rate.RespecBaseCost = 1
 Rate.RespecMultiplicativeCost = 5
-Rate.RespecMaxMultiplier = 10
+Rate.RespecMaxMultiplier = 1
 Rate.RespecMinMultiplier = 2
 Rate.Reputation.Gain = 1
 Rate.Reputation.LowLevel.Kill = 0.2
+Rate.Reputation.LowLevel.Quest = 1
 Rate.InstanceResetTime = 1
 SkillGain.Crafting = 1
 SkillGain.Defense = 1
@@ -2977,7 +2982,7 @@ PvP.PoolSizePerFaction = 0
 
 Battleground.CastDeserter = 1
 Battleground.QueueAnnouncer.Join = 0
-Battleground.QueueAnnouncer.Start = 0
+Battleground.QueueAnnouncer.Start = 1
 Battleground.InvitationType = 1
 BattleGround.PrematureFinishTimer = 300000
 BattleGround.PremadeGroupWaitForMatch = 0
@@ -3168,9 +3173,9 @@ SOAP.Port = 7878
 #
 ###################################################################################################################
 
-CharDelete.Method = 0
-CharDelete.MinLevel = 0
-CharDelete.KeepDays = 30
+CharDelete.Method = 1
+CharDelete.MinLevel = 10
+CharDelete.KeepDays = 90
 
 ###################################################################################################################
 # AUCTION HOUSE BOT
@@ -3321,11 +3326,11 @@ BattleBot.AutoJoin = 0
 #
 ###################################################################################################################
 
-MailSpam.ExpireSecs = 0
-MailSpam.MaxMails = 2
-MailSpam.Level = 1
-MailSpam.Money = 0
-MailSpam.Item = 0
+MailSpam.ExpireSecs = 30
+MailSpam.MaxMails = 5
+MailSpam.Level = 10
+MailSpam.Money = 10000
+MailSpam.Item = 1
 
 ###################################################################################################################
 # DYNAMIC RESPAWN RATES

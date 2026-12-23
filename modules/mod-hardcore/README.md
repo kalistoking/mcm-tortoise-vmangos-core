@@ -40,10 +40,8 @@ relations of 81030 come with the world copy; no row of them is changed.
   save and put back into the player on login.
 - The level-2 strip: from level 2 on, quest 80388 is taken out of every character's quest log
   on level-up (Tortoise `Player.cpp:3916`).
-- Titles Still Alive (18) and Immortal (52): `character_titles` (guid, title, active), the active
-  title in `PLAYER_BYTES_3` byte 2, the addon channel `TWT_TITLES` (`TW_TITLES` requests
-  `Titles:List` and `ChangeTitle:<id>`). Still Alive is awarded when hardcore mode starts, swapped
-  for Immortal at level 60 without Inferno, and awarded on login when earned and missing.
+- Titles Still Alive (18) and Immortal (52): `mod-titles` (without it no title is given). Still Alive is
+  awarded when hardcore mode starts and swapped for Immortal at the top level.
 - Shop refunds: a hardcore death (the status becomes Dead) and the
   deletion of a hardcore character (`MCM_HOOK_CHAR_DELETE`) pay every unrefunded purchase of the
   character back into `shop_coins` and set `shop_logs.refunded`.
@@ -52,7 +50,7 @@ relations of 81030 come with the world copy; no row of them is changed.
 
 - LFT: this core has no LFT; the older LFG queue already keeps hardcore and mortal players apart.
 - Guild bank restrictions: this core has no guild bank.
-- Tortoise's other titles (Hero of Azeroth, Cartographer, ...) and the GM `.title` command.
+- The GM `.title` command.
 
 ## Switch
 

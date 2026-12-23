@@ -65,6 +65,11 @@ bool ConfusedMovementGenerator<T>::Update(T &unit, uint32 const& diff)
     if (!unit.movespline->Finalized())
         return true;
 
+    // a confused walk moves at most 4 yd at a time, so being far from the anchor means a teleport moved the unit:
+    // wander around the new spot instead of walking back toward the old one
+    if (!unit.GetTransport() && !unit.IsWithinDist2d(i_x, i_y, 20.0f))
+        unit.GetSafePosition(i_x, i_y, i_z, unit.GetTransport());
+
     float x = i_x, y = i_y, z = i_z;
     if (unit.GetTransport())
     {

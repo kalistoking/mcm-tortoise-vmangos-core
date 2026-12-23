@@ -836,6 +836,7 @@ struct spell_item_illusion : public SpellScript
 
         if (player->GetDisplayId() != player->GetNativeDisplayId())
         {
+            player->hasIllusion = false;
             player->DeMorph();
             return false;
         }
@@ -1030,6 +1031,7 @@ struct spell_item_illusion : public SpellScript
 
         if (displayId)
         {
+            player->hasIllusion = true;
             player->SetDisplayId(displayId);
         }
 
@@ -1311,8 +1313,35 @@ struct spell_turtle_taming_quest_credit : public AuraScript
 };
 }
 
+// Tortoise HandleToggleIllusionsCommand: illusion items of others are hidden from the user of the command.
+bool HandleToggleIllusions(ChatHandler* handler, char* /*args*/)
+{
+    Player* player = handler->GetSession() ? handler->GetSession()->GetPlayer() : nullptr;
+    if (!player)
+        return false;
+
+    player->hasIllusionsDisabled = !player->hasIllusionsDisabled;
+    handler->PSendSysMessage("illusions are now %s", player->hasIllusionsDisabled ? "disabled" : "enabled");
+    return true;
+}
+
+class SpellsSpecialCommands : public CommandScript
+{
+public:
+    SpellsSpecialCommands() : CommandScript("mod-spells-special_commands") {}
+
+    std::vector<ChatCommand> GetCommands() const override
+    {
+        ChatCommand toggle("toggleillusions", SEC_DEVELOPER, false, nullptr, "Syntax: .toggleillusions", nullptr);
+        toggle.ModuleHandler = &HandleToggleIllusions;
+        return { toggle };
+    }
+};
+
 void RegisterTurtleScripts()
 {
+    new SpellsSpecialCommands();
+
     RegisterSpellScript("spell_mechanical_companion", &GetSpellScript<spell_mechanical_companion>);
     RegisterSpellScript("spell_item_lunar_lantern", &GetSpellScript<spell_item_lunar_lantern>);
     RegisterSpellScript("spell_item_travelers_boat", &GetSpellScript<spell_item_travelers_boat>);

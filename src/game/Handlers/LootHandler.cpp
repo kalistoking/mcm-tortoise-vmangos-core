@@ -33,6 +33,8 @@
 #include "LootMgr.h"
 #include "Object.h"
 #include "Group.h"
+#include "Item.h"
+#include "Creature.h"
 #include "Map.h"
 #include "World.h"
 #include "ScriptMgr.h"
@@ -197,6 +199,15 @@ void WorldSession::HandleAutostoreLootItemOpcode(WorldPackets::Loot::AutoStoreLo
         {
             sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Unable to store loot item #%u from %s !", item->itemid, lguid.GetString().c_str());
             return;
+        }
+
+        // raid drops can be passed on for a while
+        if (Group* pGroup = player->GetGroup())
+        {
+            Creature* lootCreature = lguid.IsCreature() ? player->GetMap()->GetCreature(lguid) : nullptr;
+            if (lootCreature && lootCreature->IsAlive())
+                lootCreature = nullptr;
+            pGroup->AllowRaidLootTrade(player, newitem, lootCreature, lguid.IsGameObject(), item->freeforall);
         }
 
         if (qitem)
@@ -434,13 +445,6 @@ void WorldSession::DoLootRelease(ObjectGuid lguid)
 
             loot = &go->loot;
 
-            // Don't despawn temporarily spawned chests that contain group wide quest items.
-            if (loot->HasFFAQuestItems() && !go->isSpawnedByDefault() && go->GetGoType() == GAMEOBJECT_TYPE_CHEST)
-            {
-                go->SetLootState(GO_READY);
-                break;
-            }
-
             if (go->GetGoType() == GAMEOBJECT_TYPE_DOOR)
             {
                 // locked doors are opened with spelleffect openlock, prevent remove its as looted
@@ -521,12 +525,6 @@ void WorldSession::DoLootRelease(ObjectGuid lguid)
             {
                 // not fully looted object
                 go->SetLootState(GO_ACTIVATED);
-
-                // respawn partially looted chests 5 mins after being opened
-                if (go->GetGoType() == GAMEOBJECT_TYPE_CHEST)
-                {
-                    go->SetCooldownTime(time(nullptr) + 5 * MINUTE);
-                }
             }
             break;
         }
@@ -753,6 +751,9 @@ void WorldSession::HandleLootMasterGiveOpcode(WorldPackets::Loot::LootMasterGive
             "Master loot %s gives %ux%u to %s [loot from %s]",
             _player->GetShortDescription().c_str(), item.count, item.itemid,
             target->GetShortDescription().c_str(), packet.lootGuid.GetString().c_str());
+        _player->GetGroup()->AllowRaidLootTrade(target, newitem,
+            packet.lootGuid.IsCreature() ? _player->GetMap()->GetCreature(packet.lootGuid) : nullptr,
+            packet.lootGuid.IsGameObject(), item.freeforall);
         target->SendNewItem(newitem, uint32(item.count), false, false, true);
         target->OnReceivedItem(newitem);
     }

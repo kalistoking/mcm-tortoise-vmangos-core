@@ -17,5 +17,6 @@ Needs mod-player-state (its table `character_variables` holds the pending create
   Heroic quest XP only from quests 3+ levels above; Brewmaster XP only while smashed; Heroic stops
   at level 58 (only mobs 3+ levels above give XP), Boaring XP only from boars; Craftmaster / Vagrant equip rules.
 - Open (not ported): the double weapon skill of exhaustion, the Lunatic level override of dungeon entrances
-  (maps 36, 43, 389, 822), the battleground ban, titles and reward mails.
+  (maps 36, 43, 389, 822), the battleground ban. The titles of the challenges come from mod-titles; this module mails the
+  level rewards.
 - Conf: `mod-challenge-modes.Enable`, `.SlowXpFactor`, `.WarXpFactor`, `.HeroicMaxLevel`.

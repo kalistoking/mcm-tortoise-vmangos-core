@@ -29,6 +29,7 @@
 #include "World.h"
 #include "Creature.h"
 #include "Player.h"
+#include "Item.h"
 #include "GameObjectAI.h"
 #include "ObjectMgr.h"
 #include "ObjectGuid.h"
@@ -757,6 +758,10 @@ void Object::BuildValuesUpdate(uint8 updatetype, ByteBuffer* data, UpdateMask* u
                     // convert from float to uint32 and send
                     *data << uint32(m_floatValues[index] < 0 ? 0 : m_floatValues[index]);
                 }
+                // a viewer with illusions disabled sees the wearer of an illusion item as they are
+                else if (index == UNIT_FIELD_DISPLAYID && GetTypeId() == TYPEID_PLAYER && target->hasIllusionsDisabled &&
+                         static_cast<Player const*>(this)->hasIllusion)
+                    *data << uint32(static_cast<Player const*>(this)->GetNativeDisplayId());
 
                 // there are some float values which may be negative or can't get negative due to other checks
                 else if ((index >= PLAYER_FIELD_NEGSTAT0    && index <= PLAYER_FIELD_NEGSTAT4) ||
@@ -999,6 +1004,12 @@ void Object::BuildValuesUpdate(uint8 updatetype, ByteBuffer* data, UpdateMask* u
         {
             if (updateMask->GetBit(index))
             {
+                // raid loot in its trade window is not shown as soulbound, or the client refuses to trade it
+                if (index == ITEM_FIELD_FLAGS && IsType(TYPEMASK_ITEM) && static_cast<Item const*>(this)->IsRaidTradeable())
+                {
+                    *data << uint32(m_uint32Values[index] & ~ITEM_DYNFLAG_BOUND);
+                    continue;
+                }
                 // send in current format (float as float, uint32 as uint32)
                 *data << m_uint32Values[index];
             }
@@ -3035,7 +3046,11 @@ bool WorldObject::IsControlledByPlayer() const
 void Object::ForceValuesUpdateAtIndex(uint16 i)
 {
     m_uint32Values_mirror[i] = GetUInt32Value(i) + 1; // makes server think the field changed
-    AddDelayedAction(OBJECT_DELAYED_MARK_CLIENT_UPDATE);
+    // delayed actions run from a map update, which items never get
+    if (IsType(TYPEMASK_ITEM))
+        MarkForClientUpdate();
+    else
+        AddDelayedAction(OBJECT_DELAYED_MARK_CLIENT_UPDATE);
 }
 
 void WorldObject::SetWorldMask(uint32 newMask)

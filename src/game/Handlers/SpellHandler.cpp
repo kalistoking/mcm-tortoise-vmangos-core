@@ -295,6 +295,10 @@ void WorldSession::HandleCastSpellOpcode(WorldPackets::Spell::CastSpell const& p
             DoLootRelease(lootGuid);
     }
 
+    // Plainsrunning ends when a tauren casts anything that is not castable while mounted
+    if (_player->GetRace() == RACE_TAUREN && !spellInfo->HasAttribute(SPELL_ATTR_ALLOW_WHILE_MOUNTED))
+        _player->RemoveAurasDueToSpell(12566);
+
     Spell* spell = new Spell(_player, spellInfo, false, ObjectGuid(), nullptr, packet.targets.getUnitTarget());
 
     // Spell has been down-ranked, remember what client wanted to cast.

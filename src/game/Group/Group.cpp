@@ -24,6 +24,9 @@
 #include "WorldPacket.h"
 #include "WorldSession.h"
 #include "Player.h"
+#include "Chat.h"
+#include "Item.h"
+#include "Creature.h"
 #include "World.h"
 #include "ObjectMgr.h"
 #include "ObjectGuid.h"
@@ -337,6 +340,37 @@ bool Group::AddMember(ObjectGuid guid, char const* name, uint8 joinMethod)
         return false;
 
     SendUpdate();
+
+    // mixed parties are warned: all members when the party becomes mixed, later only the joining one
+    if (!isBGGroup() && GetMembersCount() > 1)
+    {
+        bool alliance = false, horde = false, wasAlliance = false, wasHorde = false;
+        for (MemberSlot const& member : m_memberSlots)
+        {
+            Team const team = sObjectMgr.GetPlayerTeamByGUID(member.guid);
+            alliance = alliance || team == ALLIANCE;
+            horde = horde || team == HORDE;
+            if (member.guid != guid)
+            {
+                wasAlliance = wasAlliance || team == ALLIANCE;
+                wasHorde = wasHorde || team == HORDE;
+            }
+        }
+
+        if (alliance && horde)
+        {
+            char const* message = "This party has members from both factions. Engaging in PvP or attacking PvP enabled NPCs in the open world is forbidden.";
+            for (MemberSlot const& member : m_memberSlots)
+            {
+                if ((wasAlliance && wasHorde) && member.guid != guid)
+                    continue;
+
+                Player* player = sObjectMgr.GetPlayer(member.guid);
+                if (player && player->GetSession() && player->GetGroup() == this)
+                    ChatHandler(player).SendSysMessage(message);
+            }
+        }
+    }
 
     if (Player* player = sObjectMgr.GetPlayer(guid))
     {
@@ -1049,28 +1083,20 @@ void Group::StartLootRoll(Creature* lootTarget, LootMethod method, Loot* loot, u
         r->setLoot(loot);
         r->itemSlot = itemSlot;
 
-        if (r->totalPlayersRolling == 1)                    // single looter
-        {
-            r->playerVote.begin()->second = ROLL_NEED;
-            CountSingleLooterRoll(r);
-        }
-        else
-        {
-            SendLootStartRoll(LOOT_ROLL_TIMEOUT, *r);
-            loot->items[itemSlot].is_blocked = true;
-            lootTarget->StartGroupLoot(this, LOOT_ROLL_TIMEOUT);
-            RollId.push_back(r);
+        SendLootStartRoll(LOOT_ROLL_TIMEOUT, *r);
+        loot->items[itemSlot].is_blocked = true;
+        lootTarget->StartGroupLoot(this, LOOT_ROLL_TIMEOUT);
+        RollId.push_back(r);
 
-            // The managed bots vote now rather than never. They have no client to
-            // send CMSG_LOOT_ROLL, so before this every roll they were part of ran
-            // its full thirty seconds and passed by default.
-            //
-            // After RollId.push_back on purpose: CountRollVote looks the roll up in
-            // that list, and a vote cast before it is in there finds nothing.
-            ScriptRegistry<GroupScript>::ForEach([&](GroupScript* s) {
-                s->OnLootRollStarted(this, lootTarget->GetObjectGuid(), itemSlot, lootItem.itemid);
-            });
-        }
+        // The managed bots vote now rather than never. They have no client to
+        // send CMSG_LOOT_ROLL, so before this every roll they were part of ran
+        // its full thirty seconds and passed by default.
+        //
+        // After RollId.push_back on purpose: CountRollVote looks the roll up in
+        // that list, and a vote cast before it is in there finds nothing.
+        ScriptRegistry<GroupScript>::ForEach([&](GroupScript* s) {
+            s->OnLootRollStarted(this, lootTarget->GetObjectGuid(), itemSlot, lootItem.itemid);
+        });
     }
     else                                            // no looters??
         delete r;
@@ -1126,38 +1152,30 @@ void Group::EndRoll(Loot* loot)
     }
 }
 
-void Group::CountSingleLooterRoll(Roll* roll)
+void Group::AllowRaidLootTrade(Player* winner, Item* item, Creature* creature, bool fromGameObject, bool freeForAll)
 {
-    ObjectGuid playerGuid = roll->playerVote.begin()->first;
-    Player* player = sObjectMgr.GetPlayer(playerGuid);
-    SendLootRollWon(playerGuid, uint8(100), ROLL_NEED, *roll);
+    ItemPrototype const* proto = item->GetProto();
+    if (!proto || freeForAll || proto->Stackable > 1 || !winner->GetMap()->IsRaid())
+        return;
 
-    LootItem* item = &(roll->getLoot()->items[roll->itemSlot]);
-    if (player)
+    bool const rare = proto->Quality >= ITEM_QUALITY_RARE;
+    if (!(fromGameObject && rare) && !(creature && (creature->IsWorldBoss() || rare)))
+        return;
+
+    item->SetRaidTradeWindow(sWorld.GetGameTime() + 10 * MINUTE, winner->GetMapId());
+    for (GroupReference* itr = GetFirstMember(); itr != nullptr; itr = itr->next())
     {
-        ItemPosCountVec dest;
-        InventoryResult msg = player->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, roll->itemid, item->count);
-        if (msg == EQUIP_ERR_OK)
-        {
-            item->is_looted = true;
-            roll->getLoot()->NotifyItemRemoved(roll->itemSlot);
-            --roll->getLoot()->unlootedCount;
-            sLog.Player(player->GetSession(), LOG_LOOTS, LOG_LVL_MINIMAL, "%s wins need roll for %ux%u [loot from %s]",
-                player->GetShortDescription().c_str(), item->count, item->itemid, roll->lootedTargetGUID.GetString().c_str());
-            if (Item* newItem = player->StoreNewItem(dest, roll->itemid, true, item->randomPropertyId))
-                player->OnReceivedItem(newItem);
-            if (roll->getLoot()->isLooted())
-                player->GetSession()->DoLootRelease(roll->getLoot()->GetLootTarget()->GetObjectGuid());
-        }
-        else
-        {
-            item->is_blocked = false;
-            item->lootOwner = playerGuid;
-            player->SendEquipError(msg, nullptr, nullptr, 0, roll->itemid);
-        }
+        Player* member = itr->getSource();
+        if (!member || member->GetMapId() != winner->GetMapId())
+            continue;
+
+        // a boss knows who was there when it died; a chest takes everybody in the instance
+        if (creature ? creature->WasPlayerPresentAtDeath(member) : member->GetInstanceId() == winner->GetInstanceId())
+            item->AllowRaidTradeWith(member->GetObjectGuid());
     }
 
-    delete roll;
+    // the item was sent as soulbound, send it again without that
+    item->ForceValuesUpdateAtIndex(ITEM_FIELD_FLAGS);
 }
 
 void Group::CountTheRoll(Rolls::iterator& rollI)
@@ -1208,7 +1226,11 @@ void Group::CountTheRoll(Rolls::iterator& rollI)
                     sLog.Player(player->GetSession(), LOG_LOOTS, LOG_LVL_MINIMAL, "%s wins need roll for %ux%u [loot from %s]",
                              player->GetShortDescription().c_str(), item->count, item->itemid, roll->lootedTargetGUID.GetString().c_str());
                     if (Item* newItem = player->StoreNewItem(dest, roll->itemid, true, item->randomPropertyId))
+                    {
+                        AllowRaidLootTrade(player, newItem, roll->lootedTargetGUID.IsCreature() ? player->GetMap()->GetCreature(roll->lootedTargetGUID) : nullptr,
+                                           roll->lootedTargetGUID.IsGameObject(), item->freeforall);
                         player->OnReceivedItem(newItem);
+                    }
                     if (roll->getLoot()->isLooted())
                         player->GetSession()->DoLootRelease(roll->getLoot()->GetLootTarget()->GetObjectGuid());
                 }
@@ -1261,16 +1283,23 @@ void Group::CountTheRoll(Rolls::iterator& rollI)
                     sLog.Player(player->GetSession(), LOG_LOOTS, LOG_LVL_MINIMAL, "%s wins greed roll for %ux%u [loot from %s]",
                              player->GetShortDescription().c_str(), item->count, item->itemid, roll->lootedTargetGUID.GetString().c_str());
                     if (Item* newItem = player->StoreNewItem(dest, roll->itemid, true, item->randomPropertyId))
+                    {
+                        AllowRaidLootTrade(player, newItem, roll->lootedTargetGUID.IsCreature() ? player->GetMap()->GetCreature(roll->lootedTargetGUID) : nullptr,
+                                           roll->lootedTargetGUID.IsGameObject(), item->freeforall);
                         player->OnReceivedItem(newItem);
+                    }
                     if (roll->getLoot()->isLooted())
                         player->GetSession()->DoLootRelease(roll->getLoot()->GetLootTarget()->GetObjectGuid());
                 }
                 else
                 {
                     item->is_blocked = false;
+                    item->lootOwner = maxguid;
                     player->SendEquipError(msg, nullptr, nullptr, 0, roll->itemid);
                 }
             }
+            else
+                roll->getLoot()->items[roll->itemSlot].lootOwner = maxguid;
         }
     }
     else
@@ -1776,18 +1805,6 @@ void Group::_setLeader(ObjectGuid guid)
             {
                 if (itr->second.perm)
                 {
-                    itr->second.state->RemoveGroup(this);
-                    m_boundInstances.erase(itr++);
-                }
-                else if (InstancePlayerBind* pPersonalBind = player->GetBoundInstance(itr->first))
-                {
-                    // if the new leader already has a personal save for this instance, then remove the current group save
-                    if (Player* pOldLeader = sObjectMgr.GetPlayer(m_leaderGuid))
-                        if (!pOldLeader->GetBoundInstance(itr->first))
-                            pOldLeader->BindToInstance(itr->second.state, itr->second.perm, false);
-
-                    CharacterDatabase.PExecute("DELETE FROM `group_instance` WHERE `leader_guid` = '%u' AND `instance` = '%u'",
-                        oldLeaderLowGuid, itr->second.state->GetInstanceId());
                     itr->second.state->RemoveGroup(this);
                     m_boundInstances.erase(itr++);
                 }

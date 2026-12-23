@@ -31,6 +31,8 @@
 #include "GossipDef.h"
 #include "Player.h"
 #include "Group.h"
+#include "Item.h"
+#include "Mail.h"
 #include "GameEventMgr.h"
 #include "PoolManager.h"
 #include "Opcodes.h"
@@ -459,6 +461,36 @@ void Creature::RemoveCorpse()
     // stop loot rolling before loot clear and for close client dialogs
     StopGroupLoot();
 
+    // a rare or better item its roll winner could not take is mailed to them
+    if (loot.unlootedCount)
+    {
+        for (LootItem& lootItem : loot.items)
+        {
+            if (lootItem.is_looted || lootItem.needs_quest || lootItem.lootOwner.IsEmpty())
+                continue;
+
+            ItemPrototype const* proto = sObjectMgr.GetItemPrototype(lootItem.itemid);
+            if (!proto || proto->Quality < ITEM_QUALITY_RARE)
+                continue;
+
+            Player* winner = sObjectMgr.GetPlayer(lootItem.lootOwner);
+            if (!winner)
+                continue;
+
+            Item* item = Item::CreateItem(lootItem.itemid, lootItem.count, winner->GetObjectGuid());
+            if (!item)
+                continue;
+
+            lootItem.is_looted = true;
+            --loot.unlootedCount;
+
+            item->SaveToDB();
+            MailDraft(std::string(proto->Name1), std::string("You won a roll for this item but were unable to loot it in time."))
+                .AddItem(item)
+                .SendMailTo(winner, MailSender(MAIL_CREATURE, GetEntry()), MAIL_CHECK_MASK_COPIED, 15 * MINUTE, 1 * DAY);
+        }
+    }
+
     loot.clear();
     uint32 respawnDelay = 0;
 
@@ -606,16 +638,6 @@ bool Creature::InitEntry(uint32 entry, GameEventCreatureData const* eventData /*
     if (HasImmunityFlag(CREATURE_IMMUNITY_CURSE))
     {
         ApplySpellImmune(0, IMMUNITY_DISPEL, DISPEL_CURSE, true);
-    }
-
-    if (HasStaticFlag(CREATURE_STATIC_FLAG_SESSILE))
-    {
-        ApplySpellImmune(0, IMMUNITY_EFFECT, SPELL_EFFECT_DISTRACT, true);
-        ApplySpellImmune(0, IMMUNITY_EFFECT, SPELL_EFFECT_PULL, true);
-        ApplySpellImmune(0, IMMUNITY_EFFECT, SPELL_EFFECT_KNOCK_BACK, true);
-        ApplySpellImmune(0, IMMUNITY_STATE, SPELL_AURA_MOD_CONFUSE, true);
-        ApplySpellImmune(0, IMMUNITY_STATE, SPELL_AURA_MOD_FEAR, true);
-        ApplySpellImmune(0, IMMUNITY_STATE, SPELL_AURA_MOD_ROOT, true);
     }
 
     return true;
@@ -943,6 +965,14 @@ void Creature::Update(uint32 update_diff, uint32 diff)
         AIM_Initialize();
     }
 
+    // a group member left combat, see CreatureGroup::OnLeaveCombat
+    if (HasCreatureState(CSTATE_EVADE_ON_UPDATE))
+    {
+        ClearCreatureState(CSTATE_EVADE_ON_UPDATE);
+        if (IsInCombat() && AI())
+            AI()->EnterEvadeMode();
+    }
+
     switch (m_deathState)
     {
         case JUST_ALIVED:
@@ -1260,7 +1290,7 @@ void Creature::RegenerateMana()
     uint32 addvalue = 0;
 
     // Combat and any controlled creature
-    if (IsInCombat() || GetCharmerOrOwnerGuid().IsPlayer())
+    if (IsInCombat() || !GetCharmerOrOwnerGuid().IsEmpty())
     {
         if (!IsUnderLastManaUseEffect())
             addvalue = round_float_chance(m_manaRegen);
@@ -1285,7 +1315,7 @@ void Creature::RegenerateHealth()
     uint32 addvalue = 0;
 
     // Not only pet, but any controlled creature
-    if (GetCharmerOrOwnerGuid().IsPlayer())
+    if (!GetCharmerOrOwnerGuid().IsEmpty())
     {
         if (IsPolymorphed())
         {
@@ -1898,6 +1928,10 @@ void Creature::SaveToDB(uint32 mapid)
 
 CreatureClassLevelStats const* Creature::GetClassLevelStats() const
 {
+    if (!IsPet())
+        if (CreatureClassLevelStats const* pStats = sObjectMgr.GetCreatureTemplateStats(GetCreatureInfo()->entry, GetLevel()))
+            return pStats;
+
     return sObjectMgr.GetCreatureClassLevelStats(GetClass(), GetLevel());
 }
 
@@ -1951,7 +1985,7 @@ void Creature::InitStatsForLevel(float percentHealth, float percentMana)
 
     // health
     float const healthMod = _GetHealthMod(rank);
-    uint32 const health = std::max(1u, uint32(roundf(healthMod * pCLS->health * cinfo->health_multiplier)));
+    uint32 const health = std::max(1u, uint32(roundf(healthMod * pCLS->health * pCLS->Multiplier(cinfo->health_multiplier))));
     uint32 const baseHealth = std::max(1u, uint32(roundf(healthMod * pCLS->base_health)));
 
     SetCreateHealth(baseHealth);
@@ -1963,7 +1997,7 @@ void Creature::InitStatsForLevel(float percentHealth, float percentMana)
         SetHealthPercent(percentHealth);
 
     // mana
-    uint32 const mana = uint32(roundf(pCLS->mana * cinfo->mana_multiplier));
+    uint32 const mana = uint32(roundf(pCLS->mana * pCLS->Multiplier(cinfo->mana_multiplier)));
     uint32 const baseMana = uint32(pCLS->base_mana);
 
     SetCreateMana(baseMana);
@@ -1979,22 +2013,22 @@ void Creature::InitStatsForLevel(float percentHealth, float percentMana)
 
     // damage
     float const damageMod = _GetDamageMod(rank);
-    float const meleeDamageAverage = pCLS->melee_damage * cinfo->damage_multiplier * damageMod;
-    float const meleeDamageVariance = meleeDamageAverage * cinfo->damage_variance;
-    float const rangedDamageAverage = pCLS->ranged_damage * cinfo->damage_multiplier * damageMod;
-    float const rangedDamageVariance = rangedDamageAverage * cinfo->damage_variance;
+    float const meleeDamageAverage = pCLS->melee_damage * pCLS->Multiplier(cinfo->damage_multiplier) * damageMod;
+    float const meleeDamageVariance = meleeDamageAverage * pCLS->MeleeVariance(cinfo->damage_variance);
+    float const rangedDamageAverage = pCLS->ranged_damage * pCLS->Multiplier(cinfo->damage_multiplier) * damageMod;
+    float const rangedDamageVariance = rangedDamageAverage * pCLS->RangedVariance(cinfo->damage_variance);
 
     SetBaseWeaponDamage(BASE_ATTACK, MINDAMAGE, meleeDamageAverage - meleeDamageVariance);
     SetBaseWeaponDamage(BASE_ATTACK, MAXDAMAGE, meleeDamageAverage + meleeDamageVariance);
 
-    SetBaseWeaponDamage(OFF_ATTACK, MINDAMAGE, (meleeDamageAverage - meleeDamageVariance) / 2.0f);
-    SetBaseWeaponDamage(OFF_ATTACK, MAXDAMAGE, (meleeDamageAverage + meleeDamageVariance) / 2.0f);
+    SetBaseWeaponDamage(OFF_ATTACK, MINDAMAGE, (meleeDamageAverage - meleeDamageVariance) / pCLS->OffHandDivisor());
+    SetBaseWeaponDamage(OFF_ATTACK, MAXDAMAGE, (meleeDamageAverage + meleeDamageVariance) / pCLS->OffHandDivisor());
 
     SetBaseWeaponDamage(RANGED_ATTACK, MINDAMAGE, rangedDamageAverage - rangedDamageVariance);
     SetBaseWeaponDamage(RANGED_ATTACK, MAXDAMAGE, rangedDamageAverage + rangedDamageVariance);
 
     // armor
-    SetCreateResistance(SPELL_SCHOOL_NORMAL, pCLS->armor * cinfo->armor_multiplier);
+    SetCreateResistance(SPELL_SCHOOL_NORMAL, pCLS->armor * pCLS->Multiplier(cinfo->armor_multiplier));
 
     // primary attributes
     SetCreateStat(STAT_STRENGTH, pCLS->strength);
@@ -2650,6 +2684,21 @@ bool Creature::IsImmuneToSpell(SpellEntry const* spellInfo, bool castOnSelf) con
             return true;
     }
 
+    // debuffs that never land on world bosses
+    if (IsWorldBoss())
+    {
+        if (spellInfo->IsFitToFamily<SPELLFAMILY_HUNTER, CF_HUNTER_SCORPID_STING>())
+            return true;
+
+        switch (spellInfo->Id)
+        {
+            case 67:                                        // Vindication
+            case 26017:
+            case 26018:
+                return true;
+        }
+    }
+
     return Unit::IsImmuneToSpell(spellInfo, castOnSelf);
 }
 
@@ -2724,7 +2773,7 @@ void Creature::SendAIReaction(AiReaction reactionType)
 
 void Creature::CallAssistance()
 {
-    if (!HasCreatureState(CSTATE_ALREADY_CALL_ASSIST) && GetVictim() && !IsPet() && !IsCharmed() && m_callForHelpDist > 0)
+    if (!HasCreatureState(CSTATE_ALREADY_CALL_ASSIST) && GetVictim() && !IsPet() && !IsCharmed())
     {
         SetNoCallAssistance(true);
 
@@ -2761,95 +2810,44 @@ void Creature::CallForHelp(float radius)
 
 bool Creature::CanAssistTo(Unit const* pFriend, Unit const* pEnemy, bool checkfaction /*= true*/) const
 {
-    return CanBeTargetedByCallForHelp(pFriend, pEnemy, checkfaction) && CanRespondToCallForHelpAgainst(pEnemy);
-}
-
-bool Creature::CanBeTargetedByCallForHelp(Unit const* pFriend, Unit const* pEnemy, bool checkfaction /*= true*/) const
-{
-    if (!HasFactionTemplateFlag(FACTION_TEMPLATE_RESPOND_TO_CALL_FOR_HELP | FACTION_TEMPLATE_FLEE_FROM_CALL_FOR_HELP))
-        return false;
-
     if (!IsAlive())
-        return false;
-
-    if (IsInCombat())
-        return false;
-
-    if (HasUnitState(UNIT_STATE_STUNNED | UNIT_STATE_PENDING_STUNNED))
-        return false;
-
-    if (HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING | UNIT_FLAG_NOT_SELECTABLE))
-        return false;
-
-    if (IsPet())
-        return false;
-
-    if (GetCharmerOrOwnerGuid())
-        return false;
-
-    if (m_invisibilityMask)
-        return false;
-
-    if (GetFactionTemplateId() != pFriend->GetFactionTemplateId())
-    {
-        // only from same creature faction
-        if (checkfaction || !IsFriendlyTo(pFriend))
-            return false;
-    }
-
-    // neutral mobs can respond too, for example kodos in mulgore
-    if (IsFriendlyTo(pEnemy))
-        return false;
-
-    if (!pEnemy->IsTargetableBy(this))
-        return false;
-
-    return true;
-}
-
-bool Creature::CanRespondToCallForHelpAgainst(Unit const* pEnemy) const
-{
-    if (!HasFactionTemplateFlag(FACTION_TEMPLATE_RESPOND_TO_CALL_FOR_HELP))
-        return false;
-
-    // can only attack if it doesn't flee (example Burly Rockjaw Trogg)
-    if (HasFactionTemplateFlag(FACTION_TEMPLATE_FLEE_FROM_CALL_FOR_HELP))
         return false;
 
     if (HasExtraFlag(CREATURE_FLAG_EXTRA_NO_ASSIST))
         return false;
 
-    if (HasReactState(REACT_PASSIVE))
+    if (HasExtraFlag(CREATURE_FLAG_EXTRA_NO_AGGRO))
         return false;
 
-    if (IsTempPacified())
+    if (HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING | UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_IMMUNE_TO_NPC))
+        return false;
+
+    // skip fighting creature
+    if (IsInCombat())
+        return false;
+
+    // only free creature
+    if (GetCharmerOrOwnerGuid())
+        return false;
+
+    // Invisible
+    if (m_invisibilityMask)
         return false;
 
     if (IsInEvadeMode())
         return false;
 
-    // prevent player from being stuck in combat with creature out of visibility radius
-    if (pEnemy->IsCharmerOrOwnerPlayerOrPlayerItself() && !IsWithinVisibilityDistanceOf(pEnemy, pEnemy) && !GetMap()->IsDungeon())
+    // only from same creature faction
+    if (checkfaction)
+    {
+        if (GetFactionTemplateId() != pFriend->GetFactionTemplateId())
+            return false;
+    }
+    else if (!IsFriendlyTo(pFriend))
         return false;
 
-    return true;
-}
-
-bool Creature::CanFleeFromCallForHelpAgainst(Unit const* pEnemy) const
-{
-    if (!HasFactionTemplateFlag(FACTION_TEMPLATE_FLEE_FROM_CALL_FOR_HELP))
-        return false;
-
-    if (GetMotionMaster()->GetCurrentMovementGeneratorType() != RANDOM_MOTION_TYPE)
-        return false;
-
-    if (IsRooted())
-        return false;
-
-    if (GetDistance(pEnemy) >= 10.0f)
-        return false;
-
-    return true;
+    // skip non hostile to caster enemy creatures
+    return IsHostileTo(pEnemy);
 }
 
 bool Creature::CanInitiateAttack() const
@@ -2867,6 +2865,10 @@ bool Creature::CanInitiateAttack() const
         return false;
 
     if (IsNeutralToAll())
+        return false;
+
+    // creatures immune to NPCs never start a fight
+    if (HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC))
         return false;
 
     if (IsTempPacified())
@@ -2905,6 +2907,28 @@ private:
     bool _hasNearbyEscort;
 };
 
+class DynamicRespawnRatesCreatureChecker
+{
+public:
+    DynamicRespawnRatesCreatureChecker(uint32 entry) : m_entry(entry), m_aliveCount(0), m_deadCount(0) {}
+    void operator()(Creature* u)
+    {
+        if (u->GetEntry() != m_entry)
+            return;
+
+        if (u->IsAlive())
+            ++m_aliveCount;
+        else
+            ++m_deadCount;
+    }
+    uint32 GetAliveCount() const { return m_aliveCount; }
+    uint32 GetDeadCount() const { return m_deadCount; }
+private:
+    uint32 m_entry;
+    uint32 m_aliveCount;
+    uint32 m_deadCount;
+};
+
 void Creature::ApplyDynamicRespawnDelay(uint32& delay)
 {
     if (!IsInWorld())
@@ -2918,10 +2942,13 @@ void Creature::ApplyDynamicRespawnDelay(uint32& delay)
     if (GetSubtype() != CREATURE_SUBTYPE_GENERIC)
         return;
 
+    if (!m_creatureData || (m_creatureData->spawn_flags & SPAWN_FLAG_NO_DYNAMIC_RESPAWN))
+        return;
+
     // Only affects rares and above with the forced flag
     if (GetCreatureInfo()->rank >= CREATURE_ELITE_ELITE)
     {
-        if (!m_creatureData || !(m_creatureData->spawn_flags & SPAWN_FLAG_FORCE_DYNAMIC_ELITE))
+        if (!(m_creatureData->spawn_flags & SPAWN_FLAG_FORCE_DYNAMIC_ELITE))
             return;
     }
 
@@ -2943,22 +2970,32 @@ void Creature::ApplyDynamicRespawnDelay(uint32& delay)
     if (check.HasNearbyEscort())
         return;
 
-    int32 count = check.GetCount();
-    count -= sWorld.getConfig(CONFIG_UINT32_DYN_RESPAWN_PLAYERS_THRESHOLD);
-    if (count <= 0)
+    uint32 const playerCount = check.GetCount();
+    if (playerCount < sWorld.getConfig(CONFIG_UINT32_DYN_RESPAWN_PLAYERS_THRESHOLD))
         return;
 
-    uint32 originalDelay = delay;
-
     float maxReductionRate = sWorld.getConfig(CONFIG_FLOAT_DYN_RESPAWN_MAX_REDUCTION_RATE);
-    float reductionRate = count * sWorld.getConfig(CONFIG_FLOAT_DYN_RESPAWN_PERCENT_PER_PLAYER) / 100.0f;
-    if (reductionRate > maxReductionRate)
+
+    DynamicRespawnRatesCreatureChecker check2(GetEntry());
+    MaNGOS::CreatureWorker<DynamicRespawnRatesCreatureChecker> worker(this, check2);
+    Cell::VisitGridObjects(this, worker, checkRange);
+
+    // more dead than alive, and fewer alive than players: the full reduction
+    float reductionRate;
+    if (check2.GetAliveCount() < check2.GetDeadCount() && check2.GetAliveCount() < playerCount)
         reductionRate = maxReductionRate;
+    else
+    {
+        reductionRate = playerCount * sWorld.getConfig(CONFIG_FLOAT_DYN_RESPAWN_PERCENT_PER_PLAYER) / 100.0f;
+        if (reductionRate > maxReductionRate)
+            reductionRate = maxReductionRate;
+    }
 
     // Invalid configuration
     if (reductionRate < 0)
         return;
 
+    uint32 originalDelay = delay;
     uint32 reduction = static_cast<uint32>(reductionRate * originalDelay);
     if (reduction >= delay)
         delay = 0;
@@ -3917,7 +3954,7 @@ void Creature::OnEnterCombat(Unit* pWho, bool notInCombat)
             }
         }
 
-        if (CanSummonGuards())
+        if (pWho->IsPlayer() && CanSummonGuards())
             sGuardMgr.SummonGuard(this, pWho);
 
         if (Creature* pOwner = GetOwnerCreature())
@@ -3944,16 +3981,16 @@ void Creature::ResetStats()
     {
         CreatureClassLevelStats const* pCLS = GetClassLevelStats();
         float const damageMod = _GetDamageMod(m_creatureInfo->rank);
-        float const meleeDamageAverage = pCLS->melee_damage * m_creatureInfo->damage_multiplier * damageMod;
-        float const meleeDamageVariance = meleeDamageAverage * m_creatureInfo->damage_variance;
-        float const rangedDamageAverage = pCLS->ranged_damage * m_creatureInfo->damage_multiplier * damageMod;
-        float const rangedDamageVariance = rangedDamageAverage * m_creatureInfo->damage_variance;
+        float const meleeDamageAverage = pCLS->melee_damage * pCLS->Multiplier(m_creatureInfo->damage_multiplier) * damageMod;
+        float const meleeDamageVariance = meleeDamageAverage * pCLS->MeleeVariance(m_creatureInfo->damage_variance);
+        float const rangedDamageAverage = pCLS->ranged_damage * pCLS->Multiplier(m_creatureInfo->damage_multiplier) * damageMod;
+        float const rangedDamageVariance = rangedDamageAverage * pCLS->RangedVariance(m_creatureInfo->damage_variance);
 
         SetBaseWeaponDamage(BASE_ATTACK, MINDAMAGE, meleeDamageAverage - meleeDamageVariance);
         SetBaseWeaponDamage(BASE_ATTACK, MAXDAMAGE, meleeDamageAverage + meleeDamageVariance);
 
-        SetBaseWeaponDamage(OFF_ATTACK, MINDAMAGE, (meleeDamageAverage - meleeDamageVariance) / 2.0f);
-        SetBaseWeaponDamage(OFF_ATTACK, MAXDAMAGE, (meleeDamageAverage + meleeDamageVariance) / 2.0f);
+        SetBaseWeaponDamage(OFF_ATTACK, MINDAMAGE, (meleeDamageAverage - meleeDamageVariance) / pCLS->OffHandDivisor());
+        SetBaseWeaponDamage(OFF_ATTACK, MAXDAMAGE, (meleeDamageAverage + meleeDamageVariance) / pCLS->OffHandDivisor());
 
         SetBaseWeaponDamage(RANGED_ATTACK, MINDAMAGE, rangedDamageAverage - rangedDamageVariance);
         SetBaseWeaponDamage(RANGED_ATTACK, MAXDAMAGE, rangedDamageAverage + rangedDamageVariance);
@@ -3967,8 +4004,8 @@ void Creature::GetDefaultDamageRange(float& dmgMin, float& dmgMax) const
 {
     CreatureClassLevelStats const* pCLS = GetClassLevelStats();
     float const damageMod = _GetDamageMod(m_creatureInfo->rank);
-    float const meleeDamageAverage = pCLS->melee_damage * m_creatureInfo->damage_multiplier * damageMod;
-    float const meleeDamageVariance = meleeDamageAverage * m_creatureInfo->damage_variance;
+    float const meleeDamageAverage = pCLS->melee_damage * pCLS->Multiplier(m_creatureInfo->damage_multiplier) * damageMod;
+    float const meleeDamageVariance = meleeDamageAverage * pCLS->MeleeVariance(m_creatureInfo->damage_variance);
     dmgMin = meleeDamageAverage - meleeDamageVariance;
     dmgMax = meleeDamageAverage + meleeDamageVariance;
 }
@@ -3976,7 +4013,7 @@ void Creature::GetDefaultDamageRange(float& dmgMin, float& dmgMax) const
 int32 Creature::GetDefaultArmor() const
 {
     CreatureClassLevelStats const* pCLS = GetClassLevelStats();
-    return pCLS->agility + pCLS->armor * m_creatureInfo->armor_multiplier;
+    return (pCLS->absolute ? 0 : pCLS->agility) + pCLS->armor * pCLS->Multiplier(m_creatureInfo->armor_multiplier);
 }
 
 Unit* Creature::GetNearestVictimInRange(float min, float max, bool includeCreatures)

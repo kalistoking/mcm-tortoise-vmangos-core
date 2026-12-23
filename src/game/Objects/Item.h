@@ -86,6 +86,14 @@ class Item : public Object
         bool IsBag() const { return GetProto()->InventoryType == INVTYPE_BAG; }
         bool IsBroken() const { return GetUInt32Value(ITEM_FIELD_MAXDURABILITY) > 0 && GetUInt32Value(ITEM_FIELD_DURABILITY) == 0; }
         bool CanBeTraded() const;
+
+        // Raid loot trade window: for a while after it was looted in a raid instance a soulbound item can
+        // still be traded to the raiders who were there. Not stored: it ends with a relog.
+        void SetRaidTradeWindow(time_t until, uint32 mapId) { m_raidTradeUntil = until; m_raidTradeMapId = mapId; }
+        void AllowRaidTradeWith(ObjectGuid guid) { m_raidTradePartners.insert(guid); }
+        bool IsRaidTradeable() const;
+        bool CanRaidTradeTo(ObjectGuid guid, uint32 mapId) const { return mapId == m_raidTradeMapId && m_raidTradePartners.count(guid) != 0; }
+        void EndRaidTradeWindow();
         void SetInTrade(bool b = true) { mb_in_trade = b; }
         bool IsInTrade() const { return mb_in_trade; }
 
@@ -170,6 +178,9 @@ class Item : public Object
         int16 uQueuePos;
         bool mb_in_trade;                                   // true if item is currently in trade-window
         ItemLootUpdateState m_lootState;
+        time_t m_raidTradeUntil = 0;
+        uint32 m_raidTradeMapId = 0;
+        std::set<ObjectGuid> m_raidTradePartners;
 };
 
 #endif

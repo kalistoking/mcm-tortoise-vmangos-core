@@ -140,6 +140,27 @@ void Player::UpdateArmor()
         }
     }
 
+    // Spirit Armor (shaman talent): the equipped shield gives more armor
+    if (GetClass() == CLASS_SHAMAN)
+    {
+        for (auto const& aura : GetAurasByType(SPELL_AURA_DUMMY))
+        {
+            float percent = 0.0f;
+            switch (aura->GetId())
+            {
+                case 45951: percent = 10.0f; break;
+                case 45952: percent = 20.0f; break;
+                case 45953: percent = 30.0f; break;
+                default: continue;
+            }
+
+            Item const* shield = GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND);
+            if (shield && shield->GetProto()->Class == ITEM_CLASS_ARMOR &&
+                    (shield->GetProto()->SubClass == ITEM_SUBCLASS_ARMOR_SHIELD || shield->GetProto()->SubClass == ITEM_SUBCLASS_ARMOR_BUCKLER))
+                dynamic += ceilf(shield->GetProto()->Armor / 100.0f * percent);
+        }
+    }
+
     m_auraModifiersGroup[UNIT_MOD_ARMOR][TOTAL_VALUE] += dynamic;
     int32 value = GetTotalResistanceValue(SPELL_SCHOOL_NORMAL);
 
@@ -671,6 +692,14 @@ void Player::UpdateManaRegen()
     m_modManaRegenInterrupt = power_regen_mp5 + power_regen * modManaRegenInterrupt / 100.0f;
 
     m_modManaRegen = power_regen_mp5 + power_regen;
+
+    int32 const manaGainMod = GetTotalAuraModifier(SPELL_AURA_MOD_MANA_GAIN_PERCENT);
+    if (manaGainMod)
+    {
+        float const multiplier = std::max(0.0f, (100.0f + manaGainMod) / 100.0f);
+        m_modManaRegenInterrupt *= multiplier;
+        m_modManaRegen *= multiplier;
+    }
 }
 
 void Player::_ApplyAllStatBonuses()
@@ -703,6 +732,19 @@ void Player::_RemoveAllStatBonuses()
 ########                         ########
 #######################################*/
 
+// Sum of percent auras that give a pet a share of its owner's value; they sit on the pet or on the owner.
+// A nonzero miscMask keeps only the auras whose misc value matches it.
+static float GetPetShareFromOwner(Unit const* pet, Unit const* owner, AuraType type, float ownerValue, uint32 miscMask = 0)
+{
+    float value = 0.0f;
+    for (Unit const* holder : { pet, owner })
+        for (auto const aura : holder->GetAurasByType(type))
+            if (!miscMask || (aura->GetModifier()->m_miscvalue & miscMask))
+                value += ownerValue * aura->GetModifier()->m_amount / 100.0f;
+
+    return value;
+}
+
 bool Creature::UpdateStats(Stats stat)
 {
     if (stat > STAT_SPIRIT)
@@ -710,6 +752,18 @@ bool Creature::UpdateStats(Stats stat)
 
     // value = ((base_value * base_pct) + total_value) * total_pct
     float value  = GetTotalStatValue(stat);
+
+    if (IsPet())
+    {
+        if (Unit const* owner = GetOwner())
+        {
+            // the misc value of this aura is the stat itself, not a mask
+            for (Unit const* holder : { static_cast<Unit const*>(this), owner })
+                for (auto const aura : holder->GetAurasByType(SPELL_AURA_MOD_PET_STAT_PERCENT_OF_OWNER))
+                    if (aura->GetModifier()->m_miscvalue == int32(stat))
+                        value += owner->GetStat(stat) * aura->GetModifier()->m_amount / 100.0f;
+        }
+    }
 
     SetStat(stat, int32(value));
 
@@ -736,6 +790,37 @@ bool Creature::UpdateStats(Stats stat)
         UpdateManaRegen();
 
     return true;
+}
+
+void Unit::UpdateEnslavedDemonPetStats()
+{
+    Player* player = ToPlayer();
+    Unit* demon = GetCharm();
+    if (!player || player->GetClass() != CLASS_WARLOCK || !demon || !demon->IsAlive())
+        return;
+
+    Creature const* creature = demon->ToCreature();
+    if (!creature || creature->GetCreatureInfo()->type != CREATURE_TYPE_DEMON)
+        return;
+
+    for (Stats stat : { STAT_STAMINA, STAT_INTELLECT })
+    {
+        float bonus = 0.0f;
+        for (Unit const* holder : { static_cast<Unit const*>(demon), static_cast<Unit const*>(player) })
+            for (auto const aura : holder->GetAurasByType(SPELL_AURA_MOD_PET_STAT_PERCENT_OF_OWNER))
+                if (aura->GetModifier()->m_miscvalue == int32(stat))
+                    bonus += player->GetStat(stat) * aura->GetModifier()->m_amount / 100.0f;
+
+        demon->SetStat(stat, int32(demon->GetTotalStatValue(stat) + bonus));
+
+        if (stat == STAT_STAMINA)
+            demon->SetMaxHealth(std::max(1, int32(demon->GetTotalAuraModValue(UNIT_MOD_HEALTH) + bonus * 10.0f)));
+        else
+            demon->SetMaxPower(POWER_MANA, uint32(demon->GetTotalAuraModValue(UnitMods(UNIT_MOD_POWER_START + POWER_MANA)) + bonus * 15.0f));
+    }
+
+    if (demon->GetMaxPower(POWER_MANA))
+        demon->UpdateManaRegen();
 }
 
 bool Creature::UpdateAllStats()
@@ -827,7 +912,8 @@ void Creature::UpdateManaRegen()
     // Mana regen from SPELL_AURA_MOD_POWER_REGEN aura
     float power_regen_mp5 = GetTotalAuraModifierByMiscValue(SPELL_AURA_MOD_POWER_REGEN, POWER_MANA) / 5.0f;
 
-    m_manaRegen = (GetRegenMPPerSpirit() * power_regen + power_regen_mp5 + (0.6f * sqrt(intellect) / 5.0f)) * ManaIncreaseRate * 5.0f;
+    // whole points per 2 s tick
+    m_manaRegen = uint32((sqrt(intellect) * GetRegenMPPerSpirit() * power_regen + power_regen_mp5) * ManaIncreaseRate);
 }
 
 void Creature::UpdateAttackPowerAndDamage(bool ranged)
@@ -1018,7 +1104,16 @@ bool Pet::UpdateAllStats()
 void Pet::UpdateResistances(uint32 school)
 {
     if (school > SPELL_SCHOOL_NORMAL)
-        return Creature::UpdateResistances(school);
+    {
+        Creature::UpdateResistances(school);
+        if (Unit const* owner = GetOwner())
+        {
+            int32 const inherited = int32(GetPetShareFromOwner(this, owner, SPELL_AURA_MOD_PET_RESISTANCE_PERCENT_OF_OWNER,
+                owner->GetResistance(SpellSchools(school)), GetSchoolMask(school)));
+            if (inherited)
+                SetResistance(SpellSchools(school), GetResistance(SpellSchools(school)) + inherited);
+        }
+    }
     else
         UpdateArmor();
 }
@@ -1026,6 +1121,8 @@ void Pet::UpdateResistances(uint32 school)
 void Pet::UpdateArmor()
 {
     float amount = (GetStat(STAT_AGILITY) * (GetPetType() == HUNTER_PET ? 2.0f : 1.0f));
+    if (Unit const* owner = GetOwner())
+        amount += GetPetShareFromOwner(this, owner, SPELL_AURA_MOD_PET_ARMOR_PERCENT_OF_OWNER, owner->GetArmor());
 
     m_auraModifiersGroup[UNIT_MOD_ARMOR][TOTAL_VALUE] += amount;
     int32 value = GetTotalResistanceValue(SPELL_SCHOOL_NORMAL);
@@ -1046,6 +1143,10 @@ void Pet::UpdateAttackPowerAndDamage(bool ranged)
     // attack power mods are split into positive and negative field
     float attackPowerModPositive = GetAttackPowerModifierValue(unitMod, AP_MOD_POSITIVE_FLAT);
     float attackPowerModNegative = GetAttackPowerModifierValue(unitMod, AP_MOD_NEGATIVE_FLAT);
+
+    if (Unit const* owner = GetOwner())
+        attackPowerModPositive += GetPetShareFromOwner(this, owner, SPELL_AURA_MOD_PET_ATTACK_POWER_PERCENT_OF_OWNER,
+            owner->GetTotalAttackPowerValue(RANGED_ATTACK));
 
     //UNIT_FIELD_(RANGED)_ATTACK_POWER field
     SetInt32Value(UNIT_FIELD_ATTACK_POWER, (int32)baseAttackPower);

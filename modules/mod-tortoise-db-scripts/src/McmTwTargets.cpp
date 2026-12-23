@@ -10,6 +10,7 @@
 #include "Creature.h"
 #include "TemporarySummon.h"
 #include "Map.h"
+#include "World.h"
 #include "ObjectMgr.h"
 #include "Conditions.h"
 #include "GameObject.h"
@@ -260,7 +261,7 @@ namespace McmTw
         bool CheckNearestCreature(uint32 p1, uint32 p2, char const*, uint32) { return (!p1 || sObjectMgr.GetCreatureTemplate(p1)) && p2; }
 
         // TW 36 TARGET_T_UNIT_PASSING_CONDITION: param1 radius (0 = the map), param2 UPC_* flags, the step's condition the test.
-        // The units earlier steps picked (SF_GENERAL_DISTINCT_TARGETS) are not left out: the core keeps no such list.
+        // A step with SF_GENERAL_DISTINCT_TARGETS (data_flags 0x20) leaves out the units earlier steps of the same run picked.
         WorldObject* ResolveUnitPassingCondition(WorldObject* source, WorldObject* target, Map* map, uint32 param1, uint32 param2, SpellEntry const*, ScriptInfo const* step)
         {
             if (!step || !step->condition)
@@ -282,10 +283,32 @@ namespace McmTw
                 passing.resize(keep);
             if (pLeftOut)
                 passing.erase(std::remove_if(passing.begin(), passing.end(), [pLeftOut](std::pair<Unit*, float> const& e) { return e.first == pLeftOut; }), passing.end());
+            ObjectState* pRun = nullptr;
+            if (pSource && (step->raw.data[4] & 0x20))
+            {
+                pRun = &State(pSource);
+                time_t const now = sWorld.GetGameTime();
+                // a new run: another script, a step that already ran, or a list left from long ago
+                if (pRun->distinctScript != step->id || now > pRun->distinctTime + 1 ||
+                    std::find(pRun->distinctSteps.begin(), pRun->distinctSteps.end(), step) != pRun->distinctSteps.end())
+                {
+                    pRun->distinctScript = step->id;
+                    pRun->distinctSteps.clear();
+                    pRun->distinctPicked.clear();
+                }
+                pRun->distinctTime = now;
+                pRun->distinctSteps.push_back(step);
+                passing.erase(std::remove_if(passing.begin(), passing.end(), [pRun](std::pair<Unit*, float> const& e) { return pRun->distinctPicked.count(e.first->GetObjectGuid()) != 0; }), passing.end());
+            }
             if (passing.empty())
                 return nullptr;
             if (param2 & UPC_RANDOM)
-                return passing[urand(0, uint32(passing.size()) - 1)].first;
+            {
+                Unit* const pPicked = passing[urand(0, uint32(passing.size()) - 1)].first;
+                if (pRun)
+                    pRun->distinctPicked.insert(pPicked->GetObjectGuid());
+                return pPicked;
+            }
             std::pair<Unit*, float> const* best = &passing.front();
             if (param2 & (UPC_TOP_THREAT | UPC_NEAREST | UPC_FARTHEST | UPC_MOST_HEALTH))
                 for (auto const& c : passing)
@@ -295,6 +318,8 @@ namespace McmTw
                     else if (param2 & UPC_FARTHEST) { if (pSource->GetDistance(c.first) > pSource->GetDistance(best->first)) best = &c; }
                     else if (pSource->GetDistance(c.first) < pSource->GetDistance(best->first)) best = &c;
                 }
+            if (pRun)
+                pRun->distinctPicked.insert(best->first->GetObjectGuid());
             return best->first;
         }
         bool CheckUnitPassing(uint32 p1, uint32 p2, char const*, uint32)

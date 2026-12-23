@@ -72,6 +72,7 @@ namespace mod_honor_rules
     float g_rate = 1.0f;
     uint32 g_weeklyCap = 20000;
     float g_racialLeaderHonor = 49.0f;
+    float g_racialLeaderHonorPvP = 73.0f;
     float g_killExpFactor = 18.83f;
     float g_spellHonorFactor = 0.1f;
     float g_openWorldMultiplier = 1.5f;
@@ -322,8 +323,9 @@ namespace mod_honor_rules
                 if (creature->IsRacialLeader())
                 {
                     hook->creature_credit_rank = HONOR_RANK_COUNT;
-                    if (g_racialLeaderHonor > 0.0f)
-                        cp = g_racialLeaderHonor;
+                    float const leaderHonor = sWorld.IsPvPRealm() ? g_racialLeaderHonorPvP : g_racialLeaderHonor;
+                    if (leaderHonor > 0.0f)
+                        cp = leaderHonor;
                 }
 
         if (hook->type == DISHONORABLE)
@@ -706,6 +708,7 @@ void Addmod_honor_rulesScripts()
     mod_honor_rules::g_rate = sConfig.GetFloatDefault("mod-honor-rules.Rate", 1.0f);
     mod_honor_rules::g_weeklyCap = sConfig.GetIntDefault("mod-honor-rules.WeeklyHonorCap", 20000);
     mod_honor_rules::g_racialLeaderHonor = sConfig.GetFloatDefault("mod-honor-rules.RacialLeaderHonor", 49.0f);
+    mod_honor_rules::g_racialLeaderHonorPvP = sConfig.GetFloatDefault("mod-honor-rules.RacialLeaderHonorPvP", 73.0f);
     mod_honor_rules::g_killExpFactor = sConfig.GetFloatDefault("mod-honor-rules.KillExpFactor", 18.83f);
     mod_honor_rules::g_spellHonorFactor = sConfig.GetFloatDefault("mod-honor-rules.SpellHonorFactor", 0.1f);
     mod_honor_rules::g_openWorldMultiplier = sConfig.GetFloatDefault("mod-honor-rules.OpenWorldHonorMultiplier", 1.5f);

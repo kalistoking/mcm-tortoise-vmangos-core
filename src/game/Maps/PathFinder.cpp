@@ -83,11 +83,8 @@ bool PathInfo::calculate(Vector3 const& start, Vector3 dest, bool forceDest, boo
         }
         m_navMeshQuery = mmap->GetModelNavMeshQuery(m_transport->GetDisplayId());
     }
-    else if (!(m_navMeshQuery = mmap->GetNavMeshQuery(m_sourceUnit->GetMapId())))
-    {
-        BuildPathWithoutMMaps(start, dest);
-        return true;
-    }
+    else
+        m_navMeshQuery = mmap->GetNavMeshQuery(m_sourceUnit->GetMapId());
 
     if (m_navMeshQuery)
         m_navMesh = m_navMeshQuery->getAttachedNavMesh();
@@ -121,6 +118,19 @@ bool PathInfo::calculate(Vector3 const& start, Vector3 dest, bool forceDest, boo
     {
         // target moved, so we need to update the poly path
         BuildPolyPath(start, dest);
+
+        // in these Tel'Abim areas creatures without a path go straight
+        if (m_type & PATHFIND_NOPATH && m_sourceUnit->GetMapId() == 1)
+        {
+            uint32 zoneId = 0;
+            uint32 areaId = 0;
+            m_sourceUnit->GetZoneAndAreaId(zoneId, areaId);
+            if (zoneId == 5121 && (areaId == 5122 || areaId == 5128 || areaId == 5129))
+            {
+                BuildShortcut();
+                m_type = PathType(PATHFIND_NORMAL | PATHFIND_NOT_USING_PATH);
+            }
+        }
         return true;
     }
 }
@@ -164,9 +174,9 @@ void PathInfo::BuildPolyPath(Vector3 const& startPos, Vector3 const& endPos)
     float startPoint[VERTEX_SIZE] = {startPos.y, startPos.z, startPos.x};
     float endPoint[VERTEX_SIZE] = {endPos.y, endPos.z, endPos.x};
 
-    bool const canSwimToDestination = m_sourceUnit->CanSwim() && (!m_sourceUnit->IsCreature() || m_sourceUnit->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_USE_SWIM_ANIMATION)) &&
-                                      m_sourceUnit->CanSwimAtPosition(startPos) &&
-                                      m_sourceUnit->CanSwimAtPosition(endPos);
+    bool const canSwimToDestination = m_sourceUnit->CanSwim() &&
+                                      m_sourceUnit->GetTerrain()->IsSwimmable(startPos.x, startPos.y, startPos.z) &&
+                                      m_sourceUnit->GetTerrain()->IsSwimmable(endPos.x, endPos.y, endPos.z);
 
     // First case : easy flying / swimming
     if (canSwimToDestination || m_sourceUnit->CanFly())
@@ -231,7 +241,7 @@ void PathInfo::BuildPolyPath(Vector3 const& startPos, Vector3 const& endPos)
             setActualEndPosition(Vector3(endPoint[2], endPoint[0], endPoint[1]));
         }
 
-        if (!(m_sourceUnit->CanSwim() && m_sourceUnit->CanSwimAtPosition(m_actualEndPosition)))
+        if (!(m_sourceUnit->CanSwim() && m_sourceUnit->GetTerrain()->IsSwimmable(m_actualEndPosition.x, m_actualEndPosition.y, m_actualEndPosition.z)))
             m_type = PATHFIND_INCOMPLETE;
     }
 
@@ -392,19 +402,6 @@ void PathInfo::BuildPolyPath(Vector3 const& startPos, Vector3 const& endPos)
     else
         m_type = PATHFIND_INCOMPLETE;
 
-    // the corridor does not reach the destination polygon: the path ends on its last polygon instead of
-    // going straight up or down to the destination height, unless the unit can fly or swim there
-    if (!m_forceDestination && m_pathPolyRefs[m_polyLength - 1] != endPoly)
-    {
-        bool canLeaveNavMesh = false;
-        if (m_sourceUnit)
-            canLeaveNavMesh = m_sourceUnit->GetTerrain()->IsUnderWater(endPos.x, endPos.y, endPos.z) ? m_sourceUnit->CanSwim() : m_sourceUnit->CanFly();
-
-        float closestPoint[VERTEX_SIZE];
-        if (!canLeaveNavMesh && dtStatusSucceed(m_navMeshQuery->closestPointOnPoly(m_pathPolyRefs[m_polyLength - 1], endPoint, closestPoint, nullptr)))
-            dtVcopy(endPoint, closestPoint);
-    }
-
     BuildPointPath(startPoint, endPoint, distToStartPoly, distToEndPoly);
 }
 
@@ -452,11 +449,7 @@ void PathInfo::BuildPointPath(float const* startPoint, float const* endPoint, fl
 
     m_pathPoints.resize(pointCount);
     for (uint32 i = 0; i < pointCount; ++i)
-    {
-        Vector3 p = Vector3(pathPoints[i * VERTEX_SIZE + 2], pathPoints[i * VERTEX_SIZE], pathPoints[i * VERTEX_SIZE + 1]);
-        m_sourceUnit->UpdateAllowedPositionZ(p.x, p.y, p.z);
-        m_pathPoints[i] = p;
-    }
+        m_pathPoints[i] = Vector3(pathPoints[i * VERTEX_SIZE + 2], pathPoints[i * VERTEX_SIZE], pathPoints[i * VERTEX_SIZE + 1]);
 
     // first point is always our current location - we need the next one
     setActualEndPosition(m_pathPoints[pointCount - 1]);
@@ -1087,7 +1080,7 @@ bool PathInfo::UpdateForCaster(Unit* pTarget, float castRange)
 bool PathInfo::UpdateForMelee(Unit* pTarget, float meleeReach)
 {
     // If already within melee range, all good.
-    if (m_sourceUnit->CanReachWithMeleeAutoAttack(pTarget))
+    if (pTarget->IsWithinDist3d(m_sourceUnit->GetPositionX(), m_sourceUnit->GetPositionY(), m_sourceUnit->GetPositionZ(), meleeReach))
     {
         clear();
         m_type = PathType(PATHFIND_SHORTCUT | PATHFIND_NORMAL | PATHFIND_CASTER);
@@ -1101,13 +1094,12 @@ bool PathInfo::UpdateForMelee(Unit* pTarget, float meleeReach)
     // We have always keep at least 2 points (else, there is no mvt !)
     for (uint32 i = 1; i <= maxIndex; ++i)
     {
-        if (pTarget->IsWithinDist3d(m_pathPoints[i].x, m_pathPoints[i].y, m_pathPoints[i].z, meleeReach, SizeFactor::None))
+        if (pTarget->IsWithinDist3d(m_pathPoints[i].x, m_pathPoints[i].y, m_pathPoints[i].z, meleeReach))
         {
             Vector3 dirVect;
             pTarget->GetPosition(dirVect.x, dirVect.y, dirVect.z);
             dirVect -= m_pathPoints[i - 1];
-            float targetDist = pTarget->GetDistance(m_pathPoints[i - 1].x, m_pathPoints[i - 1].y, m_pathPoints[i - 1].z, SizeFactor::None);
-            targetDist -= meleeReach;
+            float targetDist = pTarget->GetDistance(m_pathPoints[i - 1].x, m_pathPoints[i - 1].y, m_pathPoints[i - 1].z) - meleeReach;
             float directionLength = sqrt(dirVect.squaredLength());
             m_pathPoints[i] = m_pathPoints[i - 1] + dirVect * targetDist / directionLength;
             m_pathPoints.resize(i + 1);

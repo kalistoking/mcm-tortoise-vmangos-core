@@ -627,9 +627,15 @@ enum SpellModOp
     SPELLMOD_DOT                    = 22,
     SPELLMOD_HASTE                  = 23,
     SPELLMOD_SPELL_BONUS_DAMAGE     = 24,
+    SPELLMOD_PROC_CHANCE            = 26,
     SPELLMOD_MULTIPLE_VALUE         = 27,
     SPELLMOD_RESIST_DISPEL_CHANCE   = 28,
-    MAX_SPELLMOD                    = 29,
+    SPELLMOD_PROC_COOLDOWN          = 29,
+    SPELLMOD_POWER_GAIN             = 30,
+    SPELLMOD_CUSTOM_VALUE_1         = 31,
+    SPELLMOD_CUSTOM_VALUE_2         = 32,
+    SPELLMOD_CHANCE_TO_NOT_CONSUME  = 33,
+    MAX_SPELLMOD                    = 34,
 };
 
 // Note: SPELLMOD_* values is aura types in fact

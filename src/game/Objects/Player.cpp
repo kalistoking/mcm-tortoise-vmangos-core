@@ -1021,9 +1021,10 @@ bool Player::CheckMirrorTimerActivation(MirrorTimer::Type timer) const
     switch (timer)
     {
         case MirrorTimer::FATIGUE:
-            return (IsInHighSea() && !IsTaxiFlying() && !GetTransport());
+            // MirrorTimer.Fatigue.Max = 0 switches fatigue off
+            return (sWorld.getConfig(CONFIG_UINT32_MIRRORTIMER_FATIGUE_MAX) && IsInHighSea() && !IsTaxiFlying() && !GetTransport());
         case MirrorTimer::BREATH:
-            return (IsUnderwater() && GetWaterBreathingInterval());
+            return (IsUnderwater() && GetWaterBreathingInterval() && !GetTransport());
         case MirrorTimer::FEIGNDEATH:
             return (IsFeigningDeath());
         case MirrorTimer::ENVIRONMENTAL:
@@ -2336,10 +2337,6 @@ void Player::RewardRage(uint32 damage, bool attacker)
     else
     {
         addRage = damage / rageConversion * 2.5f;
-
-        // Berserker Rage effect
-        if (HasAura(18499, EFFECT_INDEX_0))
-            addRage *= 1.3f;
     }
 
     addRage *= sWorld.getConfig(CONFIG_FLOAT_RATE_POWER_RAGE_INCOME);
@@ -2364,7 +2361,12 @@ void Player::RegenerateAll()
     Regenerate(POWER_ENERGY);
     Regenerate(POWER_MANA);
 
-    m_regenTimer += REGEN_TIME_PLAYER_FULL;
+    // Agility shortens the tick under this aura
+    int32 energyRegenTimeMod = GetTotalAuraModifier(SPELL_AURA_MOD_ENERGY_REGEN_TIME);
+    if (energyRegenTimeMod > 0)
+        energyRegenTimeMod = int32(energyRegenTimeMod * GetStat(STAT_AGILITY) / 10.0f);
+
+    m_regenTimer += std::max<int32>(1, REGEN_TIME_PLAYER_FULL - energyRegenTimeMod);
 }
 
 void Player::Regenerate(Powers power)
@@ -5183,7 +5185,7 @@ uint32 Player::DurabilityRepair(uint16 pos, bool cost, float discountMod)
             uint32 dmultiplier = dcost->multiplier[ItemSubClassToDurabilityMultiplierId(ditemProto->Class, ditemProto->SubClass)];
             uint32 costs = uint32(LostDurability * dmultiplier * dQualitymodEntry->quality_mod);
 
-            costs = uint32(costs * discountMod + 0.5f);
+            costs = uint32(costs * discountMod);
 
             if (costs == 0)                                 //fix for ITEM_QUALITY_ARTIFACT
                 costs = 1;
@@ -6553,75 +6555,33 @@ int32 Player::CalculateReputationGain(ReputationSource source, int32 rep, int32 
 {
     float percent = 100.0f;
 
-    // Rep loss is not affected by the mob or quest being gray. Tested on classic.
-    // Diplomacy racial does not affect rep loss. Tested on classic.
-    if (rep > 0)
+    float repMod = (float)GetTotalAuraModifier(SPELL_AURA_MOD_REPUTATION_GAIN);
+
+    // Faction specific auras only seem to apply to kills.
+    if (source == REPUTATION_SOURCE_KILL)
+        repMod += GetTotalAuraModifierByMiscValue(SPELL_AURA_MOD_FACTION_REPUTATION_GAIN, faction);
+
+    // the bonus raises a gain and shrinks a loss
+    percent += rep > 0 ? repMod : -repMod;
+
+    float rate;
+    switch (source)
     {
-        float repMod = (float)GetTotalAuraModifier(SPELL_AURA_MOD_REPUTATION_GAIN);
-
-        // Faction specific auras only seem to apply to kills.
-        if (source == REPUTATION_SOURCE_KILL)
-            repMod += GetTotalAuraModifierByMiscValue(SPELL_AURA_MOD_FACTION_REPUTATION_GAIN, faction);
-
-        percent += repMod;
-
-        // Ustaag <Nostalrius> : apply reduction from difference lvl between mob/quest and player (since patch 1.9)
-        //  "When a monster is grey, or a quest is six levels below you, you lose 20%
-        // of the total Reputation experience possible for that kill or quest for each level.
-        // This descrease continues until you reach the minimum reputation gain of 20%."
-        // Example : for a lvl 50 quest (25 reputation reward)
-        // CharacterLvl     Reputation earned       Reputation rate
-        //      50                  25                  100 %
-        //      56                  20                  80 %
-        //      57                  15                  60 %
-        //      58                  10                  40 %
-        //      59                  5                   20 %
-        //      60                  5                   20 %
-
-        float rate;
-        switch (source)
-        {
-            case REPUTATION_SOURCE_KILL:
-                rate = creatureOrQuestLevel <= MaNGOS::XP::GetGrayLevel(GetLevel())
-                    ? sWorld.getConfig(CONFIG_FLOAT_RATE_REPUTATION_LOWLEVEL_KILL) : 1.0f;
-                break;
-            case REPUTATION_SOURCE_QUEST:
-            {
-                uint32 diffLvl = 0;
-                if (GetLevel() >= creatureOrQuestLevel + 5)
-                    diffLvl = GetLevel() - creatureOrQuestLevel - 5;
-                else
-                    diffLvl = 0;
-
-                switch (diffLvl)
-                {
-                    case 0:
-                        rate = 1.0f;
-                        break;
-                    case 1:
-                        rate = 0.8f;
-                        break;
-                    case 2:
-                        rate = 0.6f;
-                        break;
-                    case 3:
-                        rate = 0.4f;
-                        break;
-                    default:
-                        rate = 0.2f;
-                        break;
-                }
-
-                break;
-            }
-            case REPUTATION_SOURCE_SPELL:
-            default:
-                rate = 1.0f;
-                break;
-        }
-
-        percent *= rate;
+        case REPUTATION_SOURCE_KILL:
+            rate = sWorld.getConfig(CONFIG_FLOAT_RATE_REPUTATION_LOWLEVEL_KILL);
+            break;
+        case REPUTATION_SOURCE_QUEST:
+            rate = sWorld.getConfig(CONFIG_FLOAT_RATE_REPUTATION_LOWLEVEL_QUEST);
+            break;
+        case REPUTATION_SOURCE_SPELL:
+        default:
+            rate = 1.0f;
+            break;
     }
+
+    // a grey creature or quest uses the low level rate; there is no step by step quest reduction
+    if (rate != 1.0f && creatureOrQuestLevel <= MaNGOS::XP::GetGrayLevel(GetLevel()))
+        percent *= rate;
 
     if (percent <= 0.0f)
         return 0;
@@ -6650,7 +6610,7 @@ int32 Player::CalculateReputationGain(ReputationSource source, int32 rep, int32 
         percent *= repRate;
     }
 
-    return rand_dither(sWorld.getConfig(CONFIG_FLOAT_RATE_REPUTATION_GAIN) * rep * percent / 100.0f);
+    return int32(std::round(sWorld.getConfig(CONFIG_FLOAT_RATE_REPUTATION_GAIN) * rep * percent / 100.0f));
 }
 
 //Calculates how many reputation points player gains in victim's enemy factions
@@ -7633,6 +7593,8 @@ void Player::CastItemCombatSpell(Unit* Target, WeaponAttackType attType, float c
         else if (chance > 100.0f)
             chance = GetPPMProcChance(WeaponSpeed, 1.0f);   // default to 1 PPM for unknown proc rates
 
+        chance *= (100.0f + GetTotalAuraModifier(SPELL_AURA_MOD_ITEM_PROC_CHANCE)) / 100.0f;
+
         if (roll_chance_f(chance * chanceMultiplier))
             CastSpell(Target, spellInfo->Id, true, item);
         else if (chanceMultiplier > 1.0f)
@@ -7650,9 +7612,6 @@ void Player::CastItemCombatSpell(Unit* Target, WeaponAttackType attType, float c
             uint32 procSpellId = pEnchant->spellid[s];
 
             if (pEnchant->type[s] != ITEM_ENCHANTMENT_TYPE_COMBAT_SPELL)
-                continue;
-
-            if ((pEnchant->flags & ENCHANTMENT_MAINHAND_ONLY) && attType != BASE_ATTACK)
                 continue;
 
             SpellEntry const* spellInfo = sSpellMgr.GetSpellEntry(procSpellId);
@@ -7683,12 +7642,30 @@ void Player::CastItemCombatSpell(Unit* Target, WeaponAttackType attType, float c
                 else
                     CastSpell(Target, spellInfo->Id, true, item);
 
-                if (charges > 1)
-                    item->SetEnchantmentCharges(TEMP_ENCHANTMENT_SLOT, charges - 1);
-                else if (charges == 1)
+                // rogue talents can keep a poison charge
+                float consumeChance = 100.0f;
+                ApplySpellMod(spellInfo->Id, SPELLMOD_CHANCE_TO_NOT_CONSUME, consumeChance);
+                if (consumeChance == 100.0f && spellInfo->IsFitToFamily(SPELLFAMILY_ROGUE, uint64(268558336)))
                 {
-                    ApplyEnchantment(item, TEMP_ENCHANTMENT_SLOT, false);
-                    item->ClearEnchantment(TEMP_ENCHANTMENT_SLOT, true);
+                    for (uint32 auraId : { 52520, 52519, 52518 })
+                    {
+                        if (Aura* aura = GetAura(auraId, EFFECT_INDEX_1))
+                        {
+                            consumeChance += aura->GetModifier()->m_amount;
+                            break;
+                        }
+                    }
+                }
+
+                if (roll_chance_f(std::max(0.0f, std::min(100.0f, consumeChance))))
+                {
+                    if (charges > 1)
+                        item->SetEnchantmentCharges(TEMP_ENCHANTMENT_SLOT, charges - 1);
+                    else if (charges == 1)
+                    {
+                        ApplyEnchantment(item, TEMP_ENCHANTMENT_SLOT, false);
+                        item->ClearEnchantment(TEMP_ENCHANTMENT_SLOT, true);
+                    }
                 }
             }
         }
@@ -7999,7 +7976,7 @@ void Player::SendLoot(ObjectGuid guid, LootType lootType, Player const* pVictim)
     sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "Player::SendLoot");
 
     if (lootType != LOOT_PICKPOCKETING)
-        RemoveAurasWithInterruptFlags(AURA_INTERRUPT_LOOTING_CANCELS);
+        RemoveSpellsCausingAura(SPELL_AURA_MOD_STEALTH);
 
     switch (guid.GetHigh())
     {
@@ -8123,13 +8100,6 @@ void Player::SendLoot(ObjectGuid guid, LootType lootType, Player const* pVictim)
             if (!bones || !((lootType == LOOT_CORPSE) || (lootType == LOOT_INSIGNIA)))
             {
                 SendLootRelease(guid);
-                return;
-            }
-
-            // skinning range already checked during spell cast
-            if (lootType != LOOT_INSIGNIA && !bones->IsWithinDistInMap(this, INTERACTION_DISTANCE, true, SizeFactor::None))
-            {
-                SendLootError(guid, LOOT_ERROR_TOO_FAR);
                 return;
             }
 
@@ -16573,8 +16543,9 @@ DungeonPersistentState* Player::GetBoundInstanceSaveForSelfOrGroup(uint32 mapId)
     InstancePlayerBind* pBind = GetBoundInstance(mapId);
     DungeonPersistentState* state = pBind ? pBind->state : nullptr;
 
-    // the player's personal or permanent bind is taken into consideration first
-    if (!pBind)
+    // the player's permanent bind is taken into consideration first,
+    // then the group's bind and only then the player's own solo bind
+    if (!pBind || !pBind->perm)
     {
         if (Group* group = GetGroup())
             if (InstanceGroupBind* groupBind = group->GetBoundInstance(mapId))
@@ -17771,29 +17742,6 @@ void Player::ResetInstance(InstanceResetMethod method, BoundInstancesMap::iterat
 // should only be called on teleport from inside dungeon to outside
 // if player was inside a different instance of a dungeon when he got invited to group
 // it should only be reset once he leaves the dungeon, not immediately on accepting group
-void Player::ResetPersonalInstanceOnLeaveDungeon(uint32 mapId)
-{
-    MANGOS_ASSERT(GetMapId() != mapId);
-
-    Group* pGroup = GetGroup();
-    if (!pGroup)
-        return;
-
-    std::lock_guard<std::mutex> guard(m_boundInstancesMutex);
-    BoundInstancesMap::iterator itr = m_boundInstances.find(mapId);
-    if (itr == m_boundInstances.end() || itr->second.perm)
-        return;
-
-    // the group save replaces the personal save
-    if (InstanceGroupBind* pGroupBind = pGroup->GetBoundInstance(mapId))
-    {
-        if (itr->second.state != pGroupBind->state)
-            ResetInstance(INSTANCE_RESET_GROUP_JOIN, itr);
-        else
-            UnbindInstance(itr, false);
-    }
-}
-
 void Player::SendResetInstanceSuccess(uint32 mapId) const
 {
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_10_2
@@ -18620,7 +18568,7 @@ bool Player::ActivateTaxiPathTo(std::vector<uint32> const& nodes, Creature const
         return false;
     }
     lastPath = sourcePath;
-    sourceCost = uint32(sourceCost * discount + 0.5f);
+    sourceCost = uint32(ceil(sourceCost * discount));
     totalCost += sourceCost;
 
     // multiple path
@@ -18640,7 +18588,7 @@ bool Player::ActivateTaxiPathTo(std::vector<uint32> const& nodes, Creature const
                 m_taxi.ClearTaxiDestinations();
                 return false;
             }
-            totalCost += uint32(nextCost * discount + 0.5f);
+            totalCost += uint32(ceil(nextCost * discount));
 
             // find a transition
             uint32 inNode = 0;
@@ -19100,7 +19048,7 @@ bool Player::BuyItemFromVendor(ObjectGuid vendorGuid, uint32 item, uint8 count, 
     uint32 price  = pProto->BuyPrice * count;
 
     // reputation discount
-    price = uint32(price * GetReputationPriceDiscount(pCreature) + 0.5f);
+    price = uint32(floor(price * GetReputationPriceDiscount(pCreature)));
 
     if (GetMoney() < price)
     {
@@ -20175,7 +20123,7 @@ BattleGroundBracketId Player::GetBattleGroundBracketIdFromLevel(BattleGroundType
     return BattleGroundBracketId(bracket_id);
 }
 
-float Player::GetReputationPriceDiscount(Creature const* pCreature, bool taxi) const
+float Player::GetReputationPriceDiscount(Creature const* pCreature, bool /*taxi*/) const
 {
     uint32 factionId = pCreature->GetFactionId();
     if (!factionId)
@@ -20193,24 +20141,20 @@ float Player::GetReputationPriceDiscount(Creature const* pCreature, bool taxi) c
         case 47:  // Ironforge
         case 54:  // Gnomeregan
         case 69:  // Darnassus
+        case 269: // Silvermoon Remnants
         case 730: // Stormpike Guard
         // Horde
         case 68:  // Undercity
         case 76:  // Orgrimmar
         case 81:  // Thunder Bluff
         case 530: // Darkspear
+        case 1001: // Durotar Labor Union
+        case 893: // Revantusk Trolls
         case 729: // Frostwolf Clan
         {
             // honor rank >= 3
-            if (!taxi && m_honorMgr.GetRank().visualRank >= 3)
+            if (m_honorMgr.GetRank().visualRank >= 3)
                 mod -= 0.1f;
-
-            if (taxi && m_honorMgr.GetRank().visualRank >= 2)
-            {
-                mod -= 0.05f;
-                if (m_honorMgr.GetRank().visualRank >= 4)
-                    mod -= 0.05f;
-            }
             break;
         }
     }
@@ -22653,7 +22597,7 @@ void Player::RewardHonorOnDeath()
     if (sWorld.GetWowPatch() < WOW_PATCH_104 && sWorld.getConfig(CONFIG_BOOL_ACCURATE_PVP_TIMELINE))
         return;
 
-    if (HasAuraType(SPELL_AURA_NO_PVP_CREDIT)) // Honorless Target
+    if (GetAura(2479, EFFECT_INDEX_0)) // Honorless Target; other NO_PVP_CREDIT auras do not stop honor
         return;
 
     // a module may decide that this death gives no honor (MCM_HOOK_HONOR_KILL_REWARD, Mcm/McmHooks.h)
@@ -22942,10 +22886,8 @@ void Player::AddGCD(SpellEntry const* spellEntry, uint32 /*forcedDuration = 0*/,
     // gcd modifier auras applied only to self spells and only player have mods for this
     ApplySpellMod(spellEntry->Id, SPELLMOD_GLOBAL_COOLDOWN, gcdDuration);
 
-    // apply haste rating
-    if (spellEntry->StartRecoveryCategory == SPELLCATEGORY_GLOBAL && gcdDuration == 1500 &&
-        spellEntry->DmgClass != SPELL_DAMAGE_CLASS_MELEE && spellEntry->DmgClass != SPELL_DAMAGE_CLASS_RANGED &&
-        !spellEntry->HasAttribute(SPELL_ATTR_USES_RANGED_SLOT) && !spellEntry->HasAttribute(SPELL_ATTR_IS_ABILITY))
+    // apply haste rating; as in Tortoise every global cooldown of 1 to 1.5 secs follows the cast speed, abilities included
+    if (gcdDuration >= 1000 && gcdDuration <= 1500)
     {
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_11_2
         gcdDuration = int32(float(gcdDuration) * GetFloatValue(UNIT_MOD_CAST_SPEED));

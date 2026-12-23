@@ -28,6 +28,7 @@
 #include "Database/DatabaseEnv.h"
 #include "ItemEnchantmentMgr.h"
 #include "GuildMgr.h"
+#include "World.h"
 
 void AddItemsSetItem(Player* player, Item* item)
 {
@@ -938,9 +939,23 @@ bool Item::IsEquipped() const
     return !IsInBag() && m_slot < EQUIPMENT_SLOT_END;
 }
 
+bool Item::IsRaidTradeable() const
+{
+    return m_raidTradeUntil > sWorld.GetGameTime();
+}
+
+void Item::EndRaidTradeWindow()
+{
+    m_raidTradeUntil = 0;
+    m_raidTradeMapId = 0;
+    m_raidTradePartners.clear();
+    // the client shows the item as soulbound again
+    ForceValuesUpdateAtIndex(ITEM_FIELD_FLAGS);
+}
+
 bool Item::CanBeTraded() const
 {
-    if (IsSoulBound())
+    if (IsSoulBound() && !IsRaidTradeable())
         return false;
     if (IsBag() && (Player::IsBagPos(GetPos()) || !((Bag const*)this)->IsEmpty()))
         return false;
@@ -1166,7 +1181,7 @@ bool Item::IsBindedNotWith(Player const* player) const
         return true;
 
     // not binded item
-    if (!IsSoulBound())
+    if (!IsSoulBound() || IsRaidTradeable())
         return false;
 
     return true;

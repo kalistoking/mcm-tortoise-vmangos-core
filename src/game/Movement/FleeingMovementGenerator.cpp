@@ -79,20 +79,37 @@ bool FleeingMovementGenerator<T>::_getPoint(T &owner, float &x, float &y, float 
     if (!&owner)
         return false;
 
-    float dist_from_caster;
+    float dist_from_caster, angle_to_caster;
     if (Unit* fright = ObjectAccessor::GetUnit(owner, i_frightGuid))
+    {
         dist_from_caster = fright->GetDistance(&owner);
+        if (dist_from_caster > 0.2f)
+            angle_to_caster = fright->GetAngle(&owner);
+        else
+            angle_to_caster = frand(0, 2 * M_PI_F);
+    }
     else
+    {
         dist_from_caster = 0.0f;
+        angle_to_caster = frand(0, 2 * M_PI_F);
+    }
 
-    float angle = frand(0, 2 * M_PI_F);
-    float dist;
+    float dist, angle;
     if (dist_from_caster < MIN_QUIET_DISTANCE)
+    {
         dist = frand(0.4f, 1.3f) * (MIN_QUIET_DISTANCE - dist_from_caster);
+        angle = angle_to_caster + frand(-M_PI_F / 8, M_PI_F / 8);
+    }
     else if (dist_from_caster > MAX_QUIET_DISTANCE)
+    {
         dist = frand(0.4f, 1.0f) * (MAX_QUIET_DISTANCE - MIN_QUIET_DISTANCE);
+        angle = -angle_to_caster + frand(-M_PI_F / 4, M_PI_F / 4);
+    }
     else    // we are inside quiet range
+    {
         dist = frand(0.6f, 1.2f) * (MAX_QUIET_DISTANCE - MIN_QUIET_DISTANCE);
+        angle = frand(0, 2 * M_PI_F);
+    }
 
     // Nostalrius: Pathfinding to find Fear's location (only if available)
     owner.GetSafePosition(x, y, z);

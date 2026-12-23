@@ -5,9 +5,12 @@
 // Vagrant's Endeavor (MCM_HOOK_PLAYER_CAN_EQUIP). Hardcore is mod-hardcore's status: bit 0 of the mask calls
 // mod_hardcore::SetupHardcoreMode and HasChallenge(CHALLENGE_HARDCORE) is mod_hardcore::IsHardcore().
 // Not here (open): the double weapon skill of exhaustion, the Lunatic level override of dungeon entrances, the
-// battleground ban, titles and reward mails (the core has no titles).
+// battleground ban.
 #include "mod_challenge_modes_api.h"
 #include "../../mod-player-state/src/mod_player_state_api.h"
+#include "../../mod-titles/src/mod_titles_api.h"
+#include "Mail.h"
+#include <sstream>
 #include "Config/Config.h"
 #include <cstdlib>
 
@@ -105,14 +108,61 @@ namespace mod_challenge_modes
         {
             if (HasChallenge(player, CHALLENGE_HEROIC) && player->GetLevel() >= g_heroicMaxLevel)
                 FinishHeroic(player);
+            SendLevelRewards(player);
         }
 
     private:
+        // the reward mails of a challenge (Tortoise Player::GiveLevel and the Mail*ModeRewards functions)
+        static void SendLevelRewards(Player* player)
+        {
+            uint32 const level = player->GetLevel();
+            bool const maxLevel = level >= sWorld.getConfig(CONFIG_UINT32_MAX_PLAYER_LEVEL);
+
+            if (HasChallenge(player, CHALLENGE_SLOW_AND_STEADY) && level % 10 == 0 && level >= 10 && level <= 60)
+            {
+                std::ostringstream subject;
+                subject << "Congratulations on level " << level << "!";
+                std::ostringstream body;
+                body << "Your recent achievements on reaching level " << level << " in Turtle Mode "
+                     << "have not gone unnoticed. To commend you for your dedication "
+                     << "and enthusiasm of exploring Azeroth to its fullest, we bestow upon you this reward box filled with goodies!";
+                MailReward(player, 50050 + level / 10 - 1, subject.str(), body.str());
+
+                if (level == 60)
+                {
+                    LoginDatabase.PExecute("INSERT INTO `shop_coins` (`id`, `coins`) VALUES (%u, 200) ON DUPLICATE KEY UPDATE `coins` = `coins` + 200", player->GetSession()->GetAccountId());
+                    ChatHandler(player).SendSysMessage("|cffF58CBASpeedy whispers: Impressive! Your recent achievements on reaching level 60 in Turtle Mode have not gone unnoticed. We've added additional 200 Turtle Tokes to your account balance!|r");
+                }
+            }
+
+            if (!maxLevel)
+                return;
+            bool const alliance = player->GetTeam() == ALLIANCE;
+            if (HasChallenge(player, CHALLENGE_VAGRANT_MODE))
+                MailReward(player, alliance ? 50007 : 51421, "A Wanderer's Best Friend!", "Congratulations to you, brave warrior who has reached level 60 in Vagrant Mode! As a gesture of gratitude, we give you a reliable companion, who will carry your belongings on your dangerous adventures. May your travels be successful and your fights triumphant!");
+            if (HasChallenge(player, CHALLENGE_BREWMASTER))
+                MailReward(player, alliance ? 81234 : 80455, "Master of the Brew", "Congratulations on reaching level 60 while walking the Path of the Brewmaster! Accept this Brewfest mount as a reward for your spirited journey.");
+            if (HasChallenge(player, CHALLENGE_BOARING_MODE))
+                MailReward(player, 40998, "Boar's Honor Pack", "Took you long enough! Here's your boar and sword.");
+        }
+
+        static void MailReward(Player* player, uint32 itemId, std::string const& subject, std::string const& body)
+        {
+            Item* item = Item::CreateItem(itemId, 1, player->GetObjectGuid());
+            if (!item || !player->GetSession())
+                return;
+            item->SaveToDB();
+            MailDraft(subject, sObjectMgr.CreateItemText(body))
+                .AddItem(item)
+                .SendMailTo(MailReceiver(player), MailSender(MAIL_CREATURE, uint32(16547), MAIL_STATIONERY_DEFAULT), MAIL_CHECK_MASK_COPIED, 0, 30 * DAY);
+        }
+
         static void FinishHeroic(Player* player)
         {
+            mod_titles::Award(player, mod_titles::TITLE_HERO_OF_AZEROTH);
             player->RemoveSpell(SPELL_HEROIC, false, false);
             ChatHandler(player).SendSysMessage("You have completed the Trial of Heroism.");
-            sLog.outString("[mod-challenge-modes] %s completed the Heroic challenge (no title: the core has none)", player->GetName());
+            sLog.outString("[mod-challenge-modes] %s completed the Heroic challenge", player->GetName());
         }
     };
 

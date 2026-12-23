@@ -698,6 +698,13 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
         });
     }
 
+    // Pet Avoidance passives: area damage dealt by a unit that knows one is halved.
+    if (spellProto && (HasSpell(46023) || HasSpell(46024)))
+    {
+        if (spellProto->IsAreaOfEffectSpell() || spellProto->HasAreaAuraEffect())
+            damage *= 0.5f;
+    }
+
     // World of Warcraft Client Patch 1.7.0 (2005-09-13)
     // - Fixed bug where self-inflicted damage, like Poisonous Blood, wouldn't
     //   break stealth.
@@ -1043,6 +1050,19 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
 
             he->CastSpell(he, 7267, true);                  // beg
             he->DuelComplete(DUEL_WON);
+        }
+    }
+
+    // Tauren Plainsrunning (12566-12568) drops on damage taken, the highest stage first
+    if (pVictim->GetRace() == RACE_TAUREN)
+    {
+        for (uint32 spellId : { 12568u, 12567u, 12566u })
+        {
+            if (pVictim->HasAura(spellId))
+            {
+                pVictim->RemoveAurasDueToSpell(spellId);
+                break;
+            }
         }
     }
 
@@ -1566,6 +1586,7 @@ void Unit::CalculateMeleeDamage(Unit* pVictim, uint32 damage, CalcDamageInfo* da
 
             uint32 creatureTypeMask = damageInfo->target->GetCreatureTypeMask();
             int32 mod = GetTotalAuraModifierByMiscMask(SPELL_AURA_MOD_CRIT_PERCENT_VERSUS, creatureTypeMask);
+            mod *= pVictim->GetTotalAuraMultiplier(SPELL_AURA_MOD_CRIT_DAMAGE_BONUS_TAKEN);
             damageInfo->totalDamage = uint32((damageInfo->totalDamage) * float((200.0f + mod) / 100.0f));
 
             for (uint8 i = 0; i < m_weaponDamageCount[damageInfo->attackType]; i++)
@@ -1601,6 +1622,14 @@ void Unit::CalculateMeleeDamage(Unit* pVictim, uint32 damage, CalcDamageInfo* da
         {
             damageInfo->TargetState = VICTIMSTATE_NORMAL;
             damageInfo->procEx |= PROC_EX_BLOCK;
+
+            uint32 blockDamageReduction = damageInfo->subDamage[0].damage * uint32(std::abs(damageInfo->target->GetTotalAuraModifier(SPELL_AURA_MOD_BLOCK_DAMAGE_PERCENT))) / 100;
+            if (blockDamageReduction > damageInfo->subDamage[0].damage)
+                blockDamageReduction = damageInfo->subDamage[0].damage;
+
+            damageInfo->totalDamage -= blockDamageReduction;
+            damageInfo->subDamage[0].damage -= blockDamageReduction;
+
             damageInfo->blocked_amount = damageInfo->target->GetShieldBlockValue();
             if (damageInfo->blocked_amount >= damageInfo->subDamage[0].damage)
             {
@@ -1713,9 +1742,12 @@ float Unit::GetGlancingBlowDamageMultiplier(Unit const* pVictim, WeaponAttackTyp
     // High end : 1.2 - 0.03*(defense - skill) min of 0.2 and max of 0.99
     // If the attacker is a caster then this is reduced by 0.3
 
-    int32 skillDiff = pVictim->GetDefenseSkillValue(this) - GetWeaponSkillValue(attType, pVictim);
-    float low = 1.3f - 0.05f * skillDiff;
-    float high = 1.2f - 0.03f * skillDiff;
+    int32 const weaponSkill = GetWeaponSkillValue(attType, pVictim);
+    int32 skillDiff = pVictim->GetDefenseSkillValue(this) - weaponSkill;
+    // weapon skill over the level cap helps less
+    int32 const extraWeaponSkill = std::max(weaponSkill - int32(GetSkillMaxForLevel(pVictim)), 0);
+    float low = 1.3f - 0.05f * skillDiff - 0.03f * extraWeaponSkill;
+    float high = 1.2f - 0.03f * skillDiff - 0.01f * extraWeaponSkill;
     float lowCap = 0.91f;
     float highCap = 0.99f;
 
@@ -2336,6 +2368,54 @@ void Unit::CalculateDamageAbsorbAndResist(SpellCaster* pCaster, SpellSchoolMask 
     HandleSchoolAbsorb();
 #endif
 
+    // Part of the damage is divided among the group members around the victim
+    Player* pPlayer = ToPlayer();
+    Group* pGroup = pPlayer ? pPlayer->GetGroup() : nullptr;
+    if (pGroup)
+    {
+        AuraList const& vSplitDamageGroupPct = GetAurasByType(SPELL_AURA_SPLIT_DAMAGE_GROUP_PCT);
+        for (AuraList::const_iterator i = vSplitDamageGroupPct.begin(), next; i != vSplitDamageGroupPct.end() && remainingDamage >= 0; i = next)
+        {
+            next = i;
+            ++next;
+
+            if (((*i)->GetModifier()->m_miscvalue & schoolMask) == 0)
+                continue;
+
+            float const radius = Spells::GetSpellRadius(sSpellRadiusStore.LookupEntry((*i)->GetSpellProto()->EffectRadiusIndex[(*i)->GetEffIndex()]));
+
+            std::set<Player*> allies;
+            for (GroupReference* itr = pGroup->GetFirstMember(); itr != nullptr; itr = itr->next())
+            {
+                Player* pMember = itr->getSource();
+                if (pMember && pMember != pPlayer && pMember->IsAlive() && pPlayer->IsWithinDistInMap(pMember, radius))
+                    allies.insert(pMember);
+            }
+
+            if (allies.empty())
+                continue;
+
+            uint32 splitted = uint32(remainingDamage * (*i)->GetModifier()->m_amount / 100.0f);
+            remainingDamage -= int32(splitted);
+
+            if (!splitted)
+                continue;
+
+            splitted = std::max<uint32>(1, splitted / uint32(allies.size()));
+
+            for (auto const& pAlly : allies)
+            {
+                uint32 share = splitted;
+                uint32 split_absorb = 0;
+                pCaster->DealDamageMods(pAlly, share, &split_absorb);
+                pCaster->SendSpellNonMeleeDamageLog(pAlly, (*i)->GetId(), share, schoolMask, split_absorb, 0, (damagetype == DOT), 0, false, true);
+
+                CleanDamage cleanDamage = CleanDamage(share, BASE_ATTACK, MELEE_HIT_NORMAL, 0, 0);
+                pCaster->DealDamage(pAlly, share, &cleanDamage, DOT, schoolMask, (*i)->GetSpellProto(), false);
+            }
+        }
+    }
+
     *absorb = damage - remainingDamage - *resist;
 }
 
@@ -2356,6 +2436,12 @@ void Unit::CalculateAbsorbResistBlock(SpellCaster* pCaster, SpellNonMeleeDamage*
 
     if (blocked)
     {
+        uint32 blockDamageReduction = damageInfo->damage * uint32(std::abs(GetTotalAuraModifier(SPELL_AURA_MOD_BLOCK_DAMAGE_PERCENT))) / 100;
+        if (blockDamageReduction > damageInfo->damage)
+            blockDamageReduction = damageInfo->damage;
+
+        damageInfo->damage -= blockDamageReduction;
+
         damageInfo->blocked = GetShieldBlockValue();
         if (damageInfo->damage < damageInfo->blocked)
             damageInfo->blocked = damageInfo->damage;
@@ -2384,6 +2470,10 @@ void Unit::AttackerStateUpdateEx(Unit* pVictim, WeaponAttackType attType, bool c
 
     if (attType != BASE_ATTACK && attType != OFF_ATTACK)
         return;                                             // ignore ranged case
+
+    // a protector may draw the swing
+    if (Unit* magnetTarget = SelectMagnetTarget(pVictim))
+        pVictim = magnetTarget;
 
     if (checkLoS && !HasUnitState(UNIT_STATE_ALLOW_LOS_ATTACK) && !IsWithinLOSInMap(pVictim))
         return;
@@ -2566,6 +2656,9 @@ float Unit::RollMagicResistanceMultiplierOutcomeAgainst(float resistanceChance, 
         {
             // NOSTALRIUS: Some DoTs follow normal resist rules. Need to find which ones, why and how.
             // We have a video proof for the following ones.
+            case 20564:     // Ragnaros' Elemental Fire
+            case 22442:     // Death Talon Hatcher's Growing Flames
+            case 28882:     // Mograine's Righteous Fire
             case 23461:     // Vaelastrasz's Flame Breath
             case 24818:     // Nightmare Dragon's Noxious Breath
             case 25812:     // Lord Kri's Toxic Volley
@@ -2671,18 +2764,6 @@ float Unit::GetUnitBlockChance() const
 
     if (Player const* pPlayer = ToPlayer())
     {
-        // Test results from classic:
-        // Sheath State Unarmed - Can't Block
-        // Sheath State Melee - Can Block
-        // Sheath State Ranged - Can Block
-        // Parry and Dodge don't have any sheath state restrictions.
-        // https://warcraft.wiki.gg/wiki/Patch_2.1.0_(undocumented_changes)
-        // "You can now block attacks while your shield is in the sheathed position."
-        // "Previously, Warriors, Shamans and Paladins were vulnerable while using"
-        // "instant-cast abilities that caused their shield to momentarily appear on their back."
-        if (pPlayer->GetSheath() == SHEATH_STATE_UNARMED)
-            return 0.0f;
-
         if (pPlayer->CanBlock() && pPlayer->CanUseEquippedWeapon(OFF_ATTACK))
         {
             Item* tmpitem = pPlayer->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND);
@@ -3157,6 +3238,41 @@ float Unit::GetTotalAuraModifier(AuraType auratype) const
     return modifier;
 }
 
+// Like GetTotalAuraModifier, but a weapon bound aura only counts with such a weapon equipped
+int32 Unit::GetTotalAuraRangeModifier(AuraType auratype) const
+{
+    int32 modifier = 0;
+
+    AuraList const& mTotalAuraList = GetAurasByType(auratype);
+    for (const auto& i : mTotalAuraList)
+    {
+        SpellEntry const* spellProto = i->GetSpellProto();
+        if (GetTypeId() == TYPEID_PLAYER && spellProto->EquippedItemClass == ITEM_CLASS_WEAPON)
+        {
+            Player const* player = static_cast<Player const*>(this);
+            bool hasMatchingWeapon = false;
+            for (int attack = 0; attack < MAX_ATTACK; ++attack)
+            {
+                if (Item* item = player->GetWeaponForAttack(WeaponAttackType(attack), true, true))
+                {
+                    if (item->IsFitToSpellRequirements(spellProto))
+                    {
+                        hasMatchingWeapon = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!hasMatchingWeapon)
+                continue;
+        }
+
+        modifier += i->GetModifier()->m_amount;
+    }
+
+    return modifier;
+}
+
 float Unit::GetTotalAuraMultiplier(AuraType auratype) const
 {
     float multiplier = 1.0f;
@@ -3430,27 +3546,15 @@ bool Unit::AddSpellAuraHolder(SpellAuraHolder* holder)
 
     // Check debuff limit
     //sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "AddSpellAuraHolder: Adding spell %d, debuff limit affected: %d", holder->GetId(), holder->IsAffectedByVisibleSlotLimit());
-    if (holder->IsAffectedByVisibleSlotLimit())
+    // Positive auras have no limit: those without a free slot stay active and are only not shown.
+    if (holder->IsAffectedByVisibleSlotLimit() && !holder->IsPositive())
     {
-        if (holder->IsPositive())
+        uint32 negativeAuras = GetVisibleAurasCount(false);
+        if (negativeAuras > sWorld.getConfig(CONFIG_UINT32_DEBUFF_LIMIT))
         {
-            uint32 positveAuras = GetVisibleAurasCount(true);
-            if (positveAuras > MAX_POSITIVE_AURAS)
-            {
-                // We may have removed the aura we just applied ...
-                if (RemoveAuraDueToVisibleSlotLimit(holder))
-                    return false; // The holder has been deleted with 'RemoveSpellAuraHolder'
-            }
-        }
-        else
-        {
-            uint32 negativeAuras = GetVisibleAurasCount(false);
-            if (negativeAuras > sWorld.getConfig(CONFIG_UINT32_DEBUFF_LIMIT))
-            {
-                // We may have removed the aura we just applied ...
-                if (RemoveAuraDueToVisibleSlotLimit(holder))
-                    return false; // The holder has been deleted with 'RemoveSpellAuraHolder'
-            }
+            // We may have removed the aura we just applied ...
+            if (RemoveAuraDueToVisibleSlotLimit(holder))
+                return false; // The holder has been deleted with 'RemoveSpellAuraHolder'
         }
     }
     // When we call _AddSpellAuraHolder, we must have a free aura slot
@@ -3634,7 +3738,7 @@ bool Unit::RemoveNoStackAurasDueToAuraHolder(SpellAuraHolder* holder)
         if (i_spellId == spellId)
         {
             // Nostalrius - fix stack same HoT rank / diff caster
-            if (firstInChain)
+            if (firstInChain && spellId != 41592)          // Frostmane Ritual heals stack between casters
                 aurasToRemove.emplace_back(spellId, i.second->GetCasterGuid());
             else switch (spellId)
             {
@@ -4478,6 +4582,9 @@ void Unit::HandleTriggers(Unit* pVictim, uint32 procExtra, uint32 amount, uint32
         uint32 cooldown = 0;
         if (spellProcEvent && spellProcEvent->cooldown)
             cooldown = spellProcEvent->cooldown;
+        if (cooldown)
+            if (Player* modOwner = triggeredByHolder->GetTarget()->GetSpellModOwner())
+                modOwner->ApplySpellMod(triggeredByHolder->GetId(), SPELLMOD_PROC_COOLDOWN, cooldown);
 
         for (uint8 i = 0; i < MAX_EFFECT_INDEX; ++i)
         {
@@ -5395,6 +5502,10 @@ float Unit::SpellDamageBonusTaken(SpellCaster const* pCaster, SpellEntry const* 
     // Taken total percent damage auras
     float takenTotalMod = 1.0f;
     takenTotalMod *= GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN, schoolMask);
+    if (spellProto->IsAreaOfEffectSpell())
+        takenTotalMod *= GetTotalAuraMultiplier(SPELL_AURA_MOD_AOE_DAMAGE_PERCENT_TAKEN);
+    if (damagetype == DOT)
+        takenTotalMod *= GetTotalAuraMultiplier(SPELL_AURA_MOD_PERIODIC_DAMAGE_PERCENT_TAKEN);
 
     // Taken fixed damage bonus auras
     float takenFlatMod = SpellBaseDamageBonusTaken(spellProto->GetSpellSchoolMask());
@@ -5476,7 +5587,36 @@ float Unit::GetSpellCritChance(Unit const* pVictim, SpellEntry const* spellProto
                     critChance = 0.0f;
                 // For other schools
                 else
+                {
                     critChance = GetSpellCritPercent(GetFirstSchoolInMask(schoolMask));
+
+                    // A shaman's fire totem crits with its owner's chance
+                    Creature const* creature = ToCreature();
+                    Totem const* totem = creature ? creature->ToTotem() : nullptr;
+                    Unit* owner = totem ? GetOwner() : nullptr;
+                    Player const* playerOwner = owner ? owner->ToPlayer() : nullptr;
+
+                    if (playerOwner && playerOwner->GetClass() == CLASS_SHAMAN &&
+                        playerOwner->GetTotem(TOTEM_SLOT_FIRE) == totem &&
+                        (spellProto->GetSpellSchoolMask() & SPELL_SCHOOL_MASK_FIRE) &&
+                        spellProto->HasEffect(SPELL_EFFECT_SCHOOL_DAMAGE))
+                        critChance = playerOwner->GetSpellCritPercent(GetFirstSchoolInMask(schoolMask));
+                }
+
+                if (IsPet())
+                {
+                    if (Unit* owner = GetOwner())
+                    {
+                        // 5 is the base spell crit chance of a non-player owner
+                        float const ownerCrit = owner->IsPlayer() ? owner->GetSpellCritPercent(GetFirstSchoolInMask(schoolMask)) : 5.0f;
+
+                        for (const auto aura : GetAurasByType(SPELL_AURA_MOD_PET_SPELL_CRIT_PERCENT_OF_OWNER))
+                            critChance += ownerCrit * aura->GetModifier()->m_amount / 100.0f;
+
+                        for (const auto aura : owner->GetAurasByType(SPELL_AURA_MOD_PET_SPELL_CRIT_PERCENT_OF_OWNER))
+                            critChance += ownerCrit * aura->GetModifier()->m_amount / 100.0f;
+                    }
+                }
 
                 // taken
                 if (!spellProto->IsPositiveSpell())
@@ -5501,19 +5641,11 @@ float Unit::GetSpellCritChance(Unit const* pVictim, SpellEntry const* spellProto
                     {
                         // Shatter
                         case 849:
-                            if (pVictim->IsFrozen()) critChance += 10.0f;
-                            break;
                         case 910:
-                            if (pVictim->IsFrozen()) critChance += 20.0f;
-                            break;
                         case 911:
-                            if (pVictim->IsFrozen()) critChance += 30.0f;
-                            break;
                         case 912:
-                            if (pVictim->IsFrozen()) critChance += 40.0f;
-                            break;
                         case 913:
-                            if (pVictim->IsFrozen()) critChance += 50.0f;
+                            if (pVictim->IsFrozen()) critChance += i->GetModifier()->m_amount;
                             break;
                         default:
                             break;
@@ -5975,6 +6107,10 @@ float Unit::MeleeDamageBonusTaken(SpellCaster const* pCaster, float pdamage, Wea
 
     // ..taken pct (by school mask)
     TakenPercent *= GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_DAMAGE_PERCENT_TAKEN, schoolMask);
+    if (spellProto && spellProto->IsAreaOfEffectSpell())
+        TakenPercent *= GetTotalAuraMultiplier(SPELL_AURA_MOD_AOE_DAMAGE_PERCENT_TAKEN);
+    if (spellProto && damagetype == DOT)
+        TakenPercent *= GetTotalAuraMultiplier(SPELL_AURA_MOD_PERIODIC_DAMAGE_PERCENT_TAKEN);
 
     // ..taken pct (melee/ranged)
     if (attType == RANGED_ATTACK)
@@ -6080,6 +6216,8 @@ UnitMountResult Unit::Mount(uint32 mount, uint32 spellId)
 
     InterruptSpellsWithChannelFlags(AURA_INTERRUPT_MOUNT_CANCELS);
     RemoveAurasWithInterruptFlags(AURA_INTERRUPT_MOUNT_CANCELS);
+    if (GetRace() == RACE_TAUREN)
+        RemoveAurasDueToSpell(12566); // Plainsrunning
     SetUInt32Value(UNIT_FIELD_MOUNTDISPLAYID, mount);
 
     if (IsCreature())
@@ -6291,7 +6429,8 @@ void Unit::SetInCombatWithAssisted(Unit* pAssisted)
         return;
 
     // PvP combat participation pulse: refresh pvp timers on pvp combat (we are the assister)
-    if (pAssisted->IsPvP())
+    // no PvP flag for helping flagged friendlies off the continents
+    if (pAssisted->IsPvP() && GetMapId() <= 1)
     {
         if (Player* pThisPlayer = GetCharmerOrOwnerPlayerOrPlayerItself())
         {
@@ -6378,7 +6517,7 @@ void Unit::SetInCombatWithVictim(Unit* pVictim, bool touchOnly/* = false*/, uint
                     if (pOwner->IsTargetableBy(pVictim) && !pOwner->IsFeigningDeathSuccessfully())
                         pVictim->AddThreat(pOwner);
 
-                    pOwner->SetInCombatWithVictim(pVictim, false, combatTimer >= UNIT_PVP_COMBAT_TIMER ? combatTimer : UNIT_PVP_COMBAT_TIMER, false);
+                    pOwner->SetInCombatWithVictim(pVictim, false, pVictim->UsesPvPCombatTimer() ? UNIT_PVP_COMBAT_TIMER : UNIT_COMBAT_CHECK_TIMER_MAX, false);
                 }
             }
         }
@@ -6558,6 +6697,18 @@ int32 Unit::ModifyPower(Powers power, int32 dVal)
 {
     if (dVal == 0)
         return 0;
+
+    if (power == POWER_MANA && dVal > 0)
+    {
+        int32 const manaGainMod = GetTotalAuraModifier(SPELL_AURA_MOD_MANA_GAIN_PERCENT);
+        if (manaGainMod)
+        {
+            float const multiplier = std::max(0.0f, (100.0f + manaGainMod) / 100.0f);
+            dVal = int32(float(dVal) * multiplier);
+            if (dVal <= 0)
+                return 0;
+        }
+    }
 
     int32 gain = 0;
     int32 curPower = (int32)GetPower(power);
@@ -7304,9 +7455,9 @@ PlayerMovementPendingChange::PlayerMovementPendingChange()
 void Unit::UpdateSpeed(UnitMoveType mtype, bool forced, float ratio)
 {
     // not in combat pet have same speed as owner
-    if (IsCreature() && ((Creature*)this)->IsPet() && HasUnitState(UNIT_STATE_FOLLOW) && !IsInCombat())
+    if (IsCreature() && (((Creature*)this)->IsPet() || ToCreature()->IsCharmed()) && HasUnitState(UNIT_STATE_FOLLOW) && !IsInCombat())
     {
-        if (Unit* owner = GetOwner())
+        if (Unit* owner = GetCharmerOrOwner())
         {
             switch(mtype)
             {
@@ -7346,10 +7497,10 @@ void Unit::UpdateSpeed(UnitMoveType mtype, bool forced, float ratio)
             break;
         }
         case MOVE_RUN_BACK:
-            break;
+            return;
         case MOVE_SWIM:
         {
-            mainSpeedMod  = GetMaxPositiveAuraModifier(SPELL_AURA_MOD_INCREASE_SWIM_SPEED);
+            mainSpeedMod  = GetTotalAuraModifier(SPELL_AURA_MOD_INCREASE_SWIM_SPEED);
             break;
         }
         case MOVE_SWIM_BACK:
@@ -7390,19 +7541,9 @@ void Unit::UpdateSpeed(UnitMoveType mtype, bool forced, float ratio)
             speed *= sWorld.getConfig(((Player*)this)->InBattleGround() ? CONFIG_FLOAT_GHOST_RUN_SPEED_BG : CONFIG_FLOAT_GHOST_RUN_SPEED_WORLD);
     }
 
-    switch (mtype)
-    {
-        case MOVE_RUN:
-        case MOVE_RUN_BACK:
-        case MOVE_SWIM:
-        {
-            // Apply strongest slow aura mod to speed
-            int32 slow = GetMaxNegativeAuraModifier(SPELL_AURA_MOD_DECREASE_SPEED);
-            if (slow)
-                speed *= (100.0f + slow) / 100.0f;
-            break;
-        }
-    }
+    // Apply strongest slow aura mod to speed
+    if (int32 slow = GetMaxNegativeAuraModifier(SPELL_AURA_MOD_DECREASE_SPEED))
+        speed *= (100.0f + int32(float(slow) * ratio)) / 100.0f;
 
     if (IsCreature())
     {
@@ -7427,7 +7568,7 @@ void Unit::UpdateSpeed(UnitMoveType mtype, bool forced, float ratio)
             speed *= DEFAULT_NPC_RUN_SPEED_RATE;  // normalized player pet runspeed
 
         // Speed reduction at low health percentages
-        if (mtype == MOVE_RUN && !pCreature->IsPet() && !pCreature->IsWorldBoss() && !pCreature->HasStaticFlag(CREATURE_STATIC_FLAG_2_NO_WOUNDED_SLOWDOWN))
+        if (!pCreature->IsPet() && !pCreature->IsWorldBoss())
         {
             if (HasAuraState(AURA_STATE_HEALTHLESS_5_PERCENT))
                 speed *= SPEED_REDUCTION_HP_5;
@@ -10285,6 +10426,55 @@ void Unit::AddPetAura(PetAura const* petSpell)
     m_petAuras.insert(petSpell);
     if (Pet* pet = GetPet())
         pet->CastPetAura(petSpell);
+
+    Unit* demon = GetCharm();
+    if (IsWarlockEnslavedDemon(demon))
+        CastPetAuraOnUnit(petSpell, demon);
+}
+
+bool Unit::IsWarlockEnslavedDemon(Unit const* demon) const
+{
+    if (!IsPlayer() || GetClass() != CLASS_WARLOCK || !demon || GetCharm() != demon)
+        return false;
+
+    Creature const* creature = demon->ToCreature();
+    return creature && creature->IsAlive() && creature->GetCreatureInfo()->type == CREATURE_TYPE_DEMON;
+}
+
+void Unit::CastPetAuraOnUnit(PetAura const* petAura, Unit* target)
+{
+    uint32 const auraId = petAura->GetAura(target->GetEntry());
+    if (!auraId)
+        return;
+
+    if (auraId == 35696)                                    // Demonic Knowledge
+    {
+        int32 basePoints = int32(petAura->GetDamage() * (target->GetStat(STAT_STAMINA) + target->GetStat(STAT_INTELLECT)) / 100);
+        target->CastCustomSpell(target, auraId, &basePoints, nullptr, nullptr, true);
+    }
+    else
+        target->CastSpell(target, auraId, true);
+}
+
+void Unit::CastEnslavedDemonPetAuras()
+{
+    Unit* demon = GetCharm();
+    if (!IsWarlockEnslavedDemon(demon))
+        return;
+
+    for (PetAura const* petAura : m_petAuras)
+        CastPetAuraOnUnit(petAura, demon);
+}
+
+void Unit::RemoveEnslavedDemonPetAuras()
+{
+    Unit* demon = GetCharm();
+    if (!IsWarlockEnslavedDemon(demon))
+        return;
+
+    for (PetAura const* petAura : m_petAuras)
+        if (uint32 const auraId = petAura->GetAura(demon->GetEntry()))
+            demon->RemoveAurasDueToSpell(auraId);
 }
 
 void Unit::RemovePetAura(PetAura const* petSpell)
@@ -10292,6 +10482,10 @@ void Unit::RemovePetAura(PetAura const* petSpell)
     m_petAuras.erase(petSpell);
     if (Pet* pet = GetPet())
         pet->RemoveAurasDueToSpell(petSpell->GetAura(pet->GetEntry()));
+
+    Unit* demon = GetCharm();
+    if (IsWarlockEnslavedDemon(demon))
+        demon->RemoveAurasDueToSpell(petSpell->GetAura(demon->GetEntry()));
 }
 
 void Unit::RemoveAurasAtMechanicImmunity(uint32 mechMask, uint32 exceptSpellId, bool non_positive /*= false*/)
@@ -10795,19 +10989,14 @@ bool Unit::GetRandomAttackPoint(Unit const* attacker, float &x, float &y, float 
     float angle = GetAngle(attacker);
     float sizeFactor = GetObjectBoundingRadius() + attacker->GetObjectBoundingRadius();
     if (sizeFactor < 0.1f)
-        sizeFactor = DEFAULT_WORLD_OBJECT_SIZE;
-
-    bool const canOnlySwim = attacker->CanSwim() && !attacker->CanWalk() && !attacker->CanFly();
-    bool const reachableBySwimming = attacker->CanSwimAtPosition(GetPosition());
+        sizeFactor = DEFAULT_COMBAT_REACH;
 
     uint32 attackerCount = GetAttackers().size();
     if (attackerCount > 0)
         --attackerCount;
-
-    // Don't compute a random position for a moving player or when swimming to player near shore
-    if ((IsPlayer() && IsMoving()) || (canOnlySwim && !reachableBySwimming))
+    // Don't compute a random position for a moving player
+    if (IsPlayer() && IsMoving())
         attackerCount = 0;
-
     angle += (attackerCount ? ((float(M_PI / 2) - float(M_PI) * rand_norm_f()) * attackerCount / sizeFactor) * 0.3f : 0);
 
     // Both bounding radii plus a random slice of the attacker's melee reach: the attacker closes in
@@ -10817,8 +11006,8 @@ bool Unit::GetRandomAttackPoint(Unit const* attacker, float &x, float &y, float 
     Position initialPos;
     GetPosition(initialPos.x, initialPos.y, initialPos.z);
 
-    // Moving unit: try to extrapolate movement a bit
-    if (IsMoving())
+    // Moving player: try to extrapolate movement a bit
+    if (IsPlayer() && IsMoving())
     {
         if (!ExtrapolateMovement(m_movementInfo, 200, initialPos.x, initialPos.y, initialPos.z, initialPos.o))
             GetPosition(initialPos.x, initialPos.y, initialPos.z);
@@ -10840,58 +11029,30 @@ bool Unit::GetRandomAttackPoint(Unit const* attacker, float &x, float &y, float 
     y = initialPos.y + dist * sin(angle) * normalizedVectXY;
     z = initialPos.z + dist * normalizedVectZ;
 
-    if (attacker->CanFly() || (attacker->CanSwim() && reachableBySwimming) || !HasMMapsForCurrentMap())
+    if (attacker->CanFly() || (attacker->CanSwim() && GetTerrain()->IsSwimmable(GetPositionX(), GetPositionY(), GetPositionZ())))
     {
         GetMap()->GetLosHitPosition(initialPos.x, initialPos.y, initialPos.z, x, y, z, -0.2f);
-        if (attacker->CanSwim() && reachableBySwimming)
-        {
-            float ground = 0.0f;
-            float waterSurface = GetTerrain()->GetWaterLevel(x, y, z, &ground);
-            if (waterSurface == VMAP_INVALID_HEIGHT_VALUE)
-                waterSurface = GetPositionZ();
-            if (z > waterSurface)
-                z = waterSurface;
-            if (z < ground)
-                z = ground;
-        }
-        return true;
-    }
-    else if (canOnlySwim && !reachableBySwimming)
-    {
-        z = GetTerrain()->GetWaterLevel(attacker->GetPositionX(), attacker->GetPositionY(), attacker->GetPositionZ());
-        if (z != VMAP_INVALID_HEIGHT_VALUE)
-        {
-            dist = std::max(GetCombatReach(true) + attacker->GetCombatReach(true), ATTACK_DISTANCE) - GetObjectBoundingRadius() - std::fabs(z - GetPositionZ());
-            for (int i = 0; i < 12; i++)
-            {
-                GetNearPoint2DAroundPosition(GetPositionX(), GetPositionY(), x, y, dist, angle + (M_PI_F / 6.0f) * float(i));
-
-                float ground = 0.0f;
-                z = GetTerrain()->GetWaterLevel(x, y, z, &ground) - attacker->GetMinSwimDepth();
-                if (ground < z &&
-                    attacker->CanReachWithMeleeAutoAttackAtPosition(this, x, y, z) &&
-                    IsWithinLOS(x, y, z, false))
-                    return true;
-            }
-        }
+        if (attacker->CanFly())
+            return true;
+        float ground = 0.0f;
+        float waterSurface = GetTerrain()->GetWaterLevel(x, y, z, &ground);
+        if (waterSurface == VMAP_INVALID_HEIGHT_VALUE)
+            waterSurface = GetPositionZ();
+        if (z > waterSurface)
+            z = waterSurface;
+        if (z < ground)
+            z = ground;
     }
     else
     {
-        uint32 nav = 0;
-        if (attacker->CanWalk())
-            nav |= NAV_GROUND;
-        if (attacker->CanSwim())
-            nav |= NAV_WATER;
+        uint32 nav = NAV_GROUND | NAV_WATER;
         if (!attacker->IsPlayer())
             nav |= NAV_MAGMA | NAV_SLIME;
-
         // Try mmaps. On fail, use target position (but should not fail)
-        if (GetMap()->GetWalkHitPosition(GetTransport(), initialPos.x, initialPos.y, initialPos.z, x, y, z, nav))
-            return true;
+        if (!GetMap()->GetWalkHitPosition(GetTransport(), initialPos.x, initialPos.y, initialPos.z, x, y, z, nav))
+            GetPosition(x, y, z);
     }
-
-    GetPosition(x, y, z);
-    return false;
+    return true;
 }
 
 float Unit::GetMeleeReach() const
@@ -10912,6 +11073,7 @@ float Unit::GetCombatReachToTarget(Unit const* pVictim, bool ability, float flat
         : 0.0f;
 
     float reach = GetCombatReach(true) + victimReach + flat_mod;
+    reach += GetTotalAuraRangeModifier(SPELL_AURA_MOD_ATTACK_AND_SPELL_RANGE) / 1000.0f;
 
     reach += BASE_MELEERANGE_OFFSET;
     if (reach < ATTACK_DISTANCE)
@@ -11512,7 +11674,7 @@ void Unit::UpdateCasterChaseHysteresis(Unit* victim)
 float Unit::GetMaxChaseDistance(Unit const* victim) const
 {
     if (m_casterChaseDistance > 1.0f)
-        return m_casterChaseDistance + GetCombatReach() + victim->GetCombatReach();
+        return m_casterChaseDistance + GetObjectBoundingRadius() + victim->GetObjectBoundingRadius();
     return GetMeleeReach() + BASE_MELEERANGE_OFFSET;
 }
 

@@ -923,6 +923,10 @@ bool SpellMgr::IsNoStackSpellDueToSpell(uint32 spellId_1, uint32 spellId_2) cons
     if (spellId_1 == spellId_2)
         return spellInfo_1->HasAttribute(SPELL_ATTR_EX_AURA_UNIQUE);
 
+    // Moonkin Aura and Power of the Guardian (Atiesh)
+    if (spellInfo_1->Id == 24907 && spellInfo_2->Id >= 28142 && spellInfo_2->Id <= 28145)
+        return false;
+
     // Resurrection sickness
     if ((spellInfo_1->Id == SPELL_ID_PASSIVE_RESURRECTION_SICKNESS) != (spellInfo_2->Id == SPELL_ID_PASSIVE_RESURRECTION_SICKNESS))
         return false;
@@ -939,6 +943,16 @@ bool SpellMgr::IsNoStackSpellDueToSpell(uint32 spellId_1, uint32 spellId_2) cons
             {
                 case SPELLFAMILY_GENERIC:                   // same family case
                 {
+                    // Dream Herald does not stack with Thunderfury
+                    if ((spellInfo_1->Id == 48004 && (spellInfo_2->Id == 21992 || spellInfo_2->Id == 27648)) ||
+                            (spellInfo_2->Id == 48004 && (spellInfo_1->Id == 21992 || spellInfo_1->Id == 27648)))
+                        return true;
+
+                    // Lightning Speed stacks with Haste
+                    if (spellInfo_1->SpellIconID == 30 && spellInfo_2->SpellIconID == 30 &&
+                            spellInfo_1->SpellVisual == 1508 && spellInfo_2->SpellVisual == 1508)
+                        return false;
+
                     // Thunderfury
                     if ((spellInfo_1->Id == 21992 && spellInfo_2->Id == 27648) ||
                             (spellInfo_2->Id == 21992 && spellInfo_1->Id == 27648))
@@ -1106,8 +1120,12 @@ bool SpellMgr::IsNoStackSpellDueToSpell(uint32 spellId_1, uint32 spellId_2) cons
             if (spellInfo_2->SpellFamilyName == SPELLFAMILY_WARRIOR)
             {
                 // Rend and Deep Wound
-                if (((spellInfo_1->SpellFamilyFlags & uint64(0x20)) && (spellInfo_2->SpellFamilyFlags & uint64(0x1000000000))) ||
-                        ((spellInfo_2->SpellFamilyFlags & uint64(0x20)) && (spellInfo_1->SpellFamilyFlags & uint64(0x1000000000))))
+                if (((spellInfo_1->SpellIconID == 243 && spellInfo_2->SpellIconID == 245) ||
+                        (spellInfo_2->SpellIconID == 243 && spellInfo_1->SpellIconID == 245)) &&
+                        spellInfo_1->Effect[EFFECT_INDEX_0] == SPELL_EFFECT_APPLY_AURA &&
+                        spellInfo_2->Effect[EFFECT_INDEX_0] == SPELL_EFFECT_APPLY_AURA &&
+                        spellInfo_1->EffectApplyAuraName[EFFECT_INDEX_0] == SPELL_AURA_PERIODIC_DAMAGE &&
+                        spellInfo_2->EffectApplyAuraName[EFFECT_INDEX_0] == SPELL_AURA_PERIODIC_DAMAGE)
                     return false;
 
                 // Battle Shout and Rampage
@@ -1198,6 +1216,19 @@ bool SpellMgr::IsNoStackSpellDueToSpell(uint32 spellId_1, uint32 spellId_2) cons
                         ((spellInfo_2->SpellFamilyFlags & uint64(0x10000)) && (spellInfo_1->SpellFamilyFlags & uint64(0x4))))
                     return false;
 
+                // Poison Spit, Lacerate, Immolation Trap Effect and Serpent Sting live together
+                if (((spellInfo_1->SpellFamilyFlags & uint64(0x4)) && (spellInfo_2->SpellFamilyFlags & uint64(0xC000000000))) ||
+                        ((spellInfo_2->SpellFamilyFlags & uint64(0x4)) && (spellInfo_1->SpellFamilyFlags & uint64(0xC000000000))))
+                    return false;
+
+                if (((spellInfo_1->SpellFamilyFlags & uint64(0x8000000000)) && (spellInfo_2->SpellFamilyFlags & uint64(0x4000000000))) ||
+                        ((spellInfo_2->SpellFamilyFlags & uint64(0x8000000000)) && (spellInfo_1->SpellFamilyFlags & uint64(0x4000000000))))
+                    return false;
+
+                if (((spellInfo_1->SpellFamilyFlags & uint64(0x4000)) && (spellInfo_2->SpellFamilyFlags & uint64(0x4000000000))) ||
+                        ((spellInfo_2->SpellFamilyFlags & uint64(0x4000)) && (spellInfo_1->SpellFamilyFlags & uint64(0x4000000000))))
+                    return false;
+
                 // Bestial Wrath
                 if (spellInfo_1->SpellIconID == 1680 && spellInfo_2->SpellIconID == 1680)
                     return false;
@@ -1246,6 +1277,16 @@ bool SpellMgr::IsNoStackSpellDueToSpell(uint32 spellId_1, uint32 spellId_2) cons
             if (spellInfo_1->Id == 2825 && spellInfo_2->SpellIconID == 38 && spellInfo_2->SpellVisual == 0)
                 return false;
             break;
+        case SPELLFAMILY_POTION:
+        {
+            // Dreamshard Elixir and Greater Arcane Elixir, the nature protection potions and Elixir of Greater Nature Power
+            static uint32 const stackingElixirs[][2] = { {17539, 45427}, {17546, 45988}, {7254, 45988} };
+            for (auto const& pair : stackingElixirs)
+                if ((spellInfo_1->Id == pair[0] && spellInfo_2->Id == pair[1]) ||
+                        (spellInfo_1->Id == pair[1] && spellInfo_2->Id == pair[0]))
+                    return false;
+            break;
+        }
         default:
             break;
     }

@@ -35,20 +35,10 @@ namespace
     #define TW_CMD(id, name) McmOverrideScriptCommand(id, &Tramp<&Map::ScriptCommand_##name>)
 
     char const* const kUnsupported[] = {
-        "CancelGenericScript",
-        "ScriptsProcessNow",
-        "AddSpellCooldown",
-        "RemoveAllSpellCooldown",
-        "SetRememberedUnit",
         "GetItemScriptItem",
-        "SetXYSpeed",
-        "SetScriptRegenState",
-        "SetSavedVariableMemoryOnly",
         "RecordLootLedger",
-        "IsPlayerInQueue",
         "FindLedgerItem",
         "ClearItemScriptItem",
-        "AddSavedVariable",
     };
 
     // `mcm_drop_legacy_script`: upstream C++ creature classes whose script_name the TW DB keeps for a behaviour that TW coded

@@ -120,9 +120,7 @@ void WaypointMovementGenerator<Creature>::Reset(Creature &creature)
         float const speed = creature.GetDistance(node.x, node.y, node.z) / (1000 * 0.001f);
         creature.MonsterMoveWithSpeed(node.x, node.y, node.z, node.orientation, speed, MOVE_FORCE_DESTINATION);
     }
-    // An interruption (combat, evade) during the wait at a reached point only pauses it: the rest of the wait still
-    // runs, so scripted stops with a long waittime are not skipped.
-    else if (!m_isArrivalDone || !Stopped())
+    else
     {
         StartMoveNow(creature);
     }
@@ -252,7 +250,7 @@ void WaypointMovementGenerator<Creature>::StartMove(Creature &creature)
     if (nextNode.orientation != 100 && nextNode.delay != 0)
         init.SetFacing(nextNode.orientation);
 
-    creature.SetWalk(!creature.HasUnitState(UNIT_STATE_RUNNING), false);
+    creature.SetWalk(!creature.HasUnitState(UNIT_STATE_RUNNING) && !creature.IsLevitating(), false);
     init.Launch();
 }
 
@@ -267,21 +265,6 @@ bool WaypointMovementGenerator<Creature>::Update(Creature &creature, uint32 cons
     // prevent a crash at empty waypoint path.
     if (shouldWait)
     {
-        creature.ClearUnitState(UNIT_STATE_ROAMING_MOVE);
-        return true;
-    }
-
-    // prevent movement while casting spells with cast time or channel time
-    // don't stop creature movement for spells without interrupt movement flags
-    if (creature.IsNoMovementSpellCasted())
-    {
-        if (!creature.IsStopped())
-        {
-            creature.StopMoving();
-            i_nextMoveTime.Reset(1);
-            m_isArrivalDone = false;
-        }
-
         creature.ClearUnitState(UNIT_STATE_ROAMING_MOVE);
         return true;
     }
@@ -537,17 +520,6 @@ bool PatrolMovementGenerator::Update(Creature &creature, uint32 const& diff)
         return true;
     }
 
-    // prevent movement while casting spells with cast time or channel time
-    // don't stop creature movement for spells without interrupt movement flags
-    if (creature.IsNoMovementSpellCasted())
-    {
-        if (!creature.IsStopped())
-            creature.StopMoving();
-
-        creature.ClearUnitState(UNIT_STATE_ROAMING_MOVE);
-        return true;
-    }
-
     if (creature.movespline->Finalized())
         StartMove(creature);
 
@@ -585,13 +557,6 @@ void PatrolMovementGenerator::StartMove(Creature& creature)
             return;
     }
 
-    // Teleport when distance is too far away instead of running through terrain.
-    if (creature.GetDistance3dToCenter(leader) >= DEFAULT_VISIBILITY_DISTANCE)
-    {
-        creature.NearTeleportTo(leader->GetPosition());
-        return;
-    }
-
     // Calculation of the next position.
     uint32 leaderTimeBeforeNextWP = leader->movespline->timeElapsed(); // Time remaining for the leader.
     if (!leaderTimeBeforeNextWP)
@@ -626,7 +591,7 @@ void PatrolMovementGenerator::StartMove(Creature& creature)
 
     Movement::MoveSplineInit init(creature, "PatrolMovementGenerator::StartMove");
     init.Move(&p);
-    init.SetWalk(creature.IsWalking());
+    init.SetWalk(creature.IsWalking() && !creature.IsLevitating());
     init.SetVelocity(speed);
     init.SetFacing(angle);
     init.Launch();

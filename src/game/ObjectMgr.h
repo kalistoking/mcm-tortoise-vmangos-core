@@ -726,6 +726,8 @@ class ObjectMgr
         }
 
         CreatureClassLevelStats const* GetCreatureClassLevelStats(uint32 unitClass, uint32 level) const;
+        // the absolute statistics of one creature at a level, or null (see LoadCreatureTemplateStats)
+        CreatureClassLevelStats const* GetCreatureTemplateStats(uint32 entry, uint32 level) const;
 
         PetLevelInfo const* GetPetLevelInfo(uint32 creature_id, uint32 level) const;
 
@@ -925,6 +927,7 @@ class ObjectMgr
         void LoadCreatureTemplates();
         void LoadCreatureTemplate(uint32 entry);
         void LoadCreatureUnitFlagResiduals(uint32 entry = 0);
+        void LoadCreatureTemplateStats();
         void CheckCreatureTemplate(CreatureInfo* cInfo);
         CreatureInfo const* GetCreatureTemplate(uint32 id) const
         {
@@ -1641,6 +1644,7 @@ class ObjectMgr
         CreatureLocaleMap m_CreatureLocaleMap;
         CreatureSpellsMap m_CreatureSpellsMap;
         CreatureCLSMap m_CreatureCLSMap;
+        std::unordered_map<uint32, std::map<uint32, CreatureClassLevelStats>> m_creatureTemplateStats;
         CreatureEquipmentMap m_CreatureEquipmentMap;
         GameObjectDataMap m_GameObjectDataMap;
         GameObjectLocaleMap m_GameObjectLocaleMap;

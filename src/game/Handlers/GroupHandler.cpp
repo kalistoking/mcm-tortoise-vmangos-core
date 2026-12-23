@@ -87,11 +87,16 @@ void WorldSession::HandleGroupInviteOpcode(WorldPackets::Group::GroupInvite cons
     }
 
     // Can't group with
-    if (!GetPlayer()->IsGameMaster() && !sWorld.getConfig(CONFIG_BOOL_ALLOW_TWO_SIDE_INTERACTION_GROUP) && GetPlayer()->GetTeam() != player->GetTeam())
+    if (!sWorld.getConfig(CONFIG_BOOL_ALLOW_TWO_SIDE_INTERACTION_GROUP) && GetPlayer()->GetTeam() != player->GetTeam())
     {
         SendPartyResult(PARTY_OP_INVITE, packet.memberName, ERR_PLAYER_WRONG_FACTION);
         return;
     }
+
+    // Prevent inviting player to group who is in a different instance of the same map.
+    if (GetPlayer()->GetMapId() > 1 && GetPlayer()->GetInstanceId() && player->GetInstanceId() &&
+        GetPlayer()->GetInstanceId() != player->GetInstanceId() && GetPlayer()->GetMapId() == player->GetMapId())
+        return;
 
     // Just ignore us
     if (player->GetSocial()->HasIgnore(GetPlayer()->GetObjectGuid()))
@@ -378,6 +383,9 @@ void WorldSession::HandleLootMethodOpcode(WorldPackets::Group::LootMethod const&
     if (packet.lootMethod > 4)
         return;
 
+    if (packet.lootThreshold < ITEM_QUALITY_NORMAL || packet.lootThreshold > ITEM_QUALITY_LEGENDARY)
+        return;
+
     Group* group = GetPlayer()->GetGroup();
     if (!group || group->isBGGroup())
         group = GetPlayer()->GetOriginalGroup();
@@ -442,7 +450,7 @@ void WorldSession::HandleMinimapPingOpcode(WorldPackets::Group::MinimapPing cons
 void WorldSession::HandleRandomRollOpcode(WorldPackets::Group::RandomRoll const& packet)
 {
     /** error handling **/
-    if (packet.minimum > packet.maximum || packet.maximum > 1000000)
+    if (packet.minimum > packet.maximum || packet.maximum > 10000)
         return;
     /********************/
 

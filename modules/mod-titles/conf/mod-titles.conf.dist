@@ -1,0 +1,11 @@
+###################################################################################################
+# mod-titles module configuration
+###################################################################################################
+
+[ModuleConf]
+
+# mod-titles.Enable
+#     The title system: earned titles, city protector titles and the title addon. When 0 nothing is
+#     registered and no character gets or shows a title.
+#     Default: 1
+mod-titles.Enable = 1

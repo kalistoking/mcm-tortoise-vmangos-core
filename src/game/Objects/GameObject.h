@@ -221,6 +221,8 @@ class GameObject : public SpellCaster
         // Nostalrius
         bool IsUseRequirementMet() const;
         bool PlayerCanUse(Player* pPlayer);
+        // some raid chests may only be looted by those who were on the map when the chest appeared
+        bool IsAllowedLooter(ObjectGuid guid) const { return m_allowedLooters.empty() || m_allowedLooters.count(guid) != 0; }
         void SetOwnerGroupId(uint32 groupId) { m_playerGroupId = groupId; }
 
         // Gestion des GameObjectAI
@@ -280,6 +282,7 @@ class GameObject : public SpellCaster
         // collected only for GAMEOBJECT_TYPE_SUMMONING_RITUAL
         ObjectGuid m_firstUser;                             // first GO user, in most used cases owner, but in some cases no, for example non-summoned multi-use GAMEOBJECT_TYPE_SUMMONING_RITUAL
         GuidsSet m_UniqueUsers;                             // all players who use item, some items activated after specific amount unique uses
+        GuidsSet m_allowedLooters;                          // empty: everybody
         nonstd::shared_mutex m_UniqueUsers_lock;
         ObjectGuid m_summonTarget;                          // The player who is being summoned
 

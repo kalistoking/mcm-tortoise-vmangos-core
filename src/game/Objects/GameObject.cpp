@@ -27,6 +27,8 @@
 #include "SpellMgr.h"
 #include "Spell.h"
 #include "Group.h"
+#include "Map.h"
+#include "Player.h"
 #include "Opcodes.h"
 #include "WorldPacket.h"
 #include "World.h"
@@ -41,6 +43,7 @@
 #include "BattleGroundAV.h"
 #include "Util.h"
 #include "GameObjectAI.h"
+#include "CreatureAI.h"
 #include "ScriptMgr.h"
 #include "ScriptObjects.h"
 #include "ZoneScript.h"
@@ -138,6 +141,22 @@ void GameObject::AddToWorld()
 
     if (!m_AI)
         AIM_Initialize();
+
+    switch (GetEntry())
+    {
+        case 2020042:                                       // Favor of Erennius (Solnius, Emerald Sanctum)
+        case 181366:                                        // Four Horsemen Chest (Naxxramas)
+        case 179703:                                        // Cache of the Firelord (Majordomo Executus, Molten Core)
+        {
+            m_allowedLooters.clear();
+            for (auto const& ref : GetMap()->GetPlayers())
+                if (Player* player = ref.getSource())
+                    m_allowedLooters.insert(player->GetObjectGuid());
+            break;
+        }
+        default:
+            break;
+    }
 
     if (sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY))
         m_procsUpdateTimer = sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY) - (WorldTimer::getMSTime() % sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY));
@@ -1518,6 +1537,21 @@ void GameObject::Use(Unit* user)
         {
             if (user->GetTypeId() != TYPEID_PLAYER)
                 return;
+
+            // Owners standing by a faction chest attack whoever opens it, as in Tortoise (not at mining and herb nodes).
+            if (GetFactionTemplateId() && !GetGOInfo()->chest.minSuccessOpens && !GetGOInfo()->chest.maxSuccessOpens)
+            {
+                std::list<Unit*> targets;
+                MaNGOS::AnyFriendlyUnitInObjectRangeCheck check(this, 10.0f);
+                MaNGOS::UnitListSearcher<MaNGOS::AnyFriendlyUnitInObjectRangeCheck> searcher(targets, check);
+                Cell::VisitAllObjects(this, searcher, 10.0f);
+                for (Unit* attacker : targets)
+                {
+                    if (!attacker->IsInCombat() && attacker->IsValidAttackTarget(user) &&
+                        attacker->IsWithinLOSInMap(user) && attacker->AI())
+                        attacker->AI()->AttackStart(user);
+                }
+            }
 
             GetMap()->ScriptsStart(sGameObjectScripts, GetGUIDLow(), user->GetObjectGuid(), GetObjectGuid());
             TriggerLinkedGameObject(user);

@@ -418,6 +418,17 @@ struct CreatureClassLevelStats
     int32 intellect = 0;
     int32 spirit = 0;
     int32 armor = 0;
+
+    // Set on the per creature rows built from `creature_template_stats`: the values above are final, so the
+    // template multipliers do not apply, and the damage spreads come from the row.
+    bool absolute = false;
+    float melee_variance = 0.0f;
+    float ranged_variance = 0.0f;
+
+    float Multiplier(float templateValue) const { return absolute ? 1.0f : templateValue; }
+    float MeleeVariance(float templateValue) const { return absolute ? melee_variance : templateValue; }
+    float RangedVariance(float templateValue) const { return absolute ? ranged_variance : templateValue; }
+    float OffHandDivisor() const { return absolute ? 1.0f : 2.0f; }
 };
 
 // GCC have alternative #pragma pack() syntax and old gcc version not support pack(pop), also any gcc version not support it at some platform
@@ -535,6 +546,7 @@ enum CreatureStateFlag : uint16
     CSTATE_TARGETED_EMOTE        = 0x0200,
     CSTATE_IMPOSED_COOLDOWN      = 0x0400,
     CSTATE_INIT_AI_ON_UPDATE     = 0x0800,
+    CSTATE_EVADE_ON_UPDATE       = 0x1000,
 };
 
 // Vendors

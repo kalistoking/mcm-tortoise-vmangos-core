@@ -682,6 +682,16 @@ void Spell::EffectDummy(SpellEffectIndex effIdx)
                     m_caster->CastSpell(unitTarget, spellId, true);
                     return;
                 }
+                case 9976:                                  // Polly Eats the E.C.A.C.
+                {
+                    if (!unitTarget || !unitTarget->IsCreature())
+                        return;
+
+                    // Summon Polly Jr.
+                    unitTarget->CastSpell(unitTarget, 9998, true);
+                    static_cast<Creature*>(unitTarget)->ForcedDespawn(100);
+                    return;
+                }
                 case 7671:                                  // Pyrewood Transformation (Human <-> Worgen)
                 {
                     if (!unitTarget)
@@ -2063,6 +2073,10 @@ void Spell::EffectEnergize(SpellEffectIndex effIdx)
     AddExecuteLogInfo(effIdx, info);
 #endif
 
+    if (m_casterUnit)
+        if (Player* modOwner = m_casterUnit->GetSpellModOwner())
+            modOwner->ApplySpellMod(m_spellInfo->Id, SPELLMOD_POWER_GAIN, damage, this);
+
     m_caster->EnergizeBySpell(unitTarget, m_spellInfo->Id, damage, power);
 }
 
@@ -2480,8 +2494,8 @@ void Spell::EffectDispel(SpellEffectIndex effIdx)
     if (!unitTarget)
         return;
 
-    // Shield Slam 50% chance dispel
-    if (m_spellInfo->IsFitToFamily<SPELLFAMILY_WARRIOR, CF_WARRIOR_SHIELD_SLAM>() && !roll_chance_i(50))
+    // Shield Slam 50% chance dispel; a spell script rolls the chance itself (Gag Order raises it)
+    if (!m_spellScript && m_spellInfo->IsFitToFamily<SPELLFAMILY_WARRIOR, CF_WARRIOR_SHIELD_SLAM>() && !roll_chance_i(50))
         return;
 
     // Fill possible dispel list
@@ -3479,7 +3493,7 @@ void Spell::EffectWeaponDmg(SpellEffectIndex effIdx)
     float weaponDamagePercentMod = 1.0f;                    // SPELL_EFFECT_WEAPON_PERCENT_DAMAGE pct that is applied to both fixed bonus damage bonus of other effects and to base weapon swing damage
     bool normalized = false;                                // whether the spell has SPELL_EFFECT_NORMALIZED_WEAPON_DMG
     float bonus = 0.f;                                      // fixed bonus damage from SPELL_EFFECT_WEAPON_DAMAGE, SPELL_EFFECT_WEAPON_DAMAGE_NOSCHOOL,
-                                                              // and SPELL_EFFECT_NORMALIZED_WEAPON_DMG. (If creature and has no weapon, also from SPELL_EFFECT_WEAPON_PERCENT_DAMAGE)
+                                                              // and SPELL_EFFECT_NORMALIZED_WEAPON_DMG
 
     for (uint8 j = 0; j < MAX_EFFECT_INDEX; ++j)
     {
@@ -3494,14 +3508,9 @@ void Spell::EffectWeaponDmg(SpellEffectIndex effIdx)
                 normalized = true;
                 break;
             case SPELL_EFFECT_WEAPON_PERCENT_DAMAGE:
-                if (m_casterUnit->IsCreature() && !((Creature*)m_casterUnit)->HasWeapon())
-                {
-                    // creatures without weapons do static damage with SPELL_EFFECT_WEAPON_PERCENT_DAMAGE
-                    weaponDamagePercentMod = 0.0f;
-                    bonus += CalculateDamage(SpellEffectIndex(j), unitTarget);
-                }
-                else
-                    weaponDamagePercentMod *= CalculateDamage(SpellEffectIndex(j), unitTarget) / 100.0f;
+                weaponDamagePercentMod *= CalculateDamage(SpellEffectIndex(j), unitTarget) / 100.0f;
+                // applied only to the fixed damage of the previous effects
+                bonus *= weaponDamagePercentMod;
                 break;
             default:
                 break;                                      // not weapon damage effect, just skip
@@ -3511,10 +3520,6 @@ void Spell::EffectWeaponDmg(SpellEffectIndex effIdx)
     // apply to non-weapon bonus weapon total pct effect, weapon total flat effect included in weapon damage
     if (bonus)
     {
-        // apply SPELL_EFFECT_WEAPON_PERCENT_DAMAGE multiplier to bonus dmg effects of the spell (if the creature has a weapon)
-        if (weaponDamagePercentMod > 0.0f)
-            bonus = bonus * weaponDamagePercentMod;
-
         UnitMods unitMod;
         switch (m_attackType)
         {
@@ -4051,7 +4056,26 @@ void Spell::EffectScriptEffect(SpellEffectIndex effIdx)
                     if (Creature* pTonk = m_caster->FindNearestCreature(15328, 5, true))
                     {
                         pTonk->SetWalk(false);
-                        m_caster->CastSpell(pTonk, 24937, true);
+
+                        // the tonk's charm action bar: fixed weapons and one random gadget
+                        static uint32 const gadgets[] = { 25026, 25027, 27759, 25024 };
+                        uint32 const tonkSpells[] = { 24933, 25003, 27746, gadgets[urand(0, 3)] };
+                        for (uint32 slot = 0; slot < 4; ++slot)
+                        {
+                            CreatureCharmSpellEntry entry;
+                            entry.spellId = tonkSpells[slot];
+                            pTonk->m_spells[slot] = entry;
+                        }
+
+                        // started from the console object: the rooted player next to the tonk takes it over
+                        if (m_originalCasterGUID.IsGameObject())
+                        {
+                            if (Player* player = pTonk->FindNearestPlayer(5.0f))
+                                if (player->HasAuraType(SPELL_AURA_MOD_ROOT) && !player->HasAura(24937))
+                                    player->CastSpell(pTonk, 24937, true);
+                        }
+                        else
+                            m_caster->CastSpell(pTonk, 24937, true);
                     }
                     return;
                 }
@@ -4328,6 +4352,7 @@ void Spell::EffectScriptEffect(SpellEffectIndex effIdx)
                         if (it != viableTargets.end())
                             viableTargets.erase(it);
                         numTargets -= 1;
+                        maintank->RemoveAurasDueToSpell(27819); // remove Detonate Mana aura
                         maintank->CastSpell(maintank, 28409, true); // modifies scale
                         m_casterUnit->CastSpell(maintank, 28410, true); // applies dmg and healing mod, as well as the charm itself
                     }
@@ -4338,6 +4363,7 @@ void Spell::EffectScriptEffect(SpellEffectIndex effIdx)
                         Unit* target = viableTargets[rand];
                         viableTargets.erase(viableTargets.begin() + rand);
 
+                        target->RemoveAurasDueToSpell(27819); // remove Detonate Mana aura
                         target->CastSpell(target, 28409, true); // modifies scale
                         m_casterUnit->CastSpell(target, 28410, true); // applies dmg and healing mod, as well as the charm itself
                     }
@@ -5073,6 +5099,10 @@ void Spell::EffectSummonTotem(SpellEffectIndex effIdx)
 
     pTotem->Summon(m_casterUnit);
 
+    for (const auto aura : m_casterUnit->GetAurasByType(SPELL_AURA_TRIGGER_AURA_ON_TOTEMS))
+        if (uint32 const triggerSpellId = aura->GetSpellProto()->EffectTriggerSpell[aura->GetEffIndex()])
+            pTotem->AddAura(triggerSpellId, ADD_AURA_PASSIVE, m_casterUnit);
+
     AddExecuteLogInfo(effIdx, ExecuteLogInfo(pTotem->GetObjectGuid()));
 
     if (m_spellScript)
@@ -5093,6 +5123,9 @@ void Spell::EffectEnchantHeldItem(SpellEffectIndex effIdx)
 
     // must be equipped
     if (!item ->IsEquipped())
+        return;
+
+    if (item->IsRaidTradeable())
         return;
 
     if (m_spellInfo->EffectMiscValue[effIdx])
@@ -5437,6 +5470,20 @@ void Spell::EffectSelfResurrect(SpellEffectIndex effIdx)
         if (unitTarget->GetMaxPower(POWER_MANA) > 0)
             mana = damage / 100.0f * unitTarget->GetMaxPower(POWER_MANA);
     }
+
+    int32 const recoveryMod = unitTarget->GetTotalAuraModifier(SPELL_AURA_MOD_SELF_RESURRECTION_RECOVERY);
+    if (recoveryMod > 0)
+    {
+        health += health * recoveryMod / 100.0f;
+        mana += mana * recoveryMod / 100.0f;
+    }
+
+    if (Aura const* manaBonus = unitTarget->GetAura(51893, EFFECT_INDEX_0))
+        if (manaBonus->GetModifier()->m_amount > 0)
+            mana += mana * manaBonus->GetModifier()->m_amount / 100.0f;
+
+    health = std::min(health, float(unitTarget->GetMaxHealth()));
+    mana = std::min(mana, float(unitTarget->GetMaxPower(POWER_MANA)));
 
     Player* plr = ((Player*)unitTarget);
     plr->ResurrectPlayer(0.0f);

@@ -1204,9 +1204,80 @@ void ObjectMgr::LoadCreatureTemplates()
     } while (result->NextRow());
 
     LoadCreatureUnitFlagResiduals();
+    LoadCreatureTemplateStats();
 
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u creature definitions", m_creatureInfoMap.size());
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "");
+}
+
+// `creature_template_stats` is an optional table (the Turtle conversion adds it): the absolute statistics Turtle keeps per
+// creature. A creature with a row uses them instead of class statistics times template multipliers. Health and mana run
+// linearly over the level range of the row, the other values are the same at every level. Absent table = nothing to load.
+void ObjectMgr::LoadCreatureTemplateStats()
+{
+    m_creatureTemplateStats.clear();
+
+    std::unique_ptr<QueryResult> table(WorldDatabase.Query("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'creature_template_stats'"));
+    if (!table)
+        return;
+
+    std::unique_ptr<QueryResult> result(WorldDatabase.Query("SELECT `entry`, `level_min`, `level_max`, `health_min`, `health_max`, `mana_min`, `mana_max`, `armor`, `dmg_min`, `dmg_max`, `dmg_multiplier`, `attack_power`, `ranged_dmg_min`, `ranged_dmg_max`, `ranged_attack_power` FROM `creature_template_stats`"));
+    if (!result)
+        return;
+
+    do
+    {
+        Field* fields = result->Fetch();
+        uint32 const entry = fields[0].GetUInt32();
+        CreatureInfo const* cinfo = GetCreatureTemplate(entry);
+        if (!cinfo)
+            continue;
+
+        uint32 const levelMin = std::min(fields[1].GetUInt32(), fields[2].GetUInt32());
+        uint32 const levelMax = std::max(fields[1].GetUInt32(), fields[2].GetUInt32());
+        uint32 const healthMin = std::min(fields[3].GetUInt32(), fields[4].GetUInt32());
+        uint32 const healthMax = std::max(fields[3].GetUInt32(), fields[4].GetUInt32());
+        uint32 const manaMin = std::min(fields[5].GetUInt32(), fields[6].GetUInt32());
+        uint32 const manaMax = std::max(fields[5].GetUInt32(), fields[6].GetUInt32());
+        float const damageMultiplier = fields[10].GetFloat();
+
+        for (uint32 level = levelMin; level <= levelMax; ++level)
+        {
+            float const relative = levelMax == levelMin ? 0.0f : float(level - levelMin) / (levelMax - levelMin);
+            CreatureClassLevelStats stats = *GetCreatureClassLevelStats(cinfo->unit_class, std::max(level, 1u));
+            stats.absolute = true;
+            stats.health = stats.base_health = int32(healthMin + uint32(relative * (healthMax - healthMin)));
+            stats.mana = stats.base_mana = int32(manaMin + uint32(relative * (manaMax - manaMin)));
+            stats.armor = fields[7].GetInt32();
+
+            float const meleeMin = fields[8].GetFloat();
+            float const meleeMax = fields[9].GetFloat();
+            stats.melee_damage = (meleeMin + meleeMax) / 2.0f * damageMultiplier;
+            stats.melee_variance = meleeMin + meleeMax > 0.0f ? (meleeMax - meleeMin) / (meleeMax + meleeMin) : 0.0f;
+            stats.attack_power = fields[11].GetInt32();
+
+            float const rangedMin = fields[12].GetFloat();
+            float const rangedMax = fields[13].GetFloat();
+            stats.ranged_damage = (rangedMin + rangedMax) / 2.0f * damageMultiplier;
+            stats.ranged_variance = rangedMin + rangedMax > 0.0f ? (rangedMax - rangedMin) / (rangedMax + rangedMin) : 0.0f;
+            stats.ranged_attack_power = fields[14].GetInt32();
+
+            m_creatureTemplateStats[entry][level] = stats;
+        }
+    } while (result->NextRow());
+}
+
+CreatureClassLevelStats const* ObjectMgr::GetCreatureTemplateStats(uint32 entry, uint32 level) const
+{
+    auto const itr = m_creatureTemplateStats.find(entry);
+    if (itr == m_creatureTemplateStats.end())
+        return nullptr;
+
+    // a level outside the range of the row (set by a command or a script) uses the nearest one
+    auto found = itr->second.lower_bound(level);
+    if (found == itr->second.end())
+        --found;
+    return &found->second;
 }
 
 // `creature_template`.`unit_flags_residual` is an optional column (the Turtle conversion adds it): unit flags Turtle applies from the

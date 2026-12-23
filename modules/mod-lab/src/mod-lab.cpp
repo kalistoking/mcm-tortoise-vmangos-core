@@ -28,6 +28,7 @@
 #include "ObjectAccessor.h"
 #include "../../mod-custom-merchant/src/mod_custom_merchant_currency.h"
 #include "Creature.h"
+#include "GameObject.h"
 #include "CreatureAI.h"
 #include "MoveSplineInit.h"
 #include "MoveSpline.h"
@@ -718,6 +719,34 @@ bool LabCommandAccess::HandleLabWalkCommand(ChatHandler& ch, char* args)
     return true;
 }
 
+// The core's own Blackwing Lair script serves map 469 where mod-blackwing-lair does not (a rows world), and no module answers
+// the hook for it. The same offer as the module's: the eight bosses (slots 0..7), and after Razorgore's DONE his room as the
+// real kill leaves it (eggs, orb, controller, guards, trigger and Razorgore despawned: no kill, no loot, no death script).
+static bool LabIsCoreBlackwingLair(InstanceData const* data)
+{
+    return std::strstr(typeid(*data).name(), "instance_blackwing_lair") != nullptr;
+}
+
+static void LabClearRazorgoreRoom(Map* map, InstanceData* data)
+{
+    enum { DATA_RAZORGORE_GUID = 0 };
+    Creature* const razorgore = map->GetCreature(data->GetData64(DATA_RAZORGORE_GUID));
+    if (!razorgore)
+        return;
+    std::list<GameObject*> objects;
+    for (uint32 const entry : { 177807u, 177808u })                 // egg, Orb of Domination
+        razorgore->GetGameObjectListWithEntryInGrid(objects, entry, 250.0f);
+    for (GameObject* const object : objects)
+        object->DeleteLater();
+    std::list<Creature*> creatures;
+    // Grethok, Blackwing Guardsman, Blackwing Taskmaster, Death Talon Hatcher, the orb's trigger
+    for (uint32 const entry : { 12557u, 14456u, 12458u, 12468u, 14453u })
+        razorgore->GetCreatureListWithEntryInGrid(creatures, entry, 250.0f);
+    for (Creature* const creature : creatures)
+        creature->DeleteLater();
+    razorgore->DeleteLater();
+}
+
 // .lab instance done <slot>: marks an encounter of the map's instance data DONE through its own SetData, so every DONE branch
 // runs, then lets the instance data run what the real fight leaves behind. Whether a slot is offered is the instance data's say,
 // asked through MCM_HOOK_LAB_ENCOUNTER.
@@ -746,7 +775,8 @@ bool LabCommandAccess::HandleLabInstanceDoneCommand(ChatHandler& ch, char* args)
     hook.phase = 0;
     hook.offered = 0;
     ScriptRegistry<WorldScript>::ForEach([&](WorldScript* script) { script->OnMcmHook(hook.id, &hook); });
-    if (!hook.offered)
+    bool const coreBlackwingLair = !hook.offered && type <= 7 && LabIsCoreBlackwingLair(data);
+    if (!hook.offered && !coreBlackwingLair)
     {
         // the map says which side refuses: a rows world has no event 5 row for (map, type), a module's data refuses by its own list
         ch.PSendSysMessage("This instance does not offer .lab instance done for type %u (map %u, instance data %s).", type, player->GetMapId(), typeid(*data).name());
@@ -757,6 +787,8 @@ bool LabCommandAccess::HandleLabInstanceDoneCommand(ChatHandler& ch, char* args)
     data->SetData(type, DONE);
     hook.phase = 1;
     ScriptRegistry<WorldScript>::ForEach([&](WorldScript* script) { script->OnMcmHook(hook.id, &hook); });
+    if (coreBlackwingLair && type == 0)
+        LabClearRazorgoreRoom(player->GetMap(), data);
     ch.PSendSysMessage("Instance encounter %u: state %u -> %u (DONE).", type, oldState, data->GetData(type));
     return true;
 }

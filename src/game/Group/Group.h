@@ -42,6 +42,7 @@ class BattleGround;
 class DungeonPersistentState;
 class Field;
 class Creature;
+class Item;
 class Unit;
 class ServerPacket;
 struct LFGGroupQueueInfo;
@@ -371,6 +372,8 @@ class Group
         bool CountRollVote(Player* player, ObjectGuid const& lootedTarget, uint32 itemSlot, RollVote vote);
         void StartLootRoll(Creature* lootTarget, LootMethod method, Loot* loot, uint8 itemSlot);
         void EndRoll(Loot* loot);
+        // opens the trade window on a raid drop `winner` has just received (creature: nullptr for a chest)
+        void AllowRaidLootTrade(Player* winner, Item* item, Creature* creature, bool fromGameObject, bool freeForAll);
 
         void LinkMember(GroupReference* pRef) { m_memberMgr.insertFirst(pRef); }
         void DelinkMember(GroupReference* /*pRef*/) { }
@@ -441,7 +444,6 @@ class Group
                 --m_subGroupsCounts[subgroup];
         }
 
-        void CountSingleLooterRoll(Roll* roll);
         void CountTheRoll(Rolls::iterator& roll);           // iterator update to next, in CountRollVote if true
         bool CountRollVote(ObjectGuid const& playerGUID, Rolls::iterator& roll, RollVote vote);
 

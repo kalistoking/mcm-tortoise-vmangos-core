@@ -71,6 +71,11 @@ bool PetAI::_needToStop() const
     Unit* pOwner = m_creature->GetCharmerOrOwnerOrSelf();
     Creature* pOwnerCreature = pOwner->ToCreature();
 
+    // The chase ends when the target turns invisible, unless the owning player still sees it.
+    if (!m_creature->GetVictim()->IsVisibleForOrDetect(m_creature, m_creature, true) &&
+        !(pOwner->IsPlayer() && static_cast<Player*>(pOwner)->IsInVisibleList(m_creature->GetVictim())))
+        return true;
+
     // Prevent creature pets from chasing forever
     if (pOwnerCreature && !pOwnerCreature->IsInCombat())
     {
@@ -100,9 +105,15 @@ void PetAI::_stopAttack()
         return;
     }
 
-    m_creature->AttackStop();
+    // The pet of a creature leaves combat entirely.
+    if (m_creature->GetCharmerOrOwnerGuid().IsCreature())
+    {
+        m_creature->DeleteThreatList();
+        m_creature->CombatStop(true);
+    }
+    else
+        m_creature->AttackStop();
     m_creature->InterruptNonMeleeSpells(false);
-    //m_creature->SendMeleeAttackStop(); // Should stop pet's attack button from flashing
     m_creature->GetCharmInfo()->SetIsCommandAttack(false);
     ClearCharmInfoFlags();
     HandleReturnMovement();
@@ -133,7 +144,7 @@ void PetAI::MoveInLineOfSight(Unit* pWho)
         !pWho->IsPvP() && pWho->IsCharmerOrOwnerPlayerOrPlayerItself())
         return;
 
-    if (m_creature->CanInitiateAttack() && pWho->IsTargetableBy(m_creature))
+    if (m_creature->CanInitiateAttack() && m_creature->IsValidAttackTarget(pWho))
     {
         float const attackRadius = m_creature->GetAttackDistance(pWho);
         if (m_creature->IsWithinDistInMap(pWho, attackRadius, true, SizeFactor::None) &&
@@ -190,8 +201,23 @@ void PetAI::UpdateAI(uint32 const diff)
     if (!m_creature->IsAlive() || !m_creature->GetCharmInfo() || m_creature->HasUnitState(UNIT_STATE_CAN_NOT_REACT))
         return;
 
+    // Guardians cast from their creature spell list, other pets their autocast spells once per batch.
+    bool autocast = false;
+    if (m_creature->IsPet() && static_cast<Pet*>(m_creature)->GetPetType() == GUARDIAN_PET)
+    {
+        if (!m_CreatureSpells.empty())
+            UpdateSpellsList(diff);
+    }
+    else if (m_uiCastingDelay >= BATCHING_INTERVAL)
+    {
+        m_uiCastingDelay -= BATCHING_INTERVAL;
+        autocast = !m_creature->IsNonMeleeSpellCasted(false);
+    }
+    else
+        m_uiCastingDelay += diff;
+
     // Autocast (casted only in combat or persistent spells in any state)
-    if (!m_creature->IsNonMeleeSpellCasted(false))
+    if (autocast)
     {
         Unit* owner = m_creature->GetCharmerOrOwner();
         typedef std::vector<std::pair<Unit*, Spell*> > TargetSpellList;
@@ -287,6 +313,18 @@ void PetAI::UpdateAI(uint32 const diff)
                             targetSpellStore.emplace_back(ally, spell);
                             spellUsed = true;
                             break;
+                        }
+
+                        // the pets of the other group members are candidates too
+                        if (owner && owner->IsPlayer() && ally != owner && ally != m_creature)
+                        {
+                            Unit* pAllyPet = ally->GetPet();
+                            if (pAllyPet && spell->CanAutoCast(pAllyPet))
+                            {
+                                targetSpellStore.emplace_back(pAllyPet, spell);
+                                spellUsed = true;
+                                break;
+                            }
                         }
                     }
                 }

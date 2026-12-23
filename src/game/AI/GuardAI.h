@@ -31,7 +31,9 @@ class GuardAI : public CreatureAI
     public:
         explicit GuardAI(Creature* c);
 
+        void AttackStart(Unit*) override;
         void MoveInLineOfSight(Unit*) override;
+        void EnterCombat(Unit*) override;
         void UpdateAI(uint32 const) override;
         static int Permissible(Creature const*);
     private:

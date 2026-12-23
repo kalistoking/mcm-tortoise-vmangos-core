@@ -27,6 +27,11 @@ mod-honor-rules.WeeklyHonorCap = 20000
 #     Default: 49
 mod-honor-rules.RacialLeaderHonor = 49
 
+# mod-honor-rules.RacialLeaderHonorPvP
+#     The same on a PvP realm (0 = the core's value).
+#     Default: 73
+mod-honor-rules.RacialLeaderHonorPvP = 73
+
 # mod-honor-rules.KillExpFactor
 #     Factor of the kill formula: ceil(levelCoeff x sameVictim x factor x e^(0.05331 x victim rank) x levelDiff / groupSize).
 #     Also the battleground bonus unit (a rank 1 victim at the bracket's top level). 0 = the core's 1.12 formula (188.3).

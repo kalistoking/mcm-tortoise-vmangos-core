@@ -24,6 +24,7 @@
 #include "Creature.h"
 #include "DBCStores.h"
 #include "SpellMgr.h"
+#include "Player.h"
 
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
@@ -63,6 +64,14 @@ TotemAI::TotemAI(Creature* pCreature) : CreatureAI(pCreature)
     }
 }
 
+void TotemAI::AttackStart(Unit* target)
+{
+    if (m_totemType != TOTEM_ACTIVE || !target || !target->IsAlive() || !m_creature->IsValidAttackTarget(target))
+        return;
+
+    m_victimGuid = target->GetObjectGuid();
+}
+
 void TotemAI::UpdateAI(uint32 const /*diff*/)
 {
     if (!m_creature->HasUnitState(UNIT_STATE_ROOT))
@@ -83,6 +92,8 @@ void TotemAI::UpdateAI(uint32 const /*diff*/)
 
     Unit* victim = m_creature->GetMap()->GetUnit(m_victimGuid);
     Unit* owner = m_creature->GetCharmerOrOwner();
+    if (Player* modOwner = m_creature->GetSpellModOwner())
+        modOwner->ApplySpellMod(spellInfo->Id, SPELLMOD_RANGE, max_range);
 
     // Check owner's attackers for targets.
     if (!victim && owner)

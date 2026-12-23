@@ -66,6 +66,12 @@ static bool IsManaUser(Unit const* unit)
     return unit->GetPowerType() == POWER_MANA && unit->GetPowerPercent(POWER_MANA) >= 1.0f;
 }
 
+// Turtle's gnome and goblin race cars: their harmful spells target players, friend or foe
+static bool IsInRaceCar(Unit const* unit)
+{
+    return unit && (unit->GetMountID() == 2490 || unit->GetMountID() == 18320);
+}
+
 Spell::Spell(Unit* caster, SpellEntry const* info, bool triggered, ObjectGuid originalCasterGUID, SpellEntry const* triggeredBy, Unit* victim, SpellEntry const* triggeredByParent):
     m_spellInfo(info), m_triggeredBySpellInfo(triggeredBy), m_triggeredByParentSpellInfo(triggeredByParent), m_caster(caster), m_casterUnit(caster), m_IsTriggeredSpell(triggered)
 {
@@ -1289,20 +1295,26 @@ void Spell::DoAllEffectOnTarget(TargetInfo *target)
 
     if (pRealUnitCaster)
     {
+        if (missInfo == SPELL_MISS_RESIST && pRealUnitCaster->IsPlayer() && !pRealUnitCaster->HasAuraState(AURA_STATE_SPELL_RESISTED))
+        {
+            pRealUnitCaster->ModifyAuraState(AURA_STATE_SPELL_RESISTED, true);
+            pRealUnitCaster->m_Events.AddLambdaEventAtOffset([pRealUnitCaster] { pRealUnitCaster->ModifyAuraState(AURA_STATE_SPELL_RESISTED, false); }, 10 * IN_MILLISECONDS);
+        }
+
         if (m_spellInfo->AttributesEx & SPELL_ATTR_EX_DISCOUNT_POWER_ON_MISS)
         {
             // Restauration d'energie sur miss/dodge des sorts rapportant un CP.
             // Source : http://roguecrap.blogspot.co.uk/2006/03/energy-regeneration-oddities.html, + verifiable en video
             // Source for Parry: https://youtu.be/aDXXr3ad3is?t=3m07s
-            if ((missInfo == SPELL_MISS_MISS || missInfo == SPELL_MISS_DODGE || missInfo == SPELL_MISS_PARRY || missInfo == SPELL_MISS_IMMUNE || missInfo == SPELL_MISS_IMMUNE2) && m_spellInfo->powerType == POWER_ENERGY)
+            if ((missInfo == SPELL_MISS_MISS || missInfo == SPELL_MISS_DODGE || missInfo == SPELL_MISS_PARRY) && m_spellInfo->powerType == POWER_ENERGY)
             {
                 int32 regen = lroundf(m_powerCost * 0.82f);
                 pRealUnitCaster->ModifyPower(POWER_ENERGY, regen);
             }
-            // Warriors and Druids are refunded 80% of the rage cost on dodge/parry
+            // Warriors and Druids are refunded 80% of the rage cost on miss/dodge/parry
             // http://blue.mmo-champion.com/topic/69365-18-02-05-kalgans-response-to-warriors/
             // https://youtu.be/YzPlictRoK8?t=1m45s
-            else if ((missInfo == SPELL_MISS_PARRY || missInfo == SPELL_MISS_DODGE) && m_spellInfo->powerType == POWER_RAGE)
+            else if ((missInfo == SPELL_MISS_PARRY || missInfo == SPELL_MISS_DODGE || missInfo == SPELL_MISS_MISS) && m_spellInfo->powerType == POWER_RAGE)
             {
                 int32 regen = lroundf(m_powerCost * 0.82f);
                 pRealUnitCaster->ModifyPower(POWER_RAGE, regen);
@@ -1443,6 +1455,14 @@ void Spell::DoAllEffectOnTarget(TargetInfo *target)
         unitTarget->CalculateAbsorbResistBlock(pCaster, &damageInfo, m_spellInfo, BASE_ATTACK, this);
         m_absorbed = damageInfo.absorb;
 
+        // A partial resist counts too
+        if (pRealUnitCaster && pRealUnitCaster->IsPlayer() && damageInfo.resist > 0 && damageInfo.damage > 0 &&
+            !pRealUnitCaster->HasAuraState(AURA_STATE_SPELL_RESISTED))
+        {
+            pRealUnitCaster->ModifyAuraState(AURA_STATE_SPELL_RESISTED, true);
+            pRealUnitCaster->m_Events.AddLambdaEventAtOffset([pRealUnitCaster] { pRealUnitCaster->ModifyAuraState(AURA_STATE_SPELL_RESISTED, false); }, 10 * IN_MILLISECONDS);
+        }
+
         pCaster->DealDamageMods(damageInfo.target, damageInfo.damage, &damageInfo.absorb);
 
         m_damage = damageInfo.damage; // update value so that script handler has access
@@ -1484,6 +1504,21 @@ void Spell::DoAllEffectOnTarget(TargetInfo *target)
 
         // Damage is done after procs so it can trigger auras on the victim that affect the caster in case of killing blow.
         pCaster->DealSpellDamage(&damageInfo, true);
+
+        // Stormstrike has a 20% chance to set off Windfury Weapon
+        if ((m_spellInfo->Id == 17364 || m_spellInfo->Id == 45521) && pCaster->IsPlayer())
+        {
+            Player* pPlayer = pCaster->ToPlayer();
+            if (Item* item = pPlayer->GetWeaponForAttack(BASE_ATTACK, true, true))
+            {
+                uint32 const enchantId = item->GetEnchantmentId(TEMP_ENCHANTMENT_SLOT);
+                SpellItemEnchantmentEntry const* pEnchant = sSpellItemEnchantmentStore.LookupEntry(enchantId);
+                if (pEnchant && roll_chance_f(20.0f))
+                    if (SpellEntry const* spellInfo = sSpellMgr.GetSpellEntry(pEnchant->spellid[0]))
+                        if (spellInfo->IsFitToFamily<SPELLFAMILY_SHAMAN, CF_SHAMAN_WINDFURY_WEAPON>())
+                            pPlayer->CastSpell(unitTarget, pEnchant->spellid[0], true, item);
+            }
+        }
     }
     else if (m_canTrigger && (procAttacker || procVictim))
     {
@@ -1738,7 +1773,7 @@ void Spell::DoSpellHitOnUnit(Unit* unit, uint32 effectMask)
         else
         {
             // for delayed spells ignore negative spells (after duel end) for friendly targets
-            if (m_delayed && !m_spellInfo->IsPositiveSpell())
+            if (m_delayed && !m_spellInfo->IsPositiveSpell() && !IsInRaceCar(m_casterUnit))
             {
                 pRealCaster->SendSpellMiss(unit, m_spellInfo->Id, SPELL_MISS_EVADE);
                 ResetEffectDamageAndHeal();
@@ -1761,7 +1796,8 @@ void Spell::DoSpellHitOnUnit(Unit* unit, uint32 effectMask)
                         unit->GetHostileRefManager().threatAssist(pRealUnitCaster, 0.0f, m_spellInfo);
                     }
                 }
-                else if (unit->IsPvP() && unit->IsCharmerOrOwnerPlayerOrPlayerItself() &&
+                // Helping a flagged player flags only in the open world, not inside dungeons
+                else if (unit->GetMapId() <= 1 && unit->IsPvP() && unit->IsCharmerOrOwnerPlayerOrPlayerItself() &&
                          unit->GetCharmerOrOwnerOrOwnGuid() != pRealUnitCaster->GetObjectGuid() &&
                          IsFriendlyTarget(m_spellInfo->EffectImplicitTargetA[GetFirstEffectIndexInMask(effectMask)]))
                 {
@@ -2926,7 +2962,7 @@ void Spell::SetTargetMap(SpellEffectIndex effIndex, uint32 targetMode, UnitList&
                 if (m_casterUnit && m_casterUnit != pUnitTarget && std::find(tempTargetUnitMap.begin(), tempTargetUnitMap.end(), m_casterUnit) == tempTargetUnitMap.end())
                     tempTargetUnitMap.push_front(m_casterUnit);
 
-                tempTargetUnitMap.sort(ChainHealingOrder(pUnitTarget));
+                tempTargetUnitMap.sort(TargetDistanceOrderNear(pUnitTarget));
 
                 if (tempTargetUnitMap.empty())
                     break;
@@ -2942,10 +2978,7 @@ void Spell::SetTargetMap(SpellEffectIndex effIndex, uint32 targetMode, UnitList&
                 while (t && next != tempTargetUnitMap.end())
                 {
                     if (!prev->IsWithinDist(*next, CHAIN_SPELL_JUMP_RADIUS))
-                    {
-                        ++next;
-                        continue;
-                    }
+                        break;
 
                     if (!(m_spellInfo->AttributesEx2 & SPELL_ATTR_EX2_IGNORE_LINE_OF_SIGHT) && !prev->IsWithinLOSInMap(*next))
                     {
@@ -2962,7 +2995,7 @@ void Spell::SetTargetMap(SpellEffectIndex effIndex, uint32 targetMode, UnitList&
                     prev = *next;
                     targetUnitMap.push_back(prev);
                     tempTargetUnitMap.erase(next);
-                    tempTargetUnitMap.sort(ChainHealingOrder(prev));
+                    tempTargetUnitMap.sort(TargetDistanceOrderNear(prev));
                     next = tempTargetUnitMap.begin();
 
                     --t;
@@ -4160,9 +4193,8 @@ void Spell::update(uint32 difftime)
                 // check for incapacitating states
                 if (m_casterUnit && m_casterUnit->IsPlayer())
                 {
-                    uint32 interruptStates = (UNIT_STATE_FEIGN_DEATH | UNIT_STATE_CONFUSED | UNIT_STATE_FLEEING);
-                    if (m_spellInfo->HasSpellInterruptFlag(SPELL_INTERRUPT_FLAG_STUN))
-                        interruptStates |= UNIT_STATE_STUNNED;
+                    // any stun interrupts a player's cast, whatever the spell's interrupt flags say
+                    uint32 interruptStates = (UNIT_STATE_STUNNED | UNIT_STATE_FEIGN_DEATH | UNIT_STATE_CONFUSED | UNIT_STATE_FLEEING);
                     if (m_casterUnit->HasUnitState(interruptStates))
                         cancel();
                 }
@@ -5198,6 +5230,18 @@ void Spell::TakeReagents()
         uint32 itemid = m_spellInfo->Reagent[x];
         uint32 itemcount = m_spellInfo->ReagentCount[x];
 
+        bool skipReagent = false;
+        for (const auto aura : p_caster->GetAurasByType(SPELL_AURA_MOD_REAGENT_CONSUMPTION_CHANCE))
+        {
+            if (aura->GetModifier()->m_miscvalue == int32(itemid) && roll_chance_i(aura->GetModifier()->m_amount))
+            {
+                skipReagent = true;
+                break;
+            }
+        }
+        if (skipReagent)
+            continue;
+
         // if CastItem is also spell reagent
         if (m_CastItem)
         {
@@ -5414,7 +5458,8 @@ SpellCastResult Spell::CheckCast(bool strict)
         return SPELL_CAST_OK;
 
     // Prevent casting while sitting unless the spell allows it
-    if (!m_IsTriggeredSpell && m_casterUnit && !m_casterUnit->IsStandingUp() && !(m_spellInfo->Attributes & SPELL_ATTR_ALLOW_WHILE_SITTING))
+    if (!m_IsTriggeredSpell && m_casterUnit && !m_casterUnit->IsStandingUp() && !(m_spellInfo->Attributes & SPELL_ATTR_ALLOW_WHILE_SITTING) &&
+        !m_spellInfo->HasEffect(SPELL_EFFECT_LEARN_SPELL))
         return SPELL_FAILED_NOT_STANDING;
 
     // check cooldowns to prevent cheating (ignore passive spells, that client side visual only)
@@ -5588,6 +5633,16 @@ SpellCastResult Spell::CheckCast(bool strict)
 
         bool non_caster_target = target != m_caster && !m_spellInfo->IsSpellWithCasterSourceTargetsOnly();
 
+        // Outsiders cannot help a player who is in a duel
+        if (target != m_caster && m_casterUnit && m_spellInfo->IsPositiveSpell() && m_spellInfo->Id != 28697)
+        {
+            Player* casterOwner = m_casterUnit->GetCharmerOrOwnerPlayerOrPlayerItself();
+            Player* targetOwner = target->GetCharmerOrOwnerPlayerOrPlayerItself();
+            if (casterOwner && targetOwner && casterOwner != targetOwner && targetOwner->m_duel &&
+                (targetOwner->m_duel->startTime || m_spellInfo->Id == 7266) && !casterOwner->IsInDuelWith(targetOwner))
+                return SPELL_FAILED_TARGET_DUELING;
+        }
+
         if (non_caster_target)
         {
             // Not allow casting on flying player unless its a ritual of summoning
@@ -5735,7 +5790,12 @@ SpellCastResult Spell::CheckCast(bool strict)
                     if (!target_friendly_checked)
                     {
                         target_friendly_checked = true;
-                        if (!m_caster->IsValidAttackTarget(target, false))
+                        if (IsInRaceCar(m_casterUnit))
+                        {
+                            if (!target->IsPlayer())
+                                return SPELL_FAILED_BAD_TARGETS;
+                        }
+                        else if (!m_caster->IsValidAttackTarget(target, false))
                             return SPELL_FAILED_BAD_TARGETS;
                     }
                     explicit_target_mode = true;
@@ -6132,9 +6192,42 @@ SpellCastResult Spell::CheckCast(bool strict)
                     if (!go->IsUseRequirementMet())
                         return SPELL_FAILED_TRY_AGAIN;
 
+                    if (!go->IsAllowedLooter(m_caster->GetObjectGuid()))
+                        return SPELL_FAILED_NOT_TRADEABLE;
+
+                    if (go->GetGoType() == GAMEOBJECT_TYPE_CHEST && go->GetGOInfo()->chest.level > m_caster->GetLevel())
+                        return SPELL_FAILED_LEVEL_REQUIREMENT;
+
+                    // chests need line of sight; gathering nodes and quest objects are often inside walls
+                    if (go->GetGoType() == GAMEOBJECT_TYPE_CHEST && !m_IsTriggeredSpell &&
+                        !(m_spellInfo->AttributesEx2 & SPELL_ATTR_EX2_IGNORE_LINE_OF_SIGHT) &&
+                        !go->GetGOInfo()->chest.minSuccessOpens && !go->HasFlag(GAMEOBJECT_FLAGS, GO_FLAG_INTERACT_COND) &&
+                        go->GetEntry() != 160845 && !m_caster->IsWithinLOSInMap(go, false)) // 160845: Dark Coffer
+                        return SPELL_FAILED_LINE_OF_SIGHT;
+
                     // check if its in use only when cast is finished (called from spell::cast() with strict = false)
                     if (!strict && go->GetGoType() == GAMEOBJECT_TYPE_CHEST && go->loot.HasPlayersLooting())
-                        return SPELL_FAILED_CHEST_IN_USE;
+                    {
+                        // the group that is looting a chest may open it together
+                        bool sameGroup = false;
+                        if (Player* player = m_caster->ToPlayer())
+                        {
+                            if (Group* group = player->GetGroup())
+                            {
+                                for (ObjectGuid const& guid : go->loot.GetLootingPlayers())
+                                {
+                                    Player const* looter = ObjectAccessor::FindPlayer(guid);
+                                    if (looter && looter->GetGroup() == group)
+                                    {
+                                        sameGroup = true;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                        if (!sameGroup)
+                            return SPELL_FAILED_CHEST_IN_USE;
+                    }
 
                     if (!strict && go->HasFlag(GAMEOBJECT_FLAGS, GO_FLAG_IN_USE))
                         return SPELL_FAILED_CHEST_IN_USE;
@@ -6177,10 +6270,10 @@ SpellCastResult Spell::CheckCast(bool strict)
 
                 // chance for fail at orange mining/herb/LockPicking gathering attempt
                 // second check prevent fail at rechecks
-                if ((skillId == SKILL_HERBALISM || skillId == SKILL_MINING || skillId == SKILL_LOCKPICKING)
+                if ((skillId == SKILL_HERBALISM || skillId == SKILL_MINING || skillId == SKILL_SURVIVAL2 || skillId == SKILL_LOCKPICKING)
                     && (m_selfContainer && (*m_selfContainer) == this))
                 {
-                    bool canFailAtMax = skillId != SKILL_HERBALISM && skillId != SKILL_MINING;
+                    bool canFailAtMax = skillId != SKILL_HERBALISM && skillId != SKILL_MINING && skillId != SKILL_SURVIVAL2;
 
                     // chance for failure in orange gather / lockpick (gathering skill can't fail at maxskill)
                     if ((canFailAtMax || skillValue < sWorld.GetConfigMaxSkillValue()) && reqSkillValue > irand(skillValue - 25, skillValue + 37))
@@ -6194,7 +6287,9 @@ SpellCastResult Spell::CheckCast(bool strict)
                 if (!target || target->GetOwnerGuid().IsPlayer())
                     return SPELL_FAILED_BAD_TARGETS;
 
-                if (!target->GetCreatureInfo()->pickpocket_loot_id)
+                // humanoids and undead without pickpocket loot can still be picked for coins
+                if (!target->GetCreatureInfo()->pickpocket_loot_id &&
+                    !(target->GetCreatureTypeMask() & CREATURE_TYPEMASK_HUMANOID_OR_UNDEAD))
                     return SPELL_FAILED_TARGET_NO_POCKETS;
 
                 break;
@@ -6265,14 +6360,28 @@ SpellCastResult Spell::CheckCast(bool strict)
                         m_casterUnit->Uncharm();
                     else if (m_casterUnit->GetCharmGuid())
                         return SPELL_FAILED_ALREADY_HAVE_CHARM;
+
+                    if (m_casterUnit->GetTransport())
+                        return SPELL_FAILED_NOT_ON_TRANSPORT;
                 }
 
+                break;
+            }
+            case SPELL_EFFECT_SUMMON_CRITTER:
+            {
+                if (m_casterUnit && m_casterUnit->GetTransport())
+                    return SPELL_FAILED_NOT_ON_TRANSPORT;
                 break;
             }
             case SPELL_EFFECT_TRANS_DOOR:
             {
                 if (!m_casterUnit)
                     return SPELL_FAILED_BAD_TARGETS;
+
+                // mages cannot open portals in battlegrounds
+                if (m_casterUnit->IsPlayer() && m_casterUnit->GetClass() == CLASS_MAGE && m_spellInfo->Id != 45407 &&
+                    static_cast<Player*>(m_casterUnit)->InBattleGround())
+                    return SPELL_FAILED_NOT_HERE;
 
                 break;
             }
@@ -6286,7 +6395,7 @@ SpellCastResult Spell::CheckCast(bool strict)
                     return SPELL_FAILED_BAD_TARGETS;
 
                 Player* target = (Player*)m_targets.getUnitTarget();
-                if (!target || ((Player*)m_caster) == target || !target->IsInSameRaidWith((Player*)m_caster))
+                if (!target || (((Player*)m_caster) == target && m_spellInfo->Id != 7720) || !target->IsInSameRaidWith((Player*)m_caster))
                     return SPELL_FAILED_BAD_TARGETS;
 
                 // check if our map is dungeon
@@ -6504,7 +6613,10 @@ SpellCastResult Spell::CheckCast(bool strict)
                 if (!m_casterUnit)
                     return SPELL_FAILED_BAD_TARGETS;
 
-                if (m_casterUnit->IsPlayer() && m_casterUnit->GetTransport() && !static_cast<Player*>(m_casterUnit)->IsOutdoorOnTransport())
+                if (m_casterUnit->IsInWater())
+                    return SPELL_FAILED_ONLY_ABOVEWATER;
+
+                if (m_casterUnit->IsPlayer() && m_casterUnit->GetTransport())
                     return SPELL_FAILED_NO_MOUNTS_ALLOWED;
 
                 bool mountAllowedByScript = false;
@@ -6529,12 +6641,17 @@ SpellCastResult Spell::CheckCast(bool strict)
                     !sMapStorage.LookupEntry<MapEntry>(m_casterUnit->GetMapId())->IsMountAllowed() && !m_IsTriggeredSpell)
                     return SPELL_FAILED_NO_MOUNTS_ALLOWED;
 
-                if (m_casterUnit->GetAreaId() == 35)
-                    return SPELL_FAILED_NO_MOUNTS_ALLOWED;
-
                 if (m_casterUnit->IsInDisallowedMountForm())
                     return SPELL_FAILED_NOT_SHAPESHIFT;
 
+                break;
+            }
+            case SPELL_AURA_WATER_WALK:
+            {
+                // no water walking on a shapeshifted or mounted target
+                if (Unit* pTarget = m_targets.getUnitTarget())
+                    if (pTarget->IsShapeShifted() || pTarget->IsMounted())
+                        return SPELL_FAILED_BAD_TARGETS;
                 break;
             }
             case SPELL_AURA_RANGED_ATTACK_POWER_ATTACKER_BONUS:
@@ -6561,19 +6678,6 @@ SpellCastResult Spell::CheckCast(bool strict)
                 if (m_targets.getUnitTarget() && m_targets.getUnitTarget()->GetPowerType() != POWER_MANA)
                     return SPELL_FAILED_BAD_TARGETS;
 
-                break;
-            }
-            case SPELL_AURA_MOD_DISARM:
-            {
-                // World of Warcraft Client Patch 1.5.0 (2005-06-07)
-                // - Riposte - Fixed a bug where the ability was not usable against a disarmed or unarmed target.
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_4_2
-                if (m_spellInfo->GetEffectsCount() == 1)
-#endif
-                {
-                    if (m_targets.getUnitTarget() && !m_targets.getUnitTarget()->CanBeDisarmed())
-                        return SPELL_FAILED_TARGET_NO_WEAPONS;
-                }
                 break;
             }
             case SPELL_AURA_MOD_SHAPESHIFT:
@@ -6763,8 +6867,7 @@ SpellCastResult Spell::CheckCasterAuras() const
         unitflag |= UNIT_FLAG_FLEEING;
 #endif
 
-    if ((unitflag & UNIT_FLAG_STUNNED) && !(mechanic_immune & (1 << (MECHANIC_STUN - 1u))) &&
-        (!m_casttime || m_spellInfo->HasSpellInterruptFlag(SPELL_INTERRUPT_FLAG_STUN)))
+    if ((unitflag & UNIT_FLAG_STUNNED) && !(mechanic_immune & (1 << (MECHANIC_STUN - 1u))))
         prevented_reason = SPELL_FAILED_STUNNED;
     else if ((unitflag & UNIT_FLAG_CONFUSED) && !(mechanic_immune & CONFUSED_MECHANIC_MASK))
         prevented_reason = SPELL_FAILED_CONFUSED;
@@ -7067,6 +7170,8 @@ SpellCastResult Spell::CheckRange(bool strict)
                         float base = ATTACK_DISTANCE;
                         range_mod += modOwner->ApplySpellMod(m_spellInfo->Id, SPELLMOD_RANGE, base, this);
                     }
+
+                    range_mod += m_casterUnit->GetTotalAuraRangeModifier(SPELL_AURA_MOD_ATTACK_AND_SPELL_RANGE) / 1000.0f / ATTACK_DISTANCE;
                 }
 
                 // with additional 5 dist for non stricted case (some melee spells have delay in apply
@@ -7087,6 +7192,8 @@ SpellCastResult Spell::CheckRange(bool strict)
     {
         if (Player* modOwner = m_casterUnit->GetSpellModOwner())
             modOwner->ApplySpellMod(m_spellInfo->Id, SPELLMOD_RANGE, max_range, this);
+
+        max_range += m_casterUnit->GetTotalAuraRangeModifier(SPELL_AURA_MOD_ATTACK_AND_SPELL_RANGE) / 1000.0f;
     }
 
     max_range += range_mod;
@@ -7566,6 +7673,10 @@ SpellCastResult Spell::CheckItems()
                 if (targetItem->GetProto()->ItemLevel < m_spellInfo->baseLevel)
                     return SPELL_FAILED_LOWLEVEL;
 
+                // no enchanting while the item can still change hands
+                if (targetItem->IsRaidTradeable())
+                    return SPELL_FAILED_NOT_TRADEABLE;
+
                 // Not allow enchant in trade slot for some enchant type
                 if (targetItem->GetOwner() != m_caster)
                 {
@@ -7586,6 +7697,9 @@ SpellCastResult Spell::CheckItems()
                 Item *item = m_targets.getItemTarget();
                 if (!item)
                     return SPELL_FAILED_ITEM_GONE;
+
+                if (item->IsRaidTradeable())
+                    return SPELL_FAILED_NOT_TRADEABLE;
 
                 // Not allow enchant in trade slot for some enchant type
                 if (item->GetOwner() != m_caster)
@@ -7852,6 +7966,10 @@ bool Spell::CheckTarget(Unit* target, SpellEffectIndex eff)
 {
     if (m_casterUnit && target != m_casterUnit && m_spellInfo->IsPositiveSpell())
     {
+        // steam tonk mortar and mine never hit players
+        if ((m_spellInfo->Id == 27745 || m_spellInfo->Id == 25099) && target->IsPlayer())
+            return false;
+
         // prevent buffing low level players with group wide buffs
         if (m_casterUnit->IsPlayer() && !m_CastItem && !m_IsTriggeredSpell && target != m_targets.getUnitTarget())
         {
@@ -8158,6 +8276,33 @@ SpellCastResult Spell::CanOpenLock(SpellEffectIndex effIndex, uint32 lockId, Ski
     return SPELL_FAILED_BAD_TARGETS;
 }
 
+// Cone width comes from the target mode and, for the narrow and rear cones, the spell visual, as in Tortoise.
+// A negative angle means everything outside of (2 pi + angle), i.e. a cone behind the caster.
+static float GetConeAngle(SpellEntry const* spellInfo)
+{
+    for (uint32 i = 0; i < MAX_EFFECT_INDEX; ++i)
+    {
+        if (spellInfo->EffectImplicitTargetA[i] == TARGET_ENUM_UNITS_SCRIPT_IN_CONE_60 ||
+            spellInfo->EffectImplicitTargetB[i] == TARGET_ENUM_UNITS_SCRIPT_IN_CONE_60)
+            return M_PI_F / 12;
+
+        if (spellInfo->EffectImplicitTargetA[i] == TARGET_ENUM_UNITS_ENEMY_IN_CONE_54 ||
+            spellInfo->EffectImplicitTargetB[i] == TARGET_ENUM_UNITS_ENEMY_IN_CONE_54)
+            return M_PI_F / 2;
+    }
+
+    switch (spellInfo->SpellVisual)
+    {
+        case 3879:
+            return -5 * M_PI_F / 12;
+        case 7441:
+        case 7619:                                          // Anub'Rekhan's Impale
+            return M_PI_F / 12;
+        default:
+            return 2 * M_PI_F / 3;
+    }
+}
+
 class SpellNotifierCreatureAndPlayer
 {
 public:
@@ -8192,7 +8337,7 @@ public:
         switch (i_push_type)
         {
             case PUSH_IN_CONE:
-                i_angle = sSpellMgr.GetSpellCone(i_spell.m_spellInfo->Id);
+                i_angle = GetConeAngle(i_spell.m_spellInfo);
                 // no break
             case PUSH_SELF_CENTER:
                 if (i_castingObject)
