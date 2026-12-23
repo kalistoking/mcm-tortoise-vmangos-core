@@ -2447,6 +2447,21 @@ function Remove-StaleBotsLink {
     Write-Ok ("Removed stale bots link (bots=off): {0}" -f $linkPath)
 }
 
+# Parallel compilers: min(logical cores, free GiB / 2), at least 1; MCM_BUILD_JOBS overrides (same rule as setup-testlab.sh).
+function Get-BuildJobs {
+    if ($env:MCM_BUILD_JOBS -match '^[1-9][0-9]*$') {
+        return [int]$env:MCM_BUILD_JOBS
+    }
+    $jobs = [Environment]::ProcessorCount
+    try {
+        $freeKib = (Get-CimInstance -ClassName Win32_OperatingSystem -ErrorAction Stop).FreePhysicalMemory
+        $jobs = [int][Math]::Min($jobs, [Math]::Floor($freeKib / 1048576 / 2))
+    } catch {
+        Write-Sub "Free memory unknown; parallel jobs = number of cores."
+    }
+    return [Math]::Max(1, $jobs)
+}
+
 function Invoke-Build {
     param($Context)
     if ($Context.NoBuild) {
@@ -2493,10 +2508,12 @@ function Invoke-Build {
             $targets = @("all")
         }
     }
-    Write-Sub ("Build targets (Release): " + ($targets -join " "))
+    $buildJobs = Get-BuildJobs
+    Write-Sub ("Build targets (Release): {0} (parallel jobs: {1})" -f ($targets -join " "), $buildJobs)
     $buildArgs = New-Object System.Collections.ArrayList
     [void]$buildArgs.Add("--build"); [void]$buildArgs.Add($Context.BuildDir)
     [void]$buildArgs.Add("--config"); [void]$buildArgs.Add("Release")
+    [void]$buildArgs.Add("--parallel"); [void]$buildArgs.Add([string]$buildJobs)
     [void]$buildArgs.Add("--target")
     foreach ($targetName in $targets) {
         [void]$buildArgs.Add($targetName)
@@ -2506,7 +2523,21 @@ function Invoke-Build {
     $buildProbeFn = ${function:Get-BuildProbeText}
     $buildProbe = { param($hb) $hb.State["total"] = $projectTotal; & $buildProbeFn -Hb $hb }.GetNewClosure()
     $buildOnLine = { param($line, $state) Update-BuildProgress -Line $line -State $state }
-    Invoke-CommandChecked -FilePath $Context.CmakeExe -ArgumentItems $buildArgs.ToArray() -Label "CMake build" -SuppressOutput -Probe $buildProbe -OnLine $buildOnLine | Out-Null
+    # Visual Studio: --parallel runs projects side by side and /MP runs compilers inside each of them; these three
+    # MSBuild properties (read from the environment) keep the total number of cl.exe processes at CL_MPCount.
+    $mpVars = @{ UseMultiToolTask = "true"; EnforceProcessCountAcrossBuilds = "true"; CL_MPCount = [string]$buildJobs }
+    $mpBefore = @{}
+    foreach ($name in $mpVars.Keys) {
+        $mpBefore[$name] = [Environment]::GetEnvironmentVariable($name)
+        [Environment]::SetEnvironmentVariable($name, $mpVars[$name])
+    }
+    try {
+        Invoke-CommandChecked -FilePath $Context.CmakeExe -ArgumentItems $buildArgs.ToArray() -Label "CMake build" -SuppressOutput -Probe $buildProbe -OnLine $buildOnLine | Out-Null
+    } finally {
+        foreach ($name in $mpVars.Keys) {
+            [Environment]::SetEnvironmentVariable($name, $mpBefore[$name])
+        }
+    }
     Write-Ok "CMake build completed."
 
     $releaseDir = Join-Path $Context.SourceDir "bin\Release"
