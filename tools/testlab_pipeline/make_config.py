@@ -69,8 +69,6 @@ def build(args):
     if args.world_source in ("repo", "dump") and (
             args.selection in ("cpp", "mcm") or (args.selection == "all" and "mod-tortoise-db-scripts" in off)):
         raise ConfigError("The rows package needs mod-tortoise-db-scripts (it registers the condition types, target types and script commands the package uses). Use selection all, rows or both without modules.off for it, or world source stock (a database repository without the converted world).")
-    if args.bots != "off" and not args.bots_dir:
-        raise ConfigError("--bots " + args.bots + " needs --bots-dir (a TortoiseBots checkout containing src/)")
     if not args.root:
         raise ConfigError("--root is required")
     if not args.client_dir and not args.data_source:
@@ -102,6 +100,9 @@ def build(args):
     cfg["modules"]["off"] = off
     cfg["bots"] = args.bots
     cfg["bots_dir"] = norm(args.bots_dir)
+    if args.bots_repo_url:
+        cfg["bots_repo"]["repo_url"] = args.bots_repo_url
+    cfg["bots_repo"]["ref"] = args.bots_ref
     db = cfg["database"]
     db["host"] = args.db_host
     db["port"] = args.db_port
@@ -133,7 +134,9 @@ def parser():
     p.add_argument("--selection", default="all", help="all|rows|cpp|mcm|both (default all; supported worlds: all and rows)")
     p.add_argument("--modules-off", default="", help="comma list of module folder names, selection all only")
     p.add_argument("--bots", default="off", help="off|static|dynamic")
-    p.add_argument("--bots-dir", default="")
+    p.add_argument("--bots-dir", default="", help="an existing TortoiseBots checkout; empty = the installer clones and updates <root>/TortoiseBots")
+    p.add_argument("--bots-repo-url", default="", help="repository for that clone (default: the one in the example config)")
+    p.add_argument("--bots-ref", default="main", help="branch of that clone")
     p.add_argument("--root", help="install root (testlab_root)")
     p.add_argument("--source-dir", default="", help="core checkout (default <root>/core)")
     p.add_argument("--source-url", default="")

@@ -133,9 +133,16 @@ class MakeConfigTest(unittest.TestCase):
         self.assertEqual(0, self.run_tool("--os", "linux", *BASE, "--realm-name", "other", "--force").returncode)
         self.assertEqual("other", self.load()["realm_name"])
 
+    def test_bots_without_dir(self):
+        r = self.run_tool("--os", "linux", *BASE, "--bots", "static", "--bots-ref", "dev")
+        self.assertEqual(0, r.returncode, r.stderr)
+        cfg = self.load()
+        self.assertEqual(("static", "", "dev"), (cfg["bots"], cfg["bots_dir"], cfg["bots_repo"]["ref"]))
+        self.assertTrue(cfg["bots_repo"]["repo_url"].endswith("/TortoiseBots.git"))
+
     def test_bad_input(self):
         for extra in (["--selection", "everything"], ["--bots", "maybe"], ["--selection", "rows", "--modules-off", "a"],
-                      ["--bots", "static"], ["--db-prefix", "bad prefix!"], ["--world-dump-url", "https://example.invalid/w.sql.gz"], ["--world-source", "dump"], ["--world-dump", "w.sql"],
+                      ["--db-prefix", "bad prefix!"], ["--world-dump-url", "https://example.invalid/w.sql.gz"], ["--world-source", "dump"], ["--world-dump", "w.sql"],
                       ["--db-password-env", "X"]):
             r = self.run_tool("--os", "linux", *BASE, *extra)
             self.assertEqual(2, r.returncode, extra)

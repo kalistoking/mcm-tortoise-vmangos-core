@@ -21,8 +21,9 @@ database repository, which must be checked out too.
    (`repo`/`dump`) cannot run without it, so never put it in `--modules-off`: the
    installer refuses that in preflight. A world on stock data with C++ modules (data source
    stock) is unsupported: the raid modules depend on the Tortoise data.
-3. Bots: `off` (default), `static` or `dynamic`; for the last two the path of a bots checkout
-   with `src/` (`--bots-dir`).
+3. Bots: `off` (default), `static` or `dynamic`; for the last two the installer downloads
+   TortoiseBots itself; give `--bots-dir` only to use an existing checkout with `src/`
+   (`--bots-repo-url` and `--bots-ref` change what is downloaded).
 4. Install root folder (everything is created below it); the core and database repo checkouts.
 5. Game client folder (contains `Data/`) OR an already extracted data set (`--data-source`,
    folders `dbc`, `maps`, `vmaps`, `mmaps`). An extracted data set MUST come from this core's extractors (data version 7.0: map tag `z1.4`, vmap `VMAP_7.0`, mmap generator 6); data from older extractors or other vmangos versions does not work. The installer checks the file counts (158/2805/6940/2029) and the version (`tools/testlab_pipeline/data_version_check.py` reads the headers of a sample of files per kind) and stops with `FAIL client data version: <file> ... Regenerate the client data ... with this core's extractors` on old data.
@@ -52,7 +53,7 @@ database repository, which must be checked out too.
 1. Check out the core and the database repository (siblings or below the install root).
 2. Write the config. Run from the core root (Python 3, no packages needed):
    `python tools/testlab_pipeline/make_config.py --os windows --root <install-root> --client-dir <client-dir> --vcpkg-dir <vcpkg-dir> --db-user <user> --out testlab.config.json`
-   Other flags: `--selection all|rows|cpp|mcm|both`, `--modules-off a,b`, `--bots`, `--bots-dir`,
+   Other flags: `--selection all|rows|cpp|mcm|both`, `--modules-off a,b`, `--bots`, `--bots-dir`, `--bots-repo-url`, `--bots-ref`,
    `--data-source`, `--data-source-mode copy|link`, `--source-dir <core-checkout>` and `--db-repo-dir <db-checkout>` (required when a checkout is not
    at `<install-root>/core` / `<install-root>/db`; the preflight error is `source.dir does not exist
    and source.repo_url is empty`), `--db-host`, `--db-port`, `--mysql`, `--mysqldump`,
@@ -124,7 +125,7 @@ database repository, which must be checked out too.
 | `gates.boot_max_errors must be 0 or more` | A negative value (report only) is refused for an install; remove it (default 0). |
 | gate `boot_gate` FAIL with `(unexplained N, ...)`, N above 0 | The core logged ERROR lines the allow-list does not explain. Read `gate-boot.md` in the run folder and root-cause each class; never raise `boot_max_errors`. |
 | `modules.off names module(s) that do not exist under modules/` / `modules.off is used only by selection 'all'` | Module folder names are case-sensitive; use selection `all`. |
-| `Invalid selection` / `Invalid bots value` / `bots_dir does not contain a src/ folder` | Use the listed values; give a bots checkout with `src/`. |
+| `Invalid selection` / `Invalid bots value` / `bots_dir does not contain a src/ folder` | Use the listed values; a given `bots_dir` must be a bots checkout with `src/` (leave it empty to have it downloaded). |
 | gate `boot_gate` FAIL `world port 8085 is in use` | Another server holds the port; change `ports` or let the human stop it. |
 | `No supported Visual Studio generator found` | Install the VS Build Tools C++ workload or set `cmake_generator` in the config. |
 

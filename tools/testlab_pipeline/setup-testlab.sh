@@ -625,6 +625,14 @@ if data_source != "":
 backup_dir = resolve(text(backup, "dir", ""))
 extractor_dir = resolve(text(extract, "extractor_dir", ""))
 bots_dir = resolve(text(cfg, "bots_dir", ""))
+bots_repo = sub(cfg, "bots_repo")
+bots_url = ""
+bots_ref = ""
+if (text(cfg, "bots", "off").strip() or "off") != "off" and not text(cfg, "bots_dir", "").strip():
+    # The installer keeps its own checkout, cloned and updated from bots_repo; a given bots_dir is never touched.
+    bots_url = text(bots_repo, "repo_url", "").strip() or "https://gitlab.com/kalistoking/TortoiseBots.git"
+    bots_ref = text(bots_repo, "ref", "").strip() or "main"
+    bots_dir = resolve("TortoiseBots")
 runtime_dll_dir = resolve(text(cfg, "runtime_dll_dir", ""))
 
 mysql_raw = text(database, "mysql", "")
@@ -711,6 +719,8 @@ values = {
     "CFG_GATE_FER_SOURCE_DB": (text(gates, "flags_extra_source_db", "").strip() or text(gates, "carry_source_db", "").strip()),
     "CFG_BOTS": bots,
     "CFG_BOTS_DIR": bots_dir,
+    "CFG_BOTS_URL": bots_url,
+    "CFG_BOTS_REF": bots_ref,
     "CFG_EXTRACT_ENABLED": 1 if extract_enabled else 0,
     "CFG_EXTRACT_THREADS": integer(extract, "threads", 4),
     "CFG_EXTRACT_FLAGS": text(extract, "flags", "-f 1 -h 1"),
@@ -1002,10 +1012,7 @@ validate_config() {
         die "realm_name must not be empty"
     fi
 
-    if [[ "$CFG_BOTS" != "off" ]]; then
-        if [[ -z "$CFG_BOTS_DIR" ]]; then
-            die "bots=$CFG_BOTS requires a non-empty bots_dir"
-        fi
+    if [[ "$CFG_BOTS" != "off" && -z "$CFG_BOTS_URL" ]]; then
         if [[ ! -d "$CFG_BOTS_DIR" ]]; then
             die "bots_dir not found: $CFG_BOTS_DIR"
         fi
@@ -1392,7 +1399,7 @@ verify_db_tree() {
 }
 
 preflight() {
-    if [[ -n "$CFG_SOURCE_URL" || -n "$CFG_DB_URL" ]]; then
+    if [[ -n "$CFG_SOURCE_URL" || -n "$CFG_DB_URL" || -n "$CFG_BOTS_URL" ]]; then
         require_cmd git "repository operations are configured"
     fi
 
@@ -1716,6 +1723,13 @@ ensure_repo() {
 ensure_repos() {
     ensure_repo "$CFG_SOURCE_DIR" "$CFG_SOURCE_URL" "$CFG_SOURCE_REF" "source"
     ensure_repo "$CFG_DB_DIR" "$CFG_DB_URL" "$CFG_DB_REF" "db_repo"
+    if [[ -n "$CFG_BOTS_URL" ]]; then
+        if [[ -e "$CFG_BOTS_DIR/.git" ]]; then
+            git -C "$CFG_BOTS_DIR" remote set-url origin "$CFG_BOTS_URL" || die "git remote set-url failed for the bots checkout"
+        fi
+        ensure_repo "$CFG_BOTS_DIR" "$CFG_BOTS_URL" "$CFG_BOTS_REF" "bots checkout"
+        [[ -d "$CFG_BOTS_DIR/src" ]] || die "The bots checkout has no src/ folder: $CFG_BOTS_DIR (from $CFG_BOTS_URL, ref $CFG_BOTS_REF)"
+    fi
     verify_core_tree
     verify_db_tree
 }

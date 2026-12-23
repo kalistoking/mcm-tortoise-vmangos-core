@@ -1894,10 +1894,17 @@ function Invoke-Preflight {
     }
     $botsDirRaw = [string](Get-JsonValue $config "bots_dir" "")
     $botsDir = ""
-    if ($bots -cne "off") {
-        if ([string]::IsNullOrWhiteSpace($botsDirRaw)) {
-            throw ("bots is '{0}' but bots_dir is empty; set bots_dir to a TortoiseBots checkout containing src/." -f $bots)
-        }
+    # With an empty bots_dir the installer keeps its own checkout, <testlab_root>/TortoiseBots, cloned and
+    # updated from bots_repo in step 03. A given bots_dir is used as it is and never touched.
+    $botsRepo = Get-JsonValue $config "bots_repo" $null
+    $botsRepoUrl = ([string](Get-JsonValue $botsRepo "repo_url" "")).Trim()
+    $botsRef = ([string](Get-JsonValue $botsRepo "ref" "")).Trim()
+    $botsManaged = ($bots -cne "off" -and [string]::IsNullOrWhiteSpace($botsDirRaw))
+    if ($botsManaged) {
+        if ($botsRepoUrl -eq "") { $botsRepoUrl = "https://gitlab.com/kalistoking/TortoiseBots.git" }
+        if ($botsRef -eq "") { $botsRef = "main" }
+        $botsDir = Resolve-ConfigPath -Path "TortoiseBots" -Root $root
+    } elseif ($bots -cne "off") {
         $botsDir = Resolve-ConfigPath -Path $botsDirRaw -Root $root
         if (-not (Test-Path -LiteralPath $botsDir -PathType Container)) {
             throw ("bots_dir does not exist or is not a directory: {0}" -f $botsDir)
@@ -2128,6 +2135,9 @@ function Invoke-Preflight {
         Selection             = $selection
         Bots                  = $bots
         BotsDir               = $botsDir
+        BotsManaged           = $botsManaged
+        BotsRepoUrl           = $botsRepoUrl
+        BotsRef               = $botsRef
         BotsLink              = (Join-Path $sourceDir "modules\TortoiseBots")
         ExtractEnabled        = $extractEnabled
         ExtractThreads        = $extractThreads
@@ -2275,7 +2285,7 @@ function Invoke-Preflight {
     $ctx.PowershellExe = Resolve-ExePath -ConfiguredPath "" -CommandName "powershell" -Label "PowerShell (powershell.exe)"
     $ctx.CmakeExe = Resolve-ExePath -ConfiguredPath "" -CommandName "cmake" -Label "CMake"
 
-    if (-not [string]::IsNullOrWhiteSpace($sourceRepoUrl) -or -not [string]::IsNullOrWhiteSpace($dbRepoUrl)) {
+    if (-not [string]::IsNullOrWhiteSpace($sourceRepoUrl) -or -not [string]::IsNullOrWhiteSpace($dbRepoUrl) -or $botsManaged) {
         $ctx.GitExe = Resolve-ExePath -ConfiguredPath "" -CommandName "git" -Label "Git"
     }
 
@@ -2382,6 +2392,15 @@ function Invoke-RepoPrep {
     Write-PipelineHeader -StepName "03: Git Source Management"
     Sync-Repository -Context $Context -Label "core source" -Directory $Context.SourceDir -RepoUrl $Context.SourceRepoUrl -Ref $Context.SourceRef
     Sync-Repository -Context $Context -Label "database repo" -Directory $Context.DbRepoDir -RepoUrl $Context.DbRepoUrl -Ref $Context.DbRepoRef
+    if ($Context.BotsManaged) {
+        if (Test-Path -LiteralPath (Join-Path $Context.BotsDir ".git")) {
+            Invoke-CommandChecked -FilePath $Context.GitExe -ArgumentItems @("-C", $Context.BotsDir, "remote", "set-url", "origin", $Context.BotsRepoUrl) -Label "git remote for the bots checkout" -SuppressOutput | Out-Null
+        }
+        Sync-Repository -Context $Context -Label "bots checkout" -Directory $Context.BotsDir -RepoUrl $Context.BotsRepoUrl -Ref $Context.BotsRef
+        if (-not (Test-Path -LiteralPath (Join-Path $Context.BotsDir "src") -PathType Container)) {
+            throw ("The bots checkout has no src/ folder: {0} (from {1}, ref {2})" -f $Context.BotsDir, $Context.BotsRepoUrl, $Context.BotsRef)
+        }
+    }
 
     if (-not (Test-Path -LiteralPath $Context.SourceDir -PathType Container)) {
         throw ("Core source directory not found after repository step: {0}" -f $Context.SourceDir)
