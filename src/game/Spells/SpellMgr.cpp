@@ -985,6 +985,13 @@ bool SpellMgr::IsNoStackSpellDueToSpell(uint32 spellId_1, uint32 spellId_2) cons
                         return true;
 #endif
 
+                    // Thaddius: Positive/Negative Charge and its same-charge damage bonus share an icon, both stay
+                    if ((spellInfo_1->Id == 28059 && spellInfo_2->Id == 29659) ||
+                        (spellInfo_2->Id == 28059 && spellInfo_1->Id == 29659) ||
+                        (spellInfo_1->Id == 28084 && spellInfo_2->Id == 29660) ||
+                        (spellInfo_2->Id == 28084 && spellInfo_1->Id == 29660))
+                        return false;
+
                     break;
                 }
                 case SPELLFAMILY_MAGE:
