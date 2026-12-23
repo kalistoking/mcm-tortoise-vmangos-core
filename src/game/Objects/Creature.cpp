@@ -726,16 +726,17 @@ bool Creature::UpdateEntry(uint32 entry, GameEventCreatureData const* eventData 
         LoadCreatureAddon(true);
     }
 
-    if (HasStaticFlag(CREATURE_STATIC_FLAG_NO_AUTOMATIC_REGEN))
-    {
+    // the static flag stops both, the extra flags stop only health or only mana
+    bool const noRegen = HasStaticFlag(CREATURE_STATIC_FLAG_NO_AUTOMATIC_REGEN);
+    if (noRegen || (GetCreatureInfo()->flags_extra & CREATURE_FLAG_EXTRA_NO_HEALTH_REGEN))
         ClearCreatureState(CSTATE_REGEN_HEALTH);
-        ClearCreatureState(CSTATE_REGEN_MANA);
-    }
     else
-    {
         AddCreatureState(CSTATE_REGEN_HEALTH);
+
+    if (noRegen || (GetCreatureInfo()->flags_extra & CREATURE_FLAG_EXTRA_NO_MANA_REGEN))
+        ClearCreatureState(CSTATE_REGEN_MANA);
+    else
         AddCreatureState(CSTATE_REGEN_MANA);
-    }
 
     // creatures always have melee weapon ready if any
     SetSheath(SHEATH_STATE_MELEE);
