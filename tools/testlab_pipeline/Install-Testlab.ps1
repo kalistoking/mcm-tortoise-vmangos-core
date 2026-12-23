@@ -3025,14 +3025,23 @@ function Invoke-WorldDump {
 function Invoke-WorldRepo {
     # setup_databases.ps1 has loaded the complete converted world (converted with selection all). The other rows
     # selections build no raid modules, so the two package files that clear the raid script names are applied.
+    # Selection rows also gets the rows of Tortoise's row packages (package file 63). Not all and both: those build C++
+    # dungeon modules, whose dungeons the file would change.
     param($Context)
     Write-PipelineHeader -StepName "05a: World Content - converted world of the database repository"
-    if ($Context.Selection -ceq "all") {
+    $names = @()
+    if ($Context.Selection -cne "all") {
+        $names += @("53_raid_script_name_shadow.sql", "54_raid_script_name_shadow_module_scripts.sql")
+    }
+    if ($Context.Selection -ceq "rows") {
+        $names += "63_tortoise_d6_rows.sql"
+    }
+    if ($names.Count -eq 0) {
         Write-Ok "The converted world is loaded; nothing to add for selection all."
         return
     }
     $packageFiles = @(Get-RowsPackageFiles -Context $Context)
-    foreach ($name in @("53_raid_script_name_shadow.sql", "54_raid_script_name_shadow_module_scripts.sql")) {
+    foreach ($name in $names) {
         Invoke-MySql -Context $Context -Database $Context.DbNames[0] -InputFile (Get-RowsPackageFilePath -Files $packageFiles -Name $name) | Out-Null
         Write-Host ("  applied {0}" -f $name)
     }
