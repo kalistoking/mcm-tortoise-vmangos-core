@@ -1,0 +1,118 @@
+# lab-clock: the lab decision clock's GM proof -- ONE CARD, RUN ON ONE C++ WORLD (i1, i2 or w2) AND ONE ROWS WORLD (i3 or w1).
+# Release: any trt-0.2.1 dist release from trt-0.2.1-0df1e971e-b383b27b03 on. Lead faction: none (One, Alliance, only GM reads; no NPC, quest or zone).
+# What it proves: the world runs the lab build (TW_LAB_TESTS ON), its decision clock starts at offset 0, `.debug clock offset`
+# moves it and `.debug clock clear` puts it back (src/game/Commands/Commands.cpp, DecisionClockLine and the debug clock
+# commands). `.server info` prints `Decision clock: <YYYY-mm-dd HH:MM:SS> (offset <s> s)` only on an ON build, so a world
+# without the line is red at the first step (an OFF build, or the wrong exe).
+# STATE IT HOLDS: the world's decision clock offset, for about ten seconds (3600 s, then cleared). Every card that reads a
+# local-time decision (Darkmoon, Westfall, the fireworks and the goblets) must not run on this world meanwhile: alone on
+# its world (the decision clock). A run that ends red in the Offset step can leave the offset set: the Clear step's
+# `(offset 0 s)` check is red then, and `.debug clock clear` by hand puts it back.
+# KNOWN FAILS: none.
+
+timeout = 300
+
+trash = "n/a"
+trash_why = "the card only sends GM commands where One stands; it hops nowhere and meets no unit"
+
+[needs]
+instanced = false
+exclusive_world = true
+knobs = ["clock"]
+needs_two_bot = false
+reload = false
+
+[card]
+id = "lab-clock"
+title = "Lab decision clock: `.server info` shows it at offset 0, `.debug clock offset` moves it, `.debug clock clear` puts it back"
+family = "ev"
+suites = []
+duration = "s"
+covers = [
+  "src/game/LabClock.cpp",
+  "src/game/Commands/Commands.cpp",
+]
+dungeon = ""
+depends = [
+  "core:src/game/LabClock.cpp",
+  "core:src/game/Commands/Commands.cpp",
+  "core:src/game/Chat/Chat.cpp",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, god mode"
+control = true
+timeout = 60
+actions = [
+  { mark = "s0" },
+  { mark = "ai" },   # the lab proof is the Decision clock line itself (step Rest); the card reads no creature
+  { say = ".gm on" },
+  { wait = 1 },
+  { say = ".god on" },   # FALLBACK, setup: god mode on in every card
+  { wait = 1 },
+  { mark = "s0e" },
+]
+checks = [
+  { forbid_err = true, log = "console", after = "s0", quote = "Must not: a console error while the Setup plays" },
+]
+
+[[step]]
+name = "Rest"
+card_text = "`.server info` prints the decision clock at offset 0 (the lab build, nothing left set)"
+timeout = 60
+actions = [
+  { mark = "c0" },
+  { say = ".server info" },   # FALLBACK, a GM read: the server's state
+  { wait = 1.5 },
+  { mark = "c0e" },
+]
+checks = [
+  { expect = "Decision clock: ", log = "chat", after = "c0", before = "c0e", min = 1, max = 1, premise = true, quote = "Premise: `.server info` prints its `Decision clock:` line once (the world runs the lab build)" },
+  { expect = "(offset 0 s)", log = "chat", after = "c0", before = "c0e", min = 1, quote = "Expected: the decision clock starts at offset 0 (no card or conf left an offset)" },
+]
+
+[[step]]
+name = "Offset"
+card_text = "`.debug clock offset 3600` moves the decision clock one hour on and `.server info` shows it"
+timeout = 60
+actions = [
+  { mark = "c1" },
+  { say = ".debug clock offset 3600" },   # FALLBACK, a GM act: the lab decision clock one hour on
+  { wait = 1.5 },
+  { say = ".server info" },
+  { wait = 1.5 },
+  { mark = "c1e" },
+]
+checks = [
+  { expect = "Decision clock offset set to 3600 s.", log = "chat", after = "c1", before = "c1e", min = 1, max = 1, quote = "Expected: `.debug clock offset 3600` is taken (whole minutes, in range, the account may)" },
+  { expect = "(offset 3600 s)", log = "chat", after = "c1", before = "c1e", min = 2, quote = "Expected: the command's own line and `.server info` both show offset 3600" },
+  { forbid_err = true, log = "console", after = "c1", before = "c1e", quote = "Must not: a console error while the offset is set" },
+]
+
+[[step]]
+name = "Clear"
+card_text = "`.debug clock clear` puts the decision clock back at offset 0 and `.server info` shows it"
+timeout = 60
+actions = [
+  { mark = "c2" },
+  { say = ".debug clock clear" },   # FALLBACK, a GM act: the lab decision clock back to the real clock
+  { wait = 1.5 },
+  { say = ".server info" },
+  { wait = 1.5 },
+  { mark = "c2e" },
+]
+checks = [
+  { expect = "Decision clock offset cleared.", log = "chat", after = "c2", before = "c2e", min = 1, max = 1, quote = "Expected: `.debug clock clear` is taken" },
+  { expect = "(offset 0 s)", log = "chat", after = "c2", before = "c2e", min = 2, quote = "Expected: the command's own line and `.server info` both show offset 0 again" },
+  { forbid = "(offset 3600 s)", log = "chat", after = "c2", before = "c2e", quote = "Must not: the card leaves the offset behind (red: clear it by hand with `.debug clock clear`)" },
+  { forbid_err = true, log = "console", after = "c2", quote = "Must not: a console error while the card plays" },
+]

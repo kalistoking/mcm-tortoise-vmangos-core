@@ -1,0 +1,229 @@
+# Mount speed by riding skill (the Turtle rule in Aura::HandleAuraModIncreaseMountedSpeed, Spells/SpellAuras.cpp:3896-3937, reference fork/1181dev):
+# a player mount (spell effect 1 = SPELL_AURA_MOUNTED, effect 2 = SPELL_AURA_MOD_INCREASE_MOUNTED_SPEED) takes its speed amount from the
+# RIDING SKILL (skill 762), not from the spell's DBC value: skill 0 -> ceil(level / 2) percent (integer division first), skill 75 -> 60,
+# skill 150 -> 100, any other value -> the player is unmounted (Unmount + RemoveSpellsCausingAura(SPELL_AURA_MOUNTED), SpellAuras.cpp:3925-3931).
+# Two custom bits skip the skill: 0x40000 SPELL_CUSTOM_MOUNT_SPEED_100 -> always 100 (SpellAuras.cpp:3909-3913); 0x80000
+# SPELL_CUSTOM_IGNORE_RIDING_SKILL_MOUNT_SPEED -> the DBC amount stays (SpellAuras.cpp:3915-3916). The run speed is then
+# Unit::UpdateSpeed(MOVE_RUN) = 7.0 yd/s (Unit.cpp:78-86 baseMoveSpeed) * (100 + amount) / 100 (Unit.cpp:7640-7690).
+# Data (t1_tw7live and tw_world_cur spell_template, spell_mod): Brown Horse 458 (no custom bit, DBC amount 59 + 1 = 60), Winterspring Frostsaber
+# 17229 (bit 0x40000, DBC 100; the bit is on 13 spells: 17229, 22717-22724, 25953, 26054-26056), Gnome Racing Car 50061 (bit 0x80000, DBC 150;
+# the bit is on 2 spells: 50061, 50062). The skill spells are Riding 33388 (75) and 33391 (150) (effect 118, misc 762).
+# EXPECTED (130 yd along flat ground, the Barrens plain at x -280, y -2300 <-> -2170, z 95.8, a 0.04 yd spread in the .map heights):
+#   Horse75     Brown Horse, skill 75   -> amount 60,  7.0 * 1.6 = 11.20 yd/s -> 130 / 11.20 = 11.61 s
+#   Horse150    Brown Horse, skill 150  -> amount 100, 7.0 * 2.0 = 14.00 yd/s -> 130 / 14.00 =  9.29 s
+#   Frostsaber  17229, skill 75 (bit 0x40000) -> amount 100 -> 14.00 yd/s -> 9.29 s (a skill-75 horse would take 11.61 s)
+#   Racing      50061, skill 150 (bit 0x80000) -> DBC amount 150 -> 7.0 * 2.5 = 17.50 yd/s -> 7.43 s (a skill-150 horse would take 9.29 s)
+#   Horse225    Brown Horse, skill 225 -> the mount never takes: the cast lands and no aura+ 458 comes (the handler unmounts and removes the aura
+#               during its own apply, so neither aura+ nor aura- is sent; the client's own dismount is refused, code 1, NOTMOUNTED)
+# How it is read: the client's own walk (trt `walk_to`, the forward key held) runs at the speed the server sent, so the time between the walk's mark
+# and its `walk 130.0 yd -> walked 130.0 yd, blocked at X ...` line in trt.log (the end point blocks the last yard, the full 130.0 yd walked; the walk
+# clauses take 129.5..130.3 yd, the 0.1 yd rounding seen as 129.6, 129.9 and 130.1 in the runs) is
+# 130 / speed plus a start-up of well under a second. The window is 0.93 * T (a walk line before it is a
+# forbid) to 1.07 * T + 0.8 s (the expect). The core's speed is NOT readable from the card (SMSG_FORCE_RUN_SPEED_CHANGE to the own player is not on the
+# wire log, benilla has no GetUnitSpeed), so the windows are computed, not measured: the first run records the real times (UNVERIFIED start-up).
+# NOT COVERED: skill 0 (ceil(level / 2) percent): `.setskill` needs a known skill and One's riding skill cannot be removed from a card.
+# The riding skill One had before is not restored (it ends at 225 after Horse225); a later card that needs another value sets it itself.
+# Lead One (generic smoke; any lab world). NOT WITH: a card that moves One on the Barrens plain or sets his speed (`.modify speed`).
+
+timeout = 420
+trash = "n/a"
+trash_why = "nothing hostile, a flat plain"
+setup_reason = "the Setup is one selection and one learn"
+
+[needs]
+map = 1
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "cf-mount-speed-riding"
+title = "Mount speed follows the riding skill (75: +60, 150: +100, other: unmount) except the 0x40000 and 0x80000 mounts"
+family = "cf-smoke"
+generated_by = "hand"
+suites = []
+duration = "s"
+covers = [
+  "sql:world.spell_template:entry=458",
+  "sql:world.spell_template:entry=17229",
+  "sql:world.spell_template:entry=50061",
+  "src/game/Spells/SpellAuras.cpp",
+]
+dungeon = ""
+depends = [
+  "core:src/game/Spells/SpellAuras.cpp",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, One selected as himself, riding learned"
+control = true
+timeout = 40
+actions = [
+  { mark = "s00" },
+  { mark = "ai" },
+  { say = ".gm on" },
+  { wait = 1 },
+  { lua = "TargetUnit('player') return 'self'" },
+  { wait = 1 },
+  { say = ".modify speed 1" },
+  { wait = 1 },
+  { say = ".learn 33388" },
+  { wait = 1 },
+]
+checks = []
+
+[[step]]
+name = "Horse75"
+card_text = "Skill 75, Brown Horse 458: 60 percent, 11.20 yd/s, the 130 yd walk takes 11.6 s"
+control = false
+timeout = 70
+actions = [
+  { say = ".unaura all" },
+  { wait = 1 },
+  { say = ".setskill 762 75 75" },
+  { wait = 1 },
+  { say = ".go xyz -280 -2300 96.0 1" },   # FALLBACK, setup: the start of the 130 yd strip on flat ground
+  { wait = 8 },
+  { mark = "m01" },
+  { say = ".cast self 458 triggered" },
+  { wait = 3 },
+  { mark = "w01" },
+  { walk_to = [-280, -2170] },
+  { mark = "w11" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "aura+ player 458 ", log = "wire", after = "m01", within = 4, min = 1, premise = true, quote = "Premise: the Brown Horse aura is on One (the cast was taken); otherwise cannot judge" },
+  { expect = "walked 129.5 yd, blocked at X", any = ["walked 129.6 yd, blocked at X", "walked 129.7 yd, blocked at X", "walked 129.8 yd, blocked at X", "walked 129.9 yd, blocked at X", "walked 130.0 yd, blocked at X", "walked 130.1 yd, blocked at X", "walked 130.2 yd, blocked at X", "walked 130.3 yd, blocked at X"], log = "trt", after = "w01", before = "w11", min = 1, premise = true, quote = "Premise: the 130 yd walk ran its full distance (trt.log `walk 130.0 yd -> walked 129.5..130.3 yd, blocked at X ...`; the end point blocks the last yard); a short walk would void the time" },
+  { expect = "walked 129.5 yd, blocked at X", any = ["walked 129.6 yd, blocked at X", "walked 129.7 yd, blocked at X", "walked 129.8 yd, blocked at X", "walked 129.9 yd, blocked at X", "walked 130.0 yd, blocked at X", "walked 130.1 yd, blocked at X", "walked 130.2 yd, blocked at X", "walked 130.3 yd, blocked at X"], log = "trt", after = "w01", within = 13.2, min = 1, quote = "Expected: skill 75 gives a +60 percent mount: 7.0 * 1.6 = 11.20 yd/s, 130 yd in 11.61 s (SpellAuras.cpp:3921 case 75, Unit.cpp:7690)" },
+  { forbid = "walked 129.5 yd, blocked at X", any = ["walked 129.6 yd, blocked at X", "walked 129.7 yd, blocked at X", "walked 129.8 yd, blocked at X", "walked 129.9 yd, blocked at X", "walked 130.0 yd, blocked at X", "walked 130.1 yd, blocked at X", "walked 130.2 yd, blocked at X", "walked 130.3 yd, blocked at X"], log = "trt", after = "w01", within = 10.8, quote = "Must not: the walk is faster than 10.8 s (0.93 * 11.61 s), i.e. a higher speed than the reference rule gives" },
+  { forbid_err = true, log = "console", after = "m01", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "Horse150"
+card_text = "Skill 150, Brown Horse 458: 100 percent, 14.00 yd/s, the walk takes 9.3 s"
+control = false
+timeout = 70
+actions = [
+  { say = ".unaura all" },
+  { wait = 1 },
+  { say = ".setskill 762 150 150" },
+  { wait = 1 },
+  { say = ".go xyz -280 -2170 96.0 1" },   # FALLBACK, setup: the start of the 130 yd strip on flat ground
+  { wait = 8 },
+  { mark = "m02" },
+  { say = ".cast self 458 triggered" },
+  { wait = 3 },
+  { mark = "w02" },
+  { walk_to = [-280, -2300] },
+  { mark = "w12" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "aura+ player 458 ", log = "wire", after = "m02", within = 4, min = 1, premise = true, quote = "Premise: the Brown Horse aura is on One (the cast was taken); otherwise cannot judge" },
+  { expect = "walked 129.5 yd, blocked at X", any = ["walked 129.6 yd, blocked at X", "walked 129.7 yd, blocked at X", "walked 129.8 yd, blocked at X", "walked 129.9 yd, blocked at X", "walked 130.0 yd, blocked at X", "walked 130.1 yd, blocked at X", "walked 130.2 yd, blocked at X", "walked 130.3 yd, blocked at X"], log = "trt", after = "w02", before = "w12", min = 1, premise = true, quote = "Premise: the 130 yd walk ran its full distance (trt.log `walk 130.0 yd -> walked 129.5..130.3 yd, blocked at X ...`; the end point blocks the last yard); a short walk would void the time" },
+  { expect = "walked 129.5 yd, blocked at X", any = ["walked 129.6 yd, blocked at X", "walked 129.7 yd, blocked at X", "walked 129.8 yd, blocked at X", "walked 129.9 yd, blocked at X", "walked 130.0 yd, blocked at X", "walked 130.1 yd, blocked at X", "walked 130.2 yd, blocked at X", "walked 130.3 yd, blocked at X"], log = "trt", after = "w02", within = 10.7, min = 1, quote = "Expected: skill 150 gives a +100 percent mount: 7.0 * 2.0 = 14.00 yd/s, 130 yd in 9.29 s (SpellAuras.cpp:3922 case 150)" },
+  { forbid = "walked 129.5 yd, blocked at X", any = ["walked 129.6 yd, blocked at X", "walked 129.7 yd, blocked at X", "walked 129.8 yd, blocked at X", "walked 129.9 yd, blocked at X", "walked 130.0 yd, blocked at X", "walked 130.1 yd, blocked at X", "walked 130.2 yd, blocked at X", "walked 130.3 yd, blocked at X"], log = "trt", after = "w02", within = 8.6, quote = "Must not: the walk is faster than 8.6 s (0.93 * 9.29 s), i.e. a higher speed than the reference rule gives" },
+  { forbid_err = true, log = "console", after = "m02", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "Frostsaber"
+card_text = "Skill 75, Winterspring Frostsaber 17229 (bit 0x40000): fixed 100 percent, 14.00 yd/s, 9.3 s"
+control = false
+timeout = 70
+actions = [
+  { say = ".unaura all" },
+  { wait = 1 },
+  { say = ".setskill 762 75 75" },
+  { wait = 1 },
+  { say = ".go xyz -280 -2300 96.0 1" },   # FALLBACK, setup: the start of the 130 yd strip on flat ground
+  { wait = 8 },
+  { mark = "m03" },
+  { say = ".cast self 17229 triggered" },
+  { wait = 3 },
+  { mark = "w03" },
+  { walk_to = [-280, -2170] },
+  { mark = "w13" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "aura+ player 17229 ", log = "wire", after = "m03", within = 4, min = 1, premise = true, quote = "Premise: the Winterspring Frostsaber aura is on One (the cast was taken); otherwise cannot judge" },
+  { expect = "walked 129.5 yd, blocked at X", any = ["walked 129.6 yd, blocked at X", "walked 129.7 yd, blocked at X", "walked 129.8 yd, blocked at X", "walked 129.9 yd, blocked at X", "walked 130.0 yd, blocked at X", "walked 130.1 yd, blocked at X", "walked 130.2 yd, blocked at X", "walked 130.3 yd, blocked at X"], log = "trt", after = "w03", before = "w13", min = 1, premise = true, quote = "Premise: the 130 yd walk ran its full distance (trt.log `walk 130.0 yd -> walked 129.5..130.3 yd, blocked at X ...`; the end point blocks the last yard); a short walk would void the time" },
+  { expect = "walked 129.5 yd, blocked at X", any = ["walked 129.6 yd, blocked at X", "walked 129.7 yd, blocked at X", "walked 129.8 yd, blocked at X", "walked 129.9 yd, blocked at X", "walked 130.0 yd, blocked at X", "walked 130.1 yd, blocked at X", "walked 130.2 yd, blocked at X", "walked 130.3 yd, blocked at X"], log = "trt", after = "w03", within = 10.7, min = 1, quote = "Expected: the bit MOUNT_SPEED_100 skips the skill: 100 percent at skill 75, 14.00 yd/s, 9.29 s (SpellAuras.cpp:3909-3913)" },
+  { forbid = "walked 129.5 yd, blocked at X", any = ["walked 129.6 yd, blocked at X", "walked 129.7 yd, blocked at X", "walked 129.8 yd, blocked at X", "walked 129.9 yd, blocked at X", "walked 130.0 yd, blocked at X", "walked 130.1 yd, blocked at X", "walked 130.2 yd, blocked at X", "walked 130.3 yd, blocked at X"], log = "trt", after = "w03", within = 8.6, quote = "Must not: the walk is faster than 8.6 s (0.93 * 9.29 s), i.e. a higher speed than the reference rule gives" },
+  { forbid_err = true, log = "console", after = "m03", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "Racing"
+card_text = "Skill 150, Gnome Racing Car 50061 (bit 0x80000): the DBC 150 percent stays, 17.50 yd/s, 7.4 s"
+control = false
+timeout = 70
+actions = [
+  { say = ".unaura all" },
+  { wait = 1 },
+  { say = ".setskill 762 150 150" },
+  { wait = 1 },
+  { say = ".go xyz -280 -2170 96.0 1" },   # FALLBACK, setup: the start of the 130 yd strip on flat ground
+  { wait = 8 },
+  { mark = "m04" },
+  { say = ".cast self 50061 triggered" },
+  { wait = 3 },
+  { mark = "w04" },
+  { walk_to = [-280, -2300] },
+  { mark = "w14" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "aura+ player 50061 ", log = "wire", after = "m04", within = 4, min = 1, premise = true, quote = "Premise: the Gnome Racing Car aura is on One (the cast was taken); otherwise cannot judge" },
+  { expect = "walked 129.5 yd, blocked at X", any = ["walked 129.6 yd, blocked at X", "walked 129.7 yd, blocked at X", "walked 129.8 yd, blocked at X", "walked 129.9 yd, blocked at X", "walked 130.0 yd, blocked at X", "walked 130.1 yd, blocked at X", "walked 130.2 yd, blocked at X", "walked 130.3 yd, blocked at X"], log = "trt", after = "w04", before = "w14", min = 1, premise = true, quote = "Premise: the 130 yd walk ran its full distance (trt.log `walk 130.0 yd -> walked 129.5..130.3 yd, blocked at X ...`; the end point blocks the last yard); a short walk would void the time" },
+  { expect = "walked 129.5 yd, blocked at X", any = ["walked 129.6 yd, blocked at X", "walked 129.7 yd, blocked at X", "walked 129.8 yd, blocked at X", "walked 129.9 yd, blocked at X", "walked 130.0 yd, blocked at X", "walked 130.1 yd, blocked at X", "walked 130.2 yd, blocked at X", "walked 130.3 yd, blocked at X"], log = "trt", after = "w04", within = 8.7, min = 1, quote = "Expected: the bit IGNORE_RIDING_SKILL keeps the DBC amount 150: 7.0 * 2.5 = 17.50 yd/s, 7.43 s (SpellAuras.cpp:3915-3916)" },
+  { forbid = "walked 129.5 yd, blocked at X", any = ["walked 129.6 yd, blocked at X", "walked 129.7 yd, blocked at X", "walked 129.8 yd, blocked at X", "walked 129.9 yd, blocked at X", "walked 130.0 yd, blocked at X", "walked 130.1 yd, blocked at X", "walked 130.2 yd, blocked at X", "walked 130.3 yd, blocked at X"], log = "trt", after = "w04", within = 6.9, quote = "Must not: the walk is faster than 6.9 s (0.93 * 7.43 s), i.e. a higher speed than the reference rule gives" },
+  { forbid_err = true, log = "console", after = "m04", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "Horse225"
+card_text = "Skill 225: the Brown Horse never mounts (the spell lands and no aura+ 458 comes)"
+control = false
+timeout = 40
+actions = [
+  { say = ".unaura all" },
+  { wait = 1 },
+  { say = ".setskill 762 225 225" },
+  { wait = 1 },
+  { mark = "m05" },
+  { say = ".cast self 458 triggered" },
+  { wait = 5 },
+  { mark = "m15" },
+]
+checks = [
+  { expect = "spell 458 by player hit on player", log = "wire", after = "m05", before = "m15", min = 1, premise = true, quote = "Premise: the Brown Horse cast landed on One (its 3 s cast completed); otherwise the refusal cannot be judged" },
+  { forbid = "aura+ player 458 ", log = "wire", after = "m05", before = "m15", quote = "Expected: skill 225 is none of 0 / 75 / 150, so the aura is taken off during its own apply (SpellAuras.cpp:3925-3931 Unmount + RemoveSpellsCausingAura) and never reaches the client as aura+; there is no aura- line either, the client's dismount is refused (NOTMOUNTED, code 1)" },
+  { forbid_err = true, log = "console", after = "m05", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "End"
+card_text = "GM off"
+control = true
+timeout = 20
+actions = [
+  { say = ".unaura all" },
+  { say = ".gm off" },
+  { wait = 1 },
+]
+checks = []

@@ -1,0 +1,72 @@
+# Card b92 (B92, a reproduction): mangosd crashed (0xc0000005, +0x18f3b) ~3 s after a Draenei Riftstalker's Blind
+# landed on One in ar22-20261004-181840 Krok 2. ar22-20261006-061812 did not crash, but its Riftstalker cast only
+# Cleave. Blind (21060) is the Riftstalker's second spell (creature_spells 599760: 25 %, every 9 s, script 12540 =
+# MODIFY_THREAT -100 % on the victim). Here two Riftstalkers (`.npc summon`, temporary, no DB row) fight One on GM
+# Island for two minutes, One's health kept high, so Blind and its script run many times. A crash ends the run as
+# "world exited" (exit 3).
+timeout = 300
+
+[needs]
+map = 1
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "b92"
+title = "B92: Draenei Riftstalkers' Blind and its threat script, two minutes, no crash"
+family = "b92"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+depends = [
+  "trt:Claude outputs/karty/test/b92.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "One on GM Island, high HP"
+control = true
+actions = [
+  { mark = "p0" }, { say = ".gm on" }, { wait = 1 },
+  { say = ".go xyz 16222 16252 12.5 1" }, { wait = 8 },
+  { lua = "ClearTarget() return 'cleared'" }, { wait = 1 },
+  { say = ".modify hp 500000 500000" }, { wait = 1 },
+]
+checks = [
+  { forbid_err = true, log = "console", after = "p0", quote = "(precondition: setup without a console error)" },
+]
+
+[[step]]
+name = "Blind"
+card_text = "two Riftstalkers fight One for 2 min; Blind and its script (MODIFY_THREAT) run; must not: world crash"
+actions = [
+  { mark = "s0" },
+  { say = ".npc summon 59976" }, { wait = 1 },
+  { say = ".npc summon 59976" }, { wait = 1 },
+  { say = ".gm off" }, { wait = 1 }, { say = ".gm visible on" }, { wait = 1 },
+  { mark = "f0" },
+  { wait = 20 }, { say = ".modify hp 500000 500000" },
+  { wait = 20 }, { say = ".modify hp 500000 500000" },
+  { wait = 20 }, { say = ".modify hp 500000 500000" },
+  { wait = 20 }, { say = ".modify hp 500000 500000" },
+  { wait = 20 }, { say = ".modify hp 500000 500000" },
+  { wait = 20 }, { face = "target" }, { shot = "f0+120" },
+  { mark = "e0" }, { say = ".gm on" }, { wait = 1 },
+  { say = ".aoedamage 999999 40" }, { wait = 5 },
+]
+checks = [
+  { expect = "Draenei Riftstalker", log = "combat", after = "f0", within = 20, min = 1, quote = "(precondition: the Riftstalkers attack One)" },
+  { expect = "spell 21060 by 59976", log = "wire", after = "f0", before = "e0", min = 2, quote = "Expected: Blind (21060) on One several times" },
+  { forbid_err = true, log = "console", after = "s0", quote = "Must not: an error in the console" },
+  { expect = "You have slain Draenei Riftstalker", log = "combat", after = "e0", within = 6, min = 2, max = 2, quote = "Expected: the world lives to the end, both Riftstalkers fall" },
+]

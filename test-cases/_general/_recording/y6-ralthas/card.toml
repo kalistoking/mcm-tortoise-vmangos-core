@@ -1,0 +1,51 @@
+# Card y6-ralthas (the Y session's Episode 1 recording): no test -- it brings the client up, logs the
+# lab's test account in, stands One before Ralthas (62635, guid 2590698, Elwynn -9129.66 -1098.79 73.66) with him
+# targeted, GM off and visible, and holds ~2 min so `trt --live --beside` can record the window. The one check only
+# says the target was taken.
+timeout = 240
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "y6-ralthas"
+title = "Y6 Ralthas targeted, held for a recording"
+family = "y6"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+state = "retired"
+retired_why = "Dev Log episode 6 recording hold"
+depends = [
+  "trt:Claude outputs/karty/test/y6-ralthas.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "One stands by Ralthas, has him targeted and nothing happens for ~2 minutes (for the recording)"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go creature 2590698" }, { wait = 6 },
+  { say = ".gm off" }, { wait = 1 }, { say = ".gm visible on" }, { wait = 1 },
+  { mark = "t" }, { lua = "ClearTarget() TargetByName('Ralthas', true) return 'asked'" }, { wait = 1 },   # y6-ralthas-20261007-102505: read in the same call it is nil
+  { lua = "return 'target=' .. tostring(UnitName('target'))" },
+  { face = "target" },
+  { wait = 10 }, { wait = 10 }, { wait = 10 }, { wait = 10 }, { wait = 10 }, { wait = 10 }, { wait = 10 }, { wait = 10 }, { wait = 10 }, { wait = 10 }, { wait = 10 }, { wait = 10 },
+  { say = ".gm on" }, { wait = 1 },
+]
+checks = [
+  { expect = "target=Ralthas", log = "lua", after = "t", within = 5, min = 1, quote = "Expected: Ralthas is the target" },
+]

@@ -1,0 +1,265 @@
+# Probe sw-mmap-path: the server's own path answer into Stormwind's upper floors on the installed map-0 mmtile 0004730
+# (tile 47/30, regenerated with the neighbour-vmtile WMO floors). The old tile had no polygon on these floors: the
+# offline navprobe on it gave PATHFIND_NOPATH at the crypt point; the new tile finds a polygon at all five points.
+# This card asks the world itself. The GM command `.mmaps path` (Commands.cpp, HandleMmapsPathCommand) builds a
+# PathFinder for the SELECTED unit to the GM's own place and prints `<unit>'s path to <GM>:`, `Result: <bool> -
+# Length: <points> - Type: <PathType>`, StartPosition, EndPosition, ActualEndPosition. The selected unit is the
+# party's bot Two, held (`.bot stay Two`) at a street point in tile 48/30, outside the regenerated tile; One (GM)
+# hops to each upper point and asks. Per point the card reads:
+#   premise: the reply names Two's path to One (the server kept Two as the selection: with no selection the command
+#     paths One to himself), Two's StartPosition is within 5 yd of the start point and in tile 48/30, One's
+#     EndPosition is within 3 yd of the point and in tile 47/30;
+#   judged: Result true, Type exactly 1 (PATHFIND_NORMAL alone: no NOPATH 0x8, no INCOMPLETE 0x4, no SHORTCUT 0x2,
+#     no NOT_USING_PATH 0x10, which the PathFinder sets when a tile is not loaded and draws a straight line),
+#     Length >= 2, and ActualEndPosition within 2 yd (3D) of EndPosition. The 2 yd: a NORMAL path ends on the
+#     polygon nearest to One (the offline navprobe found the crypt's 0.51 yd from the point) and the mesh lies within
+#     about 0.5 yd of a flat floor, while the next walkable surface in each of these columns is 9 yd or more away
+#     (crypt 72.05 under 97.5, Cathedral 106.53 under 152.0, the streets alone over the terrain at 59.5), so 2 yd
+#     accepts the mesh's error and never another floor. The distances are in the lua line.
+# One `.go xyz` back to the start before each point re-selects Two in sight; the client may drop a far target, the
+# server keeps its own selection (ClearTarget is client-only). The points lie 75-235 yd from the start in a straight
+# line (the core caps a path at 256 polygons and 256 smooth points of up to 8 yd); a Type 4 with a Length near 256
+# would be that cap, not the tile. The A* search also stops at the query's node pool (2048 nodes, MoveMap.cpp) and
+# then answers Type 4 toward the nearest polygon it reached: offline Detour on the installed tiles needs about 4300
+# nodes for the crypt and 2600 for Dwarven 2 from this start, so those two read Type 4 on a mesh that is connected.
+# The command also shows the path: GM-visible waypoints for 9 s, in the shot after each read. Contrast: the same
+# card on a world with the old 0004730 back (mmaps-bak-592) should read Type 8 at the crypt.
+# Any lab world: i1, i2, i3, w1 and w2 read the same installed tiles; nothing world-wide is touched (no event, no
+# DB write; the command's own waypoint markers despawn after 9 s). Lead faction: One (Alliance content: Stormwind City). Not a module card: no suite, no dungeon.
+companion = [{ name = "Two", role = "dps" }]   # the party's bot; trt's "Parta" step brings him in, groups him and puts god mode on him
+timeout = 420
+trash = "n/a"
+trash_why = "city streets and the Cathedral's floors; nothing is fought, the card only hops and reads the server's path answer"
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = true
+reload = false
+
+[card]
+id = "sw-mmap-path"
+title = "Probe: the server's path from tile 48/30 into Stormwind's upper floors on the installed mmtile 0004730"
+family = "mmap"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+depends = [
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false      # nothing the probe reads is a lab knob; the `ai` mark of the Setup reads no knob boss (none in Stormwind), so it holds on a lab build too
+
+[env]
+party = ["One", "Two"]
+group = true
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM and god mode, the hop to the start street in tile 48/30, Two summoned there and held, Two picked"
+control = true
+timeout = 90
+actions = [
+  { mark = "s0" },
+  { say = ".gm on" },
+  { wait = 1 },
+  { lua = "trtSX = -8565.00 trtSY = 760.00 trtMp = {} function trttwo() for i = 1, GetNumPartyMembers() do if UnitName('party' .. i) == 'Two' then return 'party' .. i end end return nil end function trttile(p) return math.floor(32 - p[1] / 533.33333) .. '/' .. math.floor(32 - p[2] / 533.33333) end function trtmpw() if not trtMW then trtMW = CreateFrame('Frame') trtMW:RegisterEvent('CHAT_MSG_SYSTEM') trtMW:SetScript('OnEvent', function() local m = tostring(arg1) local _, _, wh, to = string.find(m, '^(%S+).s path to (%S+):') if wh then trtMp.who = wh trtMp.to = to end local _, _, r, n, ty = string.find(m, 'Result: (%a+) %- Length: (%d+) %- Type: (%d+)') if r then trtMp.res = r trtMp.len = tonumber(n) trtMp.ty = tonumber(ty) end local _, _, k, x, y, z = string.find(m, '^(%a+)Position%s+%(([%-%d%.]+), ([%-%d%.]+), ([%-%d%.]+)%)') if k then trtMp[k] = { tonumber(x), tonumber(y), tonumber(z) } end end) end return 'mp watch armed' end function trtmppre(tag, px, py) local s = trtMp.Start local e = trtMp.End if not (trtMp.who and s and e) then return 'mp ' .. tag .. ' pre=no reply=none end' end local sd = math.sqrt((s[1] - trtSX) ^ 2 + (s[2] - trtSY) ^ 2) local ed = math.sqrt((e[1] - px) ^ 2 + (e[2] - py) ^ 2) local ok = trtMp.who == 'Two' and trtMp.to == 'One' and sd <= 5 and trttile(s) == '48/30' and ed <= 3 and trttile(e) == '47/30' return string.format('mp %s pre=%s who=%s to=%s start=%.1f,%.1f,%.1f tile=%s sd=%.1f end=%.1f,%.1f,%.1f tile=%s ed=%.1f end', tag, ok and 'yes' or 'no', tostring(trtMp.who), tostring(trtMp.to), s[1], s[2], s[3], trttile(s), sd, e[1], e[2], e[3], trttile(e), ed) end function trtmpok(tag) local e = trtMp.End local a = trtMp.ActualEnd if not (trtMp.res and e and a) then return 'mp ' .. tag .. ' path=no reply=none end' end local dxy = math.sqrt((a[1] - e[1]) ^ 2 + (a[2] - e[2]) ^ 2) local dz = math.abs(a[3] - e[3]) local d = math.sqrt(dxy ^ 2 + dz ^ 2) local ok = trtMp.res == 'true' and trtMp.ty == 1 and trtMp.len >= 2 and d <= 2 return string.format('mp %s path=%s res=%s type=%d len=%d actual=%.1f,%.1f,%.1f dxy=%.2f dz=%.2f d=%.2f end', tag, ok and 'yes' or 'no', trtMp.res, trtMp.ty, trtMp.len, a[1], a[2], a[3], dxy, dz, d) end return trtmpw()" },   # the reader of the `.mmaps path` reply (system chat) and the two verdict lines
+  { lua = "TargetUnit('player') return 'self'" },   # the GM command names One
+  { wait = 0.5 },
+  { say = ".god on" },   # FALLBACK, setup: god mode on in every card
+  { wait = 1 },
+  { say = ".go xyz -8565.00 760.00 96.90 0" },   # FALLBACK, a GM hop: the start, a street 32 yd west of the tile 47/30 seam (tile 48/30, floor 96.651 + 0.25)
+  { wait = 4 },
+  { say = ".summon Two" },   # FALLBACK, a GM act: Two at One's place, the start
+  { wait = 0.3 },
+  { until = "local u = trttwo() return u ~= nil and CheckInteractDistance(u, 4) ~= nil", every = 0.25, max = 24 },   # Two landed within 30 yd of One, at most 6 s
+  { wait = 1.5 },
+  { say = ".bot stay Two" },   # FALLBACK: Two holds at the start (a summon puts a bot on follow, and One leaves)
+  { wait = 1 },
+  { until = "if UnitName('target') ~= 'Two' then TargetByName('Two', true) return false end return true", every = 0.5, max = 10 },   # Two is the pick (in sight, beside One): the server's selection for `.mmaps path`
+  { wait = 0.5 },
+  { mark = "tw" },
+  { mark = "ai" },   # the `lab` key's mark: no `.npc aiinfo` follows, no knob line can come
+  { lua = "local u = trttwo() return 'mp two=' .. ((u ~= nil and CheckInteractDistance(u, 2) ~= nil) and 'near' or 'far') .. ' pick=' .. tostring(UnitName('target')) .. ' end'" },
+  { wait = 1 },   # the step runs on past its last line, so the premise window from the mark has a length (the line comes at the mark's own moment)
+]
+checks = [
+  { expect = "mp watch armed", log = "lua", after = "s0", min = 1, premise = true, quote = "Premise: the reader of the path reply is armed" },
+  { expect = "mp two=near pick=Two end", log = "lua", after = "tw", min = 1, premise = true, quote = "Premise: Two stands within 11 yd of One at the start and is the pick" },
+]
+
+[[step]]
+name = "Crypt"
+card_text = "Crypt: Two's path from the start in tile 48/30 to One on the crypt under the Cathedral"
+timeout = 60
+actions = [
+  { say = ".go xyz -8565.00 760.00 96.90 0" },   # FALLBACK, a GM hop: back beside Two, so he is picked in sight
+  { wait = 3 },
+  { until = "if UnitName('target') ~= 'Two' then TargetByName('Two', true) return false end return true", every = 0.5, max = 10 },   # Two is the pick (in sight, beside One): the server's selection for `.mmaps path`
+  { wait = 0.5 },
+  { say = ".go xyz -8500.55 925.27 72.30 0" },   # FALLBACK, a GM hop: One on the crypt under the Cathedral (floor 72.052; the old tile had no polygon here, PATHFIND_NOPATH offline)
+  { wait = 4 },
+  { lua = "if UnitName('target') ~= 'Two' then local u = trttwo() if u then TargetUnit(u) end end return 'mp crypt pick=' .. tostring(UnitName('target')) .. ' end'" },   # the client's pick, recorded (a far target may leave the client; the server keeps its own)
+  { wait = 0.5 },
+  { lua = "trtMp = {} return 'mp crypt armed'" },
+  { mark = "crypt" },
+  { say = ".mmaps path" },   # FALLBACK, a GM read: the server's PathFinder for the selection (Two) to One's place
+  { until = "return trtMp.ActualEnd ~= nil", every = 0.25, max = 20 },   # the reply's last line, at most 5 s
+  { mark = "crypte" },
+  { lua = "return trtmppre('crypt', -8500.55, 925.27)" },   # who, Two's start and One's place, with their tiles
+  { lua = "return trtmpok('crypt')" },   # the path's result, type, length and its end against One's place
+  { wait = 0.5 },
+  { shot = "crypte+1" },   # the path's waypoints, GM-visible for 9 s
+]
+checks = [
+  { expect = "Two's path to One:", log = "chat", after = "crypt", before = "crypte", min = 1, premise = true, quote = "Premise: the server paths the selection Two to One (with no selection it would path One to himself)" },
+  { expect = "mp crypt pre=yes ", log = "lua", after = "crypt", min = 1, premise = true, quote = "Premise: Two's StartPosition is within 5 yd of the start and in tile 48/30, One's EndPosition within 3 yd of the point and in tile 47/30" },
+  { expect = "Result: true - Length: ", log = "chat", after = "crypt", before = "crypte", min = 1, quote = "Expected: the PathFinder answers true (recorded with its Length and Type)" },
+  { expect = "mp crypt path=yes ", log = "lua", after = "crypt", min = 1, quote = "Expected: a full path from tile 48/30 to the crypt under the Cathedral (floor 72.052; the old tile had no polygon here, PATHFIND_NOPATH offline): Type 1 (PATHFIND_NORMAL alone, no NOPATH, INCOMPLETE, SHORTCUT or NOT_USING_PATH bit), Length >= 2, ActualEndPosition within 2 yd of EndPosition" },
+]
+
+[[step]]
+name = "Cathedral"
+card_text = "Cathedral: Two's path from the start in tile 48/30 to One on the Cathedral of Light's floor"
+timeout = 60
+actions = [
+  { say = ".go xyz -8565.00 760.00 96.90 0" },   # FALLBACK, a GM hop: back beside Two, so he is picked in sight
+  { wait = 3 },
+  { until = "if UnitName('target') ~= 'Two' then TargetByName('Two', true) return false end return true", every = 0.5, max = 10 },   # Two is the pick (in sight, beside One): the server's selection for `.mmaps path`
+  { wait = 0.5 },
+  { say = ".go xyz -8521.30 833.30 106.78 0" },   # FALLBACK, a GM hop: One on the Cathedral of Light's floor (floor 106.529)
+  { wait = 4 },
+  { lua = "if UnitName('target') ~= 'Two' then local u = trttwo() if u then TargetUnit(u) end end return 'mp cath pick=' .. tostring(UnitName('target')) .. ' end'" },   # the client's pick, recorded (a far target may leave the client; the server keeps its own)
+  { wait = 0.5 },
+  { lua = "trtMp = {} return 'mp cath armed'" },
+  { mark = "cath" },
+  { say = ".mmaps path" },   # FALLBACK, a GM read: the server's PathFinder for the selection (Two) to One's place
+  { until = "return trtMp.ActualEnd ~= nil", every = 0.25, max = 20 },   # the reply's last line, at most 5 s
+  { mark = "cathe" },
+  { lua = "return trtmppre('cath', -8521.30, 833.30)" },   # who, Two's start and One's place, with their tiles
+  { lua = "return trtmpok('cath')" },   # the path's result, type, length and its end against One's place
+  { wait = 0.5 },
+  { shot = "cathe+1" },   # the path's waypoints, GM-visible for 9 s
+]
+checks = [
+  { expect = "Two's path to One:", log = "chat", after = "cath", before = "cathe", min = 1, premise = true, quote = "Premise: the server paths the selection Two to One (with no selection it would path One to himself)" },
+  { expect = "mp cath pre=yes ", log = "lua", after = "cath", min = 1, premise = true, quote = "Premise: Two's StartPosition is within 5 yd of the start and in tile 48/30, One's EndPosition within 3 yd of the point and in tile 47/30" },
+  { expect = "Result: true - Length: ", log = "chat", after = "cath", before = "cathe", min = 1, quote = "Expected: the PathFinder answers true (recorded with its Length and Type)" },
+  { expect = "mp cath path=yes ", log = "lua", after = "cath", min = 1, quote = "Expected: a full path from tile 48/30 to the Cathedral of Light's floor (floor 106.529): Type 1 (PATHFIND_NORMAL alone, no NOPATH, INCOMPLETE, SHORTCUT or NOT_USING_PATH bit), Length >= 2, ActualEndPosition within 2 yd of EndPosition" },
+]
+
+[[step]]
+name = "Street"
+card_text = "Street: Two's path from the start in tile 48/30 to One on the street east of the Cathedral"
+timeout = 60
+actions = [
+  { say = ".go xyz -8565.00 760.00 96.90 0" },   # FALLBACK, a GM hop: back beside Two, so he is picked in sight
+  { wait = 3 },
+  { until = "if UnitName('target') ~= 'Two' then TargetByName('Two', true) return false end return true", every = 0.5, max = 10 },   # Two is the pick (in sight, beside One): the server's selection for `.mmaps path`
+  { wait = 0.5 },
+  { say = ".go xyz -8497.30 793.30 96.92 0" },   # FALLBACK, a GM hop: One on the street east of the Cathedral (floor 96.674)
+  { wait = 4 },
+  { lua = "if UnitName('target') ~= 'Two' then local u = trttwo() if u then TargetUnit(u) end end return 'mp street pick=' .. tostring(UnitName('target')) .. ' end'" },   # the client's pick, recorded (a far target may leave the client; the server keeps its own)
+  { wait = 0.5 },
+  { lua = "trtMp = {} return 'mp street armed'" },
+  { mark = "street" },
+  { say = ".mmaps path" },   # FALLBACK, a GM read: the server's PathFinder for the selection (Two) to One's place
+  { until = "return trtMp.ActualEnd ~= nil", every = 0.25, max = 20 },   # the reply's last line, at most 5 s
+  { mark = "streete" },
+  { lua = "return trtmppre('street', -8497.30, 793.30)" },   # who, Two's start and One's place, with their tiles
+  { lua = "return trtmpok('street')" },   # the path's result, type, length and its end against One's place
+  { wait = 0.5 },
+  { shot = "streete+1" },   # the path's waypoints, GM-visible for 9 s
+]
+checks = [
+  { expect = "Two's path to One:", log = "chat", after = "street", before = "streete", min = 1, premise = true, quote = "Premise: the server paths the selection Two to One (with no selection it would path One to himself)" },
+  { expect = "mp street pre=yes ", log = "lua", after = "street", min = 1, premise = true, quote = "Premise: Two's StartPosition is within 5 yd of the start and in tile 48/30, One's EndPosition within 3 yd of the point and in tile 47/30" },
+  { expect = "Result: true - Length: ", log = "chat", after = "street", before = "streete", min = 1, quote = "Expected: the PathFinder answers true (recorded with its Length and Type)" },
+  { expect = "mp street path=yes ", log = "lua", after = "street", min = 1, quote = "Expected: a full path from tile 48/30 to the street east of the Cathedral (floor 96.674): Type 1 (PATHFIND_NORMAL alone, no NOPATH, INCOMPLETE, SHORTCUT or NOT_USING_PATH bit), Length >= 2, ActualEndPosition within 2 yd of EndPosition" },
+]
+
+[[step]]
+name = "Dwarven 1"
+card_text = "Dwarven 1: Two's path from the start in tile 48/30 to One on the Dwarven District"
+timeout = 60
+actions = [
+  { say = ".go xyz -8565.00 760.00 96.90 0" },   # FALLBACK, a GM hop: back beside Two, so he is picked in sight
+  { wait = 3 },
+  { until = "if UnitName('target') ~= 'Two' then TargetByName('Two', true) return false end return true", every = 0.5, max = 10 },   # Two is the pick (in sight, beside One): the server's selection for `.mmaps path`
+  { wait = 0.5 },
+  { say = ".go xyz -8369.30 649.30 95.47 0" },   # FALLBACK, a GM hop: One on the Dwarven District (floor 95.219)
+  { wait = 4 },
+  { lua = "if UnitName('target') ~= 'Two' then local u = trttwo() if u then TargetUnit(u) end end return 'mp dw1 pick=' .. tostring(UnitName('target')) .. ' end'" },   # the client's pick, recorded (a far target may leave the client; the server keeps its own)
+  { wait = 0.5 },
+  { lua = "trtMp = {} return 'mp dw1 armed'" },
+  { mark = "dw1" },
+  { say = ".mmaps path" },   # FALLBACK, a GM read: the server's PathFinder for the selection (Two) to One's place
+  { until = "return trtMp.ActualEnd ~= nil", every = 0.25, max = 20 },   # the reply's last line, at most 5 s
+  { mark = "dw1e" },
+  { lua = "return trtmppre('dw1', -8369.30, 649.30)" },   # who, Two's start and One's place, with their tiles
+  { lua = "return trtmpok('dw1')" },   # the path's result, type, length and its end against One's place
+  { wait = 0.5 },
+  { shot = "dw1e+1" },   # the path's waypoints, GM-visible for 9 s
+]
+checks = [
+  { expect = "Two's path to One:", log = "chat", after = "dw1", before = "dw1e", min = 1, premise = true, quote = "Premise: the server paths the selection Two to One (with no selection it would path One to himself)" },
+  { expect = "mp dw1 pre=yes ", log = "lua", after = "dw1", min = 1, premise = true, quote = "Premise: Two's StartPosition is within 5 yd of the start and in tile 48/30, One's EndPosition within 3 yd of the point and in tile 47/30" },
+  { expect = "Result: true - Length: ", log = "chat", after = "dw1", before = "dw1e", min = 1, quote = "Expected: the PathFinder answers true (recorded with its Length and Type)" },
+  { expect = "mp dw1 path=yes ", log = "lua", after = "dw1", min = 1, quote = "Expected: a full path from tile 48/30 to the Dwarven District (floor 95.219): Type 1 (PATHFIND_NORMAL alone, no NOPATH, INCOMPLETE, SHORTCUT or NOT_USING_PATH bit), Length >= 2, ActualEndPosition within 2 yd of EndPosition" },
+]
+
+[[step]]
+name = "Dwarven 2"
+card_text = "Dwarven 2: Two's path from the start in tile 48/30 to One on the Dwarven District's south street"
+timeout = 60
+actions = [
+  { say = ".go xyz -8565.00 760.00 96.90 0" },   # FALLBACK, a GM hop: back beside Two, so he is picked in sight
+  { wait = 3 },
+  { until = "if UnitName('target') ~= 'Two' then TargetByName('Two', true) return false end return true", every = 0.5, max = 10 },   # Two is the pick (in sight, beside One): the server's selection for `.mmaps path`
+  { wait = 0.5 },
+  { say = ".go xyz -8439.30 561.30 95.52 0" },   # FALLBACK, a GM hop: One on the Dwarven District's south street (floor 95.271), 2 yd east of the offline point -8441.3 561.3 95.4, which sits at a doodad's edge (faces at 97.107 and 97.903, 1.7 yd over its 95.431 floor)
+  { wait = 4 },
+  { lua = "if UnitName('target') ~= 'Two' then local u = trttwo() if u then TargetUnit(u) end end return 'mp dw2 pick=' .. tostring(UnitName('target')) .. ' end'" },   # the client's pick, recorded (a far target may leave the client; the server keeps its own)
+  { wait = 0.5 },
+  { lua = "trtMp = {} return 'mp dw2 armed'" },
+  { mark = "dw2" },
+  { say = ".mmaps path" },   # FALLBACK, a GM read: the server's PathFinder for the selection (Two) to One's place
+  { until = "return trtMp.ActualEnd ~= nil", every = 0.25, max = 20 },   # the reply's last line, at most 5 s
+  { mark = "dw2e" },
+  { lua = "return trtmppre('dw2', -8439.30, 561.30)" },   # who, Two's start and One's place, with their tiles
+  { lua = "return trtmpok('dw2')" },   # the path's result, type, length and its end against One's place
+  { wait = 0.5 },
+  { shot = "dw2e+1" },   # the path's waypoints, GM-visible for 9 s
+]
+checks = [
+  { expect = "Two's path to One:", log = "chat", after = "dw2", before = "dw2e", min = 1, premise = true, quote = "Premise: the server paths the selection Two to One (with no selection it would path One to himself)" },
+  { expect = "mp dw2 pre=yes ", log = "lua", after = "dw2", min = 1, premise = true, quote = "Premise: Two's StartPosition is within 5 yd of the start and in tile 48/30, One's EndPosition within 3 yd of the point and in tile 47/30" },
+  { expect = "Result: true - Length: ", log = "chat", after = "dw2", before = "dw2e", min = 1, quote = "Expected: the PathFinder answers true (recorded with its Length and Type)" },
+  { expect = "mp dw2 path=yes ", log = "lua", after = "dw2", min = 1, quote = "Expected: a full path from tile 48/30 to the Dwarven District's south street (floor 95.271), 2 yd east of the offline point -8441.3 561.3 95.4, which sits at a doodad's edge (faces at 97.107 and 97.903, 1.7 yd over its 95.431 floor): Type 1 (PATHFIND_NORMAL alone, no NOPATH, INCOMPLETE, SHORTCUT or NOT_USING_PATH bit), Length >= 2, ActualEndPosition within 2 yd of EndPosition" },
+]
+
+[[step]]
+name = "Restore"
+card_text = "Restore: Two beside One again and on follow, as the party step left him"
+control = true
+timeout = 60
+actions = [
+  { mark = "rs" },
+  { say = ".go xyz -8565.00 760.00 96.90 0" },   # FALLBACK, cleanup: back to the start
+  { wait = 3 },
+  { say = ".summon Two" },   # FALLBACK, cleanup: Two back beside One
+  { wait = 3 },
+  { say = ".bot follow Two" },   # FALLBACK, cleanup: Two follows One again, as the party step left him
+  { wait = 1 },
+  { mark = "rt" },
+  { lua = "local u = trttwo() return 'mp restore two=' .. ((u ~= nil and CheckInteractDistance(u, 4) ~= nil) and 'near' or 'far') .. ' end'" },
+  { wait = 1 },   # the step runs on past its last line, so the premise window from the mark has a length (the line comes at the mark's own moment)
+]
+checks = [
+  { expect = "mp restore two=near end", log = "lua", after = "rt", min = 1, premise = true, quote = "Premise: Two is back beside One" },
+]

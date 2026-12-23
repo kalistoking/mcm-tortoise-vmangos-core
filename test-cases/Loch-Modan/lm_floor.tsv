@@ -1,0 +1,11 @@
+# lm_floor.tsv: the server's floor under every point lm_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Loch-Modan/lm_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-5759.50	-3430.50	303.40	303.4181	303.418	terrain+0.018
+0	-5759.50	-3430.50	303.67	303.4181	303.418	
+0	-5715.00	-3389.30	295.35	295.3463	295.346	
+0	-5715.00	-3389.30	295.60	295.3463	295.346	
+0	-5659.50	-3331.70	293.90	293.8926	293.893	
+0	-5659.50	-3331.70	294.14	293.8926	293.893	

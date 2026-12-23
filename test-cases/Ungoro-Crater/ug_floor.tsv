@@ -1,0 +1,15 @@
+# ug_floor.tsv: the server's floor under every point ug_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Ungoro-Crater/ug_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+1	-7612.56	-1910.87	-271.80	-271.8093	-271.809	
+1	-7612.56	-1910.87	-271.56	-271.8093	-271.809	
+1	-7449.90	-2131.57	-271.80	-271.6140	-271.614	terrain+0.186
+1	-7449.90	-2131.57	-271.36	-271.6140	-271.614	
+1	-7415.19	-1735.68	-276.80	-276.7751	-276.775	terrain+0.025
+1	-7415.19	-1735.68	-276.52	-276.7751	-276.775	
+1	-7260.00	-1525.00	-269.50	-269.5015	-269.501	
+1	-7260.00	-1525.00	-269.25	-269.5015	-269.501	
+1	-6360.00	-2095.00	-192.60	-192.5899	-192.590	terrain+0.010
+1	-6360.00	-2095.00	-192.34	-192.5899	-192.590	

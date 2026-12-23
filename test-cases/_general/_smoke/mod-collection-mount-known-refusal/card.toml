@@ -1,0 +1,126 @@
+# mod-collection-mount: using a collection item teaches its spell and takes the item once (mod_collection_mount.cpp
+# OnEffectExecute); using a second copy while the spell is known is refused in OnCheckCast: the notification
+# "You already know this mount." is sent and the item stays in the bag (SPELL_FAILED_DONT_REPORT, no cast).
+# Item 23720 (Swift Riding Turtle) has the on-use spell 46499 "Add Mount to Collection"; the module's script bound to
+# 46499 looks the item up in `collection_mount` (row 23720 -> 30174, in the module's own SQL) and teaches spell 30174
+# (Riding Turtle, a mount aura), so the item does not teach it directly. The card records the client's UI
+# error/info/system lines and the SPELLS_CHANGED event, and counts the item in the bags by GetContainerItemLink.
+# World it needs: the row `SELECT spellId FROM collection_mount WHERE itemId = 23720` = 30174 (the lab operator confirms).
+# Failure path proven: the refusal keeps the item. The module takes the item in the cast itself (ForceConsumeCastItem, as
+# Tortoise); the old deferred event (a logout between cast and event kept the item after the spell was learned)
+# is gone, and that window cannot be raced from a card, so it is not claimed.
+# NOT WITH: another card that teaches or unlearns spell 30174 on the same character.
+
+timeout = 150
+trash = "n/a"
+trash_why = "no creature is involved"
+setup_reason = "the Setup installs the Lua recorder and removes the spell and the item, so both uses start from the same state: the preamble is the measure itself"
+
+[card]
+id = "mod-collection-mount-known-refusal"
+title = "mod-collection-mount: the first use learns the spell and takes the item, the second is refused and keeps it"
+family = "mod-smoke"
+generated_by = "hand"
+suites = []
+duration = "s"
+covers = [
+  "modules/mod-collection-mount/src/mod_collection_mount.cpp",
+  "sql:world.collection_mount:itemId=23720",
+]
+dungeon = ""
+depends = [
+  "core:modules/mod-collection-mount/",
+  "trt:crates/trt/",
+]
+
+[needs]
+map = 0
+instanced = false
+module = "mod-collection-mount"
+exclusive_world = false
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, the recorder, spell 30174 unlearned and no item 23720 in the bags"
+control = true
+timeout = 60
+actions = [
+  { mark = "s0" },
+  { say = ".gm on" },
+  { wait = 1 },
+  { mark = "ai" },   # `lab = false`: the release build, no knob boss
+  { lua = "CL = {} CLS = 0 function clev() if event == 'SPELLS_CHANGED' then CLS = CLS + 1 return end if arg1 then table.insert(CL, event .. '|' .. arg1) end end if not CLF then CLF = CreateFrame('Frame') CLF:RegisterEvent('SPELLS_CHANGED') CLF:RegisterEvent('UI_ERROR_MESSAGE') CLF:RegisterEvent('UI_INFO_MESSAGE') CLF:RegisterEvent('CHAT_MSG_SYSTEM') CLF:SetScript('OnEvent', clev) end function clfind() for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do local l = GetContainerItemLink(b, s) if l and string.find(l, 'item:23720:', 1, true) then return b, s end end end return nil end function clcount() local c = 0 for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do local l = GetContainerItemLink(b, s) if l and string.find(l, 'item:23720:', 1, true) then local _, n = GetContainerItemInfo(b, s) c = c + (n or 1) end end end return c end return 'cl recorder ready'" },
+  { wait = 0.5 },
+  { say = ".unlearn 30174" },
+  { wait = 1 },
+  { say = ".additem 23720 -20" },
+  { wait = 2 },
+  { lua = "return 'cl setup items=' .. clcount()" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "cl recorder ready", log = "lua", after = "s0", within = 20, min = 1, premise = true, quote = "Premise: Setup: the Lua chunk compiled and ran" },
+  { expect = "cl setup items=0", log = "lua", after = "s0", within = 30, min = 1, premise = true, quote = "Premise: Setup: no item 23720 in the bags" },
+]
+
+[[step]]
+name = "First use"
+card_text = "Item 23720 added and used: the spell is learned (SPELLS_CHANGED) and the item is taken"
+control = false
+timeout = 60
+actions = [
+  { mark = "u1" },
+  { say = ".additem 23720" },
+  { wait = 2 },
+  { lua = "CL = {} CLS = 0 CLN1 = clcount() local b, s = clfind() if b then UseContainerItem(b, s) end return 'cl first use before=' .. CLN1" },
+  { wait = 5 },
+  { lua = "return 'cl first result items=' .. clcount() .. ' spellschanged=' .. CLS .. ' lines=' .. table.concat(CL, ';')" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "cl first use before=1", log = "lua", after = "u1", within = 20, min = 1, premise = true, quote = "Premise: one copy in the bags before the use" },
+  { expect = "cl first result items=0", log = "lua", after = "u1", within = 25, min = 1, quote = "Expected: the item is taken after the cast (OnEffectExecute, the deferred DestroyItemCount)" },
+  { forbid = "already know", log = "lua", after = "u1", within = 25, quote = "Must not: the first use is refused as already known" },
+  { forbid_err = true, log = "console", after = "u1", quote = "Must not: a console error on the first use" },
+]
+
+[[step]]
+name = "Second use"
+card_text = "A second copy used with the spell known: refused with the notification, the item stays"
+control = false
+timeout = 60
+actions = [
+  { mark = "u2" },
+  { say = ".additem 23720" },
+  { wait = 2 },
+  { lua = "CL = {} CLS = 0 CLN2 = clcount() local b, s = clfind() if b then UseContainerItem(b, s) end return 'cl second use before=' .. CLN2" },
+  { wait = 5 },
+  { lua = "return 'cl second result items=' .. clcount() .. ' lines=' .. table.concat(CL, ';')" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "cl second use before=1", log = "lua", after = "u2", within = 20, min = 1, premise = true, quote = "Premise: one copy in the bags before the second use" },
+  { expect = "cl second result items=1", log = "lua", after = "u2", within = 25, min = 1, quote = "Expected: the item stays (OnCheckCast refuses, nothing is consumed)" },
+  { expect = "You already know this mount.", log = "lua", after = "u2", within = 25, min = 1, quote = "Expected: the refusal notification (SendNotification in OnCheckCast)" },
+  { forbid_err = true, log = "console", after = "u2", quote = "Must not: a console error on the refused use" },
+]
+
+[[step]]
+name = "End"
+card_text = "The leftover copy removed, GM off"
+control = true
+timeout = 20
+actions = [
+  { say = ".additem 23720 -20" },
+  { wait = 1 },
+  { say = ".gm off" },
+  { wait = 1 },
+]
+checks = []

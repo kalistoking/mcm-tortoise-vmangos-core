@@ -1,0 +1,131 @@
+# Steps random by nature. Hand-filled: an entry is added only after the pass was READ (the clause judged, not nelze).
+# A red on a read clause is never averaged away: put it in `note`, do not add a passed_run for it.
+# passed_run = "" means: named, no pass recorded yet. `accepted = "yes"` marks a step the owner accepted without a read pass (not a proof).
+
+[[step]]
+card = "zg-jeklik-bat"
+step = "Cave bats"
+world = "w1"
+passed_run = ""
+runs = []
+note = "JK8: six Bloodseeker Bats from the cave, each at a random target (One + Mago); read: 6 x 11368 in `.npc near` and each bat's target."
+
+[[step]]
+card = "zg-jeklik-bat"
+step = "Cave bats"
+world = "w2"
+passed_run = ""
+runs = []
+note = "JK8: six Bloodseeker Bats from the cave, each at a random target (One + Mago); read: 6 x 11368 in `.npc near` and each bat's target."
+
+[[step]]
+card = "zg-marli"
+step = "Spawn"
+world = "w1"
+passed_run = ""
+runs = []
+note = "ML4: each Spawn of Mar'li attacks a random target; read: the spawn's target is One or Two (zg-marli runs One + Two)."
+
+[[step]]
+card = "zg-marli"
+step = "Spawn"
+world = "w2"
+passed_run = ""
+runs = []
+note = "ML4: each Spawn of Mar'li attacks a random target; read: the spawn's target is One or Two (zg-marli runs One + Two)."
+
+[[step]]
+card = "zg-arlokk"
+step = "Mark"
+world = "w1"
+passed_run = ""
+runs = []
+note = "AR7: Mark of Arlokk on a random player; read: the yell names the marked player, aura 24210 on him."
+
+[[step]]
+card = "zg-arlokk"
+step = "Mark"
+world = "w2"
+passed_run = ""
+runs = []
+note = "AR7: Mark of Arlokk on a random player; read: the yell names the marked player, aura 24210 on him."
+
+[[step]]
+card = "zg-arlokk"
+step = "Panthers"
+world = "w1"
+passed_run = ""
+runs = []
+note = "AR8: prowlers go to the marked player, else a random one; read: 15101 count and target."
+
+[[step]]
+card = "zg-arlokk"
+step = "Panthers"
+world = "w2"
+passed_run = ""
+runs = []
+note = "AR8: prowlers go to the marked player, else a random one; read: 15101 count and target."
+
+[[step]]
+card = "zg-arlokk-vanish"
+step = "Ambush"
+world = "w1"
+passed_run = ""
+runs = []
+note = "AR11: after the vanish, Ambush on a random player; read: the Ambush line and Panther Form 24190."
+
+[[step]]
+card = "zg-arlokk-vanish"
+step = "Ambush"
+world = "w2"
+passed_run = ""
+runs = []
+note = "AR11: after the vanish, Ambush on a random player; read: the Ambush line and Panther Form 24190."
+
+[[step]]
+card = "zg-renataki"
+step = "Ambush"
+world = "w1"
+passed_run = ""
+runs = []
+note = "RN4: Ambush 20 s after the vanish on a random player; read: the Ambush line. G1 first; ALONE on the world (event 31)."
+
+[[step]]
+card = "zg-renataki"
+step = "Ambush"
+world = "w2"
+passed_run = ""
+runs = []
+note = "RN4: Ambush 20 s after the vanish on a random player; read: the Ambush line. G1 first; ALONE on the world (event 31)."
+
+[[step]]
+card = "zg-jindo-totem"
+step = "Brain Wash"
+world = "w1"
+passed_run = ""
+runs = []
+note = "JD10: Brain Wash 24261 on a random non-hexed player; read: the aura on One or Two."
+
+[[step]]
+card = "zg-jindo-totem"
+step = "Brain Wash"
+world = "w2"
+passed_run = ""
+runs = []
+note = "JD10: Brain Wash 24261 on a random non-hexed player; read: the aura on One or Two."
+
+[[step]]
+card = "zg-piles"
+step = "Gurubashi"
+world = "w1"
+passed_run = ""
+runs = []
+note = "PL1: a pile use succeeds 2 in 3; read: 15047 in `.npc near` after a use (several piles per run)."
+
+[[step]]
+card = "zg-piles"
+step = "Gurubashi"
+world = "w2"
+passed_run = ""
+runs = []
+note = "PL1: a pile use succeeds 2 in 3; read: 15047 in `.npc near` after a use (several piles per run)."

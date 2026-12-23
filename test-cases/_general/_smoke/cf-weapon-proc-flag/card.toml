@@ -1,0 +1,268 @@
+# TRIGGER_WEAPON_PROCS (spell custom bit 0x8000): a hit lets a spell trigger the caster's weapon on-hit effects when
+# SpellEntry::CanTriggerWeaponProcs() (Spells/SpellEntry.cpp:781-790) is true: a weapon-requiring melee-range spell (EquippedItemClass weapon and
+# rangeIndex COMBAT) OR the custom bit 0x8000 (Spell.cpp:1399 triggerWeaponProcs; Spell.cpp:1648-1649 Player::CastItemCombatSpell, reference fork/1181dev).
+# The bit is on 34 rows (t1_tw7live / tw_world_cur): Shield Bash 72 1671 1672 11972 51219; Shield Slam 8242 15655 23922-23925 47382 52315;
+# Stormstrike 17364 45521; Judgement of Righteousness 20187 20280-20286; Seal of Command 20424; Judgement of Command 20467 20963-20966; Execute 20647;
+# Bloodthirst 23881 23892-23894. Representative: Bloodthirst 23881 (EquippedItemClass -1, so only the bit lets it proc).
+# Control: Frostbolt 116 (no weapon, rangeIndex not COMBAT, no bit) must never proc a weapon effect.
+# The proc: Player::CastItemCombatSpell (Objects/Player.cpp:8973-9027): the main-hand item's ITEM_SPELLTRIGGER_CHANCE_ON_HIT spell, with chance
+# GetPPMProcChance(delay, ppm) = delay * ppm / 600 percent (Unit.cpp:6423-6428) and the item's spell cooldown. Item: Mechanist's Bonechopper Replica 81288
+# (one-hand sword, delay 2600 ms, ppm 15, spell Wound 16433, item spell cooldown 480 ms): 2600 * 15 / 600 = 65 percent per hit.
+# EXPECTED: Orko (a Horde Warrior, 1H swords; Topper McNabb is hostile to him) wields 81288 and casts Bloodthirst 23881 triggered 40 times, 1 s apart, on a creature with 500000 health:
+# the proc "spell 16433 by player hit on 1402" is a Binomial(40, 0.65): mean 26, sd 3.0; the window is 12..38 (about 4 sd below, above the cap by a few misses
+# not mattering: the weapon-proc block at Spell.cpp:1648 comes before the miss return). Without the bit the count is 0.
+# Control: Frostbolt 116 triggered 20 times: no Wound at all. The spell's own go lines ("spell 23881 by player ") are counted as the premise (>= 30 of 40).
+# UNVERIFIED: that Orko can wield the sword (class proficiency; the Setup reports the worn item and the card cannot be judged without it) and that a
+# GM-triggered .cast keeps the proc path. Horde lead Orko, beside the Stormwind civilian Topper McNabb entry 1402, guid 79724 (hostile to Horde;
+# a triggered .cast still runs CheckCast, so an Alliance One cannot target him with a hostile spell).
+# NOT WITH: a card that moves or kills Topper McNabb. Do not run between 02:00 and 03:00 (event 152 makes map-0 console errors).
+
+timeout = 330
+trash = "n/a"
+trash_why = "one standing civilian, hit by GM-triggered casts"
+setup_reason = "the Setup hops, selects, equips and reads the worn item"
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "cf-weapon-proc-flag"
+title = "Spell bit TRIGGER_WEAPON_PROCS: Bloodthirst procs the wielded sword's on-hit spell, a Frostbolt does not"
+family = "cf-smoke"
+generated_by = "hand"
+suites = []
+duration = "s"
+covers = [
+  "sql:world.spell_template:entry=23881",
+  "sql:world.item_template:entry=81288",
+  "src/game/Spells/SpellEntry.cpp",
+  "src/game/Spells/Spell.cpp",
+]
+dungeon = ""
+depends = [
+  "core:src/game/Spells/SpellEntry.cpp",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["Orko"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, Orko beside Topper McNabb with 500000 health, the Bonechopper worn"
+control = true
+timeout = 60
+actions = [
+  { mark = "s00" },
+  { mark = "ai" },
+  { say = ".gm on" },
+  { wait = 1 },
+  { say = ".go xyz -8791.5 673.5 102.0 0" },   # FALLBACK, setup: 4 yd beside Topper McNabb
+  { wait = 10 },
+  { lua = "ClearTarget() TargetByName('Topper McNabb', true) return 'wp pick=' .. tostring(UnitName('target'))" },
+  { wait = 1 },
+  { say = ".modify hp 500000" },
+  { wait = 1 },
+  { lua = "TargetUnit('player') return 'self'" },
+  { wait = 1 },
+  { lua = "local m = GetInventoryItemLink('player', 16) local b0, s0 = nil, nil for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do if not b0 and not GetContainerItemLink(b, s) then b0, s0 = b, s end end end if m and b0 then trtUb, trtUs = b0, s0 PickupInventoryItem(16) return 'wp clear pick ' .. b0 .. ' ' .. s0 end return 'wp clear main=' .. tostring(m)" },
+  { wait = 1 },
+  { lua = "if trtUb then PickupContainerItem(trtUb, trtUs) end return 'wp clear moved'" },
+  { wait = 2 },
+  { say = ".additem 81288" },
+  { wait = 4 },
+  { lua = "for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do local l = GetContainerItemLink(b, s) if l and string.find(l, 'Bonechopper', 1, true) then PickupContainerItem(b, s) EquipCursorItem(16) return 'wp equip asked ' .. b .. ' ' .. s end end end return 'wp equip: not in bags'" },
+  { wait = 3 },
+  { lua = "ClearCursor() local l = GetInventoryItemLink('player', 16) return 'wp main=' .. tostring(l)" },
+  { wait = 1 },
+  { lua = "TargetByName('Topper McNabb', true) return 'wp pick2=' .. tostring(UnitName('target'))" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "wp pick=Topper McNabb", log = "lua", after = "s00", within = 40, min = 1, premise = true, quote = "Premise: Topper McNabb is selected as the cast target" },
+  { expect = "Bonechopper", log = "lua", after = "s00", within = 40, min = 1, premise = true, quote = "Premise: the Mechanist's Bonechopper Replica is in the main hand (the lua line `wp main=` names it); otherwise cannot judge" },
+  { expect = "wp pick2=Topper McNabb", log = "lua", after = "s00", within = 40, min = 1, premise = true, quote = "Premise: Topper McNabb is selected again after the equip (the server selection the casts take)" },
+]
+
+[[step]]
+name = "Flagged"
+card_text = "Bloodthirst 23881 (bit 0x8000) x 40: the sword's Wound proc lands 12 to 38 times (65 percent each)"
+control = false
+timeout = 100
+actions = [
+  { mark = "f01" },
+  { say = ".cast 23881 triggered" },   # Bloodthirst, equipped class -1: only the bit 0x8000 lets it trigger weapon procs
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { say = ".cast 23881 triggered" },
+  { wait = 1 },
+  { mark = "f11" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "spell 23881 by player ", log = "wire", after = "f01", before = "f11", min = 30, premise = true, quote = "Premise: at least 30 of the 40 Bloodthirst casts went off" },
+  { expect = "spell 16433 by player hit on 1402", log = "wire", after = "f01", before = "f11", min = 12, max = 38, quote = "Expected: the sword's Wound (16433) procs on 65 percent of the 40 Bloodthirsts: Binomial(40, 0.65), window 12..38 (Spell.cpp:1399 and 1648, SpellEntry.cpp:789, Player.cpp:9012-9023)" },
+  { forbid_err = true, log = "console", after = "f01", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "Control"
+card_text = "Frostbolt 116 (no weapon, no bit) x 20: no Wound proc at all"
+control = false
+timeout = 70
+actions = [
+  { mark = "c02" },
+  { say = ".cast 116 triggered" },   # Frostbolt: not a weapon spell, no bit: CanTriggerWeaponProcs is false
+  { wait = 1 },
+  { say = ".cast 116 triggered" },
+  { wait = 1 },
+  { say = ".cast 116 triggered" },
+  { wait = 1 },
+  { say = ".cast 116 triggered" },
+  { wait = 1 },
+  { say = ".cast 116 triggered" },
+  { wait = 1 },
+  { say = ".cast 116 triggered" },
+  { wait = 1 },
+  { say = ".cast 116 triggered" },
+  { wait = 1 },
+  { say = ".cast 116 triggered" },
+  { wait = 1 },
+  { say = ".cast 116 triggered" },
+  { wait = 1 },
+  { say = ".cast 116 triggered" },
+  { wait = 1 },
+  { say = ".cast 116 triggered" },
+  { wait = 1 },
+  { say = ".cast 116 triggered" },
+  { wait = 1 },
+  { say = ".cast 116 triggered" },
+  { wait = 1 },
+  { say = ".cast 116 triggered" },
+  { wait = 1 },
+  { say = ".cast 116 triggered" },
+  { wait = 1 },
+  { say = ".cast 116 triggered" },
+  { wait = 1 },
+  { say = ".cast 116 triggered" },
+  { wait = 1 },
+  { say = ".cast 116 triggered" },
+  { wait = 1 },
+  { say = ".cast 116 triggered" },
+  { wait = 1 },
+  { say = ".cast 116 triggered" },
+  { wait = 1 },
+  { mark = "c12" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "spell 116 by player ", log = "wire", after = "c02", before = "c12", min = 15, premise = true, quote = "Premise: at least 15 of the 20 Frostbolts went off" },
+  { forbid = "spell 16433 by player ", log = "wire", after = "c02", before = "c12", quote = "Must not: a weapon proc from a spell that cannot trigger weapon procs (SpellEntry.cpp:781-789)" },
+  { forbid_err = true, log = "console", after = "c02", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "End"
+card_text = "GM off, the Bonechopper out of the main hand"
+control = true
+timeout = 20
+actions = [
+  { mark = "e0" },
+  { lua = "local m = GetInventoryItemLink('player', 16) local b0, s0 = nil, nil for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do if not b0 and not GetContainerItemLink(b, s) then b0, s0 = b, s end end end if not m then return 'wp end main=nil none' end if not b0 then return 'wp end main=' .. tostring(m) .. ' nobag' end trtUb, trtUs = b0, s0 PickupInventoryItem(16) return 'wp end pick ' .. b0 .. ' ' .. s0" },
+  { wait = 1 },
+  { lua = "if trtUb then PickupContainerItem(trtUb, trtUs) end return 'wp end moved'" },
+  { wait = 2 },
+  { lua = "local l = GetInventoryItemLink('player', 16) return 'wp end main=' .. tostring(l)" },
+  { wait = 1 },
+  { say = ".unaura all" },
+  { say = ".gm off" },
+  { wait = 1 },
+  { mark = "e1" },
+]
+checks = [
+  { expect = "wp end main=nil", log = "lua", after = "e0", before = "e1", min = 1, quote = "Expected: the Bonechopper is out of the main hand at the card's end (a later Rend 772 card has no Wound 16433 proc to pull a civilian into combat and strip the dot)" },
+]

@@ -1,0 +1,19 @@
+# mw_floor.tsv: the server's floor under every point mw_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Moonwhisper-Coast/mw_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+1	8293.25	-5914.31	3.97	3.9768	3.977	
+1	8293.25	-5914.31	4.23	3.9768	3.977	
+1	8305.00	-5898.00	5.50	5.3965	5.396	
+1	8305.00	-5898.00	5.65	5.3965	5.396	
+1	8336.20	-5299.90	46.58	46.5918	46.592	terrain+0.012
+1	8336.20	-5299.90	46.84	46.5918	46.592	
+1	8366.79	-5804.49	1.48	1.2339	1.234	
+1	8366.79	-5804.49	1.50	1.2339	1.234	
+1	8366.80	-5784.50	3.39	3.1412	3.141	
+1	8366.80	-5784.50	3.50	3.1412	3.141	
+1	8475.30	-5853.30	0.64	0.3856	0.386	
+1	8475.30	-5853.30	0.80	0.3856	0.386	
+1	8495.28	-5853.27	0.20	0.1953	0.195	
+1	8495.28	-5853.27	0.45	0.1953	0.195	

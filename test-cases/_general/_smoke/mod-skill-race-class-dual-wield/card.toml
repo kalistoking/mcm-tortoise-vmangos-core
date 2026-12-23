@@ -1,0 +1,128 @@
+# mod-skill-race-class-mod: skill_race_class_info_mod row 132 sets MinLevel 1 on the client's SkillRaceClassInfo row 132
+# (skill 118 Dual Wield, all races, class mask 5 = Warrior | Hunter, DBC required level 20). Player::IsSpellFitByClassAndRace
+# (the trainer list builder in WorldSession::SendTrainerList) drops a trainer spell whose skill row demands a higher level than
+# the player has, so a Warrior below level 20 sees no Dual Wield (spell 1424, which teaches 674) at a trainer without the
+# override, and with it the row is listed (greyed red until the trainer's own reqlevel 10, `npc_trainer` 913 / 1424).
+# The card lowers One to level 5, opens Lyria Du Lac's trainer window (Goldshire warrior trainer, 913) and reads the window
+# list with GetTrainerServiceInfo. The level is put back at the End. The DBC row (id 132, skill 118, class 5, level 20) was read
+# from the client dbc file, the override row from t1_tw7live. NOT PROVEN HERE: the Hunter side of the mask, the learn itself
+# (the row is red at level 5).
+# World it needs: mod-skill-race-class-mod loaded with its row 132; One a Warrior (the card says so in a premise).
+# NOT WITH: another card using One's level or the Goldshire trainer.
+
+timeout = 150
+trash = "n/a"
+trash_why = "no creature is involved"
+setup_reason = "the Setup lowers the player's level, unlearns Dual Wield, hops to the trainer and installs the window helpers: the preamble is the measure itself"
+
+[needs]
+map = 0
+instanced = false
+module = "mod-skill-race-class-mod"
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "mod-skill-race-class-dual-wield"
+title = "mod-skill-race-class-mod: a level 5 Warrior sees Dual Wield in the Goldshire warrior trainer's window (row 132 MinLevel 1)"
+family = "mod-smoke"
+generated_by = "hand"
+suites = []
+duration = "s"
+covers = [
+  "modules/mod-skill-race-class-mod/src/mod_skill_race_class_mod.cpp",
+  "sql:world.skill_race_class_info_mod:Id=132",
+]
+dungeon = ""
+depends = [
+  "core:modules/mod-skill-race-class-mod/",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, One's level noted and set to 5, Dual Wield unlearned, One beside Lyria Du Lac (Goldshire), the window helpers"
+control = true
+timeout = 70
+actions = [
+  { mark = "s0" },
+  { say = ".gm on" },
+  { wait = 1 },
+  { mark = "ai" },   # `lab = false`: the release build, no knob boss
+  { lua = "DW0 = UnitLevel('player') function dwopt() local o = { GetGossipOptions() } for i = 1, table.getn(o), 2 do if o[i + 1] == 'trainer' then SelectGossipOption((i + 1) / 2) return 'picked ' .. o[i] end end return 'no trainer option' end function dwshown() return (ClassTrainerFrame ~= nil and ClassTrainerFrame:IsVisible() ~= nil) end function dwrow() for i = 1, GetNumTrainerServices() do local nm, sub, cat = GetTrainerServiceInfo(i) if nm == 'Dual Wield' then return i, cat end end return 0, 'none' end local _, c = UnitClass('player') return 'dw recorder ready level=' .. DW0 .. ' class=' .. tostring(c)" },
+  { wait = 0.5 },
+  { say = ".unlearn 674" },   # FALLBACK, setup: a known Dual Wield would make the row grey and prove nothing
+  { wait = 1 },
+  { say = ".unlearn 1424" },
+  { wait = 1 },
+  { say = ".character level 5" },   # FALLBACK, setup: below the DBC's required level 20 and the trainer's 10
+  { wait = 2 },
+  { say = ".go xyz -9461.85 109.353 57.8784 0" },   # FALLBACK, setup: the hop beside Lyria Du Lac (a standing NPC's place)
+  { wait = 12 },
+  { lua = "return 'dw level now=' .. UnitLevel('player')" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "dw recorder ready", log = "lua", after = "s0", within = 20, min = 1, premise = true, quote = "Premise: Setup: the Lua chunk compiled and ran" },
+  { expect = "class=WARRIOR", log = "lua", after = "s0", within = 20, min = 1, premise = true, quote = "Premise: Setup: One is a Warrior (class mask 5 of the row is Warrior and Hunter); otherwise the card cannot be judged" },
+  { expect = "dw level now=5", log = "lua", after = "s0", within = 40, min = 1, premise = true, quote = "Premise: Setup: One is level 5, below the DBC's required level 20 for Dual Wield" },
+]
+
+[[step]]
+name = "Trainer"
+card_text = "Lyria Du Lac's trainer window lists Dual Wield for the level 5 Warrior"
+control = false
+timeout = 60
+actions = [
+  { mark = "t0" },
+  { say = ".gm off" },   # a click needs GM off
+  { wait = 1 },
+  { click = 80333 },
+  { wait = 2 },
+  { until = "return GossipFrame:IsVisible() ~= nil or dwshown()", every = 1, max = 8 },
+  { lua = "if dwshown() then return 'dw gossip skipped' end return 'dw ' .. dwopt()" },
+  { wait = 2 },
+  { until = "return dwshown() and GetNumTrainerServices() > 0", every = 1, max = 8, mark = "w1" },
+  { wait = 2 },
+  { lua = "local i, cat = dwrow() return 'dw window=' .. (dwshown() and 'yes' or 'no') .. ' rows=' .. GetNumTrainerServices() .. ' dualwield row=' .. i .. ' cat=' .. tostring(cat)" },
+  { wait = 0.5 },
+  { lua = "ExpandTrainerSkillLine(0) local i, cat = dwrow() return 'dw expanded dualwield listed=' .. ((i > 0) and 'yes' or 'no') .. ' cat=' .. tostring(cat)" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "dw window=yes", log = "lua", after = "t0", within = 40, min = 1, premise = true, quote = "Premise: the trainer window opened on the click (otherwise the click missed Lyria Du Lac and the card cannot be judged)" },
+  { expect = "dw expanded dualwield listed=yes", log = "lua", after = "t0", within = 40, min = 1, quote = "Expected: Dual Wield is in the window of a level 5 Warrior (the row's MinLevel 1 replaces the DBC's 20; without the module the spell is dropped from the list)" },
+  { forbid = "dw expanded dualwield listed=no", log = "lua", after = "t0", within = 40, quote = "Must not: Dual Wield is missing from the list" },
+  { forbid_err = true, log = "console", after = "t0", quote = "Must not: a console error while the window opens" },
+]
+
+[[step]]
+name = "End"
+card_text = "The window closed, One's level put back, GM off"
+control = true
+timeout = 40
+actions = [
+  { mark = "e0" },
+  { lua = "if CloseTrainer then CloseTrainer() end return 'dw closed'" },
+  { wait = 1 },
+  { lua = "TargetUnit('player') return 'dw select self'" },   # the command acts on the selection: without it the core answers 'Player not found!' and One stays at level 5
+  { wait = 0.5 },
+  { lua = "SendChatMessage('.character level ' .. tostring(DW0 or 60), 'SAY') return 'dw restore level ' .. tostring(DW0)" },   # FALLBACK, cleanup: One's level noted in the Setup
+  { wait = 2 },
+  { lua = "return 'dw level after=' .. UnitLevel('player')" },   # a fresh read: the restore is proved, not assumed
+  { wait = 1.5 },   # the read's line is logged before the step ends
+  { say = ".gm off" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "dw level after=60", log = "lua", after = "e0", within = 30, min = 1, quote = "Expected: End: One's level is back to 60 by a fresh read (the restore reached the player)" },
+]

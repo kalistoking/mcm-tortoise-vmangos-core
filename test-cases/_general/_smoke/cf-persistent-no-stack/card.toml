@@ -1,0 +1,104 @@
+# SPELL_CUSTOM_PERSISTENT_NO_STACK (bit 0x1000) on Faithful 45862 (Paladin libram, persistent area aura, 8 s, radius 8 yd): DynamicObjectUpdater::VisitHelper
+# returns early when the unit already has the aura (Maps/GridNotifiersImpl.h:182-184, reference fork/1181dev), "so it doesn't stack between casters". Without the early
+# return each dynamic object's update refreshes the holder's duration to its own remaining time (GridNotifiersImpl.h:213-225, the `SetAuraDuration` branch); with
+# it, the aura already on the unit is NOT refreshed by a later dynamic object: it keeps counting down and expires after its own 8 s.
+# Data: 45862 Faithful, effect 27 (persistent area aura), aura 87, durationIndex 31 = 8000 ms (SpellDuration.dbc), customFlags 4096.
+# EXPECTED (One casts it on himself with `.cast self 45862 triggered`, one aura): at +1.5 s the aura has 5.5..8.0 s left; the second cast is at +4.0 s and creates a new
+# dynamic object whose updates must not refresh the aura: at +5.5 s the time left is the original 8 s minus about 5.5 s = 2.5 s (window 1.0..4.5 s); with a refresh it would
+# be about 7 s. The wire shows exactly one `aura+ player 45862` for the two casts (a second holder would add a line).
+# The time left is read with GetPlayerBuffTimeLeft over the player's buff and debuff indexes, the largest value under 9 s is taken (`.unaura all` first, so Faithful is the
+# only timed aura; UNVERIFIED that benilla answers it for a persistent aura and that the aura sits in the buff part).
+# Lead One (generic smoke; any lab world). NOT WITH: a card that casts auras on One in the same window.
+
+timeout = 150
+trash = "n/a"
+trash_why = "nothing hostile, an aura on One"
+setup_reason = "the Setup is a GM mode and a reader function"
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "cf-persistent-no-stack"
+title = "Spell bit PERSISTENT_NO_STACK: a second Faithful cast does not refresh the aura already on the unit"
+family = "cf-smoke"
+generated_by = "hand"
+suites = []
+duration = "s"
+covers = [
+  "sql:world.spell_template:entry=45862",
+  "src/game/Maps/GridNotifiersImpl.h",
+]
+dungeon = ""
+depends = [
+  "core:src/game/Maps/GridNotifiersImpl.h",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, One selected as himself, no auras, the time reader"
+control = true
+timeout = 40
+actions = [
+  { mark = "s00" },
+  { mark = "ai" },
+  { say = ".gm on" },
+  { wait = 1 },
+  { lua = "TargetUnit('player') return 'self'" },
+  { wait = 1 },
+  { say = ".unaura all" },
+  { wait = 2 },
+  { lua = "function trtleft() local best = -1 for k = 1, 2 do local f = 'HELPFUL' if k == 2 then f = 'HARMFUL' end for i = 0, 31 do local idx = GetPlayerBuff(i, f) if not idx or idx < 0 then break end local t = GetPlayerBuffTimeLeft(idx) if t and t > 0 and t < 9 and t > best then best = t end end end return best end return 'reader'" },
+  { wait = 1 },
+]
+checks = []
+
+[[step]]
+name = "Faithful"
+card_text = "Faithful 45862 twice, 4 s apart: one aura, and the second cast does not refresh it (time left ~2.5 s at +5.5 s, not ~7 s)"
+control = false
+timeout = 60
+actions = [
+  { mark = "c01" },
+  { say = ".cast self 45862 triggered" },
+  { wait = 1.5 },
+  { lua = "return 'fa left1=' .. string.format('%.1f', trtleft())" },
+  { wait = 2.5 },
+  { say = ".cast self 45862 triggered" },
+  { wait = 1.5 },
+  { lua = "local l = trtleft() local r = 'refreshed' if l >= 1.0 and l <= 4.5 then r = 'unrefreshed' end return 'fa left2=' .. string.format('%.1f', l) .. ' ' .. r" },
+  { wait = 1 },
+  { mark = "c21" },
+]
+checks = [
+  { expect = "fa left1=", log = "lua", after = "c01", before = "c21", min = 1, premise = true, quote = "Premise: the aura is on One and its time left is readable at +1.5 s; otherwise cannot judge" },
+  { forbid = "fa left1=-1.0", log = "lua", after = "c01", before = "c21", premise = true, quote = "Premise: the time left of the first cast was read (-1.0 means no readable aura)" },
+  { expect = "aura+ player 45862 ", log = "wire", after = "c01", before = "c21", min = 1, max = 1, quote = "Expected: exactly one aura holder for the two casts (the second dynamic object does not add one: GridNotifiersImpl.h:183)" },
+  { expect = " unrefreshed", log = "lua", after = "c01", before = "c21", min = 1, quote = "Expected: the second cast does not refresh the aura (PERSISTENT_NO_STACK, GridNotifiersImpl.h:183-184): 1.0..4.5 s left at +5.5 s of the original 8 s; a refresh would show about 7 s" },
+  { forbid_err = true, log = "console", after = "c01", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "End"
+card_text = "GM off"
+control = true
+timeout = 20
+actions = [
+  { say = ".unaura all" },
+  { say = ".gm off" },
+  { wait = 1 },
+]
+checks = []

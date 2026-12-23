@@ -1,0 +1,9 @@
+# brd_floor.tsv: the server's floor under every point brd_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Blackrock-Depths/brd_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+230	575.00	-195.00	-53.40	-53.3395	-53.339,-84.500,-94.377,-98.132,-109.842	up+0.061
+230	575.00	-195.00	-53.09	-53.3395	-53.339,-84.500,-94.377,-98.132,-109.842	down+85.323
+230	831.54	-339.53	-49.20	-49.2028	-49.203	down+6.744
+230	831.54	-339.53	-48.95	-49.2028	-49.203	down+6.494

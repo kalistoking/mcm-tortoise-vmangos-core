@@ -1,0 +1,9 @@
+# if_floor.tsv: the server's floor under every point if_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Ironforge/if_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-4870.00	-950.00	501.40	501.4404	835.208,501.440,397.736	up+0.040
+0	-4870.00	-950.00	501.69	501.4404	835.208,501.440,397.736	down+60.127
+0	-4863.11	-1025.69	505.09	504.8442	834.209,504.844	down+26.935
+0	-4863.11	-1025.69	505.80	504.8442	834.209,504.844	down+26.225

@@ -1,0 +1,15 @@
+# lk_floor.tsv: the server's floor under every point lk_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Lower-Karazhan-Halls/lk_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-11118.50	-2010.80	47.10	47.0813	47.081,13.624	
+0	-11118.50	-2010.80	47.33	47.0813	47.081,13.624	
+532	-11088.20	-1995.74	76.18	76.1773	323.055,273.553,154.405,110.577,94.710,76.177,63.271,49.891,42.039	down+13.076
+532	-11088.20	-1995.74	76.43	76.1773	323.055,273.553,154.405,110.577,94.710,76.177,63.271,49.891,42.039	down+12.826
+532	-11011.00	-1920.00	79.12	78.8680	376.140,247.772,232.257,161.350,113.779,78.868,49.918,48.220	down+31.674
+532	-11011.00	-1920.00	79.50	78.8680	376.140,247.772,232.257,161.350,113.779,78.868,49.918,48.220	down+31.294
+532	-10892.80	-2025.10	92.20	92.1749	202.972,180.658,150.333,92.175,49.474,-6.646	down+23.226
+532	-10892.80	-2025.10	92.42	92.1749	202.972,180.658,150.333,92.175,49.474,-6.646	down+23.006
+532	-10888.00	-1722.50	90.47	90.4699	90.470,28.282	down+24.968
+532	-10888.00	-1722.50	90.72	90.4699	90.470,28.282	down+24.718

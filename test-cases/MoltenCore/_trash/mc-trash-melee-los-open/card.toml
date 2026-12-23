@@ -1,0 +1,116 @@
+# THE MELEE LINE-OF-SIGHT GATE (Unit::CanAutoAttackTarget, Unit.cpp:438 / 2420: a creature's auto attack needs reach AND line of sight to its
+# victim unless it carries UNIT_STAT_ALLOW_LOS_ATTACK; TargetedMovementGenerator.cpp:406: a chasing creature with no sight to the victim
+# re-paths on a timer and does not stand still). It touches every creature swing, so this pair of cards is the regression proof: the
+# open card shows the swing still lands on open ground, the corner card shows a creature that is engaged and then loses sight of the
+# player does not stall (no blow at all for 30 s would be the Hivaxxis shape), it comes round and hits.
+# Subject: the Molten Giant (entry 11658, guid 56706 at 968.0 -572.9 -202.5, level 62 elite, no NO_CRUSH, an isolated pair with guid 56707
+# 12 yd away) in a fresh Molten Core. One keeps 500000 health instead of god mode so the blows are rolled and logged.
+# THIS CARD: open ground. One hops to the Giant's spawn with `.go creature` and then 2 yd away (`.go xyz` at 970.04 -572.86 on the floor
+# -202.12 + 0.25 = -201.87), GM off: the Giant aggroes and hits (a blow, a crit, a miss or a dodge line) within 25 s, at least three times.
+# The sight itself is read from the server's vmaps (409.vmtree, Blackrock_Lower_Guild.wmo): the swing ray (creature z + 1..5 yd to victim
+# z + 1) between the two spots is free. No in-game premise: `.debug los check` casts its ray from feet to feet and reports the floor of
+# this WMO as a collision on open ground (run 20261223-063108), so it cannot say what the swing gate sees.
+# What a fail means: no swing on open ground: the LOS gate refuses a creature that has sight (IsWithinLOSInMap wrong for the pair) or
+# the creature never engages; the corner card is then void too.
+# UNVERIFIED: the client's creature-to-self combat lines ("Molten Giant hits you" / "crits you" / "misses you" / "attacks. You ...").
+# NOT WITH: another card in the same fresh instance.
+
+timeout = 200
+trash = "keep"
+trash_why = "the card plays in a fresh instance at one isolated trash pair; One has 500000 health"
+setup_reason = "the Setup is the raid entry (unbind 409, the hop into a fresh instance) and a health raise"
+
+[needs]
+map = 409
+instanced = true
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "mc-trash-melee-los-open"
+title = "Molten Core: a Molten Giant in sight hits a player on open ground (the melee line-of-sight gate lets it swing)"
+family = "mc"
+generated_by = "hand"
+suites = ["MoltenCore"]
+duration = "m"
+covers = [
+  "src/game/Objects/Unit.cpp",
+  "sql:world.creature:guid=56706",
+]
+dungeon = "Molten Core"
+depends = [
+  "core:src/game/Objects/Unit.cpp",
+  "core:src/game/Movement/TargetedMovementGenerator.cpp",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, One with 500000 health in a new Molten Core at the Molten Giant"
+control = true
+timeout = 80
+actions = [
+  { mark = "s0" },
+  { say = ".gm on" },
+  { wait = 1 },
+  { mark = "ai" },
+  { say = ".gm visible on" },
+  { wait = 0.5 },
+  { say = ".go xyz -7527 -1225 285.73 0" },   # FALLBACK, setup: out of any instance (the street hop)
+  { wait = 6 },
+  { until = "return not IsInInstance()", every = 1, max = 30 },   # the hop has landed outside
+  { wait = 2 },
+  { mark = "ub" },
+  { say = ".instance unbind 409" },   # FALLBACK, setup: the next entry is a new instance
+  { wait_for = { log = "chat", text = "instances unbound: ", within = 10, after = "ub" } },
+  { say = ".go creature 56706" },   # FALLBACK, setup: into a fresh instance at the Molten Giant's spot
+  { wait = 8 },
+  { say = ".modify hp 500000" },   # FALLBACK, setup: no god mode: the blows must be rolled and logged
+  { wait = 2 },
+  { say = ".go xyz 970.04 -572.86 -201.87 409" },   # FALLBACK, setup: 2 yd from the Giant's spawn (968.04 -572.86), open floor; z = floor -202.12 + 0.25 (lint teleport-floor)
+  { wait = 2 },
+  { lua = "TargetByName('Molten Giant', true) return 'ml giant=' .. tostring(UnitName('target'))" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "ml giant=Molten Giant", log = "lua", after = "s0", within = 70, min = 1, premise = true, quote = "Premise: Setup: the Giant is selected (One stands 2 yd from his spawn)" },
+  { forbid_err = true, log = "console", after = "s0", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "Open"
+card_text = "GM off: the Giant, in sight, hits One at least three times in 25 s"
+control = false
+timeout = 60
+actions = [
+  { mark = "o0" },
+  { say = ".gm off" },
+  { wait = 1 },
+  { say = ".gm visible on" },
+  { wait = 25 },
+  { mark = "o1" },
+]
+checks = [
+  { expect = "Molten Giant hits you", any = ["Molten Giant crits you", "Molten Giant misses you", "Molten Giant attacks. You"], log = "combat", after = "o0", before = "o1", min = 3, quote = "Expected: the Giant swings at a player in sight: at least three blow / crit / miss / dodge lines in o0 .. o1 (the LOS gate lets a creature with sight swing)" },
+  { forbid_err = true, log = "console", after = "o0", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "End"
+card_text = "GM on"
+control = true
+timeout = 20
+actions = [
+  { say = ".gm on" },
+  { wait = 2 },
+]
+checks = []

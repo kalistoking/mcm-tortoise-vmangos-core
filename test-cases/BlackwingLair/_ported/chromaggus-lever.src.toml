@@ -1,0 +1,54 @@
+# Ported from b292c4 Krok 4.1 (D20): the door and the lever clock, after the lab Setup. The old card's eyes clause and
+# screenshots are dropped; the Czech card text and quotes are translated to English.
+[[step]]
+name = "Hooks"
+card_text = "the unit-flag and `.gps` capture for the lever step"
+control = true
+actions = [
+  { lua = "if not TRTF then TRTF = CreateFrame('Frame') TRTF:RegisterEvent('CHAT_MSG_SYSTEM') TRTF:SetScript('OnEvent', function() local a = arg1 or '' local _, _, f = string.find(a, '^Unit Flags: (%d+)') if f then TRTFL = tonumber(f) end local _, _, x, y = string.find(a, 'X: (%-?[%d%.]+) Y: (%-?[%d%.]+) Z:') if x then TRTX = tonumber(x) TRTY = tonumber(y) end end) end function trtnear(px, py, r) return TRTX ~= nil and math.abs(TRTX - px) < r and math.abs(TRTY - py) < r end function trtat() return string.format('%.1f %.1f', TRTX or 0, TRTY or 0) end return 'lever hook'" }, { wait = 1 },
+]
+checks = []
+
+[[step]]
+name = "Krok 4.1"
+card_text = "D20: Chromaggus cannot be selected until the lever opens the side door; then after 2 s he walks to the lever (-7484.6 -1075.7), on to Flamegor's room (-7379.2 -1002.1) and back home"
+actions = [
+  # boss_chromaggus.cpp:87 and :141-143 (flags NOT_SELECTABLE | SPAWNING | IMMUNE_TO_NPC at spawn and while the door 179116 is shut) and
+  # :222-242 (door open -> a 2000 ms clock -> SetHomePosition + SetWalk(true) + MovePoint 0 with pathfinding, the flags off);
+  # MovementInform :197-212 (0 -> point 1 -7379.223 -1002.1122, 1 -> point 2 = point 0, 2 -> MoveTargetedHome). The walk is ar04 Krok 7's.
+  { say = ".go creature 85784" }, { wait = 3 },                    # GM on: he never aggroes on One while walking
+  # b292c4 i1-20261027-181051: a GM client never sees NOT_SELECTABLE (Object.cpp:661-663 strips it for a GM), so a TargetByName
+  # proves nothing under `.gm on`; the server's own UNIT_FIELD_FLAGS from `.npc info` ("Unit Flags: %u.", mangos_string 542) is read.
+  { mark = "w0" },
+  { lua = "TRTFL = nil TargetByName('Chromaggus', true) return 'k4w0 armed target=' .. tostring(UnitName('target'))" }, { wait = 1 },
+  { mark = "c0" }, { say = ".npc info" }, { wait = 2 },
+  { lua = "local f = TRTFL if not f then return 'k4w0 flags unread' end return 'k4w0 notselectable=' .. math.mod(math.floor(f / 33554432), 2) .. ' flags=' .. f" }, { wait = 1 },
+  { say = ".go xyz -7508.5 -1093.5 477.0 469" }, { wait = 2 },     # beside the lever 361967
+  { mark = "lvk41" }, { use = { object = 361967 } }, { wait = 4 },
+  { say = ".go creature 85784" }, { wait = 2 },
+  { lua = "TRTFL = nil TargetByName('Chromaggus', true) return 'k4w1 armed target=' .. tostring(UnitName('target'))" }, { wait = 1 },
+  { mark = "c1" }, { say = ".npc info" }, { wait = 2 },
+  { lua = "local f = TRTFL if not f then return 'k4w1 flags unread' end return 'k4w1 notselectable=' .. math.mod(math.floor(f / 33554432), 2) .. ' flags=' .. f" }, { wait = 1 },
+  { until = "SendChatMessage('.gps', 'SAY') return trtnear(-7484.6, -1075.7, 8)", say = ".go creature 85784", every = 2, max = 25, mark = "cp0" },
+  { lua = "return 'k4w2 p0 at ' .. trtat()" },
+  { until = "SendChatMessage('.gps', 'SAY') return trtnear(-7379.2, -1002.1, 8)", say = ".go creature 85784", every = 2, max = 40, mark = "cp1" },
+  { lua = "return 'k4w3 p1 at ' .. trtat()" },
+  { until = "SendChatMessage('.gps', 'SAY') return trtnear(-7484.6, -1075.7, 8)", say = ".go creature 85784", every = 2, max = 40, mark = "cp2" },
+  { lua = "return 'k4w4 p2 at ' .. trtat()" },
+  { wait = 6 }, { say = ".go creature 85784" }, { wait = 1 }, { say = ".gps" }, { wait = 2 },
+  { lua = "return 'k4w5 home ' .. (trtnear(-7484.6, -1075.7, 4) and 'yes' or 'no') .. ' at ' .. trtat()" },
+]
+checks = [
+  { expect = "k4w0 armed target=Chromaggus", log = "lua", after = "w0", within = 10, min = 1, quote = "State: Chromaggus is selected for `.npc info`; otherwise cannot judge" },
+  { expect = "k4w0 notselectable=1", log = "lua", after = "c0", within = 5, min = 1, quote = "Expected: before the lever he cannot be selected (server: UNIT_FLAG_NOT_SELECTABLE, boss_chromaggus.cpp:87)" },
+  { expect = "go~ 179116 state 1 -> 0", log = "wire", after = "lvk41", within = 4, min = 1, quote = "State: the lever opened the side door 179116; otherwise cannot judge" },
+  { expect = "k4w1 armed target=Chromaggus", log = "lua", after = "lvk41", within = 12, min = 1, quote = "State: Chromaggus is selected for `.npc info`; otherwise cannot judge" },
+  { expect = "k4w1 notselectable=0", log = "lua", after = "c1", within = 5, min = 1, quote = "Expected: after the door opens he can be selected (the flags are off, :141 and :235)" },
+  { expect = "move 14020 walk to", log = "wire", after = "lvk41", within = 30, min = 1, quote = "Expected: he goes by walking (SetWalk(true), :233; not a run)" },
+  { forbid = "move 14020 run to", log = "wire", after = "lvk41", before = "cp2", quote = "Must not: Chromaggus runs on the way (boss_chromaggus.cpp:233)" },
+  { expect = "k4w2 p0 at", log = "lua", after = "cp0", within = 3, min = 1, quote = "Expected: after 2 s he reached the lever (point 0, :226-236)" },
+  { expect = "k4w3 p1 at", log = "lua", after = "cp1", within = 3, min = 1, quote = "Expected: he reached Flamegor's room (point 1, :197-212)" },
+  { expect = "k4w4 p2 at", log = "lua", after = "cp2", within = 3, min = 1, quote = "Expected: he came back to the lever (point 2, :197-212)" },
+  { expect = "k4w5 home yes", log = "lua", after = "cp2", within = 20, min = 1, quote = "Expected: he stays home (MoveTargetedHome, :197-212); Must not: he keeps walking" },
+  { forbid_err = true, new_only = true, log = "console", after = "c0", quote = "Must not: a new console error (TortoiseBots' summon-teleport rejection is world noise, b292r4/b292c4)" },
+]

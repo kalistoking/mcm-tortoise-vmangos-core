@@ -1,0 +1,19 @@
+# bp_floor.tsv: the server's floor under every point bp_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Burning-Steppes/bp_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-7990.00	-1319.10	133.70	133.7253	133.725	terrain+0.025
+0	-7990.00	-1319.10	133.97	133.7253	133.725	
+0	-7900.50	-1427.00	150.30	150.2611	150.261	
+0	-7900.50	-1427.00	150.51	150.2611	150.261	
+0	-7763.10	-1536.20	131.90	131.9371	131.937	terrain+0.037
+0	-7763.10	-1536.20	132.19	131.9371	131.937	
+0	-7746.58	-1125.16	215.08	215.0832	334.848,215.083	down+23.067
+0	-7746.58	-1125.16	215.33	215.0832	334.848,215.083	down+22.817
+0	-7699.60	-1444.30	139.90	139.7877	210.061,205.981,161.831,156.449,139.788,133.595	down+15.923
+0	-7699.60	-1444.30	140.04	139.7877	210.061,205.981,161.831,156.449,139.788,133.595	down+15.783
+0	-7590.00	-1380.00	147.00	147.2196	147.220	terrain+0.220
+0	-7590.00	-1380.00	147.47	147.2196	147.220	
+0	-7544.50	-1025.50	255.00	255.7972	767.656,255.797,150.175	up+0.797
+0	-7544.50	-1025.50	256.05	255.7972	767.656,255.797,150.175	down+140.232

@@ -1,0 +1,17 @@
+# sv_floor.tsv: the server's floor under every point sv_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Stranglethorn-Vale/sv_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-14462.00	460.00	15.41	15.1643	15.164,-2.995	
+0	-14462.00	460.00	16.00	15.1643	15.164,-2.995	
+0	-13665.90	-269.00	8.30	8.1742	8.174	
+0	-13665.90	-269.00	8.42	8.1742	8.174	
+0	-13650.90	-284.00	8.30	8.1742	22.189,8.174	down+9.595
+0	-13650.90	-284.00	8.42	8.1742	22.189,8.174	down+9.475
+0	-13650.90	-254.00	8.30	8.2383	8.238	
+0	-13650.90	-254.00	8.49	8.2383	8.238	
+0	-13635.90	-269.00	8.30	8.1772	15.377,8.177	up+7.077
+0	-13635.90	-269.00	8.43	8.1772	15.377,8.177	up+6.947
+0	-5100.30	754.30	260.55	260.5501	611.320,260.550	down+25.375
+0	-5100.30	754.30	260.80	260.5501	611.320,260.550	down+25.125

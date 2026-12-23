@@ -1,0 +1,136 @@
+# THE MELEE LINE-OF-SIGHT GATE (Unit::CanAutoAttackTarget, Unit.cpp:438 / 2420: a creature's auto attack needs reach AND line of sight to its
+# victim unless it carries UNIT_STAT_ALLOW_LOS_ATTACK; TargetedMovementGenerator.cpp:406: a chasing creature with no sight to the victim
+# re-paths on a timer and does not stand still). It touches every creature swing, so this pair of cards is the regression proof: the
+# open card shows the swing still lands on open ground, the corner card shows a creature that is engaged and then loses sight of the
+# player does not stall (no blow at all for 30 s would be the Hivaxxis shape), it comes round and hits.
+# Subject: the Molten Giant (entry 11658, guid 56706 at 968.0 -572.9 -202.5, level 62 elite, no NO_CRUSH, an isolated pair with guid 56707
+# 12 yd away) in a fresh Molten Core. One keeps 500000 health instead of god mode so the blows are rolled and logged.
+# THIS CARD: out of sight. One engages the Giant on his spawn (one blow in the open), then hops 38 yd west to 930.5 -575 (floor -203.07):
+# from the spawn and 4 yd around it the server's vmaps (409.vmtree, Blackrock_Lower_Guild.wmo) block every ray from creature z + 1..5 yd
+# to a victim at z + 1 there, so the engaged Giant cannot see One. The card reads 30 s: the Giant must hit again (>= 2 blows) -- it runs
+# to a place with sight and swings; a creature that stays put because the gate refuses and the chase never re-paths would give none.
+# What a fail means: no blow in 30 s: the LOS gate (Unit.cpp:438) refuses and the chase (TargetedMovementGenerator.cpp:406) does not
+# recover, or the Giant evades. The spot is beyond melee reach: the card judges the chase to a hidden player, not a swing through a wall
+# (no blocked spot within melee reach of this spawn exists).
+# The gate itself is not observable here (a blow refused for sight is not logged): the card reads the outcome, a stall or not.
+# No creature other than the pair 56706 / 56707 stands within 45 yd of the spot.
+# NOT WITH: another card in the same fresh instance.
+
+timeout = 250
+trash = "keep"
+trash_why = "the card plays in a fresh instance at one isolated trash pair; One has 500000 health"
+setup_reason = "the Setup is the raid entry (unbind 409, the hop into a fresh instance) and a health raise"
+
+[needs]
+map = 409
+instanced = true
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "mc-trash-melee-los-corner"
+title = "Molten Core: an engaged Molten Giant does not stall when its player stands out of its sight (the melee line-of-sight gate and the re-path)"
+family = "mc"
+generated_by = "hand"
+suites = ["MoltenCore"]
+duration = "m"
+covers = [
+  "src/game/Objects/Unit.cpp",
+  "src/game/Movement/TargetedMovementGenerator.cpp",
+]
+dungeon = "Molten Core"
+depends = [
+  "core:src/game/Objects/Unit.cpp",
+  "core:src/game/Movement/TargetedMovementGenerator.cpp",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, One with 500000 health in a new Molten Core at the Molten Giant"
+control = true
+timeout = 80
+actions = [
+  { mark = "s0" },
+  { say = ".gm on" },
+  { wait = 1 },
+  { mark = "ai" },
+  { say = ".gm visible on" },
+  { wait = 0.5 },
+  { say = ".go xyz -7527 -1225 285.73 0" },   # FALLBACK, setup: out of any instance (the street hop)
+  { wait = 6 },
+  { until = "return not IsInInstance()", every = 1, max = 30 },   # the hop has landed outside
+  { wait = 2 },
+  { mark = "ub" },
+  { say = ".instance unbind 409" },   # FALLBACK, setup: the next entry is a new instance
+  { wait_for = { log = "chat", text = "instances unbound: ", within = 10, after = "ub" } },
+  { say = ".go creature 56706" },   # FALLBACK, setup: into a fresh instance at the Molten Giant's spot
+  { wait = 8 },
+  { say = ".modify hp 500000" },   # FALLBACK, setup: no god mode: the blows must be rolled and logged
+  { wait = 2 },
+  { lua = "TargetByName('Molten Giant', true) return 'ml giant=' .. tostring(UnitName('target'))" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "ml giant=Molten Giant", log = "lua", after = "s0", within = 75, min = 1, premise = true, quote = "Premise: Setup: the Giant is selected (the hop landed on his spawn)" },
+  { forbid_err = true, log = "console", after = "s0", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "Engage"
+card_text = "One on the Giant's spawn, GM off: the Giant engages and hits once"
+control = false
+timeout = 60
+actions = [
+  { say = ".go creature 56706" },   # FALLBACK: back on the spawn
+  { wait = 3 },
+  { lua = "ClearTarget() TargetByName('Molten Giant', true) return 'ml giant=' .. tostring(UnitName('target'))" },
+  { wait = 1 },
+  { mark = "e0" },
+  { say = ".gm off" },
+  { wait = 1 },
+  { say = ".gm visible on" },
+  { wait = 12 },
+  { mark = "e1" },
+]
+checks = [
+  { expect = "Molten Giant hits you", any = ["Molten Giant crits you", "Molten Giant misses you", "Molten Giant attacks. You"], log = "combat", after = "e0", before = "e1", min = 1, premise = true, quote = "Premise: the Giant engaged and hit One at least once in the open (otherwise the corner step has nothing to lose)" },
+  { forbid_err = true, log = "console", after = "e0", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "Corner"
+card_text = "One hops 38 yd out of the Giant's sight: the engaged Giant runs after him and hits again within 30 s (it does not stall)"
+control = false
+timeout = 70
+actions = [
+  { say = ".go xyz 930.5 -575 -202.82 409" },   # FALLBACK: the spot without sight (floor -203.07 + 0.25)
+  { wait = 1 },   # a swing already under way at the hop is not counted
+  { mark = "b0" },
+  { wait = 30 },
+  { mark = "b1" },
+]
+checks = [
+  { expect = "Molten Giant hits you", any = ["Molten Giant crits you", "Molten Giant misses you", "Molten Giant attacks. You"], log = "combat", after = "b0", before = "b1", min = 2, quote = "Expected: the engaged Giant hits One again within 30 s after the hop: it re-paths to a place with sight and swings (no stall: Unit.cpp:438 with TargetedMovementGenerator.cpp:406)" },
+  { forbid_err = true, log = "console", after = "b0", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "End"
+card_text = "GM on"
+control = true
+timeout = 20
+actions = [
+  { say = ".gm on" },
+  { wait = 2 },
+]
+checks = []

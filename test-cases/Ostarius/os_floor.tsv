@@ -1,0 +1,19 @@
+# os_floor.tsv: the server's floor under every point os_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Ostarius/os_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+1	-9634.70	-2787.40	7.90	7.8664	7.866	
+1	-9634.70	-2787.40	8.12	7.8664	7.866	
+1	-9627.30	-2815.05	11.00	10.9720	19.707,10.972	up+8.707
+1	-9627.30	-2815.05	11.22	10.9720	19.707,10.972	up+8.487
+1	-9627.20	-2764.60	11.50	11.5002	11.500	
+1	-9627.20	-2764.60	11.75	11.5002	11.500	
+1	-9619.19	-2815.02	9.30	9.3039	9.304	
+1	-9619.19	-2815.02	9.55	9.3039	9.304	
+1	-9612.50	-2732.80	20.90	19.8722	20.973,19.872	terrain+0.073
+1	-9612.50	-2732.80	21.22	20.9733	20.973,19.872	
+1	-9583.10	-2669.10	47.50	47.5490	47.549	terrain+0.049
+1	-9583.10	-2669.10	47.80	47.5490	47.549	
+1	-9573.00	-2715.00	13.80	13.7717	13.772	
+1	-9573.00	-2715.00	14.02	13.7717	13.772	

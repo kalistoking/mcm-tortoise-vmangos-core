@@ -1,0 +1,134 @@
+# ev-drivers: who drives the moved world events -- ONE CARD, RUN ON EVERY WORLD (C++: i1, i2, w2 with mod-event-darkmoon-faire,
+# mod-zone-westfall and mod-event-fireworks-show loaded; rows: i3, w1 with the three modules off and their schedule rows applied).
+# Release: the dist\ release trt-0.2.1-0df1e971e-b383b27b03 or later. Lead faction: none (One, Alliance, only reads; no NPC, quest or zone).
+# What it reads: `.event 4` (Darkmoon Faire, Elwynn), `.event 150` (Leprithus), `.event 6` (Fireworks show), `.event 39` (Toasting
+# Goblets) and judges each `Driven by:` line (src/game/Commands/Commands.cpp, the event command). `.event info <id>` is refused
+# (the command table has an empty subcommand), so the card sends `.event <id>`, the same read.
+# A C++ world prints `Driven by: mod-<module>; hardcoded 1; schedule <c>/<h>` (the module registered the scheduler; the schedule row
+# is in the DB of every world but waits); a rows world prints `Driven by: window/schedule; hardcoded 0; schedule <c>/<h>` with
+# c not 0. `<core>` is red on every world (the core no longer drives these four), and so is a line of neither form. All four lines
+# must name the same mode: a world where one event is module-driven and another schedule-driven is red (`ev drv mixed`). The world
+# picks the mode: the run folder names the world, and the lua line `ev drv all=cpp` / `ev drv all=rows` names what the card saw.
+# STATE IT HOLDS: none (no `.event start`, `stop` or `disable`; GM and god only for the reads). Runs alongside any card, any world.
+# KNOWN FAILS: none.
+
+timeout = 300
+
+trash = "n/a"
+trash_why = "the card only reads four events where One stands; it hops nowhere and meets no unit"
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "ev-drivers"
+title = "World events 4, 150, 6, 39: one driver each, the module on a C++ world, the schedule row on a rows world, never the core"
+family = "ev"
+suites = []
+duration = "s"
+covers = [
+  "modules/mod-event-darkmoon-faire/",
+  "modules/mod-event-fireworks-show/",
+  "modules/mod-zone-westfall/",
+  "src/game/GameEventMgr.cpp",
+]
+dungeon = ""
+depends = [
+  "core:src/game/GameEventMgr.cpp",
+  "core:src/game/Commands/Commands.cpp",
+  "core:modules/mod-event-darkmoon-faire/",
+  "core:modules/mod-event-fireworks-show/",
+  "core:modules/mod-zone-westfall/",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, god mode, One selects himself (the event command reads the server's selection), the reader of the `Driven by:` lines"
+control = true
+timeout = 60
+actions = [
+  { mark = "s0" },
+  { mark = "ai" },   # the lab proof is the mark alone: the card reads no creature, so no `.npc aiinfo` and no knob line (`lab = false`)
+  { say = ".gm on" },
+  { wait = 1 },
+  { say = ".god on" },   # FALLBACK, setup: god mode on in every card
+  { wait = 1 },
+  { lua = "evM = {} evDB = nil if not evCF then evCF = CreateFrame('Frame') evCF:RegisterEvent('CHAT_MSG_SYSTEM') end evCF:SetScript('OnEvent', function() local t = arg1 or '' if string.find(t, 'Driven by: ', 1, true) == 1 then evDB = t end end) function evchk(id, key) local t = evDB or '' evDB = nil local m = 'bad' if string.find(t, 'Driven by: mod-', 1, true) == 1 and string.find(t, key, 1, true) and string.find(t, '; hardcoded 1', 1, true) then m = 'cpp' elseif string.find(t, 'Driven by: window/schedule; hardcoded 0; schedule ', 1, true) == 1 and not string.find(t, 'schedule 0/', 1, true) then m = 'rows' elseif string.find(t, '<core>', 1, true) then m = 'core' end evM[id] = m return 'ev drv ' .. id .. '=' .. m .. ' (' .. t .. ')' end function evall() local s = evM['4'] local all = s for _, k in ipairs({'4', '150', '6', '39'}) do if evM[k] ~= s then all = nil end end if all == 'cpp' or all == 'rows' then return 'ev drv all=' .. all end return 'ev drv mixed 4=' .. tostring(evM['4']) .. ' 150=' .. tostring(evM['150']) .. ' 6=' .. tostring(evM['6']) .. ' 39=' .. tostring(evM['39']) end return 'ev ready'" },
+  { wait = 0.5 },
+  { lua = "TargetUnit('player') return 'self'" },
+  { wait = 0.5 },
+  { mark = "s0e" },
+]
+checks = [
+  { expect = "ev ready", log = "lua", after = "s0", before = "s0e", min = 1, premise = true, quote = "Premise: the reader of the `Driven by:` lines is in place; otherwise no line can be judged" },
+  { forbid_err = true, log = "console", after = "s0", quote = "Must not: a console error while the Setup plays" },
+]
+
+[[step]]
+name = "Drivers"
+card_text = "`.event 4`, `.event 150`, `.event 6`, `.event 39`: each prints one `Driven by:` line, all four in the same mode (module or schedule row), none `<core>`"
+timeout = 120
+actions = [
+  { mark = "s1" },
+  { mark = "e4" },
+  { say = ".event 4" },   # FALLBACK, a GM read: the event as the server holds it
+  { wait = 1.5 },
+  { lua = "return evchk('4', 'darkmoon')" },
+  { wait = 0.5 },
+  { mark = "e4e" },
+  { mark = "e150" },
+  { say = ".event 150" },   # FALLBACK, a GM read: the event as the server holds it
+  { wait = 1.5 },
+  { lua = "return evchk('150', 'westfall')" },
+  { wait = 0.5 },
+  { mark = "e150e" },
+  { mark = "e6" },
+  { say = ".event 6" },   # FALLBACK, a GM read: the event as the server holds it
+  { wait = 1.5 },
+  { lua = "return evchk('6', 'fireworks')" },
+  { wait = 0.5 },
+  { mark = "e6e" },
+  { mark = "e39" },
+  { say = ".event 39" },   # FALLBACK, a GM read: the event as the server holds it
+  { wait = 1.5 },
+  { lua = "return evchk('39', 'fireworks')" },
+  { wait = 0.5 },
+  { mark = "e39e" },
+  { mark = "al" },
+  { lua = "return evall()" },
+  { wait = 0.5 },
+  { mark = "ale" },
+]
+checks = [
+  { expect = "Event 4: ", log = "chat", after = "e4", before = "e4e", min = 1, premise = true, quote = "Premise: `.event 4` answers (the Darkmoon Faire in Elwynn is known to the world)" },
+  { expect = "Driven by: ", log = "chat", after = "e4", before = "e4e", min = 1, max = 1, quote = "Expected: `.event 4` prints its `Driven by:` line once" },
+  { forbid = "ev drv 4=core", log = "lua", after = "e4", before = "e4e", quote = "Must not: the Darkmoon Faire in Elwynn is driven by `<core>` (the core no longer holds its scheduler)" },
+  { forbid = "ev drv 4=bad", log = "lua", after = "e4", before = "e4e", quote = "Must not: the line of the Darkmoon Faire in Elwynn is neither `mod-...darkmoon...; hardcoded 1` nor `window/schedule; hardcoded 0; schedule <c>/<h>` with c not 0 (no driver, or hardcoded 1 with no owner)" },
+  { expect = "Event 150: ", log = "chat", after = "e150", before = "e150e", min = 1, premise = true, quote = "Premise: `.event 150` answers (Leprithus is known to the world)" },
+  { expect = "Driven by: ", log = "chat", after = "e150", before = "e150e", min = 1, max = 1, quote = "Expected: `.event 150` prints its `Driven by:` line once" },
+  { forbid = "ev drv 150=core", log = "lua", after = "e150", before = "e150e", quote = "Must not: Leprithus is driven by `<core>` (the core no longer holds its scheduler)" },
+  { forbid = "ev drv 150=bad", log = "lua", after = "e150", before = "e150e", quote = "Must not: the line of Leprithus is neither `mod-...westfall...; hardcoded 1` nor `window/schedule; hardcoded 0; schedule <c>/<h>` with c not 0 (no driver, or hardcoded 1 with no owner)" },
+  { expect = "Event 6: ", log = "chat", after = "e6", before = "e6e", min = 1, premise = true, quote = "Premise: `.event 6` answers (the Fireworks show is known to the world)" },
+  { expect = "Driven by: ", log = "chat", after = "e6", before = "e6e", min = 1, max = 1, quote = "Expected: `.event 6` prints its `Driven by:` line once" },
+  { forbid = "ev drv 6=core", log = "lua", after = "e6", before = "e6e", quote = "Must not: the Fireworks show is driven by `<core>` (the core no longer holds its scheduler)" },
+  { forbid = "ev drv 6=bad", log = "lua", after = "e6", before = "e6e", quote = "Must not: the line of the Fireworks show is neither `mod-...fireworks...; hardcoded 1` nor `window/schedule; hardcoded 0; schedule <c>/<h>` with c not 0 (no driver, or hardcoded 1 with no owner)" },
+  { expect = "Event 39: ", log = "chat", after = "e39", before = "e39e", min = 1, premise = true, quote = "Premise: `.event 39` answers (the Toasting Goblets is known to the world)" },
+  { expect = "Driven by: ", log = "chat", after = "e39", before = "e39e", min = 1, max = 1, quote = "Expected: `.event 39` prints its `Driven by:` line once" },
+  { forbid = "ev drv 39=core", log = "lua", after = "e39", before = "e39e", quote = "Must not: the Toasting Goblets is driven by `<core>` (the core no longer holds its scheduler)" },
+  { forbid = "ev drv 39=bad", log = "lua", after = "e39", before = "e39e", quote = "Must not: the line of the Toasting Goblets is neither `mod-...fireworks...; hardcoded 1` nor `window/schedule; hardcoded 0; schedule <c>/<h>` with c not 0 (no driver, or hardcoded 1 with no owner)" },
+  { expect = "ev drv all=", log = "lua", after = "al", before = "ale", min = 1, quote = "Expected: all four events in the same mode: `all=cpp` (a C++ world: every scheduler registered by its module) or `all=rows` (a rows world: every event on its schedule row); `mixed` is red" },
+  { forbid_err = true, log = "console", after = "s1", quote = "Must not: a console error while the card plays" },
+]

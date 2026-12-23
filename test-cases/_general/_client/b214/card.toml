@@ -1,0 +1,466 @@
+# Card b214 (B214, the Turtle "Donation Rewards" shop window): trt.com --profile testlab --live --test b214.toml   (run from the repo root: the run folder follows CWD)
+# Bug: opening the shop (minimap button) and a category showed ONE card on a "Page 1/2" and the ScriptErrors dialog said
+# "bad argument #1: error converting Lua table to String (expected string or number)". Cause: Shop_ShowEntries calls SetPortraitToTexture(itemTexture, texture)
+# with a Texture OBJECT as argument 1; benilla's binding took a name string only, and the raise ended the page's draw loop. Fixed in trt's release (benilla
+# SetPortraitToTexture takes an object and a nil path). Analysis: docs/b214-shop-lua-table-to-string-analysis.md.
+# The client Lua read for this card (patch-9.mpq, Interface\FrameXML\Turtle_ShopUI\, read with benilla-mpq's mpqcat; nothing copied into the repo):
+#   Turtle_ShopUI.xml 446-526     MinimapShopFrame, a Button; OnClick with arg1 "LeftButton" -> ShopFrame_Toggle() (it RegisterForClicks Left/Right Up)
+#   Turtle_ShopUI.lua 940-947     ShopFrame_Toggle: hidden -> ShopFrame:Show() then CategoryFrames[0]:Click() (the "About" page); visible -> Hide
+#   Turtle_ShopUI.lua 242-248     ShopFrame_OnShow: Send("Balance") (SendAddonMessage prefix TW_SHOP, channel GUILD), and Shop_RefreshEntries on the first open (316-336):
+#                                 clears every category and re-asks "Entries:<id>", redraws the current category after 1.5 s
+#   Turtle_ShopUI.lua 209-229,255 MinimapShopFrame is DISABLED until the first Entries answer arrives (ShopDelay), so the card waits for IsEnabled() == 1 (a disabled
+#                                 Button fires nothing)
+#   Turtle_ShopUI.lua 338-381     Shop_ProcessCategories: one Button "ShopFrameCategoryFrame<id>" per category, with its name in "ShopFrameCategoryFrame<id>Name";
+#                                 id 0 is the client's own "About" (gsub at 339). Template OnClick (Turtle_ShopUITemplates.xml 58-61) ->
+#                                 ShopFrameCategoryButton_OnClick(this:GetID()) (383-470) -> Shop_ShowEntries(category) (572-796)
+#   Turtle_ShopUI.lua 608-627     pages: total = ceil(visible / 8) (MaxEntries 8), "ShopFramePageText" = GENERIC_PAGE .. " " .. page .. "/" .. total (English "Page 1/2"),
+#                                 shown only when total > 1; "ShopFrameNextButton" (OnClick -> ShopFrame_ChangePage(1), 929-938; Turtle_ShopUI.xml 214-217) is enabled
+#                                 while page < total. The cards are "ShopFrameEntryFrame1".."ShopFrameEntryFrame8" (id 1..8); ShopFrame_HideEntries (816-825) hides all
+#                                 eight before every draw, so the count of shown ones IS the cards drawn
+#   Turtle_ShopUI.lua 772-785     the throwing branch: an entry with modelid 0 and itemid 0 (no creature model, no wearable item) -> SetPortraitToTexture(itemTexture, texture)
+#                                 at 779; category 2 (Skins) has its own branch at 717 and never reaches it
+#   Turtle_ShopUI.lua 893-921     entry OnClick (template, Turtle_ShopUITemplates.xml 273-275): with Balance < price the else branch only clears ClaimID and disables
+#                                 Claim; with a balance it selects and enables Claim. ShopFrame_Claim (923-927) opens the confirmation popup. THE CARD NEVER PRESSES
+#                                 CLAIM, and never clicks the popup; it clicks entry 1 only (with the autodress option off, TWS_AUTODRESS 0, no dress-up window opens)
+# What the server sends (tortoise-wow-d6 src/game/Handlers/ChatHandler.cpp 1286-1334, ObjectMgr.cpp 9552-9700, ShopMgr): the category list from shop_categories
+# (1 Miscellaneous, 2 Skins, 3 Gameplay, 4 Glyphs, 5 Mounts, 6 Companions, 7 Fashion, 8 Illusions) and, per category, its shop_items rows sorted by shopId. The loader
+# SKIPS a row with price 0, a repeated `item`, a missing category, a region_locked that is not the realm's (Europe = 1; Global 0 stays; China 2 is dropped), and the ten
+# race-change items on a PvP realm (the testlab's GameType is 6, RP, so they stay). The client then drops nothing it receives (no recolour list, no subcategory, no
+# gender in this data): every row is a card, a "restricted" one only greyed.
+# EXPECTED COUNTS (SELECT on d6_world.shop_items; t1_world, the testlab's world, has the same 244 rows):
+#   category           rows  dropped by the loader                shown  pages (8 per page)  last page
+#   1 Miscellaneous     15   -                                     15     2                   7
+#   2 Skins             39   -                                     39     5                   7
+#   3 Gameplay          11   -                                     11     2                   3
+#   4 Glyphs             9   -                                      9     2                   1
+#   5 Mounts            59   -                                     59     8                   3
+#   6 Companions        36   -                                     36     5                   4
+#   7 Fashion           51   1 (id 456, item 68070, region 2)      50     7                   2
+#   8 Illusions         24   1 (id 314, item 92041, region 2)      23     3                   7
+#   Icon-branch rows (the ones that threw): Miscellaneous 15 of 15, Gameplay 6 of 11, Mounts 4 of 59 (Skins' 39 are another branch). Glyphs, Companions, Fashion and
+#   Illusions never reach line 779: they are the card's "nothing else broke" half.
+# CASES: one step per category, Krok 1..8 = ids 1..8. Each step opens the window as a player does (the minimap button), clicks the category, then walks every page:
+#   reads the shown cards, the page text and the Next button, takes one shot, clicks entry 1 (Balance 0: no claim), reads the ScriptErrors dialog, then Next.
+#   The step ends by hiding the window (a player's Esc), so the next step opens it again.
+#   Per page the card expects the line  b214 c=<id> [<name>] pg=<k> n=<cards> text=[Page <k>/<pages>] next=<0|1> popup=none  and  b214 c=<id> pg=<k> click=done popup=none.
+#   Every step forbids "ui_script: runtime error" and "bad argument" in trt.log from its mark (a Lua error in a frame script lands there as
+#   "ui_script: runtime error: ..." and opens the ScriptErrors dialog; the card also reads that dialog with ScriptErrors:IsShown()).
+# CONTROL RUN (release BEFORE the fix, same card): FAILED on Miscellaneous and Gameplay (page 1 draws n=1 with text=[Page 1/2]; the loop ends at the first icon entry, ID 15
+# "Race Change Token: High Elf" / ID 71 "Tome of Tactical Escape I") and on Mounts (n=2 PREDICTED: its first entry is a model, the second, ID 235 "Invincible", throws; the
+# analysis sketch said n=1), each also with the ScriptErrors popup and the trt.log lines. Skins, Glyphs, Companions, Fashion and Illusions pass on both releases (no icon-branch row).
+# A CARD PLAYS LIKE A PLAYER: the only GM line is player setup, the `.go xyz` to Stormwind (the Warrior terrace of b213 Krok 1, known ground) and `.gps` as a read. The
+# window is opened by the minimap button's click, the categories and Next by their buttons' Click(); lua only picks the button and READS the window.
+# Characters: `--account admin --char One`, profile testlab, read only: nothing bought, claimed or learned, no DB write. The balance is not set: on 0 the entry click only
+# no-ops; with a balance it would select and enable Claim, which the card still never presses.
+# SPLIT: b214a (Miscellaneous) b214b (Skins) b214c (Gameplay) b214d (Glyphs) b214e (Mounts) b214f (Companions) b214g (Fashion) b214h (Illusions), one category each and
+# standalone with its own `.go` start, for parallel runs; generated by donation_shop_split.py from this file -- edit this file and run the script again. This card runs all eight in a row.
+# NOT RUN when written (2026-10-25). Unproven: that the testlab world answers TW_SHOP "GUILD" addon messages for One (an unguilded character); that benilla's IsShown /
+# IsEnabled answer 1/nil and 1/0 as the card reads them (it accepts nil, false and 0 as "no"); that the page text is English "Page k/n"; the order of the cards on a page.
+# The mark comes after the teleport settled; the checks begin at the mark.
+timeout = 1500
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "b214"
+title = "Donation Rewards shop: every category opens and pages without a Lua error"
+family = "b214"
+generated_by = "hand"
+suites = []
+duration = "l"
+covers = []
+dungeon = ""
+depends = [
+  "trt:Claude outputs/karty/test/b214.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "Miscellaneous (tokens and scrolls): One opens the Donation Rewards window with the minimap button, clicks category Miscellaneous and goes through all 2 pages (15 cards, 7 on the last). Each page must show the right number of cards and the text Page n/2; clicking the first card only selects (balance 0), Claim is not pressed; no Lua error may appear"
+actions = [
+  { lua = "function trtsh(f) if f == nil then return false end local v = f:IsShown() return v ~= nil and v ~= false and v ~= 0 end function trtpopup() if ScriptErrors ~= nil and trtsh(ScriptErrors) then return 'shown' end return 'none' end function trtopen() if trtsh(ShopFrame) then return 'already open' end if MinimapShopFrame:IsEnabled() ~= 1 then return 'button disabled' end MinimapShopFrame:Click('LeftButton') return 'clicked MinimapShopFrame' end function trtn() local n = 0 for i = 1, 8 do if trtsh(getglobal('ShopFrameEntryFrame' .. i)) then n = n + 1 end end return n end function trtcatname(c) local f = getglobal('ShopFrameCategoryFrame' .. c .. 'Name') if f == nil then return '?' end return tostring(f:GetText()) end function trtcat(c) local f = getglobal('ShopFrameCategoryFrame' .. c) if f == nil then return 'no category frame' end f:Click('LeftButton') return 'clicked' end function trtpage(c, pg) local t = 'none' if trtsh(ShopFramePageText) then t = tostring(ShopFramePageText:GetText()) end local nx = 0 if trtsh(ShopFrameNextButton) and ShopFrameNextButton:IsEnabled() == 1 then nx = 1 end local first = '' if trtsh(ShopFrameEntryFrame1) then first = tostring(ShopFrameEntryFrame1Name:GetText()) end return 'b214 c=' .. c .. ' [' .. trtcatname(c) .. '] pg=' .. pg .. ' n=' .. trtn() .. ' text=[' .. t .. '] next=' .. nx .. ' popup=' .. trtpopup() .. ' first=[' .. first .. ']' end function trtnext() if trtsh(ShopFrameNextButton) and ShopFrameNextButton:IsEnabled() == 1 then ShopFrameNextButton:Click('LeftButton') return 'clicked' end return 'next not enabled' end function trtclick1(c, pg) if not trtsh(ShopFrameEntryFrame1) then return 'b214 c=' .. c .. ' pg=' .. pg .. ' click=none popup=' .. trtpopup() end ShopFrameEntryFrame1:Click('LeftButton') local cl = 'disabled' if ShopFrameClaimButton:IsEnabled() == 1 then cl = 'enabled' end return 'b214 c=' .. c .. ' pg=' .. pg .. ' click=done popup=' .. trtpopup() .. ' claim=' .. cl end return 'helpers'" },
+  { say = ".go xyz -8705.41 329.59 111.689 0" }, { wait = 12 },        # Stormwind, the Warrior terrace (b213 Krok 1 start spot: known ground); player setup only
+  { mark = "m1" }, { say = ".gps" }, { wait = 2 },
+  { until = "return MinimapShopFrame ~= nil and MinimapShopFrame:IsEnabled() == 1", every = 1, max = 30 },
+  { lua = "return 'b214 c=1 ' .. trtopen()" },
+  { until = "return trtsh(ShopFrame)", every = 1, max = 8, mark = "w1" },
+  { wait = 4 },                                    # Shop_RefreshEntries re-asks every category and re-draws after 1.5 s (lua 316-336)
+  { lua = "return 'b214 c=1 open shown=' .. (trtsh(ShopFrame) and 1 or 0) .. ' about=' .. (trtsh(ShopFrameAboutFrame) and 1 or 0) .. ' ' .. tostring(ShopFrameBalance:GetText())" },
+  { shot = "misc_open" },
+  { lua = "return 'b214 c=1 category ' .. trtcat(1)" }, { wait = 1 },
+  { until = "return trtn() > 0", every = 1, max = 10 },
+  { lua = "return trtpage(1, 1)" },
+  { shot = "misc_p1" },
+  { lua = "return trtclick1(1, 1)" }, { wait = 1 },
+  { lua = "return 'b214 c=1 pg=2 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(1, 2)" },
+  { shot = "misc_p2" },
+  { lua = "return trtclick1(1, 2)" }, { wait = 1 },
+  { lua = "ShopFrame:Hide() return 'b214 c=1 closed shown=' .. (trtsh(ShopFrame) and 1 or 0)" }, { wait = 1 },
+]
+checks = [
+  { expect = "b214 c=1 open shown=1 about=1", log = "lua", after = "m1", within = 300, min = 1, quote = "Expected: after clicking the minimap button the Donation Rewards window opens (ShopFrame) on page About" },
+  { expect = "b214 c=1 [Miscellaneous] pg=1 n=8 text=[Page 1/2] next=1 popup=none", log = "lua", after = "m1", within = 300, min = 1, quote = "Expected: Miscellaneous, page 1 of 2: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=1 pg=1 click=done popup=none", log = "lua", after = "m1", within = 300, min = 1, quote = "Expected: clicking the first Miscellaneous card, page 1, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=1 [Miscellaneous] pg=2 n=7 text=[Page 2/2] next=0 popup=none", log = "lua", after = "m1", within = 300, min = 1, quote = "Expected: Miscellaneous, page 2 of 2: 7 cards on it, next button disabled, no Lua error window" },
+  { expect = "b214 c=1 pg=2 click=done popup=none", log = "lua", after = "m1", within = 300, min = 1, quote = "Expected: clicking the first Miscellaneous card, page 2, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { forbid = "ui_script: runtime error", log = "trt", after = "m1", quote = "Must not: a client Lua error in the Donation Rewards window (SetPortraitToTexture got an object instead of a name)" },
+  { forbid = "bad argument", log = "trt", after = "m1", quote = "Must not: \"bad argument #1: error converting Lua table to String\" from the Lua client" },
+]
+
+[[step]]
+name = "Krok 2"
+card_text = "Skins (looks, their own icon branch): One opens the Donation Rewards window with the minimap button, clicks category Skins and goes through all 5 pages (39 cards, 7 on the last). Each page must show the right number of cards and the text Page n/5; clicking the first card only selects (balance 0), Claim is not pressed; no Lua error may appear"
+actions = [
+  { lua = "function trtsh(f) if f == nil then return false end local v = f:IsShown() return v ~= nil and v ~= false and v ~= 0 end function trtpopup() if ScriptErrors ~= nil and trtsh(ScriptErrors) then return 'shown' end return 'none' end function trtopen() if trtsh(ShopFrame) then return 'already open' end if MinimapShopFrame:IsEnabled() ~= 1 then return 'button disabled' end MinimapShopFrame:Click('LeftButton') return 'clicked MinimapShopFrame' end function trtn() local n = 0 for i = 1, 8 do if trtsh(getglobal('ShopFrameEntryFrame' .. i)) then n = n + 1 end end return n end function trtcatname(c) local f = getglobal('ShopFrameCategoryFrame' .. c .. 'Name') if f == nil then return '?' end return tostring(f:GetText()) end function trtcat(c) local f = getglobal('ShopFrameCategoryFrame' .. c) if f == nil then return 'no category frame' end f:Click('LeftButton') return 'clicked' end function trtpage(c, pg) local t = 'none' if trtsh(ShopFramePageText) then t = tostring(ShopFramePageText:GetText()) end local nx = 0 if trtsh(ShopFrameNextButton) and ShopFrameNextButton:IsEnabled() == 1 then nx = 1 end local first = '' if trtsh(ShopFrameEntryFrame1) then first = tostring(ShopFrameEntryFrame1Name:GetText()) end return 'b214 c=' .. c .. ' [' .. trtcatname(c) .. '] pg=' .. pg .. ' n=' .. trtn() .. ' text=[' .. t .. '] next=' .. nx .. ' popup=' .. trtpopup() .. ' first=[' .. first .. ']' end function trtnext() if trtsh(ShopFrameNextButton) and ShopFrameNextButton:IsEnabled() == 1 then ShopFrameNextButton:Click('LeftButton') return 'clicked' end return 'next not enabled' end function trtclick1(c, pg) if not trtsh(ShopFrameEntryFrame1) then return 'b214 c=' .. c .. ' pg=' .. pg .. ' click=none popup=' .. trtpopup() end ShopFrameEntryFrame1:Click('LeftButton') local cl = 'disabled' if ShopFrameClaimButton:IsEnabled() == 1 then cl = 'enabled' end return 'b214 c=' .. c .. ' pg=' .. pg .. ' click=done popup=' .. trtpopup() .. ' claim=' .. cl end return 'helpers'" },
+  { say = ".go xyz -8705.41 329.59 111.689 0" }, { wait = 12 },        # Stormwind, the Warrior terrace (b213 Krok 1 start spot: known ground); player setup only
+  { mark = "m2" }, { say = ".gps" }, { wait = 2 },
+  { until = "return MinimapShopFrame ~= nil and MinimapShopFrame:IsEnabled() == 1", every = 1, max = 30 },
+  { lua = "return 'b214 c=2 ' .. trtopen()" },
+  { until = "return trtsh(ShopFrame)", every = 1, max = 8, mark = "w2" },
+  { wait = 4 },                                    # Shop_RefreshEntries re-asks every category and re-draws after 1.5 s (lua 316-336)
+  { lua = "return 'b214 c=2 open shown=' .. (trtsh(ShopFrame) and 1 or 0) .. ' about=' .. (trtsh(ShopFrameAboutFrame) and 1 or 0) .. ' ' .. tostring(ShopFrameBalance:GetText())" },
+  { shot = "skins_open" },
+  { lua = "return 'b214 c=2 category ' .. trtcat(2)" }, { wait = 1 },
+  { until = "return trtn() > 0", every = 1, max = 10 },
+  { lua = "return trtpage(2, 1)" },
+  { shot = "skins_p1" },
+  { lua = "return trtclick1(2, 1)" }, { wait = 1 },
+  { lua = "return 'b214 c=2 pg=2 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(2, 2)" },
+  { shot = "skins_p2" },
+  { lua = "return trtclick1(2, 2)" }, { wait = 1 },
+  { lua = "return 'b214 c=2 pg=3 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(2, 3)" },
+  { shot = "skins_p3" },
+  { lua = "return trtclick1(2, 3)" }, { wait = 1 },
+  { lua = "return 'b214 c=2 pg=4 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(2, 4)" },
+  { shot = "skins_p4" },
+  { lua = "return trtclick1(2, 4)" }, { wait = 1 },
+  { lua = "return 'b214 c=2 pg=5 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(2, 5)" },
+  { shot = "skins_p5" },
+  { lua = "return trtclick1(2, 5)" }, { wait = 1 },
+  { lua = "ShopFrame:Hide() return 'b214 c=2 closed shown=' .. (trtsh(ShopFrame) and 1 or 0)" }, { wait = 1 },
+]
+checks = [
+  { expect = "b214 c=2 open shown=1 about=1", log = "lua", after = "m2", within = 300, min = 1, quote = "Expected: after clicking the minimap button the Donation Rewards window opens (ShopFrame) on page About" },
+  { expect = "b214 c=2 [Skins] pg=1 n=8 text=[Page 1/5] next=1 popup=none", log = "lua", after = "m2", within = 300, min = 1, quote = "Expected: Skins, page 1 of 5: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=2 pg=1 click=done popup=none", log = "lua", after = "m2", within = 300, min = 1, quote = "Expected: clicking the first Skins card, page 1, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=2 [Skins] pg=2 n=8 text=[Page 2/5] next=1 popup=none", log = "lua", after = "m2", within = 300, min = 1, quote = "Expected: Skins, page 2 of 5: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=2 pg=2 click=done popup=none", log = "lua", after = "m2", within = 300, min = 1, quote = "Expected: clicking the first Skins card, page 2, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=2 [Skins] pg=3 n=8 text=[Page 3/5] next=1 popup=none", log = "lua", after = "m2", within = 300, min = 1, quote = "Expected: Skins, page 3 of 5: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=2 pg=3 click=done popup=none", log = "lua", after = "m2", within = 300, min = 1, quote = "Expected: clicking the first Skins card, page 3, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=2 [Skins] pg=4 n=8 text=[Page 4/5] next=1 popup=none", log = "lua", after = "m2", within = 300, min = 1, quote = "Expected: Skins, page 4 of 5: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=2 pg=4 click=done popup=none", log = "lua", after = "m2", within = 300, min = 1, quote = "Expected: clicking the first Skins card, page 4, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=2 [Skins] pg=5 n=7 text=[Page 5/5] next=0 popup=none", log = "lua", after = "m2", within = 300, min = 1, quote = "Expected: Skins, page 5 of 5: 7 cards on it, next button disabled, no Lua error window" },
+  { expect = "b214 c=2 pg=5 click=done popup=none", log = "lua", after = "m2", within = 300, min = 1, quote = "Expected: clicking the first Skins card, page 5, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { forbid = "ui_script: runtime error", log = "trt", after = "m2", quote = "Must not: a client Lua error in the Donation Rewards window (SetPortraitToTexture got an object instead of a name)" },
+  { forbid = "bad argument", log = "trt", after = "m2", quote = "Must not: \"bad argument #1: error converting Lua table to String\" from the Lua client" },
+]
+
+[[step]]
+name = "Krok 3"
+card_text = "Gameplay (tomes): One opens the Donation Rewards window with the minimap button, clicks category Gameplay and goes through all 2 pages (11 cards, 3 on the last). Each page must show the right number of cards and the text Page n/2; clicking the first card only selects (balance 0), Claim is not pressed; no Lua error may appear"
+actions = [
+  { lua = "function trtsh(f) if f == nil then return false end local v = f:IsShown() return v ~= nil and v ~= false and v ~= 0 end function trtpopup() if ScriptErrors ~= nil and trtsh(ScriptErrors) then return 'shown' end return 'none' end function trtopen() if trtsh(ShopFrame) then return 'already open' end if MinimapShopFrame:IsEnabled() ~= 1 then return 'button disabled' end MinimapShopFrame:Click('LeftButton') return 'clicked MinimapShopFrame' end function trtn() local n = 0 for i = 1, 8 do if trtsh(getglobal('ShopFrameEntryFrame' .. i)) then n = n + 1 end end return n end function trtcatname(c) local f = getglobal('ShopFrameCategoryFrame' .. c .. 'Name') if f == nil then return '?' end return tostring(f:GetText()) end function trtcat(c) local f = getglobal('ShopFrameCategoryFrame' .. c) if f == nil then return 'no category frame' end f:Click('LeftButton') return 'clicked' end function trtpage(c, pg) local t = 'none' if trtsh(ShopFramePageText) then t = tostring(ShopFramePageText:GetText()) end local nx = 0 if trtsh(ShopFrameNextButton) and ShopFrameNextButton:IsEnabled() == 1 then nx = 1 end local first = '' if trtsh(ShopFrameEntryFrame1) then first = tostring(ShopFrameEntryFrame1Name:GetText()) end return 'b214 c=' .. c .. ' [' .. trtcatname(c) .. '] pg=' .. pg .. ' n=' .. trtn() .. ' text=[' .. t .. '] next=' .. nx .. ' popup=' .. trtpopup() .. ' first=[' .. first .. ']' end function trtnext() if trtsh(ShopFrameNextButton) and ShopFrameNextButton:IsEnabled() == 1 then ShopFrameNextButton:Click('LeftButton') return 'clicked' end return 'next not enabled' end function trtclick1(c, pg) if not trtsh(ShopFrameEntryFrame1) then return 'b214 c=' .. c .. ' pg=' .. pg .. ' click=none popup=' .. trtpopup() end ShopFrameEntryFrame1:Click('LeftButton') local cl = 'disabled' if ShopFrameClaimButton:IsEnabled() == 1 then cl = 'enabled' end return 'b214 c=' .. c .. ' pg=' .. pg .. ' click=done popup=' .. trtpopup() .. ' claim=' .. cl end return 'helpers'" },
+  { say = ".go xyz -8705.41 329.59 111.689 0" }, { wait = 12 },        # Stormwind, the Warrior terrace (b213 Krok 1 start spot: known ground); player setup only
+  { mark = "m3" }, { say = ".gps" }, { wait = 2 },
+  { until = "return MinimapShopFrame ~= nil and MinimapShopFrame:IsEnabled() == 1", every = 1, max = 30 },
+  { lua = "return 'b214 c=3 ' .. trtopen()" },
+  { until = "return trtsh(ShopFrame)", every = 1, max = 8, mark = "w3" },
+  { wait = 4 },                                    # Shop_RefreshEntries re-asks every category and re-draws after 1.5 s (lua 316-336)
+  { lua = "return 'b214 c=3 open shown=' .. (trtsh(ShopFrame) and 1 or 0) .. ' about=' .. (trtsh(ShopFrameAboutFrame) and 1 or 0) .. ' ' .. tostring(ShopFrameBalance:GetText())" },
+  { shot = "gameplay_open" },
+  { lua = "return 'b214 c=3 category ' .. trtcat(3)" }, { wait = 1 },
+  { until = "return trtn() > 0", every = 1, max = 10 },
+  { lua = "return trtpage(3, 1)" },
+  { shot = "gameplay_p1" },
+  { lua = "return trtclick1(3, 1)" }, { wait = 1 },
+  { lua = "return 'b214 c=3 pg=2 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(3, 2)" },
+  { shot = "gameplay_p2" },
+  { lua = "return trtclick1(3, 2)" }, { wait = 1 },
+  { lua = "ShopFrame:Hide() return 'b214 c=3 closed shown=' .. (trtsh(ShopFrame) and 1 or 0)" }, { wait = 1 },
+]
+checks = [
+  { expect = "b214 c=3 open shown=1 about=1", log = "lua", after = "m3", within = 300, min = 1, quote = "Expected: after clicking the minimap button the Donation Rewards window opens (ShopFrame) on page About" },
+  { expect = "b214 c=3 [Gameplay] pg=1 n=8 text=[Page 1/2] next=1 popup=none", log = "lua", after = "m3", within = 300, min = 1, quote = "Expected: Gameplay, page 1 of 2: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=3 pg=1 click=done popup=none", log = "lua", after = "m3", within = 300, min = 1, quote = "Expected: clicking the first Gameplay card, page 1, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=3 [Gameplay] pg=2 n=3 text=[Page 2/2] next=0 popup=none", log = "lua", after = "m3", within = 300, min = 1, quote = "Expected: Gameplay, page 2 of 2: 3 cards on it, next button disabled, no Lua error window" },
+  { expect = "b214 c=3 pg=2 click=done popup=none", log = "lua", after = "m3", within = 300, min = 1, quote = "Expected: clicking the first Gameplay card, page 2, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { forbid = "ui_script: runtime error", log = "trt", after = "m3", quote = "Must not: a client Lua error in the Donation Rewards window (SetPortraitToTexture got an object instead of a name)" },
+  { forbid = "bad argument", log = "trt", after = "m3", quote = "Must not: \"bad argument #1: error converting Lua table to String\" from the Lua client" },
+]
+
+[[step]]
+name = "Krok 4"
+card_text = "Glyphs: One opens the Donation Rewards window with the minimap button, clicks category Glyphs and goes through all 2 pages (9 cards, 1 on the last). Each page must show the right number of cards and the text Page n/2; clicking the first card only selects (balance 0), Claim is not pressed; no Lua error may appear"
+actions = [
+  { lua = "function trtsh(f) if f == nil then return false end local v = f:IsShown() return v ~= nil and v ~= false and v ~= 0 end function trtpopup() if ScriptErrors ~= nil and trtsh(ScriptErrors) then return 'shown' end return 'none' end function trtopen() if trtsh(ShopFrame) then return 'already open' end if MinimapShopFrame:IsEnabled() ~= 1 then return 'button disabled' end MinimapShopFrame:Click('LeftButton') return 'clicked MinimapShopFrame' end function trtn() local n = 0 for i = 1, 8 do if trtsh(getglobal('ShopFrameEntryFrame' .. i)) then n = n + 1 end end return n end function trtcatname(c) local f = getglobal('ShopFrameCategoryFrame' .. c .. 'Name') if f == nil then return '?' end return tostring(f:GetText()) end function trtcat(c) local f = getglobal('ShopFrameCategoryFrame' .. c) if f == nil then return 'no category frame' end f:Click('LeftButton') return 'clicked' end function trtpage(c, pg) local t = 'none' if trtsh(ShopFramePageText) then t = tostring(ShopFramePageText:GetText()) end local nx = 0 if trtsh(ShopFrameNextButton) and ShopFrameNextButton:IsEnabled() == 1 then nx = 1 end local first = '' if trtsh(ShopFrameEntryFrame1) then first = tostring(ShopFrameEntryFrame1Name:GetText()) end return 'b214 c=' .. c .. ' [' .. trtcatname(c) .. '] pg=' .. pg .. ' n=' .. trtn() .. ' text=[' .. t .. '] next=' .. nx .. ' popup=' .. trtpopup() .. ' first=[' .. first .. ']' end function trtnext() if trtsh(ShopFrameNextButton) and ShopFrameNextButton:IsEnabled() == 1 then ShopFrameNextButton:Click('LeftButton') return 'clicked' end return 'next not enabled' end function trtclick1(c, pg) if not trtsh(ShopFrameEntryFrame1) then return 'b214 c=' .. c .. ' pg=' .. pg .. ' click=none popup=' .. trtpopup() end ShopFrameEntryFrame1:Click('LeftButton') local cl = 'disabled' if ShopFrameClaimButton:IsEnabled() == 1 then cl = 'enabled' end return 'b214 c=' .. c .. ' pg=' .. pg .. ' click=done popup=' .. trtpopup() .. ' claim=' .. cl end return 'helpers'" },
+  { say = ".go xyz -8705.41 329.59 111.689 0" }, { wait = 12 },        # Stormwind, the Warrior terrace (b213 Krok 1 start spot: known ground); player setup only
+  { mark = "m4" }, { say = ".gps" }, { wait = 2 },
+  { until = "return MinimapShopFrame ~= nil and MinimapShopFrame:IsEnabled() == 1", every = 1, max = 30 },
+  { lua = "return 'b214 c=4 ' .. trtopen()" },
+  { until = "return trtsh(ShopFrame)", every = 1, max = 8, mark = "w4" },
+  { wait = 4 },                                    # Shop_RefreshEntries re-asks every category and re-draws after 1.5 s (lua 316-336)
+  { lua = "return 'b214 c=4 open shown=' .. (trtsh(ShopFrame) and 1 or 0) .. ' about=' .. (trtsh(ShopFrameAboutFrame) and 1 or 0) .. ' ' .. tostring(ShopFrameBalance:GetText())" },
+  { shot = "glyphs_open" },
+  { lua = "return 'b214 c=4 category ' .. trtcat(4)" }, { wait = 1 },
+  { until = "return trtn() > 0", every = 1, max = 10 },
+  { lua = "return trtpage(4, 1)" },
+  { shot = "glyphs_p1" },
+  { lua = "return trtclick1(4, 1)" }, { wait = 1 },
+  { lua = "return 'b214 c=4 pg=2 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(4, 2)" },
+  { shot = "glyphs_p2" },
+  { lua = "return trtclick1(4, 2)" }, { wait = 1 },
+  { lua = "ShopFrame:Hide() return 'b214 c=4 closed shown=' .. (trtsh(ShopFrame) and 1 or 0)" }, { wait = 1 },
+]
+checks = [
+  { expect = "b214 c=4 open shown=1 about=1", log = "lua", after = "m4", within = 300, min = 1, quote = "Expected: after clicking the minimap button the Donation Rewards window opens (ShopFrame) on page About" },
+  { expect = "b214 c=4 [Glyphs] pg=1 n=8 text=[Page 1/2] next=1 popup=none", log = "lua", after = "m4", within = 300, min = 1, quote = "Expected: Glyphs, page 1 of 2: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=4 pg=1 click=done popup=none", log = "lua", after = "m4", within = 300, min = 1, quote = "Expected: clicking the first Glyphs card, page 1, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=4 [Glyphs] pg=2 n=1 text=[Page 2/2] next=0 popup=none", log = "lua", after = "m4", within = 300, min = 1, quote = "Expected: Glyphs, page 2 of 2: 1 cards on it, next button disabled, no Lua error window" },
+  { expect = "b214 c=4 pg=2 click=done popup=none", log = "lua", after = "m4", within = 300, min = 1, quote = "Expected: clicking the first Glyphs card, page 2, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { forbid = "ui_script: runtime error", log = "trt", after = "m4", quote = "Must not: a client Lua error in the Donation Rewards window (SetPortraitToTexture got an object instead of a name)" },
+  { forbid = "bad argument", log = "trt", after = "m4", quote = "Must not: \"bad argument #1: error converting Lua table to String\" from the Lua client" },
+]
+
+[[step]]
+name = "Krok 5"
+card_text = "Mounts (riding mounts): One opens the Donation Rewards window with the minimap button, clicks category Mounts and goes through all 8 pages (59 cards, 3 on the last). Each page must show the right number of cards and the text Page n/8; clicking the first card only selects (balance 0), Claim is not pressed; no Lua error may appear"
+actions = [
+  { lua = "function trtsh(f) if f == nil then return false end local v = f:IsShown() return v ~= nil and v ~= false and v ~= 0 end function trtpopup() if ScriptErrors ~= nil and trtsh(ScriptErrors) then return 'shown' end return 'none' end function trtopen() if trtsh(ShopFrame) then return 'already open' end if MinimapShopFrame:IsEnabled() ~= 1 then return 'button disabled' end MinimapShopFrame:Click('LeftButton') return 'clicked MinimapShopFrame' end function trtn() local n = 0 for i = 1, 8 do if trtsh(getglobal('ShopFrameEntryFrame' .. i)) then n = n + 1 end end return n end function trtcatname(c) local f = getglobal('ShopFrameCategoryFrame' .. c .. 'Name') if f == nil then return '?' end return tostring(f:GetText()) end function trtcat(c) local f = getglobal('ShopFrameCategoryFrame' .. c) if f == nil then return 'no category frame' end f:Click('LeftButton') return 'clicked' end function trtpage(c, pg) local t = 'none' if trtsh(ShopFramePageText) then t = tostring(ShopFramePageText:GetText()) end local nx = 0 if trtsh(ShopFrameNextButton) and ShopFrameNextButton:IsEnabled() == 1 then nx = 1 end local first = '' if trtsh(ShopFrameEntryFrame1) then first = tostring(ShopFrameEntryFrame1Name:GetText()) end return 'b214 c=' .. c .. ' [' .. trtcatname(c) .. '] pg=' .. pg .. ' n=' .. trtn() .. ' text=[' .. t .. '] next=' .. nx .. ' popup=' .. trtpopup() .. ' first=[' .. first .. ']' end function trtnext() if trtsh(ShopFrameNextButton) and ShopFrameNextButton:IsEnabled() == 1 then ShopFrameNextButton:Click('LeftButton') return 'clicked' end return 'next not enabled' end function trtclick1(c, pg) if not trtsh(ShopFrameEntryFrame1) then return 'b214 c=' .. c .. ' pg=' .. pg .. ' click=none popup=' .. trtpopup() end ShopFrameEntryFrame1:Click('LeftButton') local cl = 'disabled' if ShopFrameClaimButton:IsEnabled() == 1 then cl = 'enabled' end return 'b214 c=' .. c .. ' pg=' .. pg .. ' click=done popup=' .. trtpopup() .. ' claim=' .. cl end return 'helpers'" },
+  { say = ".go xyz -8705.41 329.59 111.689 0" }, { wait = 12 },        # Stormwind, the Warrior terrace (b213 Krok 1 start spot: known ground); player setup only
+  { mark = "m5" }, { say = ".gps" }, { wait = 2 },
+  { until = "return MinimapShopFrame ~= nil and MinimapShopFrame:IsEnabled() == 1", every = 1, max = 30 },
+  { lua = "return 'b214 c=5 ' .. trtopen()" },
+  { until = "return trtsh(ShopFrame)", every = 1, max = 8, mark = "w5" },
+  { wait = 4 },                                    # Shop_RefreshEntries re-asks every category and re-draws after 1.5 s (lua 316-336)
+  { lua = "return 'b214 c=5 open shown=' .. (trtsh(ShopFrame) and 1 or 0) .. ' about=' .. (trtsh(ShopFrameAboutFrame) and 1 or 0) .. ' ' .. tostring(ShopFrameBalance:GetText())" },
+  { shot = "mounts_open" },
+  { lua = "return 'b214 c=5 category ' .. trtcat(5)" }, { wait = 1 },
+  { until = "return trtn() > 0", every = 1, max = 10 },
+  { lua = "return trtpage(5, 1)" },
+  { shot = "mounts_p1" },
+  { lua = "return trtclick1(5, 1)" }, { wait = 1 },
+  { lua = "return 'b214 c=5 pg=2 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(5, 2)" },
+  { shot = "mounts_p2" },
+  { lua = "return trtclick1(5, 2)" }, { wait = 1 },
+  { lua = "return 'b214 c=5 pg=3 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(5, 3)" },
+  { shot = "mounts_p3" },
+  { lua = "return trtclick1(5, 3)" }, { wait = 1 },
+  { lua = "return 'b214 c=5 pg=4 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(5, 4)" },
+  { shot = "mounts_p4" },
+  { lua = "return trtclick1(5, 4)" }, { wait = 1 },
+  { lua = "return 'b214 c=5 pg=5 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(5, 5)" },
+  { shot = "mounts_p5" },
+  { lua = "return trtclick1(5, 5)" }, { wait = 1 },
+  { lua = "return 'b214 c=5 pg=6 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(5, 6)" },
+  { shot = "mounts_p6" },
+  { lua = "return trtclick1(5, 6)" }, { wait = 1 },
+  { lua = "return 'b214 c=5 pg=7 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(5, 7)" },
+  { shot = "mounts_p7" },
+  { lua = "return trtclick1(5, 7)" }, { wait = 1 },
+  { lua = "return 'b214 c=5 pg=8 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(5, 8)" },
+  { shot = "mounts_p8" },
+  { lua = "return trtclick1(5, 8)" }, { wait = 1 },
+  { lua = "ShopFrame:Hide() return 'b214 c=5 closed shown=' .. (trtsh(ShopFrame) and 1 or 0)" }, { wait = 1 },
+]
+checks = [
+  { expect = "b214 c=5 open shown=1 about=1", log = "lua", after = "m5", within = 300, min = 1, quote = "Expected: after clicking the minimap button the Donation Rewards window opens (ShopFrame) on page About" },
+  { expect = "b214 c=5 [Mounts] pg=1 n=8 text=[Page 1/8] next=1 popup=none", log = "lua", after = "m5", within = 300, min = 1, quote = "Expected: Mounts, page 1 of 8: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=5 pg=1 click=done popup=none", log = "lua", after = "m5", within = 300, min = 1, quote = "Expected: clicking the first Mounts card, page 1, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=5 [Mounts] pg=2 n=8 text=[Page 2/8] next=1 popup=none", log = "lua", after = "m5", within = 300, min = 1, quote = "Expected: Mounts, page 2 of 8: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=5 pg=2 click=done popup=none", log = "lua", after = "m5", within = 300, min = 1, quote = "Expected: clicking the first Mounts card, page 2, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=5 [Mounts] pg=3 n=8 text=[Page 3/8] next=1 popup=none", log = "lua", after = "m5", within = 300, min = 1, quote = "Expected: Mounts, page 3 of 8: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=5 pg=3 click=done popup=none", log = "lua", after = "m5", within = 300, min = 1, quote = "Expected: clicking the first Mounts card, page 3, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=5 [Mounts] pg=4 n=8 text=[Page 4/8] next=1 popup=none", log = "lua", after = "m5", within = 300, min = 1, quote = "Expected: Mounts, page 4 of 8: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=5 pg=4 click=done popup=none", log = "lua", after = "m5", within = 300, min = 1, quote = "Expected: clicking the first Mounts card, page 4, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=5 [Mounts] pg=5 n=8 text=[Page 5/8] next=1 popup=none", log = "lua", after = "m5", within = 300, min = 1, quote = "Expected: Mounts, page 5 of 8: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=5 pg=5 click=done popup=none", log = "lua", after = "m5", within = 300, min = 1, quote = "Expected: clicking the first Mounts card, page 5, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=5 [Mounts] pg=6 n=8 text=[Page 6/8] next=1 popup=none", log = "lua", after = "m5", within = 300, min = 1, quote = "Expected: Mounts, page 6 of 8: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=5 pg=6 click=done popup=none", log = "lua", after = "m5", within = 300, min = 1, quote = "Expected: clicking the first Mounts card, page 6, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=5 [Mounts] pg=7 n=8 text=[Page 7/8] next=1 popup=none", log = "lua", after = "m5", within = 300, min = 1, quote = "Expected: Mounts, page 7 of 8: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=5 pg=7 click=done popup=none", log = "lua", after = "m5", within = 300, min = 1, quote = "Expected: clicking the first Mounts card, page 7, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=5 [Mounts] pg=8 n=3 text=[Page 8/8] next=0 popup=none", log = "lua", after = "m5", within = 300, min = 1, quote = "Expected: Mounts, page 8 of 8: 3 cards on it, next button disabled, no Lua error window" },
+  { expect = "b214 c=5 pg=8 click=done popup=none", log = "lua", after = "m5", within = 300, min = 1, quote = "Expected: clicking the first Mounts card, page 8, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { forbid = "ui_script: runtime error", log = "trt", after = "m5", quote = "Must not: a client Lua error in the Donation Rewards window (SetPortraitToTexture got an object instead of a name)" },
+  { forbid = "bad argument", log = "trt", after = "m5", quote = "Must not: \"bad argument #1: error converting Lua table to String\" from the Lua client" },
+]
+
+[[step]]
+name = "Krok 6"
+card_text = "Companions (companions): One opens the Donation Rewards window with the minimap button, clicks category Companions and goes through all 5 pages (36 cards, 4 on the last). Each page must show the right number of cards and the text Page n/5; clicking the first card only selects (balance 0), Claim is not pressed; no Lua error may appear"
+actions = [
+  { lua = "function trtsh(f) if f == nil then return false end local v = f:IsShown() return v ~= nil and v ~= false and v ~= 0 end function trtpopup() if ScriptErrors ~= nil and trtsh(ScriptErrors) then return 'shown' end return 'none' end function trtopen() if trtsh(ShopFrame) then return 'already open' end if MinimapShopFrame:IsEnabled() ~= 1 then return 'button disabled' end MinimapShopFrame:Click('LeftButton') return 'clicked MinimapShopFrame' end function trtn() local n = 0 for i = 1, 8 do if trtsh(getglobal('ShopFrameEntryFrame' .. i)) then n = n + 1 end end return n end function trtcatname(c) local f = getglobal('ShopFrameCategoryFrame' .. c .. 'Name') if f == nil then return '?' end return tostring(f:GetText()) end function trtcat(c) local f = getglobal('ShopFrameCategoryFrame' .. c) if f == nil then return 'no category frame' end f:Click('LeftButton') return 'clicked' end function trtpage(c, pg) local t = 'none' if trtsh(ShopFramePageText) then t = tostring(ShopFramePageText:GetText()) end local nx = 0 if trtsh(ShopFrameNextButton) and ShopFrameNextButton:IsEnabled() == 1 then nx = 1 end local first = '' if trtsh(ShopFrameEntryFrame1) then first = tostring(ShopFrameEntryFrame1Name:GetText()) end return 'b214 c=' .. c .. ' [' .. trtcatname(c) .. '] pg=' .. pg .. ' n=' .. trtn() .. ' text=[' .. t .. '] next=' .. nx .. ' popup=' .. trtpopup() .. ' first=[' .. first .. ']' end function trtnext() if trtsh(ShopFrameNextButton) and ShopFrameNextButton:IsEnabled() == 1 then ShopFrameNextButton:Click('LeftButton') return 'clicked' end return 'next not enabled' end function trtclick1(c, pg) if not trtsh(ShopFrameEntryFrame1) then return 'b214 c=' .. c .. ' pg=' .. pg .. ' click=none popup=' .. trtpopup() end ShopFrameEntryFrame1:Click('LeftButton') local cl = 'disabled' if ShopFrameClaimButton:IsEnabled() == 1 then cl = 'enabled' end return 'b214 c=' .. c .. ' pg=' .. pg .. ' click=done popup=' .. trtpopup() .. ' claim=' .. cl end return 'helpers'" },
+  { say = ".go xyz -8705.41 329.59 111.689 0" }, { wait = 12 },        # Stormwind, the Warrior terrace (b213 Krok 1 start spot: known ground); player setup only
+  { mark = "m6" }, { say = ".gps" }, { wait = 2 },
+  { until = "return MinimapShopFrame ~= nil and MinimapShopFrame:IsEnabled() == 1", every = 1, max = 30 },
+  { lua = "return 'b214 c=6 ' .. trtopen()" },
+  { until = "return trtsh(ShopFrame)", every = 1, max = 8, mark = "w6" },
+  { wait = 4 },                                    # Shop_RefreshEntries re-asks every category and re-draws after 1.5 s (lua 316-336)
+  { lua = "return 'b214 c=6 open shown=' .. (trtsh(ShopFrame) and 1 or 0) .. ' about=' .. (trtsh(ShopFrameAboutFrame) and 1 or 0) .. ' ' .. tostring(ShopFrameBalance:GetText())" },
+  { shot = "companions_open" },
+  { lua = "return 'b214 c=6 category ' .. trtcat(6)" }, { wait = 1 },
+  { until = "return trtn() > 0", every = 1, max = 10 },
+  { lua = "return trtpage(6, 1)" },
+  { shot = "companions_p1" },
+  { lua = "return trtclick1(6, 1)" }, { wait = 1 },
+  { lua = "return 'b214 c=6 pg=2 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(6, 2)" },
+  { shot = "companions_p2" },
+  { lua = "return trtclick1(6, 2)" }, { wait = 1 },
+  { lua = "return 'b214 c=6 pg=3 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(6, 3)" },
+  { shot = "companions_p3" },
+  { lua = "return trtclick1(6, 3)" }, { wait = 1 },
+  { lua = "return 'b214 c=6 pg=4 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(6, 4)" },
+  { shot = "companions_p4" },
+  { lua = "return trtclick1(6, 4)" }, { wait = 1 },
+  { lua = "return 'b214 c=6 pg=5 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(6, 5)" },
+  { shot = "companions_p5" },
+  { lua = "return trtclick1(6, 5)" }, { wait = 1 },
+  { lua = "ShopFrame:Hide() return 'b214 c=6 closed shown=' .. (trtsh(ShopFrame) and 1 or 0)" }, { wait = 1 },
+]
+checks = [
+  { expect = "b214 c=6 open shown=1 about=1", log = "lua", after = "m6", within = 300, min = 1, quote = "Expected: after clicking the minimap button the Donation Rewards window opens (ShopFrame) on page About" },
+  { expect = "b214 c=6 [Companions] pg=1 n=8 text=[Page 1/5] next=1 popup=none", log = "lua", after = "m6", within = 300, min = 1, quote = "Expected: Companions, page 1 of 5: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=6 pg=1 click=done popup=none", log = "lua", after = "m6", within = 300, min = 1, quote = "Expected: clicking the first Companions card, page 1, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=6 [Companions] pg=2 n=8 text=[Page 2/5] next=1 popup=none", log = "lua", after = "m6", within = 300, min = 1, quote = "Expected: Companions, page 2 of 5: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=6 pg=2 click=done popup=none", log = "lua", after = "m6", within = 300, min = 1, quote = "Expected: clicking the first Companions card, page 2, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=6 [Companions] pg=3 n=8 text=[Page 3/5] next=1 popup=none", log = "lua", after = "m6", within = 300, min = 1, quote = "Expected: Companions, page 3 of 5: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=6 pg=3 click=done popup=none", log = "lua", after = "m6", within = 300, min = 1, quote = "Expected: clicking the first Companions card, page 3, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=6 [Companions] pg=4 n=8 text=[Page 4/5] next=1 popup=none", log = "lua", after = "m6", within = 300, min = 1, quote = "Expected: Companions, page 4 of 5: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=6 pg=4 click=done popup=none", log = "lua", after = "m6", within = 300, min = 1, quote = "Expected: clicking the first Companions card, page 4, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=6 [Companions] pg=5 n=4 text=[Page 5/5] next=0 popup=none", log = "lua", after = "m6", within = 300, min = 1, quote = "Expected: Companions, page 5 of 5: 4 cards on it, next button disabled, no Lua error window" },
+  { expect = "b214 c=6 pg=5 click=done popup=none", log = "lua", after = "m6", within = 300, min = 1, quote = "Expected: clicking the first Companions card, page 5, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { forbid = "ui_script: runtime error", log = "trt", after = "m6", quote = "Must not: a client Lua error in the Donation Rewards window (SetPortraitToTexture got an object instead of a name)" },
+  { forbid = "bad argument", log = "trt", after = "m6", quote = "Must not: \"bad argument #1: error converting Lua table to String\" from the Lua client" },
+]
+
+[[step]]
+name = "Krok 7"
+card_text = "Fashion (clothes): One opens the Donation Rewards window with the minimap button, clicks category Fashion and goes through all 7 pages (50 cards, 2 on the last). Each page must show the right number of cards and the text Page n/7; clicking the first card only selects (balance 0), Claim is not pressed; no Lua error may appear"
+actions = [
+  { lua = "function trtsh(f) if f == nil then return false end local v = f:IsShown() return v ~= nil and v ~= false and v ~= 0 end function trtpopup() if ScriptErrors ~= nil and trtsh(ScriptErrors) then return 'shown' end return 'none' end function trtopen() if trtsh(ShopFrame) then return 'already open' end if MinimapShopFrame:IsEnabled() ~= 1 then return 'button disabled' end MinimapShopFrame:Click('LeftButton') return 'clicked MinimapShopFrame' end function trtn() local n = 0 for i = 1, 8 do if trtsh(getglobal('ShopFrameEntryFrame' .. i)) then n = n + 1 end end return n end function trtcatname(c) local f = getglobal('ShopFrameCategoryFrame' .. c .. 'Name') if f == nil then return '?' end return tostring(f:GetText()) end function trtcat(c) local f = getglobal('ShopFrameCategoryFrame' .. c) if f == nil then return 'no category frame' end f:Click('LeftButton') return 'clicked' end function trtpage(c, pg) local t = 'none' if trtsh(ShopFramePageText) then t = tostring(ShopFramePageText:GetText()) end local nx = 0 if trtsh(ShopFrameNextButton) and ShopFrameNextButton:IsEnabled() == 1 then nx = 1 end local first = '' if trtsh(ShopFrameEntryFrame1) then first = tostring(ShopFrameEntryFrame1Name:GetText()) end return 'b214 c=' .. c .. ' [' .. trtcatname(c) .. '] pg=' .. pg .. ' n=' .. trtn() .. ' text=[' .. t .. '] next=' .. nx .. ' popup=' .. trtpopup() .. ' first=[' .. first .. ']' end function trtnext() if trtsh(ShopFrameNextButton) and ShopFrameNextButton:IsEnabled() == 1 then ShopFrameNextButton:Click('LeftButton') return 'clicked' end return 'next not enabled' end function trtclick1(c, pg) if not trtsh(ShopFrameEntryFrame1) then return 'b214 c=' .. c .. ' pg=' .. pg .. ' click=none popup=' .. trtpopup() end ShopFrameEntryFrame1:Click('LeftButton') local cl = 'disabled' if ShopFrameClaimButton:IsEnabled() == 1 then cl = 'enabled' end return 'b214 c=' .. c .. ' pg=' .. pg .. ' click=done popup=' .. trtpopup() .. ' claim=' .. cl end return 'helpers'" },
+  { say = ".go xyz -8705.41 329.59 111.689 0" }, { wait = 12 },        # Stormwind, the Warrior terrace (b213 Krok 1 start spot: known ground); player setup only
+  { mark = "m7" }, { say = ".gps" }, { wait = 2 },
+  { until = "return MinimapShopFrame ~= nil and MinimapShopFrame:IsEnabled() == 1", every = 1, max = 30 },
+  { lua = "return 'b214 c=7 ' .. trtopen()" },
+  { until = "return trtsh(ShopFrame)", every = 1, max = 8, mark = "w7" },
+  { wait = 4 },                                    # Shop_RefreshEntries re-asks every category and re-draws after 1.5 s (lua 316-336)
+  { lua = "return 'b214 c=7 open shown=' .. (trtsh(ShopFrame) and 1 or 0) .. ' about=' .. (trtsh(ShopFrameAboutFrame) and 1 or 0) .. ' ' .. tostring(ShopFrameBalance:GetText())" },
+  { shot = "fashion_open" },
+  { lua = "return 'b214 c=7 category ' .. trtcat(7)" }, { wait = 1 },
+  { until = "return trtn() > 0", every = 1, max = 10 },
+  { lua = "return trtpage(7, 1)" },
+  { shot = "fashion_p1" },
+  { lua = "return trtclick1(7, 1)" }, { wait = 1 },
+  { lua = "return 'b214 c=7 pg=2 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(7, 2)" },
+  { shot = "fashion_p2" },
+  { lua = "return trtclick1(7, 2)" }, { wait = 1 },
+  { lua = "return 'b214 c=7 pg=3 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(7, 3)" },
+  { shot = "fashion_p3" },
+  { lua = "return trtclick1(7, 3)" }, { wait = 1 },
+  { lua = "return 'b214 c=7 pg=4 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(7, 4)" },
+  { shot = "fashion_p4" },
+  { lua = "return trtclick1(7, 4)" }, { wait = 1 },
+  { lua = "return 'b214 c=7 pg=5 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(7, 5)" },
+  { shot = "fashion_p5" },
+  { lua = "return trtclick1(7, 5)" }, { wait = 1 },
+  { lua = "return 'b214 c=7 pg=6 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(7, 6)" },
+  { shot = "fashion_p6" },
+  { lua = "return trtclick1(7, 6)" }, { wait = 1 },
+  { lua = "return 'b214 c=7 pg=7 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(7, 7)" },
+  { shot = "fashion_p7" },
+  { lua = "return trtclick1(7, 7)" }, { wait = 1 },
+  { lua = "ShopFrame:Hide() return 'b214 c=7 closed shown=' .. (trtsh(ShopFrame) and 1 or 0)" }, { wait = 1 },
+]
+checks = [
+  { expect = "b214 c=7 open shown=1 about=1", log = "lua", after = "m7", within = 300, min = 1, quote = "Expected: after clicking the minimap button the Donation Rewards window opens (ShopFrame) on page About" },
+  { expect = "b214 c=7 [Fashion] pg=1 n=8 text=[Page 1/7] next=1 popup=none", log = "lua", after = "m7", within = 300, min = 1, quote = "Expected: Fashion, page 1 of 7: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=7 pg=1 click=done popup=none", log = "lua", after = "m7", within = 300, min = 1, quote = "Expected: clicking the first Fashion card, page 1, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=7 [Fashion] pg=2 n=8 text=[Page 2/7] next=1 popup=none", log = "lua", after = "m7", within = 300, min = 1, quote = "Expected: Fashion, page 2 of 7: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=7 pg=2 click=done popup=none", log = "lua", after = "m7", within = 300, min = 1, quote = "Expected: clicking the first Fashion card, page 2, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=7 [Fashion] pg=3 n=8 text=[Page 3/7] next=1 popup=none", log = "lua", after = "m7", within = 300, min = 1, quote = "Expected: Fashion, page 3 of 7: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=7 pg=3 click=done popup=none", log = "lua", after = "m7", within = 300, min = 1, quote = "Expected: clicking the first Fashion card, page 3, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=7 [Fashion] pg=4 n=8 text=[Page 4/7] next=1 popup=none", log = "lua", after = "m7", within = 300, min = 1, quote = "Expected: Fashion, page 4 of 7: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=7 pg=4 click=done popup=none", log = "lua", after = "m7", within = 300, min = 1, quote = "Expected: clicking the first Fashion card, page 4, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=7 [Fashion] pg=5 n=8 text=[Page 5/7] next=1 popup=none", log = "lua", after = "m7", within = 300, min = 1, quote = "Expected: Fashion, page 5 of 7: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=7 pg=5 click=done popup=none", log = "lua", after = "m7", within = 300, min = 1, quote = "Expected: clicking the first Fashion card, page 5, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=7 [Fashion] pg=6 n=8 text=[Page 6/7] next=1 popup=none", log = "lua", after = "m7", within = 300, min = 1, quote = "Expected: Fashion, page 6 of 7: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=7 pg=6 click=done popup=none", log = "lua", after = "m7", within = 300, min = 1, quote = "Expected: clicking the first Fashion card, page 6, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=7 [Fashion] pg=7 n=2 text=[Page 7/7] next=0 popup=none", log = "lua", after = "m7", within = 300, min = 1, quote = "Expected: Fashion, page 7 of 7: 2 cards on it, next button disabled, no Lua error window" },
+  { expect = "b214 c=7 pg=7 click=done popup=none", log = "lua", after = "m7", within = 300, min = 1, quote = "Expected: clicking the first Fashion card, page 7, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { forbid = "ui_script: runtime error", log = "trt", after = "m7", quote = "Must not: a client Lua error in the Donation Rewards window (SetPortraitToTexture got an object instead of a name)" },
+  { forbid = "bad argument", log = "trt", after = "m7", quote = "Must not: \"bad argument #1: error converting Lua table to String\" from the Lua client" },
+]
+
+[[step]]
+name = "Krok 8"
+card_text = "Illusions: One opens the Donation Rewards window with the minimap button, clicks category Illusions and goes through all 3 pages (23 cards, 7 on the last). Each page must show the right number of cards and the text Page n/3; clicking the first card only selects (balance 0), Claim is not pressed; no Lua error may appear"
+actions = [
+  { lua = "function trtsh(f) if f == nil then return false end local v = f:IsShown() return v ~= nil and v ~= false and v ~= 0 end function trtpopup() if ScriptErrors ~= nil and trtsh(ScriptErrors) then return 'shown' end return 'none' end function trtopen() if trtsh(ShopFrame) then return 'already open' end if MinimapShopFrame:IsEnabled() ~= 1 then return 'button disabled' end MinimapShopFrame:Click('LeftButton') return 'clicked MinimapShopFrame' end function trtn() local n = 0 for i = 1, 8 do if trtsh(getglobal('ShopFrameEntryFrame' .. i)) then n = n + 1 end end return n end function trtcatname(c) local f = getglobal('ShopFrameCategoryFrame' .. c .. 'Name') if f == nil then return '?' end return tostring(f:GetText()) end function trtcat(c) local f = getglobal('ShopFrameCategoryFrame' .. c) if f == nil then return 'no category frame' end f:Click('LeftButton') return 'clicked' end function trtpage(c, pg) local t = 'none' if trtsh(ShopFramePageText) then t = tostring(ShopFramePageText:GetText()) end local nx = 0 if trtsh(ShopFrameNextButton) and ShopFrameNextButton:IsEnabled() == 1 then nx = 1 end local first = '' if trtsh(ShopFrameEntryFrame1) then first = tostring(ShopFrameEntryFrame1Name:GetText()) end return 'b214 c=' .. c .. ' [' .. trtcatname(c) .. '] pg=' .. pg .. ' n=' .. trtn() .. ' text=[' .. t .. '] next=' .. nx .. ' popup=' .. trtpopup() .. ' first=[' .. first .. ']' end function trtnext() if trtsh(ShopFrameNextButton) and ShopFrameNextButton:IsEnabled() == 1 then ShopFrameNextButton:Click('LeftButton') return 'clicked' end return 'next not enabled' end function trtclick1(c, pg) if not trtsh(ShopFrameEntryFrame1) then return 'b214 c=' .. c .. ' pg=' .. pg .. ' click=none popup=' .. trtpopup() end ShopFrameEntryFrame1:Click('LeftButton') local cl = 'disabled' if ShopFrameClaimButton:IsEnabled() == 1 then cl = 'enabled' end return 'b214 c=' .. c .. ' pg=' .. pg .. ' click=done popup=' .. trtpopup() .. ' claim=' .. cl end return 'helpers'" },
+  { say = ".go xyz -8705.41 329.59 111.689 0" }, { wait = 12 },        # Stormwind, the Warrior terrace (b213 Krok 1 start spot: known ground); player setup only
+  { mark = "m8" }, { say = ".gps" }, { wait = 2 },
+  { until = "return MinimapShopFrame ~= nil and MinimapShopFrame:IsEnabled() == 1", every = 1, max = 30 },
+  { lua = "return 'b214 c=8 ' .. trtopen()" },
+  { until = "return trtsh(ShopFrame)", every = 1, max = 8, mark = "w8" },
+  { wait = 4 },                                    # Shop_RefreshEntries re-asks every category and re-draws after 1.5 s (lua 316-336)
+  { lua = "return 'b214 c=8 open shown=' .. (trtsh(ShopFrame) and 1 or 0) .. ' about=' .. (trtsh(ShopFrameAboutFrame) and 1 or 0) .. ' ' .. tostring(ShopFrameBalance:GetText())" },
+  { shot = "illusions_open" },
+  { lua = "return 'b214 c=8 category ' .. trtcat(8)" }, { wait = 1 },
+  { until = "return trtn() > 0", every = 1, max = 10 },
+  { lua = "return trtpage(8, 1)" },
+  { shot = "illusions_p1" },
+  { lua = "return trtclick1(8, 1)" }, { wait = 1 },
+  { lua = "return 'b214 c=8 pg=2 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(8, 2)" },
+  { shot = "illusions_p2" },
+  { lua = "return trtclick1(8, 2)" }, { wait = 1 },
+  { lua = "return 'b214 c=8 pg=3 next ' .. trtnext()" }, { wait = 1 },
+  { lua = "return trtpage(8, 3)" },
+  { shot = "illusions_p3" },
+  { lua = "return trtclick1(8, 3)" }, { wait = 1 },
+  { lua = "ShopFrame:Hide() return 'b214 c=8 closed shown=' .. (trtsh(ShopFrame) and 1 or 0)" }, { wait = 1 },
+]
+checks = [
+  { expect = "b214 c=8 open shown=1 about=1", log = "lua", after = "m8", within = 300, min = 1, quote = "Expected: after clicking the minimap button the Donation Rewards window opens (ShopFrame) on page About" },
+  { expect = "b214 c=8 [Illusions] pg=1 n=8 text=[Page 1/3] next=1 popup=none", log = "lua", after = "m8", within = 300, min = 1, quote = "Expected: Illusions, page 1 of 3: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=8 pg=1 click=done popup=none", log = "lua", after = "m8", within = 300, min = 1, quote = "Expected: clicking the first Illusions card, page 1, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=8 [Illusions] pg=2 n=8 text=[Page 2/3] next=1 popup=none", log = "lua", after = "m8", within = 300, min = 1, quote = "Expected: Illusions, page 2 of 3: 8 cards on it, next button enabled, no Lua error window" },
+  { expect = "b214 c=8 pg=2 click=done popup=none", log = "lua", after = "m8", within = 300, min = 1, quote = "Expected: clicking the first Illusions card, page 2, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { expect = "b214 c=8 [Illusions] pg=3 n=7 text=[Page 3/3] next=0 popup=none", log = "lua", after = "m8", within = 300, min = 1, quote = "Expected: Illusions, page 3 of 3: 7 cards on it, next button disabled, no Lua error window" },
+  { expect = "b214 c=8 pg=3 click=done popup=none", log = "lua", after = "m8", within = 300, min = 1, quote = "Expected: clicking the first Illusions card, page 3, only selects or does nothing (balance 0), no Lua error; the card does not press Claim" },
+  { forbid = "ui_script: runtime error", log = "trt", after = "m8", quote = "Must not: a client Lua error in the Donation Rewards window (SetPortraitToTexture got an object instead of a name)" },
+  { forbid = "bad argument", log = "trt", after = "m8", quote = "Must not: \"bad argument #1: error converting Lua table to String\" from the Lua client" },
+]

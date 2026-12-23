@@ -1,0 +1,110 @@
+# mod-miscellaneous: the last copy of a consumable whose item script runs in the hook after the cast is consumed and the
+# core does not crash on it. Item 50116 (Chestnut, script item_hairdye, hair colour 1 for Humans) has the on-use spell
+# 46029 "Hair Dye" with one charge (spellcharges_1 = -1): the instant cast removes the only copy from the bags inside
+# Spell::prepare; the removed item stays alive in the player's update queue until the next inventory save. The core's
+# item-use hook (Player::CastItemUseSpell -> ScriptMgr::OnItemUseSpell) must not touch a freed item (the accept-world
+# crash of 2026-12-20, Item::GetProto on a destroyed item) and still gets the queued one (FindItemForUseHook).
+# The Use step saves the character before the use (`.save`): an item added this second is ITEM_NEW and is freed at
+# once when consumed (the hook gets nothing, by design: nothing to give it); only a saved item takes the queue path.
+# WHAT THE CARD CAN SEE: the bag count 1 -> 0 and a clean console. WHAT IT CANNOT SEE: that the script body ran. The
+# script only sets the hair-colour byte of PLAYER_BYTES and refreshes the display; there is no Lua read for either, the
+# wire log has no line for a bytes update, and a card has no database read (first version asserted a UNIT_MODEL_CHANGED
+# event, run 20261220-133923: 0 events, the event does not exist for this refresh). The hook firing is therefore NOT
+# claimed by this card. Manual proof, once: SELECT hair_color FROM <slot characters db>.characters WHERE name='One'
+# before (0) and after the run (1, saved by the inventory save of the use).
+# World it needs: mod-miscellaneous loaded, item 50116 with script_name item_hairdye (lab DB read 2026-12-20: 80 items
+# 50107..81101, spell 46029, spellcharges -1).
+# NOT WITH: another card that morphs or dyes the same character in the same window.
+
+timeout = 120
+trash = "n/a"
+trash_why = "no creature is involved"
+setup_reason = "the Setup installs the Lua bag helpers and removes the item, so the use starts from the same state: the preamble is the measure itself"
+
+[card]
+id = "mod-misc-hairdye-last-of-stack"
+title = "mod-miscellaneous: the last hair dye is consumed through the item-use hook without a crash"
+family = "mod-smoke"
+generated_by = "hand"
+suites = []
+duration = "s"
+covers = [
+  "modules/mod-miscellaneous/src/random_scripts_1.cpp",
+  "core:src/game/Objects/Player.cpp",
+]
+dungeon = ""
+depends = [
+  "core:modules/mod-miscellaneous/",
+  "core:src/game/Objects/Player.cpp",
+  "trt:crates/trt/",
+]
+
+[needs]
+map = 0
+instanced = false
+module = "mod-miscellaneous"
+exclusive_world = false
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, the recorder, no item 50116 in the bags"
+control = true
+timeout = 60
+actions = [
+  { mark = "s0" },
+  { say = ".gm on" },
+  { wait = 1 },
+  { mark = "ai" },   # `lab = false`: the release build, no knob boss
+  { lua = "function hdcount() local n = 0 for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do local l = GetContainerItemLink(b, s) if l and string.find(l, 'item:50116:') then n = n + 1 end end end return n end function hdfind() for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do local l = GetContainerItemLink(b, s) if l and string.find(l, 'item:50116:') then return b, s end end end end return 'hd recorder ready'" },
+  { wait = 0.5 },
+  { say = ".additem 50116 -20" },
+  { wait = 2 },
+  { lua = "return 'hd setup items=' .. hdcount()" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "hd recorder ready", log = "lua", after = "s0", within = 20, min = 1, premise = true, quote = "Premise: Setup: the Lua chunk compiled and ran" },
+  { expect = "hd setup items=0", log = "lua", after = "s0", within = 30, min = 1, premise = true, quote = "Premise: Setup: no item 50116 in the bags" },
+]
+
+[[step]]
+name = "Use"
+card_text = "One hair dye (the last copy) used: it is taken, the server does not fall over"
+control = false
+timeout = 60
+actions = [
+  { mark = "u1" },
+  { say = ".additem 50116" },
+  { wait = 2 },
+  { say = ".save" },   # the item leaves ITEM_NEW: a consumed saved item stays alive in the update queue, a new one is freed at once
+  { wait = 3 },
+  { lua = "HDN = hdcount() local b, s = hdfind() if b then UseContainerItem(b, s) end return 'hd use before=' .. HDN" },
+  { wait = 5 },
+  { lua = "return 'hd use result items=' .. hdcount()" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "hd use before=1", log = "lua", after = "u1", within = 20, min = 1, premise = true, quote = "Premise: exactly one copy in the bags before the use, so it is the last of its stack" },
+  { expect = "hd use result items=0", log = "lua", after = "u1", within = 25, min = 1, quote = "Expected: the item is taken by the cast (spell charge); the server stays up and the console is clean" },
+  { forbid_err = true, log = "console", after = "u1", quote = "Must not: a console error on the use" },
+]
+
+[[step]]
+name = "End"
+card_text = "The leftover copy removed, GM off"
+control = true
+timeout = 20
+actions = [
+  { say = ".additem 50116 -20" },
+  { wait = 1 },
+  { say = ".gm off" },
+  { wait = 1 },
+]
+checks = []

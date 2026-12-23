@@ -1,0 +1,142 @@
+# SPELL_CUSTOM_BONUS_COEFF_USES_AP (bit 0x800000): the done-bonus coefficient of the effect multiplies the caster's ATTACK POWER instead of his spell power
+# (WorldObject::SpellBonusWithCoeffs, Objects/Object.cpp:5187-5200, reference fork/1181dev: benefit = int32(caster->GetTotalAttackPowerValue(BASE_ATTACK)) + ap_benefit;
+# ranged AP for a ranged spell). It is called from MeleeDamageBonusDone (Object.cpp:4753) and the spell-power twins (4881, 5118). A periodic tick is
+# tick = int32(base) + int32(benefit * effectBonusCoefficient) (Object.cpp:5203-5230, a table coefficient >= 0 is taken as is, level penalty 1), times the
+# done percent (1 for One here). The bit is on 35 rows (t1_tw7live / tw_world_cur): 769 772 779 780 1822-1824 6546-6548 8685 8689 9754 9904 9908 11335-11337
+# 11354 11572-11574 23922-23925 25349 45876 45880 51361 51559 51560 51922 52315 52574.
+# Spot: Rend rank 1, spell 772: periodic damage (aura 3), effectBasePoints 4 + 1 die = 5 per tick, effectBonusCoefficient1 = 0.05, amplitude 3000 ms, 9 s.
+# EXPECTED: Orko (Horde) casts Battle Shout rank 7 25289 (+232 attack power: aura 99, base 231 + 1; 2 minutes) on himself (the server's selection must be the player:
+# `.cast self` casts on the selected unit, so the card selects itself for the shout and Topper again for the dot), reads his attack power A (UnitAttackPower base + posBuff + negBuff,
+# the sum is GetTotalAttackPowerValue), then Rend 772 triggered on the 500000 health Stormwind civilian Topper McNabb (hostile to Horde; a triggered .cast still runs
+# CheckCast, so an Alliance lead cannot target him with a hostile spell): the first tick (3 s) is 5 + int(A * 0.05). With A about 630 this is 5 + 31 = 36;
+# without the bit the bonus would come from spell power (0 on a Warrior) and the tick would be 5. The card computes the expectation in Lua from A and accepts
+# a tick within 1 of it (A is read before the tick; Battle Shout is fixed). The tick is read from the periodic-damage chat line (CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE,
+# "... suffers N <school> damage from ... Rend.": benilla's PERIODICAURADAMAGE formatter delivers it with CombatLogPeriodicSpells on, its default).
+# The Tick step moves any main-hand item to a bag slot and equips the card's own Worn Shortsword 25 (a plain sword, no on-hit spell); Rend still needs a
+# melee weapon equipped (bare hands fail with SPELL_FAILED_DONT_REPORT). With the Bonechopper 81288 that cf-weapon-proc-flag leaves in the main hand, Rend's
+# melee-class hit procs its Wound 16433, pulls the Stormwind civilian Topper into combat, he evades (no_target) and the evade strips Rend. The End unequips
+# and deletes the 25; the displaced main-hand item is left in the bag, not restored.
+# Horde lead Orko, Stormwind civilian Topper McNabb 1402, guid 79724 (hostile to him). NOT WITH: a card that moves or kills Topper McNabb. Not between 02:00 and 03:00.
+
+timeout = 140
+trash = "n/a"
+trash_why = "one standing civilian, hit by GM-triggered dots"
+setup_reason = "the Setup hops, selects, buffs and defines the reader"
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "cf-ap-coefficient"
+title = "Spell bit BONUS_COEFF_USES_AP: Rend's tick carries 5 percent of the attack power"
+family = "cf-smoke"
+generated_by = "hand"
+suites = []
+duration = "s"
+covers = [
+  "sql:world.spell_template:entry=772",
+  "src/game/Objects/Object.cpp",
+]
+dungeon = ""
+depends = [
+  "core:src/game/Objects/Object.cpp",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["Orko"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, Orko beside Topper McNabb with 500000 health, Battle Shout on Orko, the damage reader"
+control = true
+timeout = 60
+actions = [
+  { mark = "s00" },
+  { mark = "ai" },
+  { say = ".gm on" },
+  { wait = 1 },
+  { say = ".go xyz -8791.5 673.5 102.0 0" },   # FALLBACK, setup: 4 yd beside Topper McNabb
+  { wait = 10 },
+  { lua = "ClearTarget() TargetByName('Topper McNabb', true) return 'ap pick=' .. tostring(UnitName('target'))" },
+  { wait = 1 },
+  { say = ".modify hp 500000" },
+  { wait = 1 },
+  { say = ".unaura 772" },
+  { say = ".unaura 11354" },
+  { wait = 1 },
+  { lua = "TargetUnit('player') return 'self'" },
+  { wait = 1 },
+  { say = ".cast self 25289 triggered" },
+  { wait = 2 },
+  { lua = "trtTick = {} function trtwatch() if not trtF then trtF = CreateFrame('Frame') trtF:RegisterEvent('CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE') trtF:SetScript('OnEvent', function() table.insert(trtTick, tostring(arg1)) end) end return 'watch' end function trttick(n) for i = 1, table.getn(trtTick) do local s = trtTick[i] local _, _, v = string.find(s, 'suffers (%d+)') if v and string.find(s, n, 1, true) then return tonumber(v) or -1 end end return -1 end function trtap() local b, p, q = UnitAttackPower('player') return (b or 0) + (p or 0) + (q or 0) end return trtwatch()" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "ap pick=Topper McNabb", log = "lua", after = "s00", within = 40, min = 1, premise = true, quote = "Premise: Topper McNabb is selected as the target of the dot" },
+]
+
+[[step]]
+name = "Tick"
+card_text = "Rend 772: the first periodic tick is 5 + int(attack power * 0.05)"
+control = false
+timeout = 60
+actions = [
+  { mark = "t01" },
+  { lua = "TargetByName('Topper McNabb', true) return 'ap pick2=' .. tostring(UnitName('target'))" },
+  { wait = 1 },
+  { lua = "local b0, s0 = nil, nil for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do if not b0 and not GetContainerItemLink(b, s) then b0, s0 = b, s end end end if not GetInventoryItemLink('player', 16) then return 'ap unequip main=nil none' end if not b0 then return 'ap unequip main=' .. tostring(GetInventoryItemLink('player', 16)) .. ' nobag' end trtUb, trtUs = b0, s0 PickupInventoryItem(16) return 'ap unequip pick ' .. b0 .. ' ' .. s0" },
+  { wait = 1 },
+  { lua = "if trtUb then PickupContainerItem(trtUb, trtUs) end return 'ap unequip moved ' .. tostring(trtUb) .. ' ' .. tostring(trtUs)" },
+  { wait = 2 },
+  { say = ".additem 25" },
+  { wait = 1 },
+  { lua = "for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do local l = GetContainerItemLink(b, s) if l and string.find(l, 'Worn Shortsword', 1, true) then PickupContainerItem(b, s) EquipCursorItem(16) return 'ap equip asked ' .. b .. ' ' .. s end end end return 'ap equip: no Worn Shortsword'" },
+  { wait = 2 },
+  { lua = "local l = GetInventoryItemLink('player', 16) return 'ap main=' .. tostring(l)" },
+  { wait = 1 },
+  { say = ".cast 772 triggered" },
+  { wait = 5 },
+  { lua = "local ap = trtap() local t = trttick('Rend') local e = 5 + math.floor(ap * 0.05) return 'ap Rend tick=' .. t .. ' expect=' .. e .. ' ap=' .. ap .. ' ' .. ((t >= 0 and math.abs(t - e) <= 1) and 'ok' or 'off') .. ' big=' .. ((ap * 0.05 >= 3) and 1 or 0)" },
+  { wait = 1 },
+  { say = ".unaura 772" },
+  { mark = "t11" },
+]
+checks = [
+  { expect = "ap pick2=Topper McNabb", log = "lua", after = "t01", before = "t11", min = 1, premise = true, quote = "Premise: Topper McNabb is selected again before the Rend cast (the self-select for Battle Shout replaced the server selection)" },
+  { expect = "Worn Shortsword", log = "lua", after = "t01", before = "t11", min = 1, premise = true, quote = "Premise: the main hand holds the plain Worn Shortsword 25 before the Rend cast (no on-hit spell; a Bonechopper there procs Wound 16433, pulls Topper into combat, he evades and the evade strips Rend)" },
+  { expect = "ap Rend tick=", log = "lua", after = "t01", before = "t11", min = 1, premise = true, quote = "Premise: the lua line of Rend was read" },
+  { forbid = "tick=-1 ", log = "lua", after = "t01", before = "t11", premise = true, quote = "Premise: a periodic damage line of Rend was seen (`tick=-1` means no line: the chat event or the dot is missing)" },
+  { expect = "big=1", log = "lua", after = "t01", before = "t11", min = 1, premise = true, quote = "Premise: the attack power is high enough to tell the coefficient from none (ap * 0.05 >= 3)" },
+  { expect = " ok big=1", log = "lua", after = "t01", before = "t11", min = 1, quote = "Expected: the tick is 5 + int(attack power * 0.05) (Object.cpp:5189-5197 benefit = attack power, coefficient 0.05); without the bit it would be 5" },
+  { forbid_err = true, log = "console", after = "t01", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "End"
+card_text = "Battle Shout off, the plain sword unequipped and removed, GM off"
+control = true
+timeout = 25
+actions = [
+  { lua = "TargetUnit('player') return 'self'" },
+  { wait = 1 },
+  { lua = "local m = GetInventoryItemLink('player', 16) local b0, s0 = nil, nil for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do if not b0 and not GetContainerItemLink(b, s) then b0, s0 = b, s end end end if not m then return 'ap end main=nil none' end if not b0 then return 'ap end main=' .. tostring(m) .. ' nobag' end trtUb, trtUs = b0, s0 PickupInventoryItem(16) return 'ap end pick ' .. b0 .. ' ' .. s0" },
+  { wait = 1 },
+  { lua = "if trtUb then PickupContainerItem(trtUb, trtUs) end return 'ap end moved'" },
+  { wait = 2 },
+  { say = ".deleteitem 25 1" },
+  { wait = 1 },
+  { say = ".unaura 25289" },
+  { say = ".gm off" },
+  { wait = 1 },
+]
+checks = []

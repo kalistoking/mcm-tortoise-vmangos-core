@@ -1,0 +1,17 @@
+# mg_floor.tsv: the server's floor under every point mg_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Moonglade/mg_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+1	7848.30	-2216.35	470.89	470.8044	470.804	
+1	7848.30	-2216.35	471.05	470.8044	470.804	
+1	7850.00	-2570.00	489.30	489.2853	521.180,509.008,489.285,486.947	down+15.301
+1	7850.00	-2570.00	489.54	489.2853	521.180,509.008,489.285,486.947	down+15.061
+1	7888.32	-2566.25	487.02	487.0195	487.020	
+1	7888.32	-2566.25	487.27	487.0195	487.020	
+1	7946.12	-2577.10	489.97	489.9797	489.980	
+1	7946.12	-2577.10	490.23	489.9797	489.980	
+1	7955.83	-2369.38	486.54	486.5368	512.885,486.537	down+25.166
+1	7955.83	-2369.38	486.79	486.5368	512.885,486.537	down+24.916
+1	7963.00	-2492.03	487.84	487.8388	487.839	
+1	7963.00	-2492.03	488.09	487.8388	487.839	

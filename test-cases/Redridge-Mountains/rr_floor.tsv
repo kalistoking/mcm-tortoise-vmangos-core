@@ -1,0 +1,9 @@
+# rr_floor.tsv: the server's floor under every point rr_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Redridge-Mountains/rr_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-8756.80	-2337.10	161.70	161.7232	161.723	terrain+0.023
+0	-8756.80	-2337.10	161.97	161.7232	161.723	
+0	-8756.80	-2187.10	140.00	139.8054	219.427,155.910,139.805	down+7.820
+0	-8756.80	-2187.10	140.06	139.8054	219.427,155.910,139.805	down+7.760

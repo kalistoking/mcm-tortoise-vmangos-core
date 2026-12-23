@@ -1,0 +1,73 @@
+# Card v36 ( item 4): trt's `.god` on/off switch works. A card's `say` goes through `say_in_live`,
+# the same path the GM switch's button uses (`say_a_gm_switch`), so saying `.god on` / `.god off` here is the
+# switch's own command. One targets himself and takes `.damage 999999`: with god on he lives, with it off he dies.
+# Read: chat "Mode GOD : [ON]" / "[OFF]", trt.log's "V21: live GM" line (god: Some(true) / Some(false)), and
+# UnitHealth / UnitIsDead through lua. `.damage` is refused on a Hardcore character: One is not Hardcore.
+# UnitIsDead gives 1 or nil, so the lua line says dead=yes/no (run v36-20261005-111610 read "dead=1").
+# `.revive` at the end leaves One alive for the next card.
+timeout = 180
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "v36"
+title = "V36: .god on/off"
+family = "v36"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+depends = [
+  "trt:Claude outputs/karty/test/v36.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "god on: .damage 999999 on self, the character lives"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".go xyz -8833 628 94 0" }, { wait = 6 },                  # Stormwind, Trade District
+  { say = ".god off" }, { wait = 2 },                                 # a known start: god off
+  { mark = "g_on" }, { say = ".god on" }, { wait = 2 },
+  { lua = "TargetUnit('player') return 'asked'" }, { wait = 1 },
+  { mark = "dmg_on" }, { say = ".damage 999999" }, { wait = 2 },
+  { lua = "return 'god_on hp=' .. UnitHealth('player') .. ' dead=' .. (UnitIsDead('player') and 'yes' or 'no')" }, { wait = 1 },
+  { face = "target" }, { shot = "dmg_on+3" }, { wait = 1 },
+]
+checks = [
+  { expect = "Mode GOD : [ON]", log = "chat", after = "g_on", within = 3, min = 1, quote = "Expected: chat reports Mode GOD : [ON]" },
+  { expect = "god: Some(true)", log = "trt", after = "g_on", within = 3, min = 1, quote = "Expected: trt reads god = true (V21)" },
+  { expect = "god_on hp=", log = "lua", after = "dmg_on", within = 4, min = 1, quote = "Test check: health read" },
+  { forbid = "god_on hp=0 ", log = "lua", after = "dmg_on", within = 4, quote = "Must not: health 0 with god on" },
+  { forbid = "dead=yes", log = "lua", after = "dmg_on", within = 4, quote = "Must not: the character dies with god on" },
+]
+
+[[step]]
+name = "Krok 2"
+card_text = "god off: .damage 999999 on self, the character dies"
+actions = [
+  { mark = "g_off" }, { say = ".god off" }, { wait = 2 },
+  { lua = "TargetUnit('player') return 'asked'" }, { wait = 1 },
+  { mark = "dmg_off" }, { say = ".damage 999999" }, { wait = 2 },
+  { lua = "return 'god_off hp=' .. UnitHealth('player') .. ' dead=' .. (UnitIsDead('player') and 'yes' or 'no')" }, { wait = 1 },
+  { face = "target" }, { shot = "dmg_off+3" }, { wait = 1 },
+  { say = ".revive" }, { until = "return false", every = 1, max = 3, face = true },                                  # alive again for the next card
+  { say = ".god on" }, { wait = 1 },
+]
+checks = [
+  { expect = "Mode GOD : [OFF]", log = "chat", after = "g_off", within = 3, min = 1, quote = "Expected: chat reports Mode GOD : [OFF]" },
+  { expect = "god: Some(false)", log = "trt", after = "g_off", within = 3, min = 1, quote = "Expected: trt reads god = false (V21)" },
+  { expect = "dead=yes", log = "lua", after = "dmg_off", within = 4, min = 1, quote = "Expected: with god off the character dies" },
+]

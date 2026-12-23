@@ -1,0 +1,120 @@
+# mod-dynamic-visibility: an area with a row in `dynamic_visibility_template` uses the row's distance instead of the map's.
+# Lab overlay row needed BEFORE the boot (the table is empty in Tortoise too, and it is read only at boot):
+#   INSERT INTO dynamic_visibility_template (area_id, min_vis_distance, max_vis_distance, decrease_tick_diff, increase_tick_diff)
+#   VALUES (1519, 30, 90, 1, 1000);      -- Stormwind City; every world tick is longer than 1 ms, so the distance sinks to 30 yd
+# The console then says `Loaded 1 dynamic visibility areas.` One stands in the Trade District and Two is 14 yd or 64 yd away:
+# without the row Two is in sight at both (map distance). Two is in the party, so it can be targeted by name even out of sight:
+# the probe reads `UnitIsVisible` of the party unit, which says whether the client was sent the object. Remove the row after the run. NOT WITH: any other card in Stormwind on the same boot.
+
+companion = [{ name = "Two", role = "dps" }]   # without it Two never logs in (runs 20261223-010214 / 010327)
+timeout = 150
+trash = "n/a"
+trash_why = "no creature is involved"
+setup_reason = "the Setup brings the two characters together and installs the probe: the preamble is the measure itself"
+
+[needs]
+map = 0
+instanced = false
+module = "mod-dynamic-visibility"
+exclusive_world = true
+knobs = []
+needs_two_bot = true
+reload = false
+
+[card]
+id = "mod-dynamic-visibility-pair"
+title = "mod-dynamic-visibility: in Stormwind with a 30 yd row, Two is in sight at 14 yd and not at 64 yd"
+family = "mod-smoke"
+generated_by = "hand"
+suites = []
+duration = "s"
+covers = [
+  "modules/mod-dynamic-visibility/src/mod_dynamic_visibility.cpp",
+  "sql:world.dynamic_visibility_template:area_id=1519",
+]
+dungeon = ""
+depends = [
+  "core:modules/mod-dynamic-visibility/",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, One in the Trade District, Two brought to the same spot"
+control = true
+timeout = 60
+actions = [
+  { mark = "s0" },
+  { say = ".gm on" },
+  { wait = 1 },
+  { mark = "ai" },   # `lab = false`: the release build, no knob boss
+  { say = ".go xyz -8857.7 625.5 96.2 0" },   # FALLBACK, setup: the fixed spot
+  { wait = 3 },
+  { say = ".namego Two" },   # FALLBACK, setup: Two stands on the fixed spot and stays there
+  { wait = 4 },
+  { say = ".bot stay Two" },   # FALLBACK, setup: the bot stays where it stands and does not follow One
+  { wait = 2 },
+  { lua = "function dvsee(tag) local m, v = 0, nil for i = 1, GetNumPartyMembers() do if UnitName('party' .. i) == 'Two' then m = 1 v = UnitIsVisible('party' .. i) end end return 'dv ' .. tag .. ' party=' .. m .. ' visible=' .. tostring(v) .. ' zone=' .. tostring(GetZoneText()) end return 'dv probe ready'" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "dv probe ready", log = "lua", after = "s0", within = 40, min = 1, premise = true, quote = "Premise: Setup: the probe is installed" },
+]
+
+[[step]]
+name = "Near"
+card_text = "14 yd from Two: Two is in sight"
+control = false
+timeout = 40
+actions = [
+  { say = ".go xyz -8848.3 615.0 95.3 0" },
+  { wait = 4 },
+  { mark = "n0" },
+  { lua = "return dvsee('near')" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "dv near party=1 visible=1 zone=Stormwind City", log = "lua", after = "n0", within = 10, min = 1, premise = true, quote = "Premise: at 14 yd Two is in sight and One is in Stormwind City" },
+]
+
+[[step]]
+name = "Far"
+card_text = "64 yd from Two: Two is not in sight, the area row cuts the distance to 30 yd"
+control = false
+timeout = 40
+actions = [
+  { say = ".go xyz -8795.1 613.8 96.8 0" },
+  { wait = 6 },
+  { mark = "f0" },
+  { lua = "return dvsee('far')" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "dv far party=1 visible=nil zone=Stormwind City", log = "lua", after = "f0", within = 10, min = 1, quote = "Expected: at 64 yd Two is not sent to One (row 1519, min 30 yd; without the row the map distance would show Two)" },
+  { forbid_err = true, log = "console", after = "f0", quote = "Must not: a console error" },
+]
+
+[[step]]
+name = "Back"
+card_text = "14 yd again: Two is in sight again; GM off"
+control = false
+timeout = 40
+actions = [
+  { say = ".go xyz -8848.3 615.0 95.3 0" },
+  { wait = 4 },
+  { mark = "b0" },
+  { lua = "return dvsee('back')" },
+  { wait = 1 },
+  { say = ".gm off" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "dv back party=1 visible=1", log = "lua", after = "b0", within = 10, min = 1, quote = "Expected: back at 14 yd Two is in sight again (the far answer was the distance, not a lost bot)" },
+]

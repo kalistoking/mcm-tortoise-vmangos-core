@@ -1,0 +1,13 @@
+# ep_floor.tsv: the server's floor under every point ep_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Eastern-Plaguelands/ep_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	1445.00	-3692.50	76.59	76.3409	76.341	
+0	1445.00	-3692.50	76.60	76.3409	76.341	
+0	1445.27	-3632.60	80.20	79.9523	79.952	
+0	1446.80	-3694.27	76.60	76.5981	76.598	
+0	1446.80	-3694.27	76.85	76.5981	76.598	
+0	1448.00	-3612.00	84.05	83.8026	83.803	
+0	2801.10	-3759.40	125.67	125.4232	125.423,117.898	
+0	2801.10	-3759.40	126.20	125.4232	125.423,117.898	

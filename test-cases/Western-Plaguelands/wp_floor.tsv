@@ -1,0 +1,21 @@
+# wp_floor.tsv: the server's floor under every point wp_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Western-Plaguelands/wp_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	1309.50	-1311.80	63.80	64.3055	90.540,64.306,60.723	up+0.506
+0	1309.50	-1311.80	64.56	64.3055	90.540,64.306,60.723	down+14.258
+0	1320.90	-1588.90	61.20	61.8392	92.659,61.839,58.679	up+0.639
+0	1320.90	-1588.90	62.09	61.8392	92.659,61.839,58.679	down+16.570
+0	1474.60	-1409.10	67.80	67.7645	95.587,67.764,65.207	down+14.343
+0	1474.60	-1409.10	68.01	67.7645	95.587,67.764,65.207	down+14.133
+0	1484.60	-1798.30	61.50	61.5124	61.512	terrain+0.012
+0	1484.60	-1798.30	61.76	61.5124	61.512	
+0	1555.70	-1479.30	67.70	68.3936	96.963,68.394,63.341	up+0.694
+0	1555.70	-1479.30	68.64	68.3936	96.963,68.394,63.341	down+15.271
+0	1662.10	-1152.20	59.00	59.6631	59.663	terrain+0.663
+0	1662.10	-1152.20	59.91	59.6631	59.663	
+0	1690.90	-2213.50	60.00	60.0256	60.026	terrain+0.026
+0	1690.90	-2213.50	60.28	60.0256	60.026	
+0	1867.20	-1493.50	59.00	60.0596	60.060	terrain+1.060
+0	1867.20	-1493.50	60.31	60.0596	60.060	

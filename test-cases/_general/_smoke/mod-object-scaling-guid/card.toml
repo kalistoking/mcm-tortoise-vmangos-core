@@ -1,0 +1,104 @@
+# mod-object-scaling: the per-guid scale in `object_scaling` replaces the template's size for that one spawn. Two spawns of the same
+# gameobject (Earthen Relic, entry 2020238, template size 0.6) stand 4 yd apart on map 0: guid 5025701 has the row scale 1 and
+# guid 5025773 the row scale 0.4, so the module is the only reason either of them differs from the template and from the other.
+# The module takes the scale from MCM_HOOK_OBJECT_SCALE when the object is created (mod_object_scaling.cpp, key = the
+# gameobject's raw ObjectGuid). `.gobject ufinfo <db guid>` prints the server's update fields of the spawn, among them
+# OBJECT_FIELD_SCALE_X, the value the client is told: that line is the proof (no client API reads a gameobject's scale).
+# Only the creature rows of the table would need `.npc info` (its "Scale:" line); this table has gameobject rows only.
+# World it needs: mod-object-scaling loaded and the two object_scaling rows (fullGuid 17370383...: high word 0xF110, entry
+# 2020238, counters 5025701 / 5025773; `SELECT scale FROM object_scaling WHERE fullGuid & 0xFFFFFF IN (5025701, 5025773)`
+# gives 1 and 0.4). NOT WITH: a card that moves or deletes these two spawns.
+
+timeout = 90
+trash = "n/a"
+trash_why = "no creature is involved"
+setup_reason = "the Setup is the hop to the two spawns: nothing else is prepared"
+
+[needs]
+map = 0
+instanced = false
+module = "mod-object-scaling"
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "mod-object-scaling-guid"
+title = "mod-object-scaling: two spawns of one gameobject carry their own row scale (1 and 0.4), not the template's 0.6"
+family = "mod-smoke"
+generated_by = "hand"
+suites = []
+duration = "s"
+covers = [
+  "modules/mod-object-scaling/src/mod_object_scaling.cpp",
+  "sql:world.object_scaling:fullGuid=17370383768208829171",
+]
+dungeon = ""
+depends = [
+  "core:modules/mod-object-scaling/",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, One beside the Earthen Relics (map 0)"
+control = true
+timeout = 40
+actions = [
+  { mark = "s0" },
+  { say = ".gm on" },
+  { wait = 1 },
+  { mark = "ai" },   # `lab = false`: the release build, no knob boss
+  { say = ".go object 5025773" },   # FALLBACK, setup: the hop to the spawn (the other relic stands 4 yd from it)
+  { wait = 8 },
+  { say = ".gobject info 5025773" },   # FALLBACK, a GM read: the spawn is in the world, its entry and name
+  { wait = 2 },
+  { say = ".gobject info 5025701" },   # FALLBACK, a GM read: the same for the second spawn
+  { wait = 2 },
+]
+checks = [
+  { expect = "Entry: 2020238, GUID: 5025773", log = "chat", after = "s0", within = 30, min = 1, premise = true, quote = "Premise: Setup: spawn 5025773 (Earthen Relic) is loaded where One stands; otherwise the hop failed or the world has no such spawn and the card cannot be judged" },
+  { expect = "Entry: 2020238, GUID: 5025701", log = "chat", after = "s0", within = 30, min = 1, premise = true, quote = "Premise: Setup: spawn 5025701 (the other Earthen Relic) is loaded too" },
+]
+
+[[step]]
+name = "Scales"
+card_text = "The server's update field OBJECT_FIELD_SCALE_X of spawn 5025701 is 1 and of 5025773 is 0.4 (the template says 0.6)"
+control = false
+timeout = 40
+actions = [
+  { mark = "a0" },
+  { say = ".gobject ufinfo 5025701" },
+  { wait = 3 },
+  { mark = "a1" },
+  { say = ".gobject ufinfo 5025773" },
+  { wait = 3 },
+  { mark = "a2" },
+]
+checks = [
+  { expect = "Update field info for", log = "chat", after = "a0", before = "a2", min = 2, premise = true, quote = "Premise: both `.gobject ufinfo` replies are in the chat log (the command needs the developer level; otherwise the card cannot be judged)" },
+  { expect = "OBJECT_FIELD_SCALE_X: 1", log = "chat", after = "a0", before = "a1", min = 1, quote = "Expected: spawn 5025701 is told scale 1 (its object_scaling row), not the template's 0.6" },
+  { forbid = "OBJECT_FIELD_SCALE_X: 1.", log = "chat", after = "a0", before = "a1", quote = "Must not: 5025701 carries a scale of 1.x" },
+  { forbid = "OBJECT_FIELD_SCALE_X: 0.6", log = "chat", after = "a0", before = "a2", quote = "Must not: either spawn keeps the template size 0.6 (the module's row was not applied)" },
+  { expect = "OBJECT_FIELD_SCALE_X: 0.4", log = "chat", after = "a1", before = "a2", min = 1, quote = "Expected: spawn 5025773 is told scale 0.4 (its object_scaling row), so the two spawns of one template differ by guid" },
+  { forbid_err = true, log = "console", after = "a0", quote = "Must not: a console error while the two spawns are read" },
+]
+
+[[step]]
+name = "End"
+card_text = "GM off"
+control = true
+timeout = 20
+actions = [
+  { say = ".gm off" },
+  { wait = 1 },
+]
+checks = []

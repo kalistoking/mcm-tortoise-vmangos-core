@@ -1,0 +1,19 @@
+# nx_floor.tsv: the server's floor under every point nx_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Naxxramas-Opening/nx_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-11209.70	-3003.59	3.60	3.4978	3.498	
+0	-11209.70	-3003.59	3.75	3.4978	3.498	
+0	-11209.70	-2996.59	3.60	3.4983	3.498	
+0	-11209.70	-2996.59	3.75	3.4983	3.498	
+0	-11209.70	-2916.59	18.50	18.4978	18.498	
+0	-11209.70	-2916.59	18.75	18.4978	18.498	
+0	-11023.10	-2791.82	4.45	4.9661	4.966	terrain+0.516
+0	-11023.10	-2791.82	5.22	4.9661	4.966	
+0	-11023.10	-2783.82	4.45	4.3475	4.348	
+0	-11023.10	-2783.82	4.60	4.3475	4.348	
+1	1297.80	-4428.09	26.77	26.7727	26.773	
+1	1297.80	-4428.09	27.02	26.7727	26.773	
+1	1371.48	-4423.58	29.92	29.9200	29.920	
+1	1371.48	-4423.58	30.17	29.9200	29.920	

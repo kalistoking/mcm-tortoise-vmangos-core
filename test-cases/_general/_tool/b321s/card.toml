@@ -1,0 +1,100 @@
+# B321 boxes 12.2 and 12.3: the server's `.trace state`, `.trace scene`, `.trace clear` and `.trace at`, typed as chat
+# commands (the harness actions `scene`/`clear`/`state`/`at` are box 12.5's). Run once on i2 (the d6 line), after 230
+# booted fork trt/b321-test-mechanics 11a3de26f there with ServerTrace.Enable = 1.
+# Box 12.3's output is the line "<N> creatures cleared" on BRD (map 230) and BWL (map 469); box 12.2's is one
+# `.trace state` reply. The scene targets are the pilot's (spec 8.1, 8.2): Windsor's spawn g47622 in BRD and
+# Razorgore's g84388 in BWL, both fresh=1, clear=trash, party=0 (the card is not grouped).
+# "Bosses stayed" reads the spec's 5-man guard (3.4): Gerstahn (entry 9018, rank 1, no INSTANCE_BIND) must outlive
+# the BRD clear, so `.trace at creature_entry 9018` answers `live`, not `dead` or `not_found`.
+# A `|` in a reply is the server's; b320g's pipe mark says whether the client keeps it. The checks match the text
+# around it, so a client that turns it into `/` still passes; one that cuts the line there fails "creatures cleared".
+# Time: ~75 s in the world, plus the frame (~50 s login and collection).
+timeout = 240
+
+[needs]
+map = 230
+instanced = true
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "b321s"
+title = "BRD + BWL: .trace scene / clear / state / at (B321 12.2-12.3, i2)"
+family = "b321"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+depends = [
+  "trt:Claude outputs/karty/test/b321s-scene-clear.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "BRD scene"
+card_text = "scene in BRD: new instance, trash gone, bosses stayed"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { mark = "ts" }, { say = ".trace status" }, { wait = 1 },
+  { mark = "sb" }, { say = ".trace scene g47622 fresh=1 clear=trash r=120 dist=8 party=0" }, { wait = 20 },
+  { mark = "cb" }, { say = ".trace clear r=40" }, { wait = 2 },
+  { mark = "st" }, { say = ".trace state 9023 9018" }, { wait = 2 },
+  { mark = "ab" }, { say = ".trace at creature_entry 9018" }, { wait = 4 },
+  { shot = "ab+4" },
+]
+checks = [
+  { expect = "trace scene g47622 | started", log = "chat", after = "sb", within = 3, min = 1, quote = "`.trace scene` accepted at once" },
+  { expect = "ok map 230 inst", log = "chat", after = "sb", within = 20, min = 1, quote = "the scene ended in BRD" },
+  { expect = "new=1", log = "chat", after = "sb", within = 20, min = 1, quote = "and in a new instance" },
+  { expect = "creatures cleared (kept boss", log = "chat", after = "sb", within = 20, min = 1, quote = "BRD: <N> creatures cleared" },
+  { forbid = "trace scene g47622 | fail", log = "chat", after = "sb", within = 20, quote = "Must not: the scene refused" },
+  { expect = "trace clear | map 230 inst", log = "chat", after = "cb", within = 2, min = 1, quote = "`.trace clear` answers with the map and the instance" },
+  { forbid_err = true, log = "console", after = "sb", quote = "Must not: an error in the console" },
+]
+
+[[step]]
+name = "Stav (12.2)"
+checks = [
+  { expect = "trace state 1/", log = "chat", after = "st", within = 2, min = 1, quote = "`.trace state` answers with a numbered JSON" },
+  { expect = "\"v\":1", log = "chat", after = "st", within = 2, min = 1, quote = "JSON verze 1" },
+]
+
+[[step]]
+name = "Bosses stayed"
+checks = [
+  { expect = "near live", log = "chat", after = "ab", within = 2, min = 1, quote = "Gerstahn lives after the clear (5-man boss guard)" },
+  { forbid = "trace at creature_entry 9018 | fail", log = "chat", after = "ab", within = 2, quote = "Must not: a boss gone or dead" },
+]
+
+[[step]]
+name = "BWL scene"
+card_text = "scene in BWL: new instance, trash gone"
+actions = [
+  { mark = "sw" }, { say = ".trace scene g84388 fresh=1 clear=trash party=0" }, { wait = 25 },
+  { shot = "sw+25" },
+  { mark = "aw" }, { say = ".trace at creature_entry 12435" }, { wait = 2 },
+]
+checks = [
+  { expect = "ok map 469 inst", log = "chat", after = "sw", within = 25, min = 1, quote = "the scene ended in BWL" },
+  { expect = "new=1", log = "chat", after = "sw", within = 25, min = 1, quote = "and in a new instance" },
+  { expect = "creatures cleared (kept boss", log = "chat", after = "sw", within = 25, min = 1, quote = "BWL: <N> creatures cleared" },
+  { forbid = "trace scene g84388 | fail", log = "chat", after = "sw", within = 25, quote = "Must not: the scene refused" },
+  { expect = "near live", log = "chat", after = "aw", within = 2, min = 1, quote = "Razorgore lives after the clear" },
+  { forbid_err = true, log = "console", after = "sw", quote = "Must not: an error in the console" },
+]
+
+[[step]]
+# The state the card needs: the trace on.
+name = "Trace (kontrola)"
+control = true
+checks = [
+  { expect = "trace: on, dir", log = "chat", after = "ts", within = 3, min = 1, quote = "State: trace is enabled on the world (ServerTrace.Enable = 1); otherwise cannot be judged" },
+]

@@ -1,0 +1,150 @@
+# Exclusive auras (Aura::ComputeExclusive / _IsExclusiveSpellAura, Spells/SpellAuras.cpp:8253-8356, ExclusiveAuraCanApply 8386, reference fork/1181dev).
+# Two auras of the same type, misc value and sign on one target are exclusive when both are exclusive auras: BOTH stay on the unit (UnitBuff lists both),
+# but only the stronger one's modifier is applied (CheckExclusiveWith, SpellAuras.cpp:8363-8383, result 2 = the other is better, the new one is not
+# applied). So the aura list does not show it: the card reads the effect, UnitStat's posBuff (the buff part of the stat).
+# Bits on the spell data (t1_tw7live / tw_world_cur spell_template.customFlags | spell_mod.Custom): 0x10000 AURA_NON_EXCLUSIVE (3 rows: 56521, 57106, 57107),
+# 0x20000 AURA_EXCLUSIVE (1 row: 48004), 0x400000 EFFECT0_STACKS_WITH_EXCLUSIVE (1 row: 17538), 0x200000 STACKS_WITH_EXCLUSIVE (55 rows). Two spots:
+#  (A) agility, bit 0x400000. Greater Agility 11334 (+24+1 = 25 agility, MOD_STAT misc 1, exclusive), Agility 11328 (+14+1 = 15, the same type, exclusive),
+#      Elixir of the Mongoose 17538 (+25 agility in effect 0, bit 0x400000: effect 0 is not exclusive, SpellAuras.cpp:8268).
+#      posBuff(agility) after 11334 = +25; after 11328 added = +25 (the weaker is not applied: 15 < 25); after 17538 added = +50 (not exclusive, stacks).
+#  (B) stamina, bit 0x10000. Power Word: Fortitude rank 4 2791 (+31+1 = 32 stamina, exclusive), Lifestone 16733 (+24+1 = 25, exclusive), Medivh's Merlot 57106
+#      (+24+1 = 25 stamina, bit 0x10000: never exclusive, SpellAuras.cpp:8264). posBuff(stamina) after 2791 = +32; after 16733 added = +32 (25 < 32, not applied);
+#      after 57106 added = +57 (32 + 25: both apply).
+# The values are deltas to the posBuff read before the first cast, so base stats, talents and gear cancel. Spell data amounts: effectBasePoints + 1 (die sides 1).
+# Not carded (listed): 48004 (bit 0x20000: its effects are periodic damage / decrease speed, not a stat aura; the bit forces exclusivity, so it needs a second caster to
+# show) and the 55 rows of 0x200000 (mostly consumables already in the code's id list; the same mechanism as (B)).
+# Lead One (generic smoke; any lab world). NOT WITH: a card that casts stat buffs on One in the same window.
+
+timeout = 160
+trash = "n/a"
+trash_why = "nothing hostile, auras on One"
+setup_reason = "the Setup is a GM mode and a reader function"
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "cf-exclusive-aura-bits"
+title = "Exclusive auras: a weaker same-type aura adds nothing, an aura with the non-exclusive bits (0x10000, effect 0 of 0x400000) adds on top"
+family = "cf-smoke"
+generated_by = "hand"
+suites = []
+duration = "s"
+covers = [
+  "sql:world.spell_template:entry=11334",
+  "sql:world.spell_template:entry=17538",
+  "sql:world.spell_template:entry=57106",
+  "src/game/Spells/SpellAuras.cpp",
+]
+dungeon = ""
+depends = [
+  "core:src/game/Spells/SpellAuras.cpp",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, One selected as himself, the stat reader"
+control = true
+timeout = 40
+actions = [
+  { mark = "s00" },
+  { mark = "ai" },
+  { say = ".gm on" },
+  { wait = 1 },
+  { lua = "TargetUnit('player') return 'self'" },
+  { wait = 1 },
+  { lua = "function trtpos(i) local a, b, c, d = UnitStat('player', i) return c or -1 end return 'reader'" },
+  { wait = 1 },
+]
+checks = []
+
+[[step]]
+name = "Agility"
+card_text = "Agility: Greater Agility +25; Agility +15 added does not add; the Mongoose (bit 0x400000, effect 0) adds +25"
+control = false
+timeout = 60
+actions = [
+  { mark = "r01" },
+  { say = ".unaura all" },
+  { wait = 2 },
+  { lua = "trtA0 = trtpos(2) return 'ex agi base=' .. trtA0" },
+  { wait = 1 },
+  { say = ".cast self 11334 triggered" },
+  { wait = 2 },
+  { lua = "return 'ex agi after 11334 delta=' .. (trtpos(2) - trtA0)" },
+  { wait = 1 },
+  { say = ".cast self 11328 triggered" },
+  { wait = 2 },
+  { lua = "return 'ex agi after 11328 delta=' .. (trtpos(2) - trtA0)" },
+  { wait = 1 },
+  { say = ".cast self 17538 triggered" },
+  { wait = 2 },
+  { lua = "return 'ex agi after 17538 delta=' .. (trtpos(2) - trtA0)" },
+  { wait = 1 },
+  { mark = "r11" },
+]
+checks = [
+  { expect = "ex agi base=", log = "lua", after = "r01", before = "r11", min = 1, premise = true, quote = "Premise: the buff part of the stat was read before the first cast" },
+  { expect = "ex agi after 11334 delta=25", log = "lua", after = "r01", before = "r11", min = 1, quote = "Expected: Greater Agility 11334 gives +25 agility (24 + 1; a MOD_STAT aura, exclusive)" },
+  { expect = "ex agi after 11328 delta=25", log = "lua", after = "r01", before = "r11", min = 1, quote = "Expected: Agility 11328 (+15) is the same exclusive type and weaker, so it is not applied: still +25 (SpellAuras.cpp:8373-8375 CheckExclusiveWith result 2)" },
+  { expect = "ex agi after 17538 delta=50", log = "lua", after = "r01", before = "r11", min = 1, quote = "Expected: the Mongoose's effect 0 carries 0x400000 and is not exclusive (SpellAuras.cpp:8268): +25 on top, +50 in all" },
+  { forbid_err = true, log = "console", after = "r01", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "Stamina"
+card_text = "Stamina: Fortitude rank 4 +32; Lifestone +25 added does not add; Medivh's Merlot (bit 0x10000) adds +25"
+control = false
+timeout = 60
+actions = [
+  { mark = "r02" },
+  { say = ".unaura all" },
+  { wait = 2 },
+  { lua = "trtA0 = trtpos(3) return 'ex sta base=' .. trtA0" },
+  { wait = 1 },
+  { say = ".cast self 2791 triggered" },
+  { wait = 2 },
+  { lua = "return 'ex sta after 2791 delta=' .. (trtpos(3) - trtA0)" },
+  { wait = 1 },
+  { say = ".cast self 16733 triggered" },
+  { wait = 2 },
+  { lua = "return 'ex sta after 16733 delta=' .. (trtpos(3) - trtA0)" },
+  { wait = 1 },
+  { say = ".cast self 57106 triggered" },
+  { wait = 2 },
+  { lua = "return 'ex sta after 57106 delta=' .. (trtpos(3) - trtA0)" },
+  { wait = 1 },
+  { mark = "r12" },
+]
+checks = [
+  { expect = "ex sta base=", log = "lua", after = "r02", before = "r12", min = 1, premise = true, quote = "Premise: the buff part of the stat was read before the first cast" },
+  { expect = "ex sta after 2791 delta=32", log = "lua", after = "r02", before = "r12", min = 1, quote = "Expected: Power Word: Fortitude rank 4 2791 gives +32 stamina (31 + 1; exclusive)" },
+  { expect = "ex sta after 16733 delta=32", log = "lua", after = "r02", before = "r12", min = 1, quote = "Expected: Lifestone 16733 (+25) is the same exclusive type and weaker: not applied, still +32" },
+  { expect = "ex sta after 57106 delta=57", log = "lua", after = "r02", before = "r12", min = 1, quote = "Expected: Medivh's Merlot 57106 carries 0x10000 AURA_NON_EXCLUSIVE (SpellAuras.cpp:8264): +25 on top, +57 in all" },
+  { forbid_err = true, log = "console", after = "r02", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "End"
+card_text = "GM off"
+control = true
+timeout = 20
+actions = [
+  { say = ".unaura all" },
+  { say = ".gm off" },
+  { wait = 1 },
+]
+checks = []

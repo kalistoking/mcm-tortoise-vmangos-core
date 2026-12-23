@@ -1,0 +1,113 @@
+# Core API 1.78 (MCM_HOOK_BOT_REPOP_ENTRANCE): a module-managed bot that releases its spirit inside a dungeon revives just inside the entrance,
+# not as a ghost at the outdoor graveyard. The lab module answers the hook for a player `.lab bot on` declared.
+# Step Control: One is NOT declared a bot, dies in the Deadmines and releases: he is a ghost outside (the core is unchanged without a module).
+# Step Bot: the same with `.lab bot on`: alive at once, in the Deadmines, the console shows `LABSTATE bot repop`.
+# World it needs: mod-lab loaded (lab = false: the release build also has it) on a core with API 1.78. NOT WITH: another card that kills One.
+
+timeout = 150
+trash = "n/a"
+trash_why = "no creature is involved"
+setup_reason = "the Setup ports the character into the dungeon and installs the Lua helpers: the preamble is the measure itself"
+
+[card]
+id = "core-bot-repop-entrance"
+title = "core 1.78: a managed bot released in a dungeon revives inside the entrance; an unmanaged player does not"
+family = "core-smoke"
+generated_by = "hand"
+suites = []
+duration = "s"
+covers = [
+  "src/game/Objects/Player.cpp",
+  "modules/mod-lab/src/mod-lab.cpp",
+]
+dungeon = ""
+depends = [
+  "core:src/game/Objects/Player.cpp",
+  "core:modules/mod-lab/",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, One at the Deadmines entrance"
+control = true
+timeout = 40
+actions = [
+  { mark = "s0" },
+  { mark = "ai" },   # `lab = false`: the release build, no knob boss
+  { say = ".gm on" },
+  { wait = 1 },
+  { say = ".go xyz -14.5732 -385.475 62.4561 36" },   # FALLBACK, setup: the instance entrance of map 36 (no walk-in, the card is about the release)
+  { wait = 4 },
+  { lua = "return 'bot setup zone=' .. tostring(GetRealZoneText())" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "bot setup zone=The Deadmines", log = "lua", after = "s0", within = 20, min = 1, premise = true, quote = "Premise: Setup: One stands in the Deadmines" },
+]
+
+[[step]]
+name = "Control"
+card_text = "Control: One is not a bot: dies in the Deadmines, releases, stands as a ghost outside"
+control = false
+timeout = 40
+actions = [
+  { mark = "c0" },
+  { say = ".lab bot off" },
+  { wait = 1 },
+  { say = ".gm off" },
+  { wait = 1 },
+  { say = ".die" },
+  { wait = 2 },
+  { lua = "RepopMe() return 'bot control released'" },
+  { wait = 5 },
+  { lua = "return 'bot control ghost=' .. tostring(UnitIsGhost('player') and true or false) .. ' zone=' .. tostring(GetRealZoneText())" },
+  { wait = 0.5 },
+  { say = ".revive" },
+  { wait = 2 },
+  { say = ".gm on" },
+  { wait = 1 },
+  { say = ".go xyz -14.5732 -385.475 62.4561 36" },
+  { wait = 4 },
+]
+checks = [
+  { expect = "bot control ghost=true", log = "lua", after = "c0", within = 20, min = 1, quote = "Expected: without a module's answer the release is the core's own: One is a ghost" },
+  { forbid = "LABSTATE bot repop", log = "console", after = "c0", within = 20, quote = "Must not: the lab answers the hook for a player it did not declare" },
+  { forbid_err = true, log = "console", quote = "Must not: a console error while One is released as an unmanaged player" },
+]
+
+[[step]]
+name = "Bot"
+card_text = "Bot: One declared a managed bot, dies and releases: alive at once inside the Deadmines"
+control = false
+timeout = 50
+actions = [
+  { mark = "b0" },
+  { lua = "return 'bot step zone=' .. tostring(GetRealZoneText())" },
+  { wait = 1 },
+  { say = ".lab bot on" },
+  { wait = 1 },
+  { say = ".gm off" },
+  { wait = 1 },
+  { say = ".die" },
+  { wait = 2 },
+  { lua = "RepopMe() return 'bot released'" },
+  { wait = 5 },
+  { lua = "return 'bot after ghost=' .. tostring(UnitIsGhost('player') and true or false) .. ' dead=' .. tostring(UnitIsDeadOrGhost('player') and true or false) .. ' zone=' .. tostring(GetRealZoneText())" },
+  { wait = 0.5 },
+  { say = ".lab bot off" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "bot step zone=The Deadmines", log = "lua", after = "b0", within = 10, min = 1, premise = true, quote = "Premise: One is back in the Deadmines for this step" },
+  { expect = "LABSTATE bot repop", log = "console", after = "b0", within = 25, min = 1, quote = "Expected: the core asked the hook (id 62) and the lab answered for One" },
+  { expect = "bot after ghost=false dead=false zone=The Deadmines", log = "lua", after = "b0", within = 30, min = 1, quote = "Expected: One revived inside the dungeon, not at the outdoor graveyard" },
+  { forbid_err = true, log = "console", after = "b0", quote = "Must not: a console error while the bot is released" },
+]

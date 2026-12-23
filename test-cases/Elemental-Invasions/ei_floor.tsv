@@ -1,0 +1,21 @@
+# ei_floor.tsv: the server's floor under every point ei_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Elemental-Invasions/ei_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+1	-7384.70	-1196.20	-270.90	-270.9203	-270.920	
+1	-7384.70	-1196.20	-270.67	-270.9203	-270.920	
+1	-7031.10	-1271.50	-267.09	-267.3424	-267.342	
+1	-7031.10	-1271.50	-266.00	-267.3424	-267.342	
+1	-6728.20	1773.40	0.25	0.2503	0.250	
+1	-6728.20	1773.40	0.50	0.2503	0.250	
+1	-6393.50	1480.70	3.67	3.4154	3.415	
+1	-6393.50	1480.70	4.66	3.4154	3.415	
+1	4569.30	-7411.90	89.50	89.5225	89.523	terrain+0.023
+1	4569.30	-7411.90	89.77	89.5225	89.523	
+1	4662.10	-7201.60	127.00	127.5493	127.549	terrain+0.549
+1	4662.10	-7201.60	127.80	127.5493	127.549	
+1	6512.90	-4072.30	658.35	658.3535	658.353	
+1	6512.90	-4072.30	658.60	658.3535	658.353	
+1	6527.70	-3965.90	658.30	658.2889	658.289	
+1	6527.70	-3965.90	658.54	658.2889	658.289	

@@ -1,0 +1,7 @@
+# so_floor.tsv: the server's floor under every point so_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Scholomance/so_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+289	128.50	92.00	101.70	101.7336	143.708,101.734	up+0.034
+289	128.50	92.00	101.98	101.7336	143.708,101.734	down+12.410

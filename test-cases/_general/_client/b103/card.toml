@@ -1,0 +1,48 @@
+# Card b103 (B103 lab proof): One logs in still grouped (after b103group), so the login group list fires
+# PARTY_LEADER_CHANGED before benilla's battlefield-queue feed; before ed403cbd GetBattlefieldStatus answered nil there and
+# BattlefieldFrame.lua:238 raised the ScriptErrors popup. The error comes before the timeline, so a step check cannot see
+# it: judge also the whole trt.log, 0 `BattlefieldFrame.lua`.
+grouped = true                                 # B104: the grouped login is the point
+timeout = 180
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "b103"
+title = "A grouped login raises no BattlefieldFrame error"
+family = "b103"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+depends = [
+  "trt:Claude outputs/karty/test/b103.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "Login in a group: no BattlefieldFrame.lua error window, GetBattlefieldStatus(1..3) answers \"none\"."
+actions = [
+  { wait = 3 }, { mark = "l0" },
+  { lua = "return 'party=' .. GetNumPartyMembers()" },
+  { lua = "local a,b,c = GetBattlefieldStatus(1), GetBattlefieldStatus(2), GetBattlefieldStatus(3) return 'bf=' .. tostring(a) .. ',' .. tostring(b) .. ',' .. tostring(c)" },
+  { lua = "return 'popup=' .. ((ScriptErrors and ScriptErrors:IsShown()) and 'shown' or 'none')" },
+  { wait = 1 }, { face = "target" }, { shot = "l0+4" },
+]
+checks = [
+  { expect = "party=1", log = "lua", after = "l0", within = 10, min = 1, quote = "Expected: One logged in in a group (the B103 trigger)" },
+  { expect = "bf=none,none,none", log = "lua", after = "l0", within = 10, min = 1, quote = "Expected: all three queue slots answer none" },
+  { expect = "popup=none", log = "lua", after = "l0", within = 10, min = 1, quote = "Expected: no error window" },
+]

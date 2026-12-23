@@ -1,0 +1,86 @@
+# Card b314g (B314 box 3): Mago's food gift, five times, each from a stack he has already saved. trt.com --profile testlab
+# --live --test b314g.toml (from the repo root). Any world with TortoiseBots built at 2457f992 or later (i2, i3).
+#
+# Why a card: B314's fix (TortoiseBots 2457f992, GiveItemAction keeps the giver's character_inventory row) closes at five
+# clean gifts. The A18 runs gave one in 18 (the lab, 2026-10-27), and the fault shows only when Mago gives a stack he has
+# already SAVED (Claude outputs/b314-analysis.md, "Rerun proof"); a fresh, unsaved stack proves nothing.
+#
+# How a gift is made: MageStrategy.cpp:295-300 fires "give food" when "party member without food" names someone and Mago
+# holds rolls (GenericTriggers.h:1104); he conjures them himself on "no food" (MageStrategy.cpp:119). So each round:
+# `.saveall` (Mago's rolls get their row), then `.additem 8076 -18` on Two takes Two's stack (a gift is 18 rolls; the core refuses a count above the owned one,
+# Commands.cpp:1432-1435: b314g i2-20261027-141458 asked for 100 and was refused every round) (Conjured Sweet Roll,
+# 8076), and Mago gives Two a saved stack. Before the fix ~3 in 7 such gifts logged the duplicate within 1-25 s.
+#
+# Pass: five or more of Two's "Got [Conjured Sweet Roll]x.. from Mago" lines in eight rounds, and no "Duplicate entry" on
+# the console from the first round to 45 s after the last. A round with no gift says nothing (Mago skips some rounds).
+#
+# WHAT A RUN NEEDS: Two and Mago seeded (lab_seed_chars.py --with Two,Mago); Parta groups them. One must be able
+# to run `.saveall` (SEC_ADMINISTRATOR, Chat.cpp:904); the control step reads its answer.
+companion = [{ name = "Two", role = "dps" }, { name = "Mago", role = "ranged" }]
+timeout = 600
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = true
+reload = false
+
+[card]
+id = "b314g"
+title = "B314: Mago's food gift from a saved stack, eight rounds, five gifts (TortoiseBots 2457f992)"
+family = "b314"
+generated_by = "hand"
+suites = []
+duration = "l"
+covers = []
+dungeon = ""
+depends = [
+  "trt:Claude outputs/karty/test/b314g.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One", "Two", "Mago"]
+group = true
+
+# ----------------------------------------------------------------------------------------------------------------------
+[[step]]
+name = "Krok 1"
+card_text = "B314: in eight rounds Mago gives Two food at least five times, each from a stored stack; no gift is followed by Duplicate entry"
+actions = [
+  { say = ".bot strategy +stay Mago" }, { wait = 2 },               # no walking off between rounds
+  { wait = 20 },                                                    # Mago conjures his rolls ("no food")
+  { mark = "sv" }, { say = ".saveall" }, { wait = 2 },
+  { lua = "TargetByName('Two')" }, { wait = 1 }, { say = ".additem 8076 -18" }, { wait = 1 }, { mark = "g1" }, { wait = 45 },
+  { say = ".saveall" }, { wait = 2 },
+  { lua = "TargetByName('Two')" }, { wait = 1 }, { say = ".additem 8076 -18" }, { wait = 1 }, { mark = "g2" }, { wait = 45 },
+  { say = ".saveall" }, { wait = 2 },
+  { lua = "TargetByName('Two')" }, { wait = 1 }, { say = ".additem 8076 -18" }, { wait = 1 }, { mark = "g3" }, { wait = 45 },
+  { say = ".saveall" }, { wait = 2 },
+  { lua = "TargetByName('Two')" }, { wait = 1 }, { say = ".additem 8076 -18" }, { wait = 1 }, { mark = "g4" }, { wait = 45 },
+  { say = ".saveall" }, { wait = 2 },
+  { lua = "TargetByName('Two')" }, { wait = 1 }, { say = ".additem 8076 -18" }, { wait = 1 }, { mark = "g5" }, { wait = 45 },
+  { say = ".saveall" }, { wait = 2 },
+  { lua = "TargetByName('Two')" }, { wait = 1 }, { say = ".additem 8076 -18" }, { wait = 1 }, { mark = "g6" }, { wait = 45 },
+  { say = ".saveall" }, { wait = 2 },
+  { lua = "TargetByName('Two')" }, { wait = 1 }, { say = ".additem 8076 -18" }, { wait = 1 }, { mark = "g7" }, { wait = 45 },
+  { say = ".saveall" }, { wait = 2 },
+  { lua = "TargetByName('Two')" }, { wait = 1 }, { say = ".additem 8076 -18" }, { wait = 1 }, { mark = "g8" }, { wait = 70 },  # i3-20261027-150617: the forbid's 400 s window outran the step at 45
+  { say = ".bot strategy -stay Mago" }, { wait = 1 },               # +stay is saved with the bot: off again for later cards
+]
+checks = [
+  # i2-20261027-143022: gifts after 3 of 5 rounds (none after g3, g5 even in 49 s), so the gifts are counted over eight rounds
+  { expect = "from Mago", log = "chat", after = "g1", within = 390, min = 5, quote = "Expected: at least 5 gifts from Mago to Two in eight rounds" },
+  { forbid = "Duplicate entry", log = "console", after = "g1", within = 400, quote = "Must not: Duplicate entry in character_inventory after any gift" },
+]
+
+# ----------------------------------------------------------------------------------------------------------------------
+[[step]]
+name = "Kontrola (K1)"
+control = true
+checks = [
+  { expect = "Removed itemID = 8076", log = "chat", after = "sv", within = 420, min = 8, quote = "State: food was taken from Two eight times (.additem 8076 -18 accepted); otherwise cannot be judged" },
+  { expect = "All players saved", log = "chat", after = "sv", within = 3, min = 1, quote = "State: .saveall answered (One may save all players); otherwise cannot be judged" },
+]

@@ -1,0 +1,7 @@
+# tu_floor.tsv: the server's floor under every point tu_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Turtlhu/tu_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+1	-1944.42	571.78	164.97	164.7244	164.724	
+1	-1944.42	571.78	165.50	164.7244	164.724	

@@ -1,0 +1,55 @@
+# Card y6-rat (Y's Episode 1, segment 1 -- R14 on Episode 0's giant rat): the rat lives only in the scene
+# file Placement_scene_0 (Black Rat 2110 at GM Island, map 1, 16228.5 16251.2 13.0); t1_world has no scaled copy. So a
+# temporary one: `.npc summon 2110` (no DB row) at One's spot, `.modify scale 5` on it (runtime only, not the template),
+# One on scene 0's placement 2, ~8 yd east of it, facing it. Holds ~30 s, recording only.
+timeout = 200
+
+[needs]
+map = 1
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "y6-rat"
+title = "Y6 the giant rat, held for a recording"
+family = "y6"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+state = "retired"
+retired_why = "Dev Log episode 6 recording hold"
+depends = [
+  "trt:Claude outputs/karty/test/y6-rat.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "One stands before the giant rat (Black Rat at size 5), facing it, ~30 s"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go xyz 16228.5 16251.2 13.0 1" }, { wait = 6 },
+  { say = ".npc summon 2110" }, { wait = 2 },
+  { lua = "ClearTarget() TargetByName('Black Rat', true) return 'asked'" }, { wait = 1 },
+  { mark = "t" }, { lua = "return 'target=' .. tostring(UnitName('target'))" },
+  { say = ".modify scale 5" }, { wait = 1 }, { say = ".aura 17507" }, { wait = 1 },   # a critter wanders: rooted (y6-rat-20261007-105630 found it under One's feet)
+  { say = ".gm off" }, { wait = 1 }, { say = ".gm visible on" }, { wait = 1 },
+  { say = ".go xyz 16236.2 16253.7 14.9 1" }, { wait = 3 }, { face = "target" }, { lua = "FlipCameraYaw(25) return 'yaw 25'" }, { mark = "hold" },   # scene 0's placement 2 (an 8567 facing the rat, ~8 yd east): open ground -- a step back from the rat's spot ran into the bushes (y6-rat-20261007-105939)
+  # the yaw: the camera 25 deg aside, so One does not stand between it and the rat (y6-rat-20261007-110204)
+  { wait = 10 }, { wait = 10 }, { shot = "hold+20" }, { wait = 10 },
+  { say = ".unaura 17507" }, { wait = 1 }, { say = ".gm on" }, { wait = 1 },
+]
+checks = [
+  { expect = "target=Black Rat", log = "lua", after = "t", within = 3, min = 1, quote = "Expected: the rat is the target" },
+  { eyes = "hold+20", quote = "Expected: the giant rat and One facing it, both in frame" },
+]

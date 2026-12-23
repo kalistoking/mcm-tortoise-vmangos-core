@@ -1,0 +1,17 @@
+# ah_floor.tsv: the server's floor under every point ah_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Arathi-Highlands/ah_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-2138.50	-1984.00	9.70	9.7072	9.707	
+0	-2138.50	-1984.00	9.96	9.7072	9.707	
+0	-2086.30	-2031.80	3.30	3.3346	3.335,-6.202	up+0.035
+0	-2086.30	-2031.80	3.58	3.3346	3.335,-6.202	
+0	-2071.00	-2141.40	22.00	21.9090	28.717,21.909	up+6.717
+0	-2071.00	-2141.40	22.16	21.9090	28.717,21.909	up+6.557
+0	-2066.46	-2085.97	9.10	8.9331	8.933	
+0	-2066.46	-2085.97	9.18	8.9331	8.933	
+0	-1427.40	-3035.18	32.30	32.1852	32.185	
+0	-1427.40	-3035.18	32.44	32.1852	32.185	
+0	-1383.40	-2923.20	38.60	38.5685	38.568	
+0	-1383.40	-2923.20	38.82	38.5685	38.568	

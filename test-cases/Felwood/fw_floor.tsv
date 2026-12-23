@@ -1,0 +1,7 @@
+# fw_floor.tsv: the server's floor under every point fw_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Felwood/fw_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+1	4880.00	-390.00	351.84	351.5905	363.084,351.590,350.143	down+9.493
+1	4880.00	-390.00	352.00	351.5905	363.084,351.590,350.143	down+9.333

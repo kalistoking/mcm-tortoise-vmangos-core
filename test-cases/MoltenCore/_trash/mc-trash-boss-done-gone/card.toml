@@ -1,0 +1,109 @@
+# mc-trash-boss-done-gone: after a boss is dead, the trash of that boss does not come back on a respawn pass (D3; SHEET X-E2). One card for both worlds.
+# The bosses of Sulfuron, Golemagg, Magmadar and Garr are killed with `.die` (GM on, no pull); `.respawn` brings back every dead creature near the player, and the
+# trash of a done boss must not stand: Core Rager 11672 (Golemagg), Flamewaker Priest 11662 (Sulfuron), Ancient Core Hound 11673 (Magmadar), Lava Surger 12101 and
+# Firesworn 12099 (Garr). `.npc near` lists a despawned creature too (the rows leave it dead in the grid, the C++ takes it off the map), so "stands" is read on the wire:
+# a creature that came back alive gains health (hp+) or is seen at full health. A Core Hound (11671) cannot be killed with `.die` on either world (a lethal blow is cut
+# to nothing): its rule is mc-trash-core-hound-rise. The Annihilator / Firelord 18 + 18 spawn swap (the old D4) is read by eye only and is not a clause here (SHEET X-E1, cpp).
+timeout = 240
+trash = "n/a"
+trash_why = "the card kills the bosses and the trash it names itself; nothing else is touched"
+
+[needs]
+map = 409
+instanced = true
+module = "mod-molten-core"
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "mc-trash-boss-done-gone"
+title = "Molten Core: the trash of a dead boss does not come back on a respawn pass (D3, Sulfuron, Golemagg, Magmadar, Garr)"
+family = "mc-trash"
+suites = [
+  "Molten Core",
+]
+duration = "m"
+covers = [
+  "modules/mod-molten-core/",
+]
+dungeon = "Molten Core"
+depends = [
+  "core:modules/mod-molten-core/",
+  "rows:Molten Core",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "after Sulfuron, Golemagg, Magmadar and Garr die, their trash does not come back"
+actions = [
+  # which world this is, read only: `.npc aiinfo` on Golemagg the Incinerator (GM on; read by "World (control)")
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go creature 56684" }, { wait = 6 },
+  { lua = "ClearTarget() TargetByName('Golemagg the Incinerator', true) return 'asked'" }, { wait = 1 },
+  { mark = "ai" }, { say = ".npc aiinfo" }, { wait = 2 },
+  { lua = "ClearTarget() return 'cleared'" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".instance unbind all" }, { wait = 2 },
+  { say = ".go creature 56677" }, { wait = 8 },                     # Sulfuron Harbinger, GM on: no pull
+  { lua = "ClearTarget() TargetByName('Sulfuron Harbinger', true) return 'asked'" }, { wait = 1 }, { say = ".die" }, { wait = 2 },
+  { say = ".go creature 56684" }, { wait = 8 },                     # Golemagg the Incinerator
+  { lua = "ClearTarget() TargetByName('Golemagg the Incinerator', true) return 'asked'" }, { wait = 1 }, { say = ".die" }, { wait = 2 },
+  { say = ".go creature 56683" }, { wait = 8 },                     # Magmadar
+  { lua = "ClearTarget() TargetByName('Magmadar', true) return 'asked'" }, { wait = 1 }, { say = ".die" }, { wait = 2 },
+  { say = ".go creature 56609" }, { wait = 8 },                     # Garr
+  { lua = "ClearTarget() TargetByName('Garr', true) return 'asked'" }, { wait = 1 }, { say = ".die" }, { wait = 2 },
+  # the respawn pass: `.respawn` brings back every creature near the player (a GM verb); the trash of a done boss must not stand
+  { mark = "r0g" }, { say = ".go creature 56685" }, { wait = 6 },   # a Core Rager (Golemagg's)
+  { mark = "r0" }, { say = ".respawn" }, { wait = 6 },
+  { say = ".npc near 120" }, { wait = 2 }, { shot = "r0+8" },
+  # `.respawn` brings back only what is dead: the rest of a pack was never killed and stands, as it should, so each kind below is
+  # killed first (`.die`, GM on, no pull) and only that one is looked for. A Core Hound (11671) cannot be killed this way on either
+  # world: a blow that would kill it is cut to nothing (the C++'s DamageTaken), so its D3 rule is Krok 3's, with the hounds fighting.
+  { say = ".go creature 56861" }, { wait = 8 },                     # an Ancient Core Hound (Magmadar's)
+  { lua = "ClearTarget() TargetByName('Ancient Core Hound', true) return 'asked'" }, { wait = 1 }, { mark = "r1k" }, { say = ".die" }, { wait = 2 },
+  { mark = "r1" }, { say = ".respawn" }, { wait = 6 },
+  { say = ".npc near 120" }, { wait = 2 }, { shot = "r1+8" },
+  { say = ".go creature 56848" }, { wait = 2.5 },                     # a Lava Surger (Garr's): it patrols at ~12 yd/s, so the pick is taken soon after the hop (2.5 s: at 1 s the pick still saw the spot before the hop, a surger 69 yd away, out of the wire's range, q376)
+  { lua = "ClearTarget() TargetByName('Lava Surger', true) return 'asked'" }, { wait = 1 }, { mark = "r2k" }, { say = ".die" }, { wait = 2 },
+  { mark = "r2" }, { say = ".respawn" }, { wait = 6 },
+  { say = ".npc near 120" }, { wait = 2 }, { shot = "r2+8" },
+  { say = ".go creature 56610" }, { wait = 8 },                     # one of Garr's eight Firesworn
+  { lua = "ClearTarget() TargetByName('Firesworn', true) return 'asked'" }, { wait = 1 }, { mark = "r2fk" }, { say = ".die" }, { wait = 2 },
+  { mark = "r2f" }, { say = ".respawn" }, { wait = 6 },
+  { say = ".npc near 60" }, { wait = 2 }, { shot = "r2f+8" },
+]
+checks = [
+  # D3 (SHEET X-E2): the trash of a done boss is not standing -- Core Rager 11672 (Golemagg), Flamewaker Priest 11662 (Sulfuron),
+  # Core Hound 11671 and Ancient Core Hound 11673 (Magmadar), Lava Surger 12101 and Firesworn 12099 (Garr)
+  # `.npc near` lists a despawned creature too (AllCreaturesInRange has no alive test, Commands.cpp:10992 on 641ab1ca): the rows
+  # despawn leaves it DEAD in the grid (ForcedDespawn), the C++ takes it off the map (AddObjectToRemoveList), the same to a player.
+  # So "stands" is read on the wire: a creature that came back alive gains its health (hp+) or is seen at full health.
+  { expect = "seen 11672 hp 0/84025", log = "wire", after = "r0g", within = 8, min = 1, quote = "precondition: Golemagg's ragers are seen dead (otherwise the forbid below says nothing)" },
+  { forbid = "hp+ 11672", any = ["seen 11672 hp 84025/84025", "hp+ 11662", "seen 11662 hp 87980/87980"], log = "wire", after = "r0", within = 10, quote = "Must not: Golemagg's ragers or the Flamewaker Priests stand after the boss dies (wire: none gains health or is seen alive)" },
+  { expect = "hp- 11673 0/", log = "wire", after = "r1k", within = 4, min = 1, quote = "precondition: one Ancient Core Hound is killed (TargetByName takes the nearest; no guid is assumed, live hounds stand further off)" },
+  { forbid = "hp+ 11673", log = "wire", after = "r1", within = 8, quote = "Must not: a killed Ancient Core Hound comes back after Magmadar dies (wire: regains no health (hp+))" },
+  { expect = "hp- 12101 0/", log = "wire", after = "r2k", within = 6, min = 1, quote = "precondition: one Lava Surger is killed (nearest to the spawn; no guid is assumed)" },
+  { forbid = "hp+ 12101", log = "wire", after = "r2", within = 8, quote = "Must not: a killed Lava Surger comes back after Garr dies (wire: regains no health)" },
+  { expect = "hp- 12099 0/", log = "wire", after = "r2fk", within = 4, min = 1, quote = "precondition: one Firesworn is killed" },
+  { forbid = "hp+ 12099", log = "wire", after = "r2f", within = 8, quote = "Must not: a killed Firesworn comes back after Garr dies (wire: regains no health)" },
+  { forbid_err = true, log = "console", after = "r0", quote = "Must not: an error in the console" },
+]
+
+[[step]]
+# The world answers `.npc aiinfo` (either class).
+name = "World (control)"
+control = true
+checks = [
+  { expect = "AIName:", log = "chat", after = "ai", within = 4, min = 1, quote = "State: .npc aiinfo answered on Golemagg the Incinerator; otherwise cannot be judged" },
+]

@@ -1,0 +1,19 @@
+# sx_floor.tsv: the server's floor under every point sx_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Scourge-Invasion/sx_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-8954.20	544.40	95.47	95.4702	95.470,75.077,65.535	
+0	-8954.20	544.40	95.72	95.4702	95.470,75.077,65.535	
+0	-8509.60	700.00	97.22	97.2154	97.215,59.458	
+0	-8509.60	700.00	97.47	97.2154	97.215,59.458	
+0	-8493.50	932.30	72.71	72.7093	139.120,97.482,72.709,59.458	down+11.896
+0	-8493.50	932.30	72.96	72.7093	139.120,97.482,72.709,59.458	down+11.646
+0	-8467.90	820.30	81.61	81.6114	81.611,59.458	down+7.627
+0	-8467.90	820.30	81.86	81.6114	81.611,59.458	down+7.377
+0	-8459.70	818.10	81.61	81.6106	81.611,59.458	down+9.511
+0	-8459.70	818.10	81.86	81.6106	81.611,59.458	down+9.261
+0	1689.20	637.70	9.94	9.9373	48.524,9.937	down+27.225
+0	1689.20	637.70	10.19	9.9373	48.524,9.937	down+26.975
+0	1737.10	259.30	61.95	61.9515	61.951,59.754,-62.178	
+0	1737.10	259.30	62.20	61.9515	61.951,59.754,-62.178	

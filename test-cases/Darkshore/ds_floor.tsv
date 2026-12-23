@@ -1,0 +1,29 @@
+# ds_floor.tsv: the server's floor under every point ds_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Darkshore/ds_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+1	4507.53	383.78	33.00	32.9937	32.994	
+1	4507.53	383.78	33.24	32.9937	32.994	
+1	4556.00	371.20	31.74	31.4919	31.492	
+1	4556.00	371.20	32.30	31.4919	31.492	
+1	4563.32	316.83	53.20	53.2404	53.240	terrain+0.040
+1	4563.32	316.83	53.49	53.2404	53.240	
+1	4564.75	344.04	44.20	44.2463	44.246	terrain+0.046
+1	4564.75	344.04	44.50	44.2463	44.246	
+1	4590.23	350.90	36.30	36.2973	36.297	
+1	4590.23	350.90	36.55	36.2973	36.297	
+1	4592.41	369.13	31.50	31.4878	31.488	
+1	4592.41	369.13	31.74	31.4878	31.488	
+1	4615.00	45.00	68.80	68.8208	68.821	terrain+0.021
+1	4615.00	45.00	69.07	68.8208	68.821	
+1	4645.00	90.00	60.40	60.3804	60.380	
+1	4645.00	90.00	60.63	60.3804	60.380	
+1	4660.00	55.00	65.50	65.5374	65.537	terrain+0.037
+1	4660.00	55.00	65.79	65.5374	65.537	
+1	4988.28	547.69	5.11	5.1143	5.114	
+1	4988.28	547.69	5.36	5.1143	5.114	
+1	5015.00	547.00	5.02	5.0160	5.016	
+1	5015.00	547.00	5.27	5.0160	5.016	
+1	7734.70	-772.80	0.34	0.3397	0.340	
+1	7734.70	-772.80	0.59	0.3397	0.340	

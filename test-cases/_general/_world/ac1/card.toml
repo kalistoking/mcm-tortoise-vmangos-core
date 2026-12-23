@@ -1,0 +1,97 @@
+# Card ac1 (AC1 whole: SCRIPT_COMMAND_UNIT_STATE + the root idiom; TC31 rewritten on sign-off, 2026-10-07).
+# The rows (ac1_unit_state_whole.sql, rule 47502 on aggro of the Kobold Tunneler 475) root it and set "can't rotate".
+# "Can't rotate" is judged as the C++ has it: UNIT_STAT_CANT_ROTATE only skips SetInFront/AttackStart in
+# SelectHostileTarget (Unit.cpp:8172) and holds no server orientation, so the kobold turns to One as under the C++
+# (TC31 2026-10-01 saw it turn; a16-20261006-222231 saw Arc'tiras turn in the rows AND the C++ leg) -- not judged.
+# The root is: after `{ step_back = 12 }` a rooted melee mob stays ~12 yd off, beyond CheckInteractDistance 3 (9.9 yd);
+# a free one chases into melee. Control: a Kobold Vermin (79992, Northshire, no rule) with the same moves chases.
+# ac1-20261007-115305: `.damage 1` started One's own swing (as the GM's `.aoedamage` did in ar05), and the
+# Tunneler's 112 hp went in that one swing -- the step back then had no target. So the pull carries no blow:
+# One pulls it with `.cast 770 triggered` (Faerie Fire: an aura, no damage, no auto-attack; untriggered a warrior has
+# no mana for it) standing on it, then steps 12 yd off. ac1-diag-20261007-120933: Passive Root 17507 is on after
+# both pulls and evade takes it off; stepping off BEFORE the pull let the Tunneler, still free, wander 15.7 -> 9.5 yd
+# back to One. The step is no fight, so a swing refused there is not held.
+timeout = 300
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "ac1"
+title = "AC1 root on aggro, set again after a reset"
+family = "ac1"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+depends = [
+  "trt:Claude outputs/karty/test/ac1.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "Kobold Tunneler (80575) stays in place after attacking even when you are 12 yd away; it turns after you as in the C++"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go creature 80575" }, { wait = 6 },
+  { lua = "ClearTarget() TargetByName('Kobold Tunneler', true) return 'target=' .. tostring(UnitName('target')) .. ' combat=' .. tostring(UnitAffectingCombat('target'))" }, { wait = 1 },
+  { say = ".gm off" }, { wait = 1 }, { say = ".gm visible on" }, { wait = 1 },
+  { mark = "a1" }, { face = "target" }, { say = ".cast 770 triggered" }, { wait = 1 },
+  { step_back = 12 }, { wait = 5 },
+  { mark = "d1" }, { lua = "return 'd1 near=' .. tostring(CheckInteractDistance('target', 3)) .. ' combat=' .. tostring(UnitAffectingCombat('target'))" },
+  { face = "target" }, { shot = "d1+1" }, { wait = 4 },
+  { say = ".gm on" }, { wait = 1 },
+]
+checks = [
+  { expect = "d1 near=nil combat=1", log = "lua", after = "d1", within = 3, min = 1, quote = "Expected: the kobold stayed in place (more than 9.9 yd from you) and is in combat" },
+  { forbid = "d1 near=1", log = "lua", after = "d1", within = 3, quote = "Must not: the kobold caught up with you" },
+  { eyes = "d1+1", quote = "Expected: the kobold stands about 12 yd in front of One, alone, in combat (targeting One)" },
+]
+
+[[step]]
+name = "Krok 2"
+card_text = "after a reset (One far off, the kobold leaves combat) and a new attack the kobold is rooted again"
+actions = [
+  { say = ".go creature 79992" }, { wait = 25 },   # Northshire, far off: the kobold leaves combat and its bits are cleared
+  { say = ".go creature 80575" }, { wait = 6 },
+  { lua = "ClearTarget() TargetByName('Kobold Tunneler', true) return 'r target=' .. tostring(UnitName('target')) .. ' combat=' .. tostring(UnitAffectingCombat('target'))" }, { wait = 1 },
+  { say = ".gm off" }, { wait = 1 }, { say = ".gm visible on" }, { wait = 1 },
+  { mark = "a2" }, { face = "target" }, { say = ".cast 770 triggered" }, { wait = 1 },
+  { step_back = 12 }, { wait = 5 },
+  { mark = "d2" }, { lua = "return 'd2 near=' .. tostring(CheckInteractDistance('target', 3)) .. ' combat=' .. tostring(UnitAffectingCombat('target'))" },
+  { wait = 3 },
+  { say = ".gm on" }, { wait = 1 },
+]
+checks = [
+  { expect = "d2 near=nil combat=1", log = "lua", after = "d2", within = 3, min = 1, quote = "Expected: after the reset and a new attack it stayed in place again" },
+  { forbid = "d2 near=1", log = "lua", after = "d2", within = 3, quote = "Must not: it caught up after the reset" },
+]
+
+[[step]]
+name = "Krok 3"
+card_text = "control: a Kobold Vermin without the rule catches up with you after the same retreat"
+actions = [
+  { say = ".go creature 79992" }, { wait = 6 },
+  { lua = "ClearTarget() TargetByName('Kobold Vermin', true) return 'c target=' .. tostring(UnitName('target')) .. ' combat=' .. tostring(UnitAffectingCombat('target'))" }, { wait = 1 },
+  { say = ".gm off" }, { wait = 1 }, { say = ".gm visible on" }, { wait = 1 },
+  { mark = "a3" }, { face = "target" }, { say = ".cast 770 triggered" }, { wait = 1 },
+  { step_back = 12 }, { wait = 5 },
+  { mark = "d3" }, { lua = "return 'd3 near=' .. tostring(CheckInteractDistance('target', 3)) .. ' combat=' .. tostring(UnitAffectingCombat('target'))" },
+  { wait = 3 },
+  { say = ".gm on" }, { wait = 1 },
+]
+checks = [
+  { expect = "d3 near=1 combat=1", log = "lua", after = "d3", within = 3, min = 1, quote = "Expected (control): the free kobold caught up with you" },
+]

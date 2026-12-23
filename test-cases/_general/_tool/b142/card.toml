@@ -1,0 +1,53 @@
+# Card b142: a picture taken right after a far teleport is of the place, not the loading screen (B142).
+# No wait between the `.go xyz` and the shot: the run holds the shot past the worldport ack until the
+# client's loading screen is down. Under lavapipe the cover outlasted the ack by 4-5 s.
+# Each mark comes after its shot: the hold can run past 8 s (lab-linux-233 held Krok 2 11.5 s in
+# i1-20261012-183524), and a mark before the `.go` left the `.gps` answer outside its window.
+timeout = 180
+
+[needs]
+instanced = false
+exclusive_world = true
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "b142"
+title = "Far teleport holds the shot for the cover"
+family = "b142"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+depends = [
+  "trt:Claude outputs/karty/test/b142.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "into the crypt (map 800) and at once a picture: the picture shows the crypt, not a loading screen"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".go xyz -11068 -1830 60 0" }, { wait = 6 },
+  { say = ".go xyz -11145 -1805 -28.5 800" }, { shot = "krypta" }, { mark = "in" }, { say = ".gps" }, { wait = 8 },
+]
+checks = [
+  { expect = "Map: 800 (", log = "chat", after = "in", within = 8, quote = "Expected: .gps after the picture answers from the crypt (Map: 800)" },
+]
+
+[[step]]
+name = "Krok 2"
+card_text = "out (map 0) and at once a picture: the picture shows Deadwind Pass, not a loading screen"
+actions = [
+  { say = ".go xyz -11068 -1830 60 0" }, { shot = "venku" }, { mark = "out" }, { say = ".gps" }, { wait = 8 },
+]
+checks = [
+  { expect = "Map: 0 (", log = "chat", after = "out", within = 8, quote = "Expected: .gps after the picture answers from Deadwind Pass (Map: 0)" },
+]

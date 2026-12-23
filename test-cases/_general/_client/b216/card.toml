@@ -1,0 +1,191 @@
+# Card b216 (B216, benilla client auction window): trt.com --profile testlab --live --test b216.toml
+# Bug: the auction window threw on opening, "Blizzard_AuctionUI.lua:1123: attempt to perform arithmetic on local 'maxStack' (a nil
+# value)" (the owner saw it at Auctioneer O'reely in Booty Bay). patch-9's Lua CalculateAuctionDeposit (Blizzard_AuctionUI.lua
+# 1117-1124) does arithmetic on the 7th value of GetAuctionSellItemInfo, which benilla returned as nothing (six values, the 1.12
+# shape). It runs on opening: AuctionFrameAuctions_OnLoad -> the duration radio button -> UpdateDeposit. Two benilla fixes, pinned
+# by trt 2cf85255 (benilla f1c4a9a0 = trt's private benilla/client-embed):
+#   259dcbd9  GetAuctionItemInfo answers the 1.12 miss shape nil,nil,1,-1,nil,0,0,0,0,0,nil,nil for a row whose item template is
+#             not cached, so the stock `ITEM_QUALITY_COLORS[quality]` no longer throws.
+#   f1c4a9a0  GetAuctionSellItemInfo answers EIGHT values as the 1.18.1 client does: empty slot or uncached item
+#             nil,nil,1,-1,nil,0,0,nil; with an item name, texture, count, quality, canUse, price, the template's stackable
+#             (maxStack), the link.
+# What the client logs: a Lua error in a frame script lands in trt.log as
+#   WARN benilla_app::ui_script::extract: ui_script: runtime error: Blizzard_AuctionUI.lua:1123: ...
+# (the same text opens the ScriptErrors dialog), so every step reads trt.log ("ui_script: runtime error", "bad argument", from the
+# mark) and the dialog itself (ScriptErrors:IsShown, read by `lua`).
+# CASES (One = guid 1, human warrior = ALLIANCE, level 60; t1_char 2026-10-18):
+#   Krok 1  Auctioneer O'reely (creature guid 570 = id 15681, Booty Bay, -14416.8 524.1 7.66655, faction 120 = Booty Bay, neutral,
+#           npc_flags 4096 = auctioneer only, no gossip): One walks up and right-clicks her. The window opens with no Lua error;
+#           with the sell slot empty GetAuctionSellItemInfo() answers 8 values, count 1, quality -1, price 0, maxStack 0.
+#   Krok 2  Browse: One types a name and presses Search. The query goes out and comes back (the result event fires) with no Lua
+#           error. NOTE: t1_char.auction is empty (and the testlab runs no auction-house bot), so the list is EMPTY -- the card says
+#           so ("n=0") and does not require rows; the miss-shaped row of 259dcbd9 (a listed item whose template the client has not
+#           cached) cannot be made without writing a row into the DB, and is covered by benilla's unit test, not by this card.
+#   Krok 3  A stackable stack (Linen Cloth 2589, stackable 20; One carries a 20-stack and a 7-stack) is picked up from the bag and
+#           put into the sell slot (the Auctions tab's item button). GetAuctionSellItemInfo gives name Linen Cloth, count = the
+#           stack, maxStack 20; the deposit (CalculateAuctionDeposit, and the Deposit money frame) is nonzero. Nothing is listed.
+#   Krok 4  The slot is cleared and a split of five is put in: count 5, maxStack still 20, deposit nonzero.
+#   Krok 5  The same open at an ALLIANCE auctioneer: Auctioneer Redmuse in Ironforge (creature guid 126 = id 8720, faction 55,
+#           -4963.19 -904.619 505.17). A faction house, a different hello than the neutral Booty Bay one. (Stormwind's Fitch,
+#           guid 79705, was tried in runs 1-2 and is not usable: she stands at z 97.46 where the server's ground is z 59.46, so One
+#           falls out of range -- a card setup defect, not a product one.)
+#   NOT COVERED: Horde. One is a human (Alliance) and cannot use a Horde auctioneer (the faction house refuses; only Booty Bay
+#           and the other neutral houses open for him) -- a Horde open is not made. Nothing is listed or bought (the AH is empty and the
+#           server's deposit rate is 0; a listing would write the auction table).
+# A CARD PLAYS LIKE A PLAYER: One walks up to the auctioneer (walk_to legs), clicks her, uses the tabs, the Search button and the
+# sell slot button. GM lines are player setup only: the .go xyz to the start.
+# The mark comes after the teleport settled; the checks begin at the mark.
+timeout = 600
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "b216"
+title = "Benilla: the auction window opens without a Lua error, the sell slot answers eight values, the deposit shows"
+family = "b216"
+generated_by = "hand"
+suites = []
+duration = "l"
+covers = []
+dungeon = ""
+depends = [
+  "trt:Claude outputs/karty/test/b216.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "Auctioneer O'reely in Booty Bay (neutral auction house): One walks up and right-clicks. The auction window must open without a Lua error (before: \"Blizzard_AuctionUI.lua:1123 maxStack nil\"); with an empty sell slot GetAuctionSellItemInfo returns 8 values and maxStack 0"
+actions = [
+  { lua = "function trtn(...) return arg.n end function trtshown() return (AuctionFrame ~= nil and AuctionFrame:IsVisible() ~= nil) end function trtpopup() return 'popup=' .. ((ScriptErrors and ScriptErrors:IsShown()) and 'shown' or 'none') end function trtsell(tag) local n, t, c, q, u, p, m, l = GetAuctionSellItemInfo() return tag .. ' nret=' .. trtn(GetAuctionSellItemInfo()) .. ' name=' .. tostring(n) .. ' count=' .. tostring(c) .. ' quality=' .. tostring(q) .. ' price=' .. tostring(p) .. ' maxstack=' .. tostring(m) .. ' link=' .. (l and 'yes' or 'no') end function trtbag() local bb, bs, bc = -1, -1, 0 for b = 0, 4 do local n = GetContainerNumSlots(b) or 0 for s = 1, n do local l = GetContainerItemLink(b, s) if l and string.find(l, 'item:2589:', 1, true) then local _, c = GetContainerItemInfo(b, s) if c and c > bc then bb, bs, bc = b, s, c end end end end return bb, bs, bc end function trtdep(tag) local ok, d = pcall(CalculateAuctionDeposit, AuctionFrameAuctions.duration) local gt = 'nil' local f = getglobal('AuctionsDepositMoneyFrame') if f then local g, s, c = getglobal('AuctionsDepositMoneyFrameGoldButton'), getglobal('AuctionsDepositMoneyFrameSilverButton'), getglobal('AuctionsDepositMoneyFrameCopperButton') gt = (g and g:GetText() or '-') .. 'g' .. (s and s:GetText() or '-') .. 's' .. (c and c:GetText() or '-') .. 'c' end return tag .. ' ok=' .. tostring(ok) .. ' deposit=' .. tostring(d) .. ' deposit>0=' .. ((ok and d and d > 0) and 'yes' or 'no') .. ' duration=' .. tostring(AuctionFrameAuctions.duration) .. ' frame=' .. gt end return 'helpers'" },
+  { say = ".go xyz -14421.0 520.0 8.0 0" }, { wait = 12 },        # a few yards in front of Auctioneer O'reely (she stands at -14416.8 524.1, facing 4.14 = south-west)
+  { mark = "m1" }, { say = ".gps" }, { wait = 2 },
+  { walk_to = [-14419.5, 521.5] }, { walk_to = [-14418.5, 522.5] },
+  { mark = "c1" }, { click = 570 }, { wait = 2 },
+  { until = "return trtshown()", every = 1, max = 10, mark = "w1" },
+  { wait = 2 },
+  { lua = "return 'k1 open window=' .. (trtshown() and 'yes' or 'no') .. ' tab1=' .. ((AuctionFrameTab1 ~= nil) and 'yes' or 'no')" },
+  { lua = "return trtsell('k1 empty')" },
+  { shot = "k1_open" },
+  { lua = "return 'k1 ' .. trtpopup()" },
+]
+checks = [
+  { expect = "k1 open window=yes", log = "lua", after = "m1", within = 120, min = 1, quote = "Expected: after clicking Auctioneer O'reely the auction window is open" },
+  { expect = "k1 empty nret=8", log = "lua", after = "m1", within = 120, min = 1, quote = "Expected: GetAuctionSellItemInfo() with an empty slot returns eight values (like client 1.18.1), not six" },
+  { expect = "maxstack=0 link=no", log = "lua", after = "m1", within = 120, min = 1, quote = "Expected: with an empty slot the seventh value (maxStack) is 0, not nil, and the link is nil" },
+  { expect = "name=nil count=1 quality=-1 price=0", log = "lua", after = "m1", within = 120, min = 1, quote = "Expected: an empty slot has the shape nil,nil,1,-1,nil,0,0,nil" },
+  { expect = "popup=none", log = "lua", after = "m1", within = 120, min = 1, quote = "Expected: no Lua error window (ScriptErrors) appeared" },
+  { forbid = "ui_script: runtime error", log = "trt", after = "m1", quote = "Must not: a client Lua error (Blizzard_AuctionUI.lua:1123 maxStack nil) on opening the auction window" },
+  { forbid = "bad argument", log = "trt", after = "m1", quote = "Must not: \"bad argument\" from the Lua client" },
+]
+
+[[step]]
+name = "Krok 2"
+card_text = "Search on the Browse tab: One types a name and presses Search. The query is sent and the answer arrives without a Lua error. (The auction house on the testlab is empty, so the list is empty -- the card reports it and requires no rows)"
+actions = [
+  { mark = "m2" },
+  { lua = "BrowseName:SetText('Linen') return 'k2 can=' .. tostring(CanSendAuctionQuery() and true or false)" },
+  { until = "return CanSendAuctionQuery() and true or false", every = 1, max = 10 },
+  { lua = "BrowseSearchButton:Click() return 'k2 search pressed'" }, { wait = 4 },
+  { lua = "local b, t = GetNumAuctionItems('list') local bad = 0 for i = 1, (b or 0) do local ok = pcall(GetAuctionItemInfo, 'list', i) if not ok then bad = bad + 1 end end return 'k2 browse n=' .. tostring(b) .. ' total=' .. tostring(t) .. ' bad=' .. bad" },
+  { shot = "k2_browse" },
+  { lua = "return 'k2 ' .. trtpopup()" },
+]
+checks = [
+  { expect = "k2 search pressed", log = "lua", after = "m2", within = 60, min = 1, quote = "Test check: the Search button was pressed" },
+  { expect = "k2 browse n=", log = "lua", after = "m2", within = 60, min = 1, quote = "Expected: after the search the list can be read (GetNumAuctionItems) and nothing raised an error" },
+  { expect = "bad=0", log = "lua", after = "m2", within = 60, min = 1, quote = "Expected: no list row raised an error in GetAuctionItemInfo" },
+  { expect = "popup=none", log = "lua", after = "m2", within = 60, min = 1, quote = "Expected: no Lua error window (ScriptErrors) appeared" },
+  { forbid = "ui_script: runtime error", log = "trt", after = "m2", quote = "Must not: a client Lua error while searching the auction house" },
+  { forbid = "bad argument", log = "trt", after = "m2", quote = "Must not: \"bad argument\" from the Lua client" },
+]
+
+[[step]]
+name = "Krok 3"
+card_text = "Selling: One switches to the Auctions tab, takes a whole stack of Linen Cloth from a bag and puts it in the sell slot. The slot must report Linen Cloth, the stack count and maxStack 20; the deposit must show and no Lua error may appear"
+actions = [
+  { mark = "m3" },
+  { lua = "AuctionFrameTab3:Click() return 'k3 tab3 ' .. trtpopup()" }, { wait = 2 },
+  { lua = "local b, s, c = trtbag() TRT_B, TRT_S, TRT_C = b, s, c return 'k3 stack bag=' .. b .. ' slot=' .. s .. ' count=' .. c .. ' found=' .. ((b >= 0) and 'yes' or 'no')" },
+  { lua = "PickupContainerItem(TRT_B, TRT_S) AuctionsItemButton:Click() return 'k3 clicked'" }, { wait = 3 },
+  { lua = "return trtsell('k3 slot') .. ' want=' .. TRT_C" },
+  { lua = "return trtdep('k3 dep')" },
+  { shot = "k3_sell" },
+  { lua = "return 'k3 ' .. trtpopup()" },
+]
+checks = [
+  { expect = "found=yes", log = "lua", after = "m3", within = 60, min = 1, quote = "Test check: One has a stack of Linen Cloth in a bag" },
+  { expect = "k3 slot nret=8 name=Linen Cloth", log = "lua", after = "m3", within = 60, min = 1, quote = "Expected: the sell slot holds Linen Cloth and reports eight values" },
+  { expect = "maxstack=20 link=yes", log = "lua", after = "m3", within = 60, min = 1, quote = "Expected: maxStack is 20 (stackable of the Linen Cloth template) and the item link is text" },
+  { expect = "k3 dep ok=true", log = "lua", after = "m3", within = 60, min = 1, quote = "Expected: CalculateAuctionDeposit ran without error (before: maxStack nil)" },
+  { expect = "deposit>0=yes", log = "lua", after = "m3", within = 60, min = 1, quote = "Expected: the deposit for a stack is above zero" },
+  { expect = "popup=none", log = "lua", after = "m3", within = 60, min = 1, quote = "Expected: no Lua error window (ScriptErrors) appeared" },
+  { forbid = "ui_script: runtime error", log = "trt", after = "m3", quote = "Must not: a client Lua error (Blizzard_AuctionUI.lua:1123) on putting the stack in the slot" },
+  { forbid = "bad argument", log = "trt", after = "m3", quote = "Must not: \"bad argument\" from the Lua client" },
+]
+
+[[step]]
+name = "Krok 4"
+card_text = "Splitting the stack: One takes the stack out of the slot, puts it in a bag, takes five pieces separately and puts them in the slot. The slot reports count 5, maxStack still 20 and the deposit is above zero"
+actions = [
+  { mark = "m4" },
+  { lua = "AuctionsItemButton:Click() PickupContainerItem(TRT_B, TRT_S) return 'k4 slot cleared ' .. trtsell('k4 emptied')" }, { wait = 3 },
+  { lua = "SplitContainerItem(TRT_B, TRT_S, 5) AuctionsItemButton:Click() return 'k4 split put'" }, { wait = 3 },
+  { lua = "return trtsell('k4 slot')" },
+  { lua = "return trtdep('k4 dep')" },
+  { shot = "k4_split" },
+  # Put the cursor and the slot back to rest: the five go back into the bag, the window closes.
+  { lua = "AuctionsItemButton:Click() PickupContainerItem(TRT_B, TRT_S) ClearCursor() return 'k4 rest ' .. trtsell('k4 rest')" }, { wait = 2 },
+  { lua = "return 'k4 ' .. trtpopup()" },
+]
+checks = [
+  { expect = "k4 emptied nret=8 name=nil", log = "lua", after = "m4", within = 60, min = 1, quote = "Expected: after taking it out the slot is empty again (eight values, no name)" },
+  { expect = "k4 slot nret=8 name=Linen Cloth count=5", log = "lua", after = "m4", within = 60, min = 1, quote = "Expected: after the split the slot holds five pieces of Linen Cloth" },
+  { expect = "maxstack=20", log = "lua", after = "m4", within = 60, min = 1, quote = "Expected: maxStack stays 20 for a split stack too" },
+  { expect = "k4 dep ok=true", log = "lua", after = "m4", within = 60, min = 1, quote = "Expected: CalculateAuctionDeposit ran without error" },
+  { expect = "deposit>0=yes", log = "lua", after = "m4", within = 60, min = 1, quote = "Expected: the deposit for five pieces is above zero" },
+  { expect = "popup=none", log = "lua", after = "m4", within = 60, min = 1, quote = "Expected: no Lua error window (ScriptErrors) appeared" },
+  { forbid = "ui_script: runtime error", log = "trt", after = "m4", quote = "Must not: a client Lua error with a split stack in the sell slot" },
+  { forbid = "bad argument", log = "trt", after = "m4", quote = "Must not: \"bad argument\" from the Lua client" },
+]
+
+[[step]]
+name = "Krok 5"
+card_text = "Alliance auction house: Auctioneer Redmuse in Ironforge. One walks up, clicks and the window opens without a Lua error; an empty slot reports eight values, a stack of Linen Cloth reports maxStack 20 and a deposit"
+actions = [
+  { lua = "CloseAuctionHouse() return 'k5 closed prev'" }, { wait = 2 },
+  { say = ".go xyz -4958.5 -908.0 505.17 0" }, { wait = 12 },       # a few yards from Auctioneer Redmuse (-4963.19 -904.619 505.17); b216 runs 1-2: Stormwind's Fitch (-8821.53 659.886 97.4645) hangs in the air, the server's ground there is z 59.46 (no AH floor in the vmaps) and One falls out of range
+  { mark = "m5" }, { say = ".gps" }, { wait = 2 },
+  { walk_to = [-4961.0, -906.0] },
+  { mark = "c5" }, { click = 126 }, { wait = 2 },
+  { until = "return trtshown()", every = 1, max = 10, mark = "w5" },
+  { wait = 2 },
+  { lua = "return 'k5 open window=' .. (trtshown() and 'yes' or 'no')" },
+  { lua = "return trtsell('k5 empty')" },
+  { shot = "k5_open" },
+  { lua = "AuctionFrameTab3:Click() local b, s, c = trtbag() TRT_B, TRT_S, TRT_C = b, s, c PickupContainerItem(TRT_B, TRT_S) AuctionsItemButton:Click() return 'k5 clicked bag=' .. b .. ' slot=' .. s" }, { wait = 3 },
+  { lua = "return trtsell('k5 slot')" },
+  { lua = "return trtdep('k5 dep')" },
+  { shot = "k5_sell" },
+  { lua = "AuctionsItemButton:Click() PickupContainerItem(TRT_B, TRT_S) ClearCursor() CloseAuctionHouse() return 'k5 rest ' .. trtpopup()" }, { wait = 2 },
+]
+checks = [
+  { expect = "k5 open window=yes", log = "lua", after = "m5", within = 120, min = 1, quote = "Expected: after clicking Auctioneer Redmuse the auction window is open" },
+  { expect = "k5 empty nret=8", log = "lua", after = "m5", within = 120, min = 1, quote = "Expected: an empty slot returns eight values at the Alliance auctioneer too" },
+  { expect = "k5 slot nret=8 name=Linen Cloth", log = "lua", after = "m5", within = 120, min = 1, quote = "Expected: the sell slot holds Linen Cloth" },
+  { expect = "k5 dep ok=true", log = "lua", after = "m5", within = 120, min = 1, quote = "Expected: CalculateAuctionDeposit ran without error" },
+  { expect = "deposit>0=yes", log = "lua", after = "m5", within = 120, min = 1, quote = "Expected: the deposit is above zero" },
+  { expect = "popup=none", log = "lua", after = "m5", within = 120, min = 1, quote = "Expected: no Lua error window (ScriptErrors) appeared" },
+  { forbid = "ui_script: runtime error", log = "trt", after = "m5", quote = "Must not: a client Lua error on opening the Alliance auction window" },
+  { forbid = "bad argument", log = "trt", after = "m5", quote = "Must not: \"bad argument\" from the Lua client" },
+]

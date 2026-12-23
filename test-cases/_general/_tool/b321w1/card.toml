@@ -1,0 +1,65 @@
+# B321 box 12.7, deliberate case 1 of 2: `server_not_done` ("the server did not do it").
+# A `wait_for` on the server trace waits for a spell id that nothing in the instance casts (99999 is no spell), so the
+# trace never has the line within 10 s. The EXPECTED outcome is the step "The server did not do it" FAILED, the run stopped
+# there, and `verdict.json` `stop_class = "server_not_done"` (spec 7.2). A pass, a nelze posoudit, or any other
+# stop_class is the box's failure.
+# Where: a fresh BRD instance set by the harness's `scene` (spec 8.1's Windsor spawn g47622, clear=trash, party=0), on a
+# world with the B321 core and ServerTrace.Enable = 1 (i2 or i3; the i1, s1, dev and Windows builds predate B320).
+# The trace wait follows the file of the `.trace state` it asks itself after the scene (spec 7.1).
+# Time: ~40 s in the world, plus the frame.
+timeout = 180
+
+[needs]
+map = 230
+instanced = true
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "b321w1"
+title = "BRD: wait_for on the trace, a spell nobody casts -> server_not_done (B321 12.7 case 1)"
+family = "b321"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+depends = [
+  "trt:Claude outputs/karty/test/b321w1-server-not-done.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Scene"
+card_text = "new BRD instance at Windsor, trash gone"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { mark = "ts" }, { say = ".trace status" }, { wait = 1 },
+  { scene = { creature = 47622, fresh = true, clear = "trash", r = 120, dist = 8, party = false } },
+  { wait_streamed = true, within = 60 },
+]
+checks = [
+  { forbid_err = true, log = "console", after = "ts", quote = "Must not: an error in the console" },
+]
+
+[[step]]
+name = "The server did not do it"
+card_text = "waiting for the server line of spell 99999, which nobody casts: verdict the server did not do it"
+actions = [
+  { wait_for = { log = "trace", text = "spell_go\t...\t99999\t", within = 10 } },
+]
+
+[[step]]
+# The state the card needs: the trace on.
+name = "Trace (kontrola)"
+control = true
+checks = [
+  { expect = "trace: on, dir", log = "chat", after = "ts", within = 3, min = 1, quote = "State: trace is enabled on the world (ServerTrace.Enable = 1); otherwise cannot be judged" },
+]

@@ -1,0 +1,23 @@
+# ts_floor.tsv: the server's floor under every point ts_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Tanaris/ts_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+1	-10113.70	-4052.46	5.33	5.5842	5.584	terrain+0.254
+1	-10113.70	-4052.46	5.83	5.5842	5.584	
+1	-9859.92	-2176.43	27.97	27.9689	38.236,36.954,27.969,12.600,-36.201	down+7.820
+1	-9859.92	-2176.43	28.22	27.9689	38.236,36.954,27.969,12.600,-36.201	down+7.570
+1	-9511.34	-2062.75	121.54	121.7728	121.773	terrain+0.233
+1	-9511.34	-2062.75	122.02	121.7728	121.773	
+1	-9426.09	-1941.62	128.51	128.5177	157.747,145.919,128.518	up+17.409
+1	-9426.09	-1941.62	128.77	128.5177	157.747,145.919,128.518	up+17.149
+1	-9386.39	-2020.92	123.82	124.4924	124.492	terrain+0.672
+1	-9386.39	-2020.92	124.74	124.4924	124.492	
+1	-9375.01	-1879.19	128.56	129.6564	129.656,128.484	up+1.096
+1	-9375.01	-1879.19	129.91	129.6564	129.656,128.484	
+1	-8416.60	-3969.40	12.20	12.1645	12.165	
+1	-8416.60	-3969.40	12.41	12.1645	12.165	
+1	-8300.00	-4050.00	10.00	-160.3687	11.812,-207.516	terrain+1.812
+1	-8300.00	-4050.00	12.06	11.8118	11.812,-207.516	
+1	-8165.00	-5078.00	15.90	16.8859	16.886	terrain+0.986
+1	-8165.00	-5078.00	17.14	16.8859	16.886	

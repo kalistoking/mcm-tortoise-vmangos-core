@@ -1,0 +1,64 @@
+# Card b110b (B110 after benilla 345d3044, maintainer's ask): the step is proved on a target that does not wander --
+# Falkhaan Isenstrider (6774, guid 79925, Northshire, movement_type 0) -- with One's own `.gps` before and after it
+# (no target selected, so the server says where One stands), and his `.gps` at the end (selected: where he stands, the
+# control that he did not move). b110-20261007-101817's 8.0 yd was a Kobold Vermin walking off; the walk itself is
+# measured here: the two `.gps` of One must lie ~4 yd apart, and trt.log's `-> <d> yd` must be ~6.5 (One starts 2.5 yd
+# west of him). b110b-20261007-114952 stepped from his own spot east into the abbey gate's stone rim: blocked after
+# 2.4 yd, the .gps pair 2.41 yd apart -- the walk measured right, the wall real.
+timeout = 180
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "b110b"
+title = "B110 step_back 4 yd from a target that stands still, .gps before and after"
+family = "b110"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+depends = [
+  "trt:Claude outputs/karty/test/b110b.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "One stands on Falkhaan’s spot; after step_back 4 is ~4 yd further (per .gps), Falkhaan did not move"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go creature 79925" }, { wait = 6 },
+  { lua = "ClearTarget() TargetByName('Falkhaan Isenstrider', true) return 'asked'" }, { wait = 1 },
+  { mark = "t" }, { lua = "return 'target=' .. tostring(UnitName('target'))" },
+  { say = ".gps" }, { wait = 2 },                                      # his spot, before
+  { say = ".go xyz -9047.0 -46.0 88.4 0" }, { wait = 3 },             # 2.5 yd west of him: the step goes west, down the open road
+  { lua = "ClearTarget() return 'cleared'" }, { wait = 1 },
+  { mark = "g1" }, { say = ".gps" }, { wait = 2 },                     # One's spot, before
+  { lua = "TargetByName('Falkhaan Isenstrider', true) return 'asked'" }, { wait = 1 },
+  { mark = "back" }, { step_back = 4 }, { wait = 1 }, { shot = "back+2" },
+  { lua = "ClearTarget() return 'cleared'" }, { wait = 1 },
+  { mark = "g2" }, { say = ".gps" }, { wait = 2 },                     # One's spot, after
+  { lua = "TargetByName('Falkhaan Isenstrider', true) return 'asked'" }, { wait = 1 },
+  { mark = "g3" }, { say = ".gps" }, { wait = 2 },                     # his spot, after
+  { wait = 12 },
+]
+checks = [
+  { expect = "target=Falkhaan Isenstrider", log = "lua", after = "t", within = 3, min = 1, quote = "Expected: Falkhaan is the target" },
+  { expect = "test: step back 4.0 yd -> ", log = "trt", after = "back", within = 5, min = 1, quote = "Expected: One stepped back 4 yd" },
+  { forbid = "blocked after", log = "trt", after = "back", within = 5, quote = "Must not: the retreat stopped" },
+  { expect = "X: ", log = "chat", after = "g1", within = 3, min = 1, quote = "Expected: .gps of One before the retreat" },
+  { expect = "X: ", log = "chat", after = "g2", within = 3, min = 1, quote = "Expected: .gps of One after the retreat (~4 yd from the first)" },
+  { eyes = "back+2", quote = "Expected: One stands ~4 yd from Falkhaan, facing him" },
+]

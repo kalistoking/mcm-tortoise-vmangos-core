@@ -1,0 +1,67 @@
+# Card q8-probe (Q8 C1): a real party beside One -- Two (warrior, tank), Mago (mage, ranged) and Kleri
+# (priest, healer), brought in by trt's automatic "Parta" step (trt 2de1219) and seeded by lab_seed_chars.py --with
+# Two,Mago,Kleri (trt 776631b). docs/q-analyses/Q8-real-party.md s1 and s2.
+# What it answers: is every bot in One's party once (defect 1 of a04-20261006-203254: Two twice), of its class and
+# level, and does `.bot summon` bring each to One. Parta itself already fails the run on a name missing or twice;
+# Krok 1 reads the same thing a second way (GetNumPartyMembers, UnitClass), Krok 2 after the summons.
+# Needs the seed on the slot (Mago and Kleri exist only after `lab_seed_chars.py ... --apply`).
+companion = ["Two", "Mago", "Kleri"]
+timeout = 240
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = true
+reload = false
+
+[card]
+id = "q8-probe"
+title = "Q8 probe: Two, Mago and Kleri in One's party, once each, in their roles"
+family = "q8"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+state = "retired"
+retired_why = "Q8 probe (the party roles), answered; the companion step does it in every card"
+depends = [
+  "trt:Claude outputs/karty/test/q8-probe.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One", "Two", "Mago", "Kleri"]
+group = true
+
+[[step]]
+name = "Krok 1"
+card_text = "In Stormwind: the group has Two (Warrior), Mago (Mage) and Kleri (Priest), each once, level 60"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { mark = "r1" },
+  { lua = "local t = {} for i = 1, GetNumPartyMembers() do local u = 'party' .. i table.insert(t, tostring(UnitName(u)) .. ':' .. tostring(UnitClass(u)) .. ':' .. tostring(UnitLevel(u))) end table.sort(t) return 'q8 n=' .. GetNumPartyMembers() .. ' roster=' .. table.concat(t, ',')" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "q8 n=3 roster=Kleri:Priest:60,Mago:Mage:60,Two:Warrior:60", log = "lua", after = "r1", within = 3, min = 1, quote = "Expected: in the group Kleri (Priest), Mago (Mage) and Two (Warrior), level 60, each once" },
+]
+
+[[step]]
+name = "Krok 2"
+card_text = "`.bot summon` on each: all three stand by One (within 10 yd)"
+actions = [
+  { say = ".go xyz -8833.4 628.6 94.1 0" }, { wait = 4 },
+  { say = ".bot summon Two" }, { wait = 3 },
+  { say = ".bot summon Mago" }, { wait = 3 },
+  { say = ".bot summon Kleri" }, { wait = 6 },
+  { mark = "s1" },
+  { lua = "local t = {} for i = 1, GetNumPartyMembers() do local u = 'party' .. i table.insert(t, tostring(UnitName(u)) .. '=' .. (CheckInteractDistance(u, 4) and 'near' or 'far')) end table.sort(t) return 'q8 summoned ' .. table.concat(t, ',')" },
+  { wait = 1 }, { shot = "s1+1" },
+]
+checks = [
+  { expect = "q8 summoned Kleri=near,Mago=near,Two=near", log = "lua", after = "s1", within = 3, min = 1, quote = "Expected: Two, Mago and Kleri stand by One" },
+  { eyes = "s1+1", quote = "View: Two, Mago and Kleri stand by One; Two with a shield, Mago and Kleri in cloth with a staff" },
+]

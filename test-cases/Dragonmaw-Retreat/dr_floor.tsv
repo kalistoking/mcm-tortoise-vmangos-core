@@ -1,0 +1,7 @@
+# dr_floor.tsv: the server's floor under every point dr_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Dragonmaw-Retreat/dr_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+816	-6101.00	-3630.50	241.90	242.1560	325.643,260.843,260.736,242.156,-58.750	up+0.256
+816	-6101.00	-3630.50	242.41	242.1560	325.643,260.843,260.736,242.156,-58.750	down+13.164

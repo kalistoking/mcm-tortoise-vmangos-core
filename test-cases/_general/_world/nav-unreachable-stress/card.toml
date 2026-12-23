@@ -1,0 +1,223 @@
+# Probe nav-unreachable-stress: a hostile mob chases One, who stands where no path reaches, for about 3 minutes, so the
+# server's navmesh query runs its worst case (a search to an unreachable polygon floods the whole node pool). The card
+# judges only that the scene happened: the Defias Smuggler is in combat with One in every pull and never comes near
+# him. The numbers it is for come from the server log, not from the card: a lab core that logs `navstats:` lines
+# every 60 s (calls, out_of_nodes, us_total, us_max, the pool size) is read over the Chase step's minutes, once on a
+# 2048-node core and once on an 8192-node core.
+# The spot: the roof of the barn at the farm in north Westfall where the Defias Smugglers stand (barn roof top
+# -9874.3 1319.2 62.5, the smugglers' spawns 89445-89450 on the floor at 42.5-43.3, spawn 89447 inside the barn 5 yd
+# from the roof's centre). Evidence, offline Detour on the installed map-0 tiles (`<wow>\scratch\mmap-read`,
+# dtprobe and a component scan, the server's filter, extents 5/10/5): the roof is a 10-polygon island (35 x 36 yd,
+# z 58.0-62.7, flags 0x01, no off-mesh link), not linked to the 291,898-polygon component the smugglers stand on;
+# the nearest point of that component is 17.9 yd from the roof's centre in 3D, the barn floor right under it. From
+# spawn 89447 and from 89446 (outside the barn) findPath to the roof answers PARTIAL | OUT_OF_NODES at 2048, 8192 and
+# 65535 nodes alike, ending on the barn floor at 44.2, 19.1 yd short. So every chase path floods the whole pool.
+# The core evades a chaser whose target it cannot reach after 24 s (Creature.cpp, m_TargetNotReachableTimer >
+# 24000, EnterEvadeMode); a 3-minute chase in one pull does not exist on this core. The card pulls six times: a
+# pull, a read at +3 s and +19 s (in combat, the smuggler's server position by `.gps` far from One), then the
+# evade and the pull again once the smuggler is out of combat. While it chases, a smuggler whose path ends short
+# re-paths every 100 ms (TargetedMovementGenerator.cpp, the check-distance timer: the target is not within reach of
+# the spline's end), each time a fresh findPath. The `.damage 1` pull is a GM act: a level 60 draws no aggro from
+# a level 11-12 at 19 yd, and the pull's point of damage is all One does; his auto-attack never starts.
+# Judged: the six pulls put the smuggler in combat with One, it is still in combat 19 s later and then at least
+# 12 yd from One (3D, its server position against the roof point), and over the whole Chase step no sample finds it
+# within 9.9 yd (CheckInteractDistance 3, every 0.5 s) and no melee swing of a Defias Smuggler reaches One
+# (CHAT_MSG_COMBAT_CREATURE_VS_SELF_HITS / _MISSES), and One is on the roof at the end (`.gps`).
+# Any lab world: nothing world-wide is touched (no event, no DB write); the smugglers evade home on their own.
+# Not with another card at the Westfall farm of the smugglers (they are the subject). Lead faction: One (Alliance
+# content: Westfall, an Alliance zone; the Defias are hostile to both factions). Not a module card: no suite, no
+# dungeon.
+timeout = 480
+trash = "n/a"
+trash_why = "the Defias Smugglers on the farm are the subject (the pulled one and any that join it); nothing else stands within 25 yd of the roof but chickens, and a level 60 draws no aggro from the level 10-15 mobs of the farm"
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "nav-unreachable-stress"
+title = "Probe: a Defias Smuggler chases One on the unreachable barn roof in north Westfall for 3 minutes (six pulls), the scene for the navstats lines"
+family = "mmap"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+depends = [
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false      # the navstats lines come from a lab core, but the card reads none of them; the `ai` mark of the Setup reads no knob boss
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: god mode, the hop onto the barn roof, GM off, One on the roof by `.gps`, a Defias Smuggler picked, idle and away"
+control = true
+timeout = 90
+actions = [
+  { mark = "s0" },
+  { say = ".gm on" },
+  { wait = 1 },
+  { lua = "trtRX = -9874.30 trtRY = 1319.20 trtRZ = 62.50 trtNs = { on = false, acc = 0, n = 0, fight = 0, near = 0, melee = 0, lost = 0 } function trtnsw() if not trtNW then trtNW = CreateFrame('Frame') trtNW:RegisterEvent('CHAT_MSG_SYSTEM') trtNW:RegisterEvent('CHAT_MSG_COMBAT_CREATURE_VS_SELF_HITS') trtNW:RegisterEvent('CHAT_MSG_COMBAT_CREATURE_VS_SELF_MISSES') trtNW:SetScript('OnEvent', function() local m = tostring(arg1) if event == 'CHAT_MSG_SYSTEM' then local _, _, x, y, z = string.find(m, 'X: ([%-%d%.]+)%s+Y: ([%-%d%.]+)%s+Z: ([%-%d%.]+)') if x then trtGX = tonumber(x) trtGY = tonumber(y) trtGZ = tonumber(z) end local _, _, zn, zs = string.find(m, 'Zone: (%d+) %(([^%)]*)%)') if zn then trtZn = zn .. '/' .. string.gsub(zs, ' ', '_') end elseif string.find(m, 'Defias Smuggler', 1, true) or string.find(m, 'Defias Trapper', 1, true) then trtNs.melee = trtNs.melee + 1 end end) trtNW:SetScript('OnUpdate', function() if not trtNs.on then return end trtNs.acc = trtNs.acc + arg1 if trtNs.acc < 0.5 then return end trtNs.acc = 0 trtNs.n = trtNs.n + 1 if UnitExists('target') and trtdf(UnitName('target')) then if UnitAffectingCombat('target') then trtNs.fight = trtNs.fight + 1 end if CheckInteractDistance('target', 3) then trtNs.near = trtNs.near + 1 end else trtNs.lost = trtNs.lost + 1 end end) end return 'ns watch armed' end function trtdf(n) return n == 'Defias Smuggler' or n == 'Defias Trapper' end function trtpick() if not trtdf(UnitName('target')) or UnitIsDead('target') then TargetByName('Defias Smuggler', true) if not trtdf(UnitName('target')) or UnitIsDead('target') then TargetByName('Defias Trapper', true) end return false end return true end function trtgd() if not trtGX then return -1 end return math.sqrt((trtGX - trtRX) ^ 2 + (trtGY - trtRY) ^ 2 + (trtGZ - trtRZ) ^ 2) end function trtroof(tag) if not trtGX then return 'ns ' .. tag .. ' roof=none end' end local d = math.sqrt((trtGX - trtRX) ^ 2 + (trtGY - trtRY) ^ 2) local ok = d <= 4 and trtGZ >= 58 return string.format('ns %s roof=%s x=%.1f y=%.1f z=%.1f dxy=%.1f zone=%s end', tag, ok and 'yes' or 'no', trtGX, trtGY, trtGZ, d, tostring(trtZn)) end function trtunit(tag) if not trtdf(UnitName('target')) then return 'ns ' .. tag .. ' unit=wrong ' .. tostring(UnitName('target')) .. ' end' end if UnitIsDead('target') then return 'ns ' .. tag .. ' unit=dead end' end return 'ns ' .. tag .. ' unit=ok ' .. (UnitAffectingCombat('target') and 'fight' or 'idle') .. ' ' .. (CheckInteractDistance('target', 3) and 'near' or 'away') .. ' ' .. (UnitCanAttack('player', 'target') and 'hostile' or 'friend') .. ' end' end function trtpull(tag) return 'ns ' .. tag .. ' pull fight=' .. ((trtdf(UnitName('target')) and UnitAffectingCombat('target')) and 'yes' or 'no') .. ' end' end function trthold(tag) local d = trtgd() local f = trtdf(UnitName('target')) and UnitAffectingCombat('target') local ok = f and d >= 12 return string.format('ns %s hold=%s fight=%s d=%.1f end', tag, ok and 'yes' or 'no', f and 'yes' or 'no', d) end function trtwin() trtNs.on = false return string.format('ns window n=%d fight=%d lost=%d near=%d melee=%d dead=%s end', trtNs.n, trtNs.fight, trtNs.lost, trtNs.near, trtNs.melee, UnitIsDeadOrGhost('player') and 'yes' or 'no') end return trtnsw()" },   # the card's Lua: the `.gps` parse, the melee-swing count, the 0.5 s sampler of the pick and the verdict lines
+  { lua = "TargetUnit('player') return 'self'" },   # the GM commands name One
+  { wait = 0.5 },
+  { say = ".god on" },   # FALLBACK, setup: god mode on in every card
+  { wait = 1 },
+  { say = ".go xyz -9874.30 1319.20 62.90 0" },   # FALLBACK, a GM hop: One on the barn roof's centre (roof top 62.486 by the navmesh; the barn floor 17.9 yd below is the nearest reachable surface)
+  { wait = 5 },
+  { say = ".gm off" },   # One is a player again: the smugglers see him as any player
+  { wait = 1 },
+  { say = ".gm visible on" },   # One is visible first: a unit sees One as it sees any player
+  { wait = 3 },
+  { lua = "TargetUnit('player') trtGX = nil return 'ns gps armed'" },   # `.gps` reads the selection: One himself
+  { wait = 0.5 },
+  { mark = "sr" },
+  { say = ".gps" },   # FALLBACK, a GM read: One's server position, on the roof and not fallen off it
+  { until = "return trtGX ~= nil", every = 0.25, max = 20 },   # the reply, at most 5 s
+  { lua = "return trtroof('setup')" },
+  { wait = 0.5 },
+  { until = "return trtpick()", every = 0.5, max = 20 },   # a Defias Smuggler is the pick (the nearest below the roof), a Defias Trapper when no Smuggler is in reach (the farm's spawns vary; both are melee Defias that chase alike), at most 10 s
+  { wait = 1 },
+  { mark = "ai" },   # the `lab` key's mark: no `.npc aiinfo` follows, no knob line can come
+  { mark = "su" },
+  { lua = "return trtunit('setup')" },
+  { wait = 1 },   # the step runs on past its last line, so the premise windows from the marks have a length
+]
+checks = [
+  { expect = "ns watch armed", log = "lua", after = "s0", min = 1, premise = true, quote = "Premise: the card's watcher (the `.gps` parse, the swing count, the sampler) is armed" },
+  { expect = "ns setup roof=yes ", log = "lua", after = "sr", min = 1, premise = true, quote = "Premise: One's server position is within 4 yd of the roof's centre and at least at z 58 (the roof's lowest edge), so he stands on the roof and did not fall to the farm (the zone in the line, recorded: Westfall is zone 40)" },
+  { expect = "ns setup unit=ok idle away hostile end", log = "lua", after = "su", min = 1, premise = true, quote = "Premise: a Defias Smuggler (or a Defias Trapper when no Smuggler is in reach) is the pick, alive, out of combat, more than 9.9 yd from One and hostile; otherwise an earlier pull is still on or the farm is empty and the card cannot be judged" },
+]
+
+[[step]]
+name = "Chase"
+card_text = "Chase: six pulls of the smuggler 30 s apart, each one in combat with One and kept at least 12 yd away until its unreachable evade; no swing reaches One"
+timeout = 330
+actions = [
+  { lua = "trtNs.on = true trtNs.acc = 0 trtNs.n = 0 trtNs.fight = 0 trtNs.near = 0 trtNs.melee = 0 trtNs.lost = 0 return 'ns sampler on'" },
+  { mark = "ch" },
+  { until = "if not trtpick() then return false end return not UnitAffectingCombat('target')", every = 0.5, max = 40 },   # the pick is a smuggler out of combat, at most 20 s
+  { wait = 1 },
+  { mark = "c1" },
+  { say = ".damage 1" },   # FALLBACK, a GM pull: one point of damage from One to the picked smuggler puts it in combat with him at range
+  { wait = 3 },
+  { lua = "return trtpull('c1')" },
+  { shot = "c1+4" },   # the smuggler below the roof, in combat (recorded)
+  { wait = 15 },
+  { lua = "trtGX = nil return 'ns gps c1'" },
+  { say = ".gps" },   # FALLBACK, a GM read: the picked smuggler's server position, 19 s into the chase
+  { until = "return trtGX ~= nil", every = 0.25, max = 20 },   # the reply, at most 5 s
+  { lua = "return trthold('c1')" },
+  { until = "if not trtpick() then return false end return not UnitAffectingCombat('target')", every = 0.5, max = 40 },   # the unreachable evade (24 s after the pull) is over and the smuggler is home, at most 20 s
+  { wait = 1 },
+  { mark = "c2" },
+  { say = ".damage 1" },   # FALLBACK, a GM pull: the second
+  { wait = 3 },
+  { lua = "return trtpull('c2')" },
+  { wait = 15 },
+  { lua = "trtGX = nil return 'ns gps c2'" },
+  { say = ".gps" },   # FALLBACK, a GM read: the smuggler's server position, 19 s into the chase
+  { until = "return trtGX ~= nil", every = 0.25, max = 20 },
+  { lua = "return trthold('c2')" },
+  { until = "if not trtpick() then return false end return not UnitAffectingCombat('target')", every = 0.5, max = 40 },
+  { wait = 1 },
+  { mark = "c3" },
+  { say = ".damage 1" },   # FALLBACK, a GM pull: the third
+  { wait = 3 },
+  { lua = "return trtpull('c3')" },
+  { wait = 15 },
+  { lua = "trtGX = nil return 'ns gps c3'" },
+  { say = ".gps" },   # FALLBACK, a GM read: the smuggler's server position, 19 s into the chase
+  { until = "return trtGX ~= nil", every = 0.25, max = 20 },
+  { lua = "return trthold('c3')" },
+  { until = "if not trtpick() then return false end return not UnitAffectingCombat('target')", every = 0.5, max = 40 },
+  { wait = 1 },
+  { mark = "c4" },
+  { say = ".damage 1" },   # FALLBACK, a GM pull: the fourth
+  { wait = 3 },
+  { lua = "return trtpull('c4')" },
+  { wait = 15 },
+  { lua = "trtGX = nil return 'ns gps c4'" },
+  { say = ".gps" },   # FALLBACK, a GM read: the smuggler's server position, 19 s into the chase
+  { until = "return trtGX ~= nil", every = 0.25, max = 20 },
+  { lua = "return trthold('c4')" },
+  { until = "if not trtpick() then return false end return not UnitAffectingCombat('target')", every = 0.5, max = 40 },
+  { wait = 1 },
+  { mark = "c5" },
+  { say = ".damage 1" },   # FALLBACK, a GM pull: the fifth
+  { wait = 3 },
+  { lua = "return trtpull('c5')" },
+  { wait = 15 },
+  { lua = "trtGX = nil return 'ns gps c5'" },
+  { say = ".gps" },   # FALLBACK, a GM read: the smuggler's server position, 19 s into the chase
+  { until = "return trtGX ~= nil", every = 0.25, max = 20 },
+  { lua = "return trthold('c5')" },
+  { until = "if not trtpick() then return false end return not UnitAffectingCombat('target')", every = 0.5, max = 40 },
+  { wait = 1 },
+  { mark = "c6" },
+  { say = ".damage 1" },   # FALLBACK, a GM pull: the sixth
+  { wait = 3 },
+  { lua = "return trtpull('c6')" },
+  { wait = 15 },
+  { lua = "trtGX = nil return 'ns gps c6'" },
+  { say = ".gps" },   # FALLBACK, a GM read: the smuggler's server position, 19 s into the chase
+  { until = "return trtGX ~= nil", every = 0.25, max = 20 },
+  { lua = "return trthold('c6')" },
+  { until = "if not trtpick() then return false end return not UnitAffectingCombat('target')", every = 0.5, max = 40 },   # the last evade is over
+  { wait = 1 },
+  { mark = "cw" },
+  { lua = "return trtwin()" },   # the sampler off: its counts over the whole step
+  { lua = "TargetUnit('player') trtGX = nil return 'ns gps end'" },   # `.gps` reads the selection: One himself
+  { wait = 0.5 },
+  { say = ".gps" },   # FALLBACK, a GM read: One's server position after the chase, still on the roof
+  { until = "return trtGX ~= nil", every = 0.25, max = 20 },
+  { lua = "return trtroof('end')" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "ns c1 pull fight=yes end", log = "lua", after = "c1", min = 1, quote = "Expected: the first pull puts the smuggler in combat (3 s after the `.damage 1`)" },
+  { expect = "ns c1 hold=yes ", log = "lua", after = "c1", min = 1, quote = "Expected: 19 s after the first pull the smuggler is still in combat and at least 12 yd from One (3D, its `.gps` position against the roof point): it chases and cannot reach him" },
+  { expect = "ns c2 pull fight=yes end", log = "lua", after = "c2", min = 1, quote = "Expected: the second pull puts the smuggler in combat" },
+  { expect = "ns c2 hold=yes ", log = "lua", after = "c2", min = 1, quote = "Expected: 19 s after the second pull the smuggler is in combat and at least 12 yd from One" },
+  { expect = "ns c3 pull fight=yes end", log = "lua", after = "c3", min = 1, quote = "Expected: the third pull puts the smuggler in combat" },
+  { expect = "ns c3 hold=yes ", log = "lua", after = "c3", min = 1, quote = "Expected: 19 s after the third pull the smuggler is in combat and at least 12 yd from One" },
+  { expect = "ns c4 pull fight=yes end", log = "lua", after = "c4", min = 1, quote = "Expected: the fourth pull puts the smuggler in combat" },
+  { expect = "ns c4 hold=yes ", log = "lua", after = "c4", min = 1, quote = "Expected: 19 s after the fourth pull the smuggler is in combat and at least 12 yd from One" },
+  { expect = "ns c5 pull fight=yes end", log = "lua", after = "c5", min = 1, quote = "Expected: the fifth pull puts the smuggler in combat" },
+  { expect = "ns c5 hold=yes ", log = "lua", after = "c5", min = 1, quote = "Expected: 19 s after the fifth pull the smuggler is in combat and at least 12 yd from One" },
+  { expect = "ns c6 pull fight=yes end", log = "lua", after = "c6", min = 1, quote = "Expected: the sixth pull puts the smuggler in combat" },
+  { expect = "ns c6 hold=yes ", log = "lua", after = "c6", min = 1, quote = "Expected: 19 s after the sixth pull the smuggler is in combat and at least 12 yd from One" },
+  { expect = " near=0 melee=0 dead=no end", log = "lua", after = "cw", min = 1, quote = "Expected: over the whole Chase step no 0.5 s sample finds the smuggler within 9.9 yd of One and no melee swing of a Defias Smuggler reaches him (hit or miss), and One is alive: the mob never reached melee" },
+  { expect = "ns end roof=yes ", log = "lua", after = "cw", min = 1, quote = "Expected: after the chase One's server position is still on the roof (within 4 yd of its centre, z 58 or more)" },
+]
+
+[[step]]
+name = "Restore"
+card_text = "Restore: GM on, One out of combat, the pick cleared; the smugglers evade home on their own"
+control = true
+timeout = 60
+actions = [
+  { mark = "rs" },
+  { say = ".gm on" },   # FALLBACK, cleanup: GM on, nothing takes One into a fight
+  { wait = 1 },
+  { say = ".combatstop One" },   # FALLBACK, cleanup: One out of any fight, his threat dropped so a smuggler still in combat evades
+  { wait = 2 },
+  { lua = "ClearTarget() return 'clear'" },
+  { wait = 1 },
+  { mark = "rt" },
+  { lua = "return 'ns restore fight=' .. (UnitAffectingCombat('player') and 'yes' or 'no') .. ' end'" },
+  { wait = 1 },   # the step runs on past its last line, so the premise window from the mark has a length
+]
+checks = [
+  { expect = "ns restore fight=no end", log = "lua", after = "rt", min = 1, premise = true, quote = "Premise: One is out of combat after the restore" },
+]

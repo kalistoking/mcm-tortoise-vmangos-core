@@ -1,0 +1,101 @@
+# PVP (the old flags_extra 0x80000, after the remap static_flags1 0x00400000, the maintainer's "PVP_ENABLING"): a creature with the flag is
+# created with the unit flag PVP set (Creature::Create ... SetPvP(true), Creature.cpp:761), the client reads it with UnitIsPVP. Unflagged
+# creatures are SetPvP(false). The reference rule has no further reading: the flag is the creature's own PvP state (its death sends the
+# zone-under-attack message, Unit.cpp:1432; a charm end keeps it, SpellAuras.cpp:3006). The card reads the state from the client.
+# Subjects, both Stormwind Old Town on map 0, no instance: Topper McNabb (entry 1402, guid 79724 at -8795.2 675.2 102.0) carries the flag
+# (flags_extra 0x8000A, PVP inside); Isabella Locksley (entry 50053, guid 2583915 at -8743.8 652.2 105.1, faction 11) has flags_extra 0
+# and no static pvp bit. UnitIsPVP('target') is 1 for the first and nil for the second.
+# What a fail means: Topper unflagged: the remap did not carry PVP into the bit the core reads (static_flags1 0x400000), or the migration
+# did not run; Isabella flagged: the bit is read from the wrong place (a bit that the remap leaves on unflagged rows).
+# NOTE: static_flags1 0x400000 is set on 168 t1_tw7live rows that never had the old PVP bit (Essie Zoya 62526, Kizzi Sparkletwist 51571,
+# ...): a card on one of those would show a flagged creature without the flag, and Isabella was picked from the rows without it.
+# NOT WITH: a card that moves or deletes these two spawns. Do not run between 02:00 and 03:00 (event 152 makes map-0 console errors).
+
+timeout = 100
+trash = "n/a"
+trash_why = "two standing civilians, nothing hostile"
+setup_reason = "the Setup is one hop; the two reads are the card"
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "cf-pvp-flag"
+title = "Creature flag PVP (PVP_ENABLING): a flagged Stormwind civilian is PvP-flagged for the client, an unflagged one is not"
+family = "cf-smoke"
+generated_by = "hand"
+suites = []
+duration = "s"
+covers = [
+  "sql:world.creature_template:entry=1402",
+  "src/game/Objects/Creature.cpp",
+]
+dungeon = ""
+depends = [
+  "core:src/game/Objects/Creature.cpp",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, One beside Topper McNabb"
+control = true
+timeout = 50
+actions = [
+  { mark = "s0" },
+  { say = ".gm on" },
+  { wait = 1 },
+  { mark = "ai" },
+  { lua = "ClearTarget() return 'clear'" },
+  { say = ".go xyz -8791.5 673.5 102.0 0" },   # FALLBACK, setup: 4 yd beside Topper McNabb
+  { wait = 10 },
+]
+checks = []
+
+[[step]]
+name = "Flags"
+card_text = "UnitIsPVP is 1 on Topper McNabb (flagged) and nil on Isabella Locksley (unflagged)"
+control = false
+timeout = 60
+actions = [
+  { mark = "f0" },
+  { lua = "TargetByName('Topper McNabb', true) return 'pvp name=' .. tostring(UnitName('target')) .. ' ispvp=' .. tostring(UnitIsPVP('target') and 1 or 0)" },
+  { wait = 1 },
+  { say = ".go xyz -8741.0 654.0 105.1 0" },   # FALLBACK: the hop beside Isabella Locksley (a standing civilian)
+  { wait = 10 },
+  { lua = "ClearTarget() TargetByName('Isabella Locksley', true) return 'pvp name=' .. tostring(UnitName('target')) .. ' ispvp=' .. tostring(UnitIsPVP('target') and 1 or 0)" },
+  { wait = 1 },
+  { lua = "ClearTarget() return 'clear'" },
+  { wait = 1 },
+  { mark = "f1" },
+]
+checks = [
+  { expect = "pvp name=Topper McNabb", log = "lua", after = "f0", before = "f1", min = 1, premise = true, quote = "Premise: Topper McNabb is selected from the hop (the client has him); otherwise cannot judge" },
+  { expect = "pvp name=Isabella Locksley", log = "lua", after = "f0", before = "f1", min = 1, premise = true, quote = "Premise: Isabella Locksley is selected after the second hop; otherwise cannot judge" },
+  { expect = "pvp name=Topper McNabb ispvp=1", log = "lua", after = "f0", before = "f1", min = 1, quote = "Expected: the creature with the PVP flag is PvP-flagged for the client (Creature.cpp:761 SetPvP(true))" },
+  { expect = "pvp name=Isabella Locksley ispvp=0", log = "lua", after = "f0", before = "f1", min = 1, quote = "Expected: the creature without the flag is not (SetPvP(false))" },
+  { forbid_err = true, log = "console", after = "f0", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "End"
+card_text = "GM off"
+control = true
+timeout = 20
+actions = [
+  { say = ".gm off" },
+  { wait = 1 },
+]
+checks = []

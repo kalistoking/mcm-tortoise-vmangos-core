@@ -1,0 +1,123 @@
+# mc-majordomo-restart-write-a: Molten Core: the seven runes doused, Majordomo and his eight adds, one add marked; the world restarts after it (D2, write half of the restart pair a). One card for both worlds (the old a27 rows/C++ twins differed only by the world check, now only the AI class is read).
+# The restart pairs: write (a: mc-majordomo-restart-write-a, b: mc-majordomo-restart-write-b) -> a worldserver restart -> the read of its pair on the SAME slot (a: mc-majordomo-reload-click after the strict mc-majordomo-reload-noclick, b: mc-majordomo-reload-fight).
+# Lab worlds: w1 rows, w2 C++ (module saves token 23). Bosses are killed with `.die` (GM on); the runes are used with the lab's `use` verb; the outside spot is -7527 -1225 290 0.
+
+trash = "keep"
+trash_why = "the card plays in a fresh instance at Majordomo's hall or in the one the paired write left; what it needs dead it kills itself"
+timeout = 480
+
+[needs]
+map = 409
+instanced = true
+module = "mod-molten-core"
+exclusive_world = true
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "mc-majordomo-restart-write-a"
+title = "Molten Core: the seven runes doused, Majordomo and his eight adds, one add marked; the world restarts after it (D2, write half of the restart pair a)"
+family = "mc-majordomo-restart"
+suites = [
+  "Molten Core",
+]
+duration = "m"
+covers = [
+  "modules/mod-molten-core/",
+]
+dungeon = "Molten Core"
+depends = [
+  "core:modules/mod-molten-core/",
+  "rows:Molten Core",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+# Run 1 of 2: 231 restarts the worldserver after this card and runs mc-majordomo-reload-click on the SAME runner slot (keep_binds is per account).
+# keep_binds: the slot's reset after the card leaves One bound to this instance (without it mc-majordomo-reload-click would enter a fresh one).
+[setup]
+keep_binds = true
+
+[[step]]
+name = "Krok 1"
+# Krok 1 is Q6's first half; mc-majordomo-reload-click is the second (the reloaded map). The old 240 s wait here did not unload a map: Instance.UnloadDelay is 1800000 ms (30 min), no GM
+# command unloads one, and the fight-1 adds of i3-20261028-123351 (mc-majordomo-restart-write-b, summon guids 8001128-8001135) were still standing after it -- so its green said nothing about
+# the saved state surviving a reload. Now this card ends outside the map, bound to the instance (keep_binds), 231 restarts the worldserver and runs mc-majordomo-reload-click on the same slot.
+# The wire guids of the adds cannot tell the two runs apart (a card cannot carry a guid from one run to the next, and a restarted server may hand out the same numbers),
+# so the card MARKS one add: `.modify hp 500000` (sets the max too) on a Flamewaker Elite, seen again on re-entering at 500000/500000 -- a marker the map can only keep
+# while it stays loaded. mc-majordomo-reload-click forbids it: a reloaded map holds fresh adds, all at full health.
+card_text = "after seven doused runes: Majordomo and 8 servants by the stairs, no second Majordomo, the runes stay doused; one elite servant gets a mark and the instance stays saved (next mc-majordomo-reload-click after a world restart)"
+actions = [
+  # which world this is, read only: `.npc aiinfo` on Golemagg the Incinerator (GM on, a teleport and back; read by "World (control)")
+  { say = ".go creature 56684" }, { wait = 6 },
+  { lua = "ClearTarget() TargetByName('Golemagg the Incinerator', true) return 'asked'" }, { wait = 1 },
+  { mark = "ai" }, { say = ".npc aiinfo" }, { wait = 2 },
+  { lua = "ClearTarget() return 'cleared'" }, { wait = 1 },
+  { say = ".go xyz -7527 -1225 290 0" }, { wait = 5 },
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".go xyz -7527 -1225 290 0" }, { wait = 6 },
+  # the start Krok 8 and 9 share: seven bosses dead (`.die`, GM on, no pull), then the seven runes used -- the seventh calls Majordomo
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go xyz -7527 -1225 290 0" }, { wait = 6 },
+  { say = ".instance unbind all" }, { wait = 2 },
+  { say = ".go creature 56677" }, { wait = 8 },
+  { lua = "ClearTarget() TargetByName('Sulfuron Harbinger', true) return 'asked'" }, { wait = 1 }, { say = ".die" }, { wait = 2 },
+  { say = ".go creature 56655" }, { wait = 8 },
+  { lua = "ClearTarget() TargetByName('Baron Geddon', true) return 'asked'" }, { wait = 1 }, { say = ".die" }, { wait = 2 },
+  { say = ".go creature 56608" }, { wait = 8 },
+  { lua = "ClearTarget() TargetByName('Shazzrah', true) return 'asked'" }, { wait = 1 }, { say = ".die" }, { wait = 2 },
+  { say = ".go creature 56684" }, { wait = 8 },
+  { lua = "ClearTarget() TargetByName('Golemagg the Incinerator', true) return 'asked'" }, { wait = 1 }, { say = ".die" }, { wait = 2 },
+  { say = ".go creature 56609" }, { wait = 8 },
+  { lua = "ClearTarget() TargetByName('Garr', true) return 'asked'" }, { wait = 1 }, { say = ".die" }, { wait = 2 },
+  { say = ".go creature 56683" }, { wait = 8 },
+  { lua = "ClearTarget() TargetByName('Magmadar', true) return 'asked'" }, { wait = 1 }, { say = ".die" }, { wait = 2 },
+  { say = ".go creature 56737" }, { wait = 8 },
+  { lua = "ClearTarget() TargetByName('Gehennas', true) return 'asked'" }, { wait = 1 }, { say = ".die" }, { wait = 2 },
+  { say = ".go object 232212" }, { wait = 4 }, { use = { object = 232212 } }, { wait = 2 },
+  { say = ".go object 232213" }, { wait = 4 }, { use = { object = 232213 } }, { wait = 2 },
+  { say = ".go object 232216" }, { wait = 4 }, { use = { object = 232216 } }, { wait = 2 },
+  { say = ".go object 232215" }, { wait = 4 }, { use = { object = 232215 } }, { wait = 2 },
+  { say = ".go object 232217" }, { wait = 4 }, { use = { object = 232217 } }, { wait = 2 },
+  { say = ".go object 232214" }, { wait = 4 }, { use = { object = 232214 } }, { wait = 2 },
+  { say = ".go object 232218" }, { wait = 4 }, { use = { object = 232218 } }, { wait = 2 },
+  { wait = 8 },                                                     # Majordomo and the eight adds come at the steps
+  { wait = 4 },
+  { mark = "r1e0" }, { say = ".go xyz 758 -1160 -118.6 409" }, { wait = 15 },   # the hall: Majordomo and the eight adds stand at the steps
+  { mark = "r1n0" }, { say = ".npc near 60" }, { wait = 3 },
+  { lua = "ClearTarget() TargetByName('Majordomo Executus', true) return 'asked'" }, { wait = 1 },
+  { until = "return false", every = 1, max = 3, face = true }, { face = "target" }, { shot = "r1n0+4" },
+  # the marker (GM stays on: the adds do not aggro; the selection is made by name and read back a frame later, `.modify hp` takes the server's selection)
+  { lua = "ClearTarget() TargetByName('Flamewaker Elite', true) return 'asked'" }, { wait = 2 },
+  { mark = "r1mk" }, { lua = "return 'mk target=' .. tostring(UnitName('target'))" }, { say = ".modify hp 500000" }, { wait = 2 },
+  { say = ".go xyz -7527 -1225 290 0" }, { wait = 8 },                # out of the map: every client object is gone
+  { mark = "r1e1" }, { say = ".go xyz 758 -1160 -118.6 409" }, { wait = 15 },   # back in (the map is still loaded): the marked add is seen again at 500000/500000
+  { say = ".go xyz -7527 -1225 290 0" }, { wait = 8 },                # the card ends outside, bound to the instance
+  { mark = "r1bd" }, { say = ".instance listbinds" }, { wait = 2 }, { say = ".gps" }, { wait = 2 },
+]
+checks = [
+  { expect = "entry 12018", log = "chat", after = "r1n0", within = 6, min = 1, max = 1, quote = "Expected: one Majordomo by the stairs" },
+  { expect = "seen 11664 hp 182098/182098", log = "wire", after = "r1e0", within = 18, min = 4, quote = "Expected: four live Flamewaker Elite (wire)" },
+  { expect = "seen 11663 hp 173083/173083", log = "wire", after = "r1e0", within = 18, min = 4, quote = "Expected: four live Flamewaker Healer (wire)" },
+  { eyes = "r1n0+4", quote = "Expected: the runes stayed doused and the circles are gone (same on both worlds)" },
+  { expect = "mk target=Flamewaker Elite", log = "lua", after = "r1mk", within = 3, min = 1, quote = "Mark: a Flamewaker Elite is selected (otherwise `.modify hp` would hit another)" },
+  { expect = "seen 11664 hp 500000/500000", log = "wire", after = "r1e1", within = 18, min = 1, max = 1, quote = "Mark: the marked Flamewaker Elite is seen with 500000/500000 after re-entry (otherwise mc-majordomo-reload-click means nothing)" },
+  { expect = "map: 409 (", log = "chat", after = "r1bd", within = 2, min = 1, quote = "Precondition for mc-majordomo-reload-click: One is bound to the instance" },
+  { forbid_err = true, log = "console", after = "r1e0", quote = "Must not: an error in the console" },
+]
+
+[[step]]
+# The state the card needs: the right world (the module on i1, the rows on i3).
+name = "World (control)"
+control = true
+checks = [
+  { expect = "AIName:", log = "chat", after = "ai", within = 4, min = 1, quote = "State: .npc aiinfo answered on Golemagg the Incinerator; otherwise cannot be judged" },
+]

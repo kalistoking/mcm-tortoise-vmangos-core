@@ -1,0 +1,11 @@
+# sg_floor.tsv: the server's floor under every point sg_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Searing-Gorge/sg_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-7004.00	-1746.00	234.10	234.0974	234.097	
+0	-7004.00	-1746.00	234.35	234.0974	234.097	
+0	-6910.80	-1634.30	242.70	242.7179	242.718	terrain+0.018
+0	-6910.80	-1634.30	242.97	242.7179	242.718	
+0	-6386.89	-1984.05	246.73	246.7309	246.731	
+0	-6386.89	-1984.05	246.98	246.7309	246.731	

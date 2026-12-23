@@ -1,0 +1,100 @@
+# GOSSIP_WITHOUT_FLAG (flags_extra 0x40000000, the reader in Player::SendPreparedGossip, branch flags-readers a69a585a2): a hello on a creature
+# WITHOUT the gossip npc flag and with quests normally opens the quest window (SendPreparedQuest) and never the gossip page; with the
+# flag the gossip page opens instead. The reader changes nothing for a creature that has the gossip npc flag.
+# WHAT THE CARD CAN PROVE: t1_tw7live has ONE row with the bit (Janela Stouthammer, entry 15443, guid 42914 at -7178.6 1392.1 2.8, map 1:
+# npc_flags 3 = gossip + questgiver, so she is outside the reader's condition and opens her gossip page with or without it). No creature
+# without the gossip npc flag carries the bit: the new branch is not reachable on this world and the card cannot show it. The card is the
+# regression control the reader must not break: Remy "Two Times" (entry 241, guid 80326 at -9496.3 72.8 56.6, Goldshire, npc_flags 2 =
+# questgiver only, flags_extra 0) has quests, a click opens the QUEST window and not the gossip page. A row that sets 0x40000000 on a
+# questgiver without gossip flag (230 / a wip) turns this into the card of the branch itself: the second part (gossip page expected) is
+# written, not played: BLOCKED until such a row exists.
+# What a fail means: the quest window does not open on a plain questgiver, or the gossip page opens on one: the reader fires without the
+# bit (an extra-flag mix-up in the remap: 0x40000000 is a bit the remap keeps as is).
+# Alliance content (Goldshire), One leads. NOT WITH: a card that moves Remy.
+
+timeout = 130
+trash = "n/a"
+trash_why = "one standing questgiver"
+setup_reason = "the Setup is one hop"
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "cf-gossip-without-flag"
+title = "Creature flag GOSSIP_WITHOUT_FLAG: the control, a questgiver without the flag still opens the quest window and not the gossip page"
+family = "cf-smoke"
+generated_by = "hand"
+suites = []
+duration = "s"
+covers = [
+  "sql:world.creature_template:entry=241",
+  "src/game/Objects/Player.cpp",
+]
+dungeon = ""
+depends = [
+  "core:src/game/Objects/Creature.cpp",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, One beside Remy \"Two Times\""
+control = true
+timeout = 50
+actions = [
+  { mark = "s0" },
+  { say = ".gm on" },
+  { wait = 1 },
+  { mark = "ai" },
+  { say = ".go xyz -9494.0 74.5 56.6 0" },   # FALLBACK, setup: the hop beside Remy "Two Times" (a standing questgiver)
+  { wait = 10 },
+]
+checks = []
+
+[[step]]
+name = "Click"
+card_text = "A click on a questgiver without gossip flag opens the quest window, not the gossip page"
+control = false
+timeout = 50
+actions = [
+  { mark = "k0" },
+  { say = ".gm off" },   # a click needs GM off
+  { wait = 1 },
+  { click = 80326 },
+  { wait = 3 },
+  { lua = "local g = (GossipFrame and GossipFrame:IsVisible()) and 'yes' or 'no' local qf = ((QuestFrame and QuestFrame:IsVisible()) or (QuestFrameDetailPanel and QuestFrameDetailPanel:IsVisible()) or (QuestFrameGreetingPanel and QuestFrameGreetingPanel:IsVisible()) or (QuestFrameProgressPanel and QuestFrameProgressPanel:IsVisible())) and 'yes' or 'no' return 'gw gossip=' .. g .. ' quest=' .. qf" },
+  { wait = 1 },
+  { mark = "k1" },
+  { lua = "CloseGossip() CloseQuest() return 'closed'" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "gw gossip=", log = "lua", after = "k0", before = "k1", min = 1, premise = true, quote = "Premise: the read ran after the click" },
+  { expect = "quest=yes", log = "lua", after = "k0", before = "k1", min = 1, premise = true, quote = "Premise: a quest window opened on the click (Remy offers One a quest; otherwise the click missed him or he has none for One)" },
+  { expect = "gw gossip=no quest=yes", log = "lua", after = "k0", before = "k1", min = 1, quote = "Expected: the bare quest window opens (SendPreparedGossip: no gossip flag, quests listed, no GOSSIP_WITHOUT_FLAG) and the gossip page does not" },
+  { forbid_err = true, log = "console", after = "k0", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "End"
+card_text = "GM off"
+control = true
+timeout = 20
+actions = [
+  { say = ".gm off" },
+  { wait = 1 },
+]
+checks = []

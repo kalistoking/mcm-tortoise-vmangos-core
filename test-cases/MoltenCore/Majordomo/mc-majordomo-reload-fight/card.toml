@@ -1,0 +1,123 @@
+# mc-majordomo-reload-fight: Molten Core: after a world restart one rune is used again and Majordomo is back hostile with his adds, the fight runs (D7, D48, read half of pair b). One card for both worlds (the old a27 rows/C++ twins differed only by the world check, now only the AI class is read).
+# The restart pairs: write (a: mc-majordomo-restart-write-a, b: mc-majordomo-restart-write-b) -> a worldserver restart -> the read of its pair on the SAME slot (a: mc-majordomo-reload-click after the strict mc-majordomo-reload-noclick, b: mc-majordomo-reload-fight).
+# Lab worlds: w1 rows, w2 C++ (module saves token 23). Bosses are killed with `.die` (GM on); the runes are used with the lab's `use` verb; the outside spot is -7527 -1225 290 0.
+
+trash = "keep"
+trash_why = "the card plays in a fresh instance at Majordomo's hall or in the one the paired write left; what it needs dead it kills itself"
+timeout = 420
+
+[needs]
+restart = true
+after = "mc-majordomo-restart-write-a"
+map = 409
+instanced = true
+module = "mod-molten-core"
+exclusive_world = true
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "mc-majordomo-reload-fight"
+title = "Molten Core: after a world restart one rune is used again and Majordomo is back hostile with his adds, the fight runs (D7, D48, read half of pair b)"
+family = "mc-majordomo-restart"
+suites = [
+  "Molten Core",
+]
+duration = "m"
+covers = [
+  "modules/mod-molten-core/",
+]
+dungeon = "Molten Core"
+depends = [
+  "core:modules/mod-molten-core/",
+  "rows:Molten Core",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+# Run 2 of 2: right after mc-majordomo-restart-write-b and a worldserver restart, on the same slot. The map must be loaded again from the save: Instance.UnloadDelay is 30 min,
+# so without the restart fight 1's corpses are still in it and the first wire check says so.
+# keep_binds: One's bind to mc-majordomo-restart-write-b's instance is what this card enters.
+[setup]
+keep_binds = true
+
+[[step]]
+name = "Krok 1c"
+card_text = "after a world restart in the same instance: Majordomo back by the stairs, hostile, with 8 fresh servants; he surrenders again after the eighth without another chest; the lair Majordomo summons no more servants (D7, D48)"
+actions = [
+  # which world this is, read only: `.npc aiinfo` on Golemagg the Incinerator (GM on, a teleport and back; read by "World (control)")
+  { say = ".go creature 56684" }, { wait = 6 },
+  { lua = "ClearTarget() TargetByName('Golemagg the Incinerator', true) return 'asked'" }, { wait = 1 },
+  { mark = "ai" }, { say = ".npc aiinfo" }, { wait = 2 },
+  { lua = "ClearTarget() return 'cleared'" }, { wait = 1 },
+  { say = ".go xyz -7527 -1225 290 0" }, { wait = 5 },
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go xyz -7527 -1225 290 0" }, { wait = 6 },                # outside; NO unbind: One enters the instance mc-majordomo-restart-write-b left him bound to
+  { mark = "bd" }, { say = ".instance listbinds" }, { wait = 2 }, { say = ".gps" }, { wait = 2 },
+  { mark = "rclk" }, { say = ".go object 232212" }, { wait = 4 }, { use = { object = 232212 } }, { wait = 10 },   # one rune used again after the restart: the C++ calls Majordomo only on a rune use (TypeDomoSpawn is not saved), the rows already have him (no second one)
+  { mark = "e0" }, { say = ".go xyz 758 -1160 -118.6 409" }, { wait = 15 },   # the hall: the map was loaded from the save, fight 1's adds are not in it
+  { mark = "m0" }, { say = ".npc near 60" }, { wait = 3 },
+  { lua = "ClearTarget() TargetByName('Majordomo Executus', true) return 'asked'" }, { wait = 1 },
+  { lua = "return 'm0 domo hostile=' .. tostring(UnitCanAttack('player', 'target') and true or false)" },
+  { until = "return false", every = 1, max = 3, face = true }, { face = "target" }, { shot = "m0+5" },
+  { say = ".gm off" }, { wait = 2 }, { say = ".gm visible on" }, { wait = 1 },
+  # the second fight, one add at a time (j1..j8 as k1..k8 of mc-majordomo-restart-write-b)
+  { mark = "j0" }, { say = "mc-majordomo: chat check" }, { wait = 1 },        # a chat line for the forbids after j0 (as at f0)
+  # a corpse picked by name is dropped (mc-majordomo-restart-write-a4 i3-20261029-132630: deaths 6, then 60 s with no `.damage`): benilla's TAB takes
+  # only on-screen units while one is on screen (target/scan.rs select_pool), so with Majordomo in view it never offers the two
+  # adds behind One, and TargetByName has no liveness test (target/by_name.rs filter mode 0), so it picks the nearest of the six
+  # corpses. With no selection, the next swing at One selects its attacker (scan.rs auto_acquire_attacker), an alive add.
+  # That add is unfaced and no retarget of the loop's set trtt, so a new kN's first repeat said `.damage` at once, before the until's
+  # turn (mc-majordomo-restart-write-b i2-20261029-151426: k2 15:33:31.647, `.damage` and "swing refused: facing" 15:33:31.736, turned 89 deg 0.25 s later):
+  # the first live add after each counted death (trta ~= trtd) is a fresh selection, faced on two repeats before the first blow.
+  { lua = "trtd = 0 trtt = 0 trtl = 0 trta = -1 if not trtdf then trtdf = CreateFrame('Frame') trtdf:RegisterEvent('CHAT_MSG_COMBAT_HOSTILE_DEATH') end trtdf:SetScript('OnEvent', function() if (string.find(arg1, 'Flamewaker Elite') or string.find(arg1, 'Flamewaker Healer')) and GetTime() - trtl > 0.5 then trtd = trtd + 1 trtl = GetTime() end end) ClearTarget() return 'j0'" }, { wait = 1 },
+  { until = "if trtd >= 1 then return true end local n = UnitName('target') if (n == 'Flamewaker Healer' or n == 'Flamewaker Elite') and not UnitIsDead('target') then if trta ~= trtd then trta = trtd trtt = GetTime() return false end if GetTime() - trtt < 1.5 then return false end SendChatMessage('.damage 100000', 'SAY') return false end trtt = GetTime() for i = 1, 12 do TargetNearestEnemy() local m = UnitName('target') if (m == 'Flamewaker Healer' or m == 'Flamewaker Elite') and not UnitIsDead('target') then return false end end ClearTarget() TargetByName('Flamewaker', false) if UnitIsDead('target') then ClearTarget() end return false", every = 1, max = 30, face = true, mark = "j1" },
+  { until = "if trtd >= 2 then return true end local n = UnitName('target') if (n == 'Flamewaker Healer' or n == 'Flamewaker Elite') and not UnitIsDead('target') then if trta ~= trtd then trta = trtd trtt = GetTime() return false end if GetTime() - trtt < 1.5 then return false end SendChatMessage('.damage 100000', 'SAY') return false end trtt = GetTime() for i = 1, 12 do TargetNearestEnemy() local m = UnitName('target') if (m == 'Flamewaker Healer' or m == 'Flamewaker Elite') and not UnitIsDead('target') then return false end end ClearTarget() TargetByName('Flamewaker', false) if UnitIsDead('target') then ClearTarget() end return false", every = 1, max = 30, face = true, mark = "j2" },
+  { until = "if trtd >= 3 then return true end local n = UnitName('target') if (n == 'Flamewaker Healer' or n == 'Flamewaker Elite') and not UnitIsDead('target') then if trta ~= trtd then trta = trtd trtt = GetTime() return false end if GetTime() - trtt < 1.5 then return false end SendChatMessage('.damage 100000', 'SAY') return false end trtt = GetTime() for i = 1, 12 do TargetNearestEnemy() local m = UnitName('target') if (m == 'Flamewaker Healer' or m == 'Flamewaker Elite') and not UnitIsDead('target') then return false end end ClearTarget() TargetByName('Flamewaker', false) if UnitIsDead('target') then ClearTarget() end return false", every = 1, max = 30, face = true, mark = "j3" },
+  { until = "if trtd >= 4 then return true end local n = UnitName('target') if (n == 'Flamewaker Healer' or n == 'Flamewaker Elite') and not UnitIsDead('target') then if trta ~= trtd then trta = trtd trtt = GetTime() return false end if GetTime() - trtt < 1.5 then return false end SendChatMessage('.damage 100000', 'SAY') return false end trtt = GetTime() for i = 1, 12 do TargetNearestEnemy() local m = UnitName('target') if (m == 'Flamewaker Healer' or m == 'Flamewaker Elite') and not UnitIsDead('target') then return false end end ClearTarget() TargetByName('Flamewaker', false) if UnitIsDead('target') then ClearTarget() end return false", every = 1, max = 30, face = true, mark = "j4" },
+  { until = "if trtd >= 5 then return true end local n = UnitName('target') if (n == 'Flamewaker Healer' or n == 'Flamewaker Elite') and not UnitIsDead('target') then if trta ~= trtd then trta = trtd trtt = GetTime() return false end if GetTime() - trtt < 1.5 then return false end SendChatMessage('.damage 100000', 'SAY') return false end trtt = GetTime() for i = 1, 12 do TargetNearestEnemy() local m = UnitName('target') if (m == 'Flamewaker Healer' or m == 'Flamewaker Elite') and not UnitIsDead('target') then return false end end ClearTarget() TargetByName('Flamewaker', false) if UnitIsDead('target') then ClearTarget() end return false", every = 1, max = 30, face = true, mark = "j5" },
+  { until = "if trtd >= 6 then return true end local n = UnitName('target') if (n == 'Flamewaker Healer' or n == 'Flamewaker Elite') and not UnitIsDead('target') then if trta ~= trtd then trta = trtd trtt = GetTime() return false end if GetTime() - trtt < 1.5 then return false end SendChatMessage('.damage 100000', 'SAY') return false end trtt = GetTime() for i = 1, 12 do TargetNearestEnemy() local m = UnitName('target') if (m == 'Flamewaker Healer' or m == 'Flamewaker Elite') and not UnitIsDead('target') then return false end end ClearTarget() TargetByName('Flamewaker', false) if UnitIsDead('target') then ClearTarget() end return false", every = 1, max = 30, face = true, mark = "j6" },
+  { until = "if trtd >= 7 then return true end local n = UnitName('target') if (n == 'Flamewaker Healer' or n == 'Flamewaker Elite') and not UnitIsDead('target') then if trta ~= trtd then trta = trtd trtt = GetTime() return false end if GetTime() - trtt < 1.5 then return false end SendChatMessage('.damage 100000', 'SAY') return false end trtt = GetTime() for i = 1, 12 do TargetNearestEnemy() local m = UnitName('target') if (m == 'Flamewaker Healer' or m == 'Flamewaker Elite') and not UnitIsDead('target') then return false end end ClearTarget() TargetByName('Flamewaker', false) if UnitIsDead('target') then ClearTarget() end return false", every = 1, max = 30, face = true, mark = "j7" },
+  { until = "if trtd >= 8 then return true end local n = UnitName('target') if (n == 'Flamewaker Healer' or n == 'Flamewaker Elite') and not UnitIsDead('target') then if trta ~= trtd then trta = trtd trtt = GetTime() return false end if GetTime() - trtt < 1.5 then return false end SendChatMessage('.damage 100000', 'SAY') return false end trtt = GetTime() for i = 1, 12 do TargetNearestEnemy() local m = UnitName('target') if (m == 'Flamewaker Healer' or m == 'Flamewaker Elite') and not UnitIsDead('target') then return false end end ClearTarget() TargetByName('Flamewaker', false) if UnitIsDead('target') then ClearTarget() end return false", every = 1, max = 30, face = true, mark = "j8" },
+  { lua = "return 'deaths ' .. trtd" },
+  { wait = 10 },
+  { until = "return false", every = 1, max = 4, face = true }, { face = "target" }, { shot = "j8+10" },
+  # D7 counted too (the reviewer 2026-10-30): `.gobject near` lists the map's objects, the DB cache 362148 at most once, a second chest a second line
+  { mark = "ch" }, { say = ".gobject near 150" }, { wait = 3 },
+  # ~30 s after the second submission: the friendly lair Majordomo (LEAVES) is up; his SPAWNED rule must bring no adds into the hall (rows: condition 409343,
+  # within 100 yd of the steps; the C++: faction != 35, maj:338). `.npc near` is no judge: it lists the corpses of this fight's adds (600 s) -- the wire is.
+  { until = "return false", every = 1, max = 16 },
+  { wait = 8 },
+]
+checks = [
+  { expect = "map: 409 (", log = "chat", after = "bd", within = 2, min = 1, quote = "precondition: One is bound to the instance from mc-majordomo-restart-write-b" },
+  # the reload happened: a map that stayed loaded (the idle unload delay is 30 min, Instance.UnloadDelay 1800000) still holds fight 1's corpses (seen at hp 0)
+  { forbid = "seen 11664 hp 0/", any = ["seen 11663 hp 0/"], log = "wire", after = "e0", within = 18, quote = "Precondition: the instance was loaded again (world restarted between mc-majordomo-restart-write-b and mc-majordomo-reload-fight) -- no dead servants of the first fight in the hall" },
+  { expect = "entry 12018", log = "chat", after = "m0", within = 6, min = 1, quote = "Expected: Majordomo is back by the stairs" },
+  { expect = "seen 11664 hp 182098/182098", log = "wire", after = "rclk", within = 45, min = 4, quote = "Expected: four live Flamewaker Elite (D48, wire)" },
+  { expect = "seen 11663 hp 173083/173083", log = "wire", after = "rclk", within = 45, min = 4, quote = "Expected: four live Flamewaker Healer (D48, wire)" },
+  { expect = "m0 domo hostile=true", log = "lua", after = "m0", within = 8, min = 1, quote = "Expected: Majordomo is hostile" },
+  { forbid = "Impossible! Stay your attack", log = "chat", after = "j0", before = "j7", quote = "Must not: Majordomo surrenders a second time before the eighth fallen servant (D35)" },
+  { expect = "Impossible! Stay your attack", log = "chat", after = "j7", within = 14, min = 1, quote = "Expected: he surrenders again after the eighth fallen servant" },
+  { eyes = "j8+10", quote = "Must not: a second chest (179703 stands only once) (D7)" },
+  { expect = "Cache of the Firelord", log = "chat", after = "ch", within = 3, min = 0, max = 1, quote = "Must not: a second chest -- Cache of the Firelord (179703) in .gobject near at most once (D7)" },
+  # D48 from the second submission to the step's end (the player stands at the steps): no add is seen at full health -- the hall's eight were seen at e0
+  { forbid = "seen 11664 hp 182098/182098", any = ["seen 11663 hp 173083/173083"], log = "wire", after = "j8", quote = "Must not: the friendly Majordomo in the lair summons elites or healers into the hall (D48)" },
+  { forbid_err = true, log = "console", after = "e0", quote = "Must not: an error in the console" },
+]
+
+[[step]]
+# The state the card needs: the right world (the module on i1, the rows on i3).
+name = "World (control)"
+control = true
+checks = [
+  { expect = "AIName:", log = "chat", after = "ai", within = 4, min = 1, quote = "State: .npc aiinfo answered on Golemagg the Incinerator; otherwise cannot be judged" },
+]

@@ -1,0 +1,80 @@
+# Card face-proof ( facing priority): the face step proven on the fight the owner saw facing the
+# wrong way -- AQ20 Watchers' Terrace, Anubisath Guardian 87491 (a24 Krok 5). Release trt-0.2.0-794065c-bba98f68e.
+#   Krok A  the control: the same fight WITHOUT face -- wire.log should write `swing refused: facing` (the detector
+#           sees what he saw); the judge then fails the step on its own "swing" clause, as it must.
+#   Krok B  the same fight WITH face: `{ face = "target" }` after the target is picked and before the shot, and
+#           `face = true` on every until (each repeat turns One again, ~1 s) -- no refusal, the target in frame.
+# Between the legs the instance is unbound and re-entered, so the guardian is fresh.
+timeout = 300
+
+[needs]
+map = 509
+instanced = true
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "face-proof"
+title = "Face step proof: Anubisath Guardian"
+family = "face-proof"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+state = "retired"
+retired_why = "the face step's proof, done; the face step is in every card since"
+depends = [
+  "trt:Claude outputs/karty/test/face-proof.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Step A (no turning)"
+card_text = "control: without a face step One hits into the back / the side -- the wire records a refusal"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go xyz -8370 1500 40 1" }, { wait = 6 },
+  { say = ".instance unbind 509" }, { wait = 2 },
+  { say = ".go creature 87491" }, { wait = 8 },                       # Anubisath Guardian
+  { say = ".gm off" }, { wait = 2 }, { say = ".gm visible on" }, { wait = 1 },
+  { lua = "ClearTarget() TargetByName('Anubisath Guardian', true) return 'asked'" }, { wait = 1 },
+  { until = "if UnitName('target') ~= 'Anubisath Guardian' then TargetByName('Anubisath Guardian', true) end return (UnitAffectingCombat('target') and true or false)", say = ".damage 100", every = 2, max = 15, mark = "a1" },
+  { lua = "AttackTarget() return 'attack'" },
+  { until = "if UnitName('target') ~= 'Anubisath Guardian' then TargetByName('Anubisath Guardian', true) end return false", say = ".damage 100", every = 1, max = 15 },
+  { shot = "a1+17" },
+]
+checks = [
+  { expect = "swing refused: facing", log = "wire", after = "a1", within = 20, min = 1, quote = "Control: without a face step the wire records a refusal (the detector works)" },
+]
+
+[[step]]
+name = "Krok B (s face)"
+card_text = "One faced to the guardian, camera behind One, no „You are facing the wrong way!“"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".go xyz -8370 1500 40 1" }, { wait = 6 },
+  { say = ".instance unbind 509" }, { wait = 2 },
+  { say = ".go creature 87491" }, { wait = 8 },
+  { say = ".gm off" }, { wait = 2 }, { say = ".gm visible on" }, { wait = 1 },
+  { lua = "ClearTarget() TargetByName('Anubisath Guardian', true) return 'asked'" }, { wait = 1 },
+  { face = "target" },
+  { until = "if UnitName('target') ~= 'Anubisath Guardian' then TargetByName('Anubisath Guardian', true) end return (UnitAffectingCombat('target') and true or false)", say = ".damage 100", every = 2, max = 15, mark = "b1", face = true },
+  { lua = "AttackTarget() return 'attack'" },
+  { until = "if UnitName('target') ~= 'Anubisath Guardian' then TargetByName('Anubisath Guardian', true) end return false", say = ".damage 100", every = 1, max = 15, face = true },
+  { face = "target" }, { shot = "b1+17" },
+]
+checks = [
+  { expect = "face target -> turned", log = "trt", after = "b1", min = 10, quote = "Expected: the face step turns One every second of the fight" },
+  { forbid = "face target -> no answer", log = "trt", quote = "Must not: a turn without an answer" },
+  { forbid = "swing refused: facing", log = "wire", after = "b1", quote = "Must not: „You are facing the wrong way!“ (the facing rule)" },
+  { eyes = "b1+17", quote = "Expected: the guardian in frame in front of One, camera behind One, level" },
+  { forbid_err = true, log = "console", after = "b1", quote = "Must not: an error in the console" },
+]

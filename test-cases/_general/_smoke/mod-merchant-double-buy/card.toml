@@ -1,0 +1,115 @@
+# Two TW_Merchant buy messages for Akogg Tuskblood's item idx 910210001 (Combatant's Mail Helm 33476, 5000 honor) in one
+# Lua action, with the honor set to 5000..9999 (currency for one, not two): one helm, 5000 honor spent once. mod-custom-
+# merchant settles the currency (SpendPvpCurrency, written first) before it grants the item (mod_custom_merchant.cpp Buy),
+# so the second message finds under 5000 honor and the module answers with SendBuyError (a client error, no addon text):
+# the card judges the outcome by the bag and by the `update` reply's totalHonor. The server handles the two messages one
+# after the other on the world thread; the card proves that outcome, it cannot make two threads race.
+# Mechanisms the lab proved (the lab notes smoke2d, `smoke2d-20261217-013008`): `.go xyz` to map 450, a click on the creature
+# guid 52722 opens the gossip hook, `.merchantcurrency <honor>` on the selected self, `TW_Merchant` JSON addon messages
+# `{"command":"update"}` and `{"command":"buy","idx":N}`, the bag scan by GetContainerItemLink.
+# World it needs: mod-custom-merchant loaded and creature guid 52722 (entry 91021) with its custom_merchant rows (t1_tw7live
+# clones). Honor above 9999 on the character cannot be lowered by a GM command: the card then says so in its premise.
+# NOT WITH: another card that spends One's merchant currency.
+
+timeout = 150
+trash = "n/a"
+trash_why = "a merchant stands in a safe test spot"
+setup_reason = "the Setup installs the Lua recorder and helpers, walks to the merchant, opens his gossip and sets the honor: the preamble is the measure itself"
+
+[needs]
+map = 450
+instanced = false
+module = "mod-custom-merchant"
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "mod-merchant-double-buy"
+title = "mod-custom-merchant: two buys in one step with currency for one give one item"
+family = "mod-smoke"
+generated_by = "hand"
+suites = []
+duration = "s"
+covers = [
+  "modules/mod-custom-merchant/src/mod_custom_merchant.cpp",
+  "sql:world.custom_merchant:910210001",
+]
+dungeon = ""
+depends = [
+  "core:modules/mod-custom-merchant/",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: the helpers, the merchant's gossip opened, honor between 5000 and 9999"
+control = true
+timeout = 80
+actions = [
+  { mark = "s0" },
+  { mark = "ai" },   # `lab = false`: the release build, no knob boss
+  { lua = "MR = {} MH = nil CF = CreateFrame('Frame') CF:RegisterEvent('CHAT_MSG_ADDON') CF:SetScript('OnEvent', function() if event == 'CHAT_MSG_ADDON' and arg1 == 'TW_Merchant' then table.insert(MR, arg2 or '') local _, _, h = string.find(arg2 or '', '\"totalHonor\":(%d+)') if h then MH = tonumber(h) end end end) function mbag(e) local c = 0 for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do local l = GetContainerItemLink(b, s) if l and string.find(l, 'item:' .. e .. ':', 1, true) then local _, n = GetContainerItemInfo(b, s) c = c + (n or 1) end end end return c end return 'mm recorder ready'" },
+  { wait = 0.5 },
+  { say = ".go xyz 261.966 86.1144 25.9042 450" },   # floor-ok: the proven spot beside Akogg Tuskblood (guid 52722, map 450)
+  { wait = 6 },
+  { lua = "TargetByName('Akogg Tuskblood', true) return 'mm target=' .. tostring(UnitName('target'))" },
+  { wait = 1 },
+  { click = 52722 },
+  { wait = 2 },
+  { lua = "TargetUnit('player') return 'mm self'" },
+  { wait = 0.5 },
+  { lua = "MH = nil SendAddonMessage('TW_Merchant', '{\"command\":\"update\"}', 'GUILD') return 'mm update asked'" },
+  { wait = 2 },
+  { lua = "MH0 = MH return 'mm honor before grant=' .. tostring(MH0)" },
+  { lua = "if MH0 and MH0 < 5000 then SendChatMessage('.merchantcurrency ' .. (5000 - MH0), 'SAY') end return 'mm grant asked'" },
+  { wait = 2 },
+  { lua = "MH = nil SendAddonMessage('TW_Merchant', '{\"command\":\"update\"}', 'GUILD') return 'mm update asked 2'" },
+  { wait = 2 },
+  { lua = "return 'mm honor ready=' .. tostring(MH) .. ' inrange=' .. tostring(MH ~= nil and MH >= 5000 and MH < 10000)" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "mm recorder ready", log = "lua", after = "s0", within = 20, min = 1, premise = true, quote = "Premise: Setup: the Lua chunk compiled and ran" },
+  { expect = "mm target=Akogg Tuskblood", log = "lua", after = "s0", within = 30, min = 1, premise = true, quote = "Premise: Setup: the merchant is in reach at the spot" },
+  { expect = "inrange=true", log = "lua", after = "s0", within = 40, min = 1, premise = true, quote = "Premise: Setup: One holds 5000..9999 honor (currency for exactly one purchase of 5000)" },
+]
+
+[[step]]
+name = "Two buys"
+card_text = "Two buy messages for idx 910210001 in one Lua action: one helm, 5000 honor spent once"
+control = false
+timeout = 60
+actions = [
+  { mark = "b0" },
+  { lua = "MN0 = mbag(33476) MHB = MH SendAddonMessage('TW_Merchant', '{\"command\":\"buy\",\"idx\":910210001}', 'GUILD') SendAddonMessage('TW_Merchant', '{\"command\":\"buy\",\"idx\":910210001}', 'GUILD') return 'mm two buys sent, helm before=' .. MN0 .. ' honor before=' .. tostring(MHB)" },
+  { wait = 4 },
+  { lua = "MH = nil SendAddonMessage('TW_Merchant', '{\"command\":\"update\"}', 'GUILD') return 'mm update asked 3'" },
+  { wait = 2 },
+  { lua = "return 'mm result helmdelta=' .. (mbag(33476) - MN0) .. ' honorspent=' .. tostring(MHB - (MH or -99999))" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "mm result helmdelta=1 honorspent=5000", log = "lua", after = "b0", within = 25, min = 1, quote = "Expected: exactly one helm and the honor spent once (mod_custom_merchant.cpp Buy: SpendPvpCurrency before StoreNewItem)" },
+  { forbid = "helmdelta=2", log = "lua", after = "b0", within = 25, quote = "Must not: both buys granted the item" },
+  { forbid_err = true, log = "console", after = "b0", quote = "Must not: a console error while the two buys play" },
+]
+
+[[step]]
+name = "End"
+card_text = "GM off"
+control = true
+timeout = 20
+actions = [
+  { say = ".gm off" },   # harmless: the card never turned it on (a click needs GM off)
+  { wait = 1 },
+]
+checks = []

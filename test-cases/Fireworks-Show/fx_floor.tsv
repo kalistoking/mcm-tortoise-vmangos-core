@@ -1,0 +1,19 @@
+# fx_floor.tsv: the server's floor under every point fx_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Fireworks-Show/fx_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-14367.00	420.30	17.50	17.2490	17.249,6.626,-0.757	
+0	-8858.20	583.10	94.47	94.2223	94.222,75.083	
+0	-8849.50	638.50	96.39	96.1382	96.138,59.581	
+0	-8849.50	638.50	96.60	96.1382	96.138,59.581	
+0	-5131.50	-841.90	507.21	506.9626	506.963	
+0	1897.30	229.30	55.60	55.3509	55.351	
+1	-1159.90	-32.20	164.50	164.5166	164.517	terrain+0.017
+1	-1159.90	-32.20	164.77	164.5166	164.517	
+1	-1096.49	104.14	141.72	141.7201	141.720	
+1	-1096.49	104.14	141.97	141.7201	141.720	
+1	-1085.63	-43.57	141.44	141.4406	141.441	
+1	-1085.63	-43.57	141.69	141.4406	141.441	
+1	1436.90	-4418.60	25.48	25.2354	25.235,8.833	down+27.391
+1	8648.10	856.60	22.57	22.3179	48.947,22.318,14.416	down+20.639

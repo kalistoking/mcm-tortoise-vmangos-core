@@ -1,0 +1,9 @@
+# rfd_floor.tsv: the server's floor under every point rfd_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Razorfen-Downs/rfd_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+129	2506.50	846.50	47.00	47.5091	148.555,144.021,114.034,47.509,0.000	up+0.509
+129	2506.50	846.50	47.76	47.5091	148.555,144.021,114.034,47.509,0.000	up+66.274
+129	2541.00	880.00	47.95	47.6974	137.011,132.826,118.271,69.251,47.697,0.000	down+17.249
+129	2541.00	880.00	48.00	47.6974	137.011,132.826,118.271,69.251,47.697,0.000	down+17.199

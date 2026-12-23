@@ -1,0 +1,9 @@
+# uk_floor.tsv: the server's floor under every point uk_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Upper-Karazhan-Halls/uk_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-11118.50	-2010.80	47.10	47.0813	47.081,13.624	
+0	-11118.50	-2010.80	47.33	47.0813	47.081,13.624	
+814	-11112.70	-1880.70	165.80	165.7654	221.070,165.765,91.473,53.962,53.203,48.369	down+47.079
+814	-11112.70	-1880.70	166.01	165.7654	221.070,165.765,91.473,53.962,53.203,48.369	down+46.869

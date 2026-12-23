@@ -1,0 +1,11 @@
+# ba_floor.tsv: the server's floor under every point ba_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Balor/ba_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-9158.10	3466.20	70.60	70.6438	70.644	terrain+0.044
+0	-9158.10	3466.20	70.89	70.6438	70.644	
+0	-8895.40	3298.40	75.80	75.8326	75.833,70.944	up+0.033
+0	-8895.40	3298.40	76.08	75.8326	75.833,70.944	
+0	-8821.20	3040.80	114.00	114.7986	114.799	terrain+0.799
+0	-8821.20	3040.80	115.05	114.7986	114.799	

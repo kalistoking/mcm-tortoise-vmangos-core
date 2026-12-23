@@ -1,0 +1,165 @@
+# mc-ragnaros-despawn-scaled: Molten Core: Ragnaros leaves after his summon timer, in combat too (TIMED_DESPAWN, a27p Krok 14). One card for both worlds.
+# SCALED: runs ONLY in the lab operator window with the constant at 90000 ms (final 7200000): w2/C++ lab overlay knob `Ragnaros.DespawnMs 90000` (boss_majordomo_executus.cpp:303),
+# w1/rows `UPDATE generic_scripts SET datalong2 = 90000 WHERE id = 4091021` (dataint4 3 = TIMED_DESPAWN). Restore to 7200000 after the run, also after a red.
+# Proof before the run (quoted in the verdict): w1 `SELECT id, datalong2, dataint4 FROM generic_scripts WHERE id = 4091021` -> 90000 / 3; w2 the overlay's knob line 90000. Without it the run is "nelze posoudit".
+# After the run: the same SELECT -> 7200000 and the knob back at 7200000. The 2 h number itself is a parity read, never a run.
+# The LOGIC under test is the summon type: MANUAL_DESPAWN ignores the timer, TIMED_DESPAWN unsummons when it runs out, in combat too.
+# Timing: Ragnaros is summoned at tick 28, his Elemental Fire on Majordomo (19773, mark z14) is summon + 42 s, so the scaled despawn is due at z14 + 48 s.
+# Lead faction: One: Molten Core is neutral raid content, One leads.
+timeout = 600
+trash = "keep"
+trash_why = "the card kills the seven bosses and the Majordomo adds itself; the rest of the instance is not touched"
+
+[needs]
+conf = ["mod-molten-core.Ragnaros.DespawnMs=90000"]
+map = 409
+instanced = true
+module = "mod-molten-core"
+exclusive_world = true
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "mc-ragnaros-despawn-scaled"
+title = "Molten Core: Ragnaros leaves after his summon timer, in combat too (TIMED_DESPAWN, scaled 7200000 -> 90000 ms)"
+family = "mc-ragnaros"
+suites = [
+  "Molten Core",
+]
+duration = "l"
+covers = [
+  "modules/mod-molten-core/",
+]
+dungeon = "Molten Core"
+depends = [
+  "core:modules/mod-molten-core/",
+  "rows:Molten Core",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "Ragnaros disappears after two hours, even mid-fight (TIMED_DESPAWN); tested-scaled: 90 s instead of 7200 s"
+actions = [
+  # scaled = what: Ragnaros's despawn after his summon, final: 7200000, test: 90000, where: db (generic 4091021 datalong2, i3) | cpp
+  #   (mod-molten-core boss_majordomo_executus.cpp:303, fork scaled/b293-8.7 76f7cdf1f, i1) -- DECISIONS A39, sprint-4 8.7.
+  # The LOGIC under test is the summon type: MANUAL_DESPAWN (8) ignores the timer (TemporarySummon::Update), TIMED_DESPAWN (3)
+  # unsummons when it runs out, in combat too. The 2 h number itself is a parity read (both 7200000), never a run.
+  # Live-value proof: i1 `.server info` shows Core revision 76f7cdf1f ("Svet (kontrola)" of a27pc14); i3 has no card-side read of
+  # a DB row, so the lab’s SELECT of 4091021 (datalong2 90000, dataint4 3) right before the run is the precondition, quoted in the
+  # verdict; without it the run is "nelze posoudit". Restore after the run (also after a red): spec section 3 of the skill.
+  # Timing: Ragnaros is summoned at tick 28, his Elemental Fire on Majordomo (19773, mark z14) is tick 70 = summon + 42 s, so the
+  # scaled despawn is due at z14 + 48 s; he has risen (10 s) and fights One from z14 + 12.
+  # which world this is, read only: `.npc aiinfo` on Golemagg the Incinerator (GM on, a teleport and back; read by "World (control)")
+  { say = ".go creature 56684" }, { wait = 6 },
+  { lua = "ClearTarget() TargetByName('Golemagg the Incinerator', true) return 'asked'" }, { wait = 1 },
+  { mark = "ai" }, { say = ".npc aiinfo" }, { wait = 2 },
+  { lua = "ClearTarget() return 'cleared'" }, { wait = 1 },
+  { say = ".go xyz -7527 -1225 290 0" }, { wait = 5 },
+  { mark = "rev" }, { say = ".server info" }, { wait = 2 },
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".go xyz -7527 -1225 290 0" }, { wait = 6 },
+  # the start Krok 8 and 9 share: seven bosses dead (`.die`, GM on, no pull), then the seven runes used -- the seventh calls Majordomo
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go xyz -7527 -1225 290 0" }, { wait = 6 },
+  { say = ".instance unbind all" }, { wait = 2 },
+  { say = ".go creature 56677" }, { wait = 8 },
+  { lua = "ClearTarget() TargetByName('Sulfuron Harbinger', true) return 'asked'" }, { wait = 1 }, { say = ".die" }, { wait = 2 },
+  { say = ".go creature 56655" }, { wait = 8 },
+  { lua = "ClearTarget() TargetByName('Baron Geddon', true) return 'asked'" }, { wait = 1 }, { say = ".die" }, { wait = 2 },
+  { say = ".go creature 56608" }, { wait = 8 },
+  { lua = "ClearTarget() TargetByName('Shazzrah', true) return 'asked'" }, { wait = 1 }, { say = ".die" }, { wait = 2 },
+  { say = ".go creature 56684" }, { wait = 8 },
+  { lua = "ClearTarget() TargetByName('Golemagg the Incinerator', true) return 'asked'" }, { wait = 1 }, { say = ".die" }, { wait = 2 },
+  { say = ".go creature 56609" }, { wait = 8 },
+  { lua = "ClearTarget() TargetByName('Garr', true) return 'asked'" }, { wait = 1 }, { say = ".die" }, { wait = 2 },
+  { say = ".go creature 56683" }, { wait = 8 },
+  { lua = "ClearTarget() TargetByName('Magmadar', true) return 'asked'" }, { wait = 1 }, { say = ".die" }, { wait = 2 },
+  { say = ".go creature 56737" }, { wait = 8 },
+  { lua = "ClearTarget() TargetByName('Gehennas', true) return 'asked'" }, { wait = 1 }, { say = ".die" }, { wait = 2 },
+  { say = ".go object 232212" }, { wait = 4 }, { use = { object = 232212 } }, { wait = 2 },
+  { say = ".go object 232213" }, { wait = 4 }, { use = { object = 232213 } }, { wait = 2 },
+  { say = ".go object 232216" }, { wait = 4 }, { use = { object = 232216 } }, { wait = 2 },
+  { say = ".go object 232215" }, { wait = 4 }, { use = { object = 232215 } }, { wait = 2 },
+  { say = ".go object 232217" }, { wait = 4 }, { use = { object = 232217 } }, { wait = 2 },
+  { say = ".go object 232214" }, { wait = 4 }, { use = { object = 232214 } }, { wait = 2 },
+  { say = ".go object 232218" }, { wait = 4 }, { use = { object = 232218 } }, { wait = 2 },
+  { wait = 8 },                                                     # Majordomo and the eight adds come at the steps
+  { say = ".go xyz 758 -1160 -118.6 409" }, { wait = 6 },
+  { say = ".gm off" }, { wait = 3 }, { say = ".gm visible on" }, { wait = 1 },
+  # the adds one at a time (w1..w8, the kill loop of Krok 1b: the selection is made on the client and `.damage` needs a frame for the server's -- the old all-in-one
+  # loop killed four, hit Majordomo and left four adds meleeing, i1-20261028-130110): Majordomo submits as the eighth falls, so the lair gossip below can open
+  { mark = "w0" },
+  # a corpse picked by name is dropped (a27p14 i3-20261029-132630: deaths 6, then 60 s with no `.damage`): benilla's TAB takes
+  # only on-screen units while one is on screen (target/scan.rs select_pool), so with Majordomo in view it never offers the two
+  # adds behind One, and TargetByName has no liveness test (target/by_name.rs filter mode 0), so it picks the nearest of the six
+  # corpses. With no selection, the next swing at One selects its attacker (scan.rs auto_acquire_attacker), an alive add.
+  # That add is unfaced and no retarget of the loop's set trtt, so a new kN's first repeat said `.damage` at once, before the until's
+  # turn (a27pc1b i2-20261029-151426: k2 15:33:31.647, `.damage` and "swing refused: facing" 15:33:31.736, turned 89 deg 0.25 s later):
+  # the first live add after each counted death (trta ~= trtd) is a fresh selection, faced on two repeats before the first blow.
+  # swing-reds (sprint 7 line 12, swing-reds-analysis-2026-10-30 group A): trtt starts at GetTime(), not 0, so the until's 1.5 s
+  # face-first wait also holds before the first repeat (a27pc1b i2-20261029-165030 17:02:56.477: `.damage` and `swing refused: facing` in one tick).
+  { lua = "trtd = 0 trtt = GetTime() trtl = 0 trta = -1 if not trtdf then trtdf = CreateFrame('Frame') trtdf:RegisterEvent('CHAT_MSG_COMBAT_HOSTILE_DEATH') end trtdf:SetScript('OnEvent', function() if (string.find(arg1, 'Flamewaker Elite') or string.find(arg1, 'Flamewaker Healer')) and GetTime() - trtl > 0.5 then trtd = trtd + 1 trtl = GetTime() end end) ClearTarget() return 'w0'" }, { wait = 1 },
+  { until = "if trtd >= 1 then return true end local n = UnitName('target') if (n == 'Flamewaker Healer' or n == 'Flamewaker Elite') and not UnitIsDead('target') then if trta ~= trtd then trta = trtd trtt = GetTime() return false end if GetTime() - trtt < 1.5 then return false end SendChatMessage('.damage 100000', 'SAY') return false end trtt = GetTime() for i = 1, 12 do TargetNearestEnemy() local m = UnitName('target') if (m == 'Flamewaker Healer' or m == 'Flamewaker Elite') and not UnitIsDead('target') then return false end end ClearTarget() TargetByName('Flamewaker', false) if UnitIsDead('target') then ClearTarget() end return false", every = 1, max = 30, face = true, mark = "w1" },
+  { until = "if trtd >= 2 then return true end local n = UnitName('target') if (n == 'Flamewaker Healer' or n == 'Flamewaker Elite') and not UnitIsDead('target') then if trta ~= trtd then trta = trtd trtt = GetTime() return false end if GetTime() - trtt < 1.5 then return false end SendChatMessage('.damage 100000', 'SAY') return false end trtt = GetTime() for i = 1, 12 do TargetNearestEnemy() local m = UnitName('target') if (m == 'Flamewaker Healer' or m == 'Flamewaker Elite') and not UnitIsDead('target') then return false end end ClearTarget() TargetByName('Flamewaker', false) if UnitIsDead('target') then ClearTarget() end return false", every = 1, max = 30, face = true, mark = "w2" },
+  { until = "if trtd >= 3 then return true end local n = UnitName('target') if (n == 'Flamewaker Healer' or n == 'Flamewaker Elite') and not UnitIsDead('target') then if trta ~= trtd then trta = trtd trtt = GetTime() return false end if GetTime() - trtt < 1.5 then return false end SendChatMessage('.damage 100000', 'SAY') return false end trtt = GetTime() for i = 1, 12 do TargetNearestEnemy() local m = UnitName('target') if (m == 'Flamewaker Healer' or m == 'Flamewaker Elite') and not UnitIsDead('target') then return false end end ClearTarget() TargetByName('Flamewaker', false) if UnitIsDead('target') then ClearTarget() end return false", every = 1, max = 30, face = true, mark = "w3" },
+  { until = "if trtd >= 4 then return true end local n = UnitName('target') if (n == 'Flamewaker Healer' or n == 'Flamewaker Elite') and not UnitIsDead('target') then if trta ~= trtd then trta = trtd trtt = GetTime() return false end if GetTime() - trtt < 1.5 then return false end SendChatMessage('.damage 100000', 'SAY') return false end trtt = GetTime() for i = 1, 12 do TargetNearestEnemy() local m = UnitName('target') if (m == 'Flamewaker Healer' or m == 'Flamewaker Elite') and not UnitIsDead('target') then return false end end ClearTarget() TargetByName('Flamewaker', false) if UnitIsDead('target') then ClearTarget() end return false", every = 1, max = 30, face = true, mark = "w4" },
+  { until = "if trtd >= 5 then return true end local n = UnitName('target') if (n == 'Flamewaker Healer' or n == 'Flamewaker Elite') and not UnitIsDead('target') then if trta ~= trtd then trta = trtd trtt = GetTime() return false end if GetTime() - trtt < 1.5 then return false end SendChatMessage('.damage 100000', 'SAY') return false end trtt = GetTime() for i = 1, 12 do TargetNearestEnemy() local m = UnitName('target') if (m == 'Flamewaker Healer' or m == 'Flamewaker Elite') and not UnitIsDead('target') then return false end end ClearTarget() TargetByName('Flamewaker', false) if UnitIsDead('target') then ClearTarget() end return false", every = 1, max = 30, face = true, mark = "w5" },
+  { until = "if trtd >= 6 then return true end local n = UnitName('target') if (n == 'Flamewaker Healer' or n == 'Flamewaker Elite') and not UnitIsDead('target') then if trta ~= trtd then trta = trtd trtt = GetTime() return false end if GetTime() - trtt < 1.5 then return false end SendChatMessage('.damage 100000', 'SAY') return false end trtt = GetTime() for i = 1, 12 do TargetNearestEnemy() local m = UnitName('target') if (m == 'Flamewaker Healer' or m == 'Flamewaker Elite') and not UnitIsDead('target') then return false end end ClearTarget() TargetByName('Flamewaker', false) if UnitIsDead('target') then ClearTarget() end return false", every = 1, max = 30, face = true, mark = "w6" },
+  { until = "if trtd >= 7 then return true end local n = UnitName('target') if (n == 'Flamewaker Healer' or n == 'Flamewaker Elite') and not UnitIsDead('target') then if trta ~= trtd then trta = trtd trtt = GetTime() return false end if GetTime() - trtt < 1.5 then return false end SendChatMessage('.damage 100000', 'SAY') return false end trtt = GetTime() for i = 1, 12 do TargetNearestEnemy() local m = UnitName('target') if (m == 'Flamewaker Healer' or m == 'Flamewaker Elite') and not UnitIsDead('target') then return false end end ClearTarget() TargetByName('Flamewaker', false) if UnitIsDead('target') then ClearTarget() end return false", every = 1, max = 30, face = true, mark = "w7" },
+  { until = "if trtd >= 8 then return true end local n = UnitName('target') if (n == 'Flamewaker Healer' or n == 'Flamewaker Elite') and not UnitIsDead('target') then if trta ~= trtd then trta = trtd trtt = GetTime() return false end if GetTime() - trtt < 1.5 then return false end SendChatMessage('.damage 100000', 'SAY') return false end trtt = GetTime() for i = 1, 12 do TargetNearestEnemy() local m = UnitName('target') if (m == 'Flamewaker Healer' or m == 'Flamewaker Elite') and not UnitIsDead('target') then return false end end ClearTarget() TargetByName('Flamewaker', false) if UnitIsDead('target') then ClearTarget() end return false", every = 1, max = 30, face = true, mark = "w8" },
+  { lua = "return 'deaths ' .. trtd" },
+  { wait = 4 },                                                      # he submitted as the eighth add fell, friendly (checked below)
+  { wait = 50 },
+  { say = ".go xyz 845.5 -814.5 -229.8 409" }, { wait = 5 },
+  { click = "Majordomo Executus" },
+  { until = "return GossipFrame:IsVisible() and true or false", every = 1, max = 8 },
+  { lua = "SelectGossipOption(1) return 'sel1'" }, { wait = 1.5 },
+  { lua = "SelectGossipOption(1) return 'sel2'" }, { wait = 1.5 },
+  { lua = "SelectGossipOption(1) return 'sel3'" },
+  { wait_for = { log = "chat", text = "Very well", within = 10 } },
+  { wait_for = { log = "chat", text = "Imprudent whelps", within = 20 } },
+  { wait_for = { log = "wire", text = "spell 19773 by", within = 90 } },
+  { mark = "z14" },
+  { until = "return false", every = 1, max = 11, face = true },
+  # into his reach, god on (One cannot die; he is in combat with One either way)
+  { say = ".go xyz 842.2 -829.5 -231.9 409" }, { wait = 2 },
+  { lua = "ClearTarget() TargetByName('Ragnaros', true) return 'asked'" }, { wait = 1 },
+  { face = "target" }, { say = ".damage 1" }, { until = "return false", every = 1, max = 6, face = true },
+  { mark = "f14" }, { lua = "if UnitName('target') ~= 'Ragnaros' then TargetByName('Ragnaros', true) end return 'k14 fight=' .. (UnitName('target') == 'Ragnaros' and UnitAffectingCombat('target') and 'yes' or 'no')" },
+  { face = "target" }, { shot = "f14" },
+  { until = "return false", every = 1, max = 18, face = true },
+  # z14 + 40: still here (the despawn must not come early)
+  { mark = "h14" }, { lua = "if UnitName('target') ~= 'Ragnaros' then TargetByName('Ragnaros', true) end return 'k14 at40 ' .. (UnitName('target') == 'Ragnaros' and not UnitIsDead('target') and 'here' or 'gone')" },
+  # then wait for him to go (due at z14 + 48), at most 40 s
+  { until = "ClearTarget() TargetByName('Ragnaros', true) return UnitName('target') ~= 'Ragnaros'", every = 1, max = 40 },
+  { mark = "a14" }, { lua = "TargetByName('Ragnaros', true) return 'k14 after ' .. (UnitName('target') == 'Ragnaros' and 'here' or 'gone')" },
+  { until = "return false", every = 1, max = 2 }, { shot = "a14+2" },
+]
+checks = [
+  { expect = "hp- 11664 0/", log = "wire", after = "w0", before = "z14", min = 4, max = 4, premise = true, quote = "precondition: all four Flamewaker Elite fell (wire)" },
+  { expect = "hp- 11663 0/", log = "wire", after = "w0", before = "z14", min = 4, max = 4, premise = true, quote = "precondition: all four Flamewaker Healer fell (wire)" },
+  # a27pc14 i2-20261029-171350: the 8th add took 15 s (w7 17:19:15.2, the yell 30.4); its until holds up to 30 s: 32 s.
+  { expect = "Impossible! Stay your attack", log = "chat", after = "w7", within = 32, min = 1, premise = true, quote = "precondition: Majordomo surrendered after the eighth fallen servant (without it nothing opens in the lair)" },
+  { expect = "k14 fight=yes", log = "lua", after = "f14", within = 3, min = 1, premise = true, quote = "precondition: Ragnaros is in combat with a player" },
+  { expect = "k14 at40 here", log = "lua", after = "h14", within = 3, min = 1, quote = "Must not: he disappears before his time runs out (z14 + 40 s, the scaled time runs out at z14 + 48 s)" },
+  { expect = "k14 after gone", log = "lua", after = "z14", within = 62, min = 1, quote = "Expected: when the time runs out Ragnaros disappears even in combat (scaled 90 s after the summon, live 2 h)" },
+  { forbid_err = true, log = "console", after = "z14", quote = "Must not: an error in the console" },
+]
+
+[[step]]
+# The world answers `.npc aiinfo` (either class); the scaled constant itself is proven by the window's SELECT / knob read-back, quoted in the verdict.
+name = "World (control)"
+control = true
+checks = [
+  { expect = "AIName:", log = "chat", after = "ai", within = 4, min = 1, quote = "State: .npc aiinfo answered on Golemagg the Incinerator; otherwise cannot be judged" },
+]

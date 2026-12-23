@@ -1,0 +1,7 @@
+# rk_floor.tsv: the server's floor under every point rk_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Dark-Reaver/rk_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-11126.40	-1976.50	53.50	28.9690	53.526,20.906	terrain+0.026
+0	-11126.40	-1976.50	53.78	53.5260	53.526,20.906	

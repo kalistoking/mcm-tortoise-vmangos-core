@@ -1,0 +1,140 @@
+# mod-transmog: the two paths the reset card could not reach, now that mod-lab has `.lab durability <percent>` and `.lab refund <itemId>`.
+# After the apply of look 25 on the sword: (1) every equipped item is worn down to 0 % (`.lab durability 0`, Player::DurabilityPointsLoss;
+# the reply says so when the core's durability loss is off): the module's status still shows slot 16 with source 25 and the sword is
+# still equipped; (2) `.lab refund 25` calls Player::RemoveTransmogsToItem(25), which fires MCM_HOOK_PLAYER_REMOVE_TRANSMOGS_TO_ITEM:
+# the module's RemoveAppearance takes the look 25 out, so the status no longer shows 16:25 and the item keeps being equipped.
+# World it needs: mod-transmog and mod-lab loaded. NOT WITH: another transmog card on the same character.
+
+timeout = 150
+trash = "n/a"
+trash_why = "no creature is involved"
+setup_reason = "the Setup installs the Lua recorder and helpers, adds and equips the sword and adds the coin: the preamble is the measure itself"
+
+[card]
+id = "mod-transmog-durability-refund"
+title = "mod-transmog: the look survives durability loss and a refund of the source item takes it off"
+family = "mod-smoke"
+generated_by = "hand"
+suites = []
+duration = "s"
+covers = [
+  "modules/mod-transmog/src/mod_transmog.cpp",
+]
+dungeon = ""
+depends = [
+  "core:modules/mod-transmog/",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, the recorder and helpers, sword 25 equipped in the main hand, one Fashion Coin"
+control = true
+timeout = 80
+actions = [
+  { mark = "s0" },
+  { say = ".gm on" },
+  { wait = 1 },
+  { mark = "ai" },   # `lab = false`: the release build, no knob boss
+  { lua = "RA = {} CF = CreateFrame('Frame') CF:RegisterEvent('CHAT_MSG_ADDON') CF:SetScript('OnEvent', function() if event == 'CHAT_MSG_ADDON' and arg1 == 'TW_TRANSMOG' then table.insert(RA, arg1 .. '|' .. (arg2 or '')) end end) function findItem(e) for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do local l = GetContainerItemLink(b, s) if l and string.find(l, 'item:' .. e .. ':', 1, true) then return b, s end end end return nil end function cnt(e) local c = 0 for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do local l = GetContainerItemLink(b, s) if l and string.find(l, 'item:' .. e .. ':', 1, true) then local _, n = GetContainerItemInfo(b, s) c = c + (n or 1) end end end return c end function laststatus() for i = table.getn(RA), 1, -1 do if string.find(RA[i], 'TransmogStatus:', 1, true) then return RA[i] end end return 'none' end return 'tm recorder ready'" },
+  { wait = 0.5 },
+  { say = ".learn 201" },
+  { wait = 1 },
+  { say = ".lab equip 25" },
+  { wait = 1 },
+  { say = ".additem 51217" },
+  { wait = 1 },
+  { lua = "return 'tm picked sword (worn by .lab equip)'" },
+  { wait = 1 },
+  { lua = "return 'tm placed 16 cursor=' .. tostring(CursorHasItem())" },
+  { wait = 2 },
+  { lua = "return 'tm MH=' .. tostring(GetInventoryItemLink('player', 16) or 'none') .. ' coin=' .. cnt(51217)" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "tm recorder ready", log = "lua", after = "s0", within = 20, min = 1, premise = true, quote = "Premise: Setup: the Lua chunk compiled and ran" },
+  { expect = "item:25:", log = "lua", after = "s0", within = 30, min = 1, premise = true, quote = "Premise: Setup: sword 25 is equipped in the main hand (the equip teaches the look: NewTransmog:25)" },
+  { expect = "TW_TRANSMOG|NewTransmog:25", log = "lua", after = "s0", within = 30, min = 0, max = 1, premise = true, quote = "Premise: Setup: the equip taught the appearance (absent when One already knew it)" },
+]
+
+[[step]]
+name = "Apply"
+card_text = "DoTransmog:15:25:x: ok, the coin is spent, the status shows slot 16 with source 25"
+control = false
+timeout = 40
+actions = [
+  { mark = "a0" },
+  { lua = "TC0 = cnt(51217) SendAddonMessage('TW_TRANSMOG', 'DoTransmog:15:25:x', 'GUILD') return 'tm apply sent coin before=' .. TC0" },
+  { wait = 2 },
+  { lua = "SendAddonMessage('TW_TRANSMOG', 'GetTransmogStatus', 'GUILD') return 'tm status asked'" },
+  { wait = 2 },
+  { lua = "return 'tm applied=' .. tostring(string.find(laststatus(), '16:25', 1, true) ~= nil) .. ' coinspent=' .. (TC0 - cnt(51217)) .. ' ra=' .. table.concat(RA, ';')" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "TW_TRANSMOG|TransmogResult:15:x:0", log = "lua", after = "a0", within = 20, min = 1, quote = "Expected: the apply is accepted (result 0)" },
+  { expect = "tm applied=true coinspent=1", log = "lua", after = "a0", within = 20, min = 1, quote = "Expected: the status shows source 25 on client slot 16 and one coin was taken" },
+]
+
+[[step]]
+name = "Durability"
+card_text = "every equipped item worn down to 0 %: the look stays on slot 16, the sword stays equipped"
+control = false
+timeout = 40
+actions = [
+  { mark = "d0" },
+  { say = ".lab durability 0" },
+  { wait = 2 },
+  { lua = "SendAddonMessage('TW_TRANSMOG', 'GetTransmogStatus', 'GUILD') return 'tm status asked d'" },
+  { wait = 2 },
+  { lua = "return 'tm dur look kept=' .. tostring(string.find(laststatus(), '16:25', 1, true) ~= nil) .. ' item kept=' .. tostring(string.find(tostring(GetInventoryItemLink('player', 16) or 'none'), 'item:25:', 1, true) ~= nil)" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "lab durability:", log = "chat", after = "d0", within = 10, min = 1, premise = true, quote = "Premise: `.lab durability 0` answered (a reply naming the durability, or that the core's durability loss is off)" },
+  { expect = "tm dur look kept=true item kept=true", log = "lua", after = "d0", within = 20, min = 1, quote = "Expected: a worn-down sword keeps its transmog look (status slot 16 source 25) and stays equipped" },
+  { forbid_err = true, log = "console", quote = "Must not: a console error while the durability drops" },
+]
+
+[[step]]
+name = "Refund"
+card_text = "`.lab refund 25`: the look 25 is taken off slot 16 and out of the collection, the sword stays equipped"
+control = false
+timeout = 40
+actions = [
+  { mark = "f0" },
+  { say = ".lab refund 25" },
+  { wait = 2 },
+  { lua = "SendAddonMessage('TW_TRANSMOG', 'GetTransmogStatus', 'GUILD') return 'tm status asked f'" },
+  { wait = 2 },
+  { lua = "return 'tm refund look gone=' .. tostring(string.find(laststatus(), '16:25', 1, true) == nil) .. ' item kept=' .. tostring(string.find(tostring(GetInventoryItemLink('player', 16) or 'none'), 'item:25:', 1, true) ~= nil)" },
+  { wait = 0.5 },
+  { lua = "SendAddonMessage('TW_TRANSMOG', 'DoTransmog:15:25:x', 'GUILD') return 'tm reapply sent'" },
+  { wait = 2 },
+  { lua = "local n = 0 for i = 1, table.getn(RA) do if string.find(RA[i], 'TransmogResult:15:x:', 1, true) then n = n + 1 end end local last = 'none' for i = 1, table.getn(RA) do if string.find(RA[i], 'TransmogResult:15:x:', 1, true) then last = RA[i] end end return 'tm apply answers x' .. n .. ' last=' .. last .. ' ra=' .. table.concat(RA, ';')" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "tm refund look gone=true item kept=true", log = "lua", after = "f0", within = 20, min = 1, quote = "Expected: the refund hook removed the appearance: no source 25 on slot 16, the sword is still equipped" },
+  { expect = "last=TW_TRANSMOG|TransmogResult:15:x:3 ", log = "lua", after = "f0", within = 30, min = 1, quote = "Expected: after the refund the sword is no longer in the collection, so the second apply answers result 3 (not learned)" },
+  { forbid = "last=TW_TRANSMOG|TransmogResult:15:x:0", log = "lua", after = "f0", within = 30, quote = "Must not: the second apply is accepted after the refund (result 0)" },
+  { forbid_err = true, log = "console", quote = "Must not: a console error while the refund plays" },
+]
+
+[[step]]
+name = "End"
+card_text = "GM off"
+control = true
+timeout = 20
+actions = [
+  { say = ".gm off" },
+  { wait = 1 },
+]
+checks = []

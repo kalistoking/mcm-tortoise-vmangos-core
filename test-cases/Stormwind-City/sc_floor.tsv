@@ -1,0 +1,9 @@
+# sc_floor.tsv: the server's floor under every point sc_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Stormwind-City/sc_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-8699.15	313.92	101.02	101.0212	124.077,101.021,93.351,59.456	down+17.764
+0	-8699.15	313.92	101.27	101.0212	124.077,101.021,93.351,59.456	down+17.514
+0	-8583.88	633.13	96.34	96.3380	96.338,85.892,59.456	down+18.155
+0	-8583.88	633.13	96.59	96.3380	96.338,85.892,59.456	down+17.905

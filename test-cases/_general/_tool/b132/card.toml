@@ -1,0 +1,83 @@
+# Card b132: the module action presses Server Control's own Load/Unload button (B132) -- the panel opens, the filter is
+# typed a character at a time, one row is left, its button shows pressed with the asked word, the ask goes out as a
+# mouse click's would, and the console answers as it does to `module load|unload`. For Y's Episode 3: the unload/load
+# moment seen on a recording.
+# trt.com --profile testlab --live --server '<testlab-d6\pr-run>' --account admin --char One --test b132.toml
+# Stormwind, GM on: no creature is needed, only the world's console and the panel.
+#
+# mod-shadowfang-keep, not mod-deadmines: pr-run keeps `mod-deadmines.Enable = 0` between Y's takes (Y turns it on for
+# a take, `.conf.y3bak`), and a module its Enable keeps off registers no script on a load -- "0 scripts replaced", then
+# "has no script registered" on the unload (b132-20261008-195539). Shadowfang Keep's is on, so it starts loaded:
+# unload first, then load.
+# The console answers within ms of the press, before a wait_for after the shot would start reading
+# (b132-20261008-194033): the console checks judge each step, their windows ending at the mark after it.
+timeout = 300
+
+[needs]
+map = 0
+instanced = false
+module = "mod-shadowfang-keep"
+exclusive_world = true
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "b132"
+title = "Server Control: a card presses the module button"
+family = "b132"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = [
+  "modules/mod-deadmines/",
+  "modules/mod-shadowfang-keep/",
+]
+dungeon = ""
+depends = [
+  "core:modules/mod-deadmines/",
+  "core:modules/mod-shadowfang-keep/",
+  "trt:Claude outputs/karty/test/b132.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Unload by the button"
+card_text = "Server Control opens, `shadowfang` typed into the filter, one row left, its Unload shows pressed, the console says the module unloaded"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".go xyz -8833.4 628.6 94.1 0" }, { wait = 6 },
+  { mark = "u0" },
+  { module = "mod-shadowfang-keep", load = false, filter = "shadowfang" },
+  { shot = "u0+2" },
+  { wait = 4 },
+  { mark = "u1" },
+]
+checks = [
+  { expect = "Module mod-shadowfang-keep unloaded:", log = "console", after = "u0", before = "u1", min = 1, quote = "Expected: the console says the module was unloaded" },
+  { expect = "test: module mod-shadowfang-keep unload -- pressed in Server Control", log = "trt", after = "u0", before = "u1", min = 1, quote = "Expected: trt.log says the button was pressed" },
+  { forbid_err = true, log = "console", after = "u0", before = "u1", quote = "Must not: an error in the console" },
+  { eyes = "u0+2", quote = "Expected: the Server Control window at normal width (the console does not wrap), shadowfang in the filter, a single row mod-shadowfang-keep, the Unload button pressed" },
+]
+
+[[step]]
+name = "Load by the button"
+card_text = "the same, its Load pressed, the console says the module loaded with its scripts"
+actions = [
+  { mark = "l0" },
+  { module = "mod-shadowfang-keep", load = true, filter = "shadowfang" },
+  { shot = "l0+2" },
+  { wait = 4 },
+  { mark = "l1" },
+]
+checks = [
+  { expect = "Module mod-shadowfang-keep loaded:", log = "console", after = "l0", before = "l1", min = 1, quote = "Expected: the console says the module was loaded" },
+  { forbid = "Module mod-shadowfang-keep loaded: 0 scripts", log = "console", after = "l0", before = "l1", quote = "Must not: a load without a single script" },
+  { expect = "test: module mod-shadowfang-keep load -- pressed in Server Control", log = "trt", after = "l0", before = "l1", min = 1, quote = "Expected: trt.log says the button was pressed" },
+  { forbid_err = true, log = "console", after = "l0", before = "l1", quote = "Must not: an error in the console" },
+  { eyes = "l0+2", quote = "Expected: the Server Control window at normal width, shadowfang in the filter, a single row, the Load button pressed" },
+]

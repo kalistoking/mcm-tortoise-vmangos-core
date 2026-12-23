@@ -1,0 +1,67 @@
+# Camera spike, not a card: can a test run turn the client's camera? Written by the maintainer session
+# 2026-10-04: a run with the camera.
+# In live the camera is the client's own rig (trt main.rs resolve_what_the_camera_watches); benilla's Lua
+# FlipCameraYaw(deg) / CameraZoomIn|Out(n) / SetView(n) queue into it (benilla-ui script/camera_view.rs,
+# drained by benilla-app player/camera_view.rs). Questions: does a yaw turn show in `shot`, does it survive
+# a `.go` teleport, and does `.go forward N` step One aside. Place: Emberseer's altar (a18 Krok 3), the
+# room a18's K3 shot missed.
+timeout = 240
+
+[needs]
+map = 229
+instanced = true
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "cam1"
+title = "Camera spike: yaw, zoom, teleport, step"
+family = "cam1"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+state = "retired"
+retired_why = "camera spike 1 (P19), its answer is in trt's camera code"
+depends = [
+  "trt:Claude outputs/karty/test/cam1.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Kamera"
+card_text = "camera turning through Lua: FlipCameraYaw, CameraZoomOut, and what a teleport and .go forward do to it"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go object 232790" }, { wait = 8 },
+  { mark = "base" }, { shot = "base" },
+  { lua = "FlipCameraYaw(90) return 'yaw 90'" }, { wait = 2 },
+  { mark = "yaw90" }, { shot = "yaw90" },
+  { lua = "FlipCameraYaw(90) return 'yaw 180'" }, { wait = 2 },
+  { mark = "yaw180" }, { shot = "yaw180" },
+  { lua = "CameraZoomOut(10) return 'zoom out'" }, { wait = 2 },
+  { mark = "zoom" }, { shot = "zoom" },
+  { say = ".go object 232790" }, { wait = 6 },
+  { mark = "after_tp" }, { shot = "after_tp" },
+  { say = ".go forward 5" }, { wait = 4 },
+  { mark = "forward5" }, { shot = "forward5" },
+  { lua = "FlipCameraYaw(-90) return 'yaw -90'" }, { wait = 2 },
+  { mark = "yawm90" }, { shot = "yawm90" },
+]
+checks = [
+  { expect = "yaw 90", log = "lua", after = "base", within = 10, min = 1, quote = "Kontrola testu: FlipCameraYaw se zavolal bez chyby" },
+  { expect = "zoom out", log = "lua", after = "yaw180", within = 10, min = 1, quote = "Kontrola testu: CameraZoomOut se zavolal bez chyby" },
+  { forbid_err = true, log = "console", after = "base", quote = "Must not: an error in the console" },
+  { eyes = "yaw90", quote = "Expected: view turned 90° against base (the character from the side)" },
+  { eyes = "yaw180", quote = "Expected: view of the character from the front (180° against base)" },
+  { eyes = "after_tp", quote = "Question: does the turn hold after a teleport, or is the camera behind the back again?" },
+  { eyes = "forward5", quote = "Expected: One 5 yd further in the facing direction, on the floor" },
+]

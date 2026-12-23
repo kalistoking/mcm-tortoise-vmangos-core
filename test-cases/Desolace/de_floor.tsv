@@ -1,0 +1,21 @@
+# de_floor.tsv: the server's floor under every point de_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Desolace/de_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+1	-1810.22	2209.43	59.82	59.8199	59.820	
+1	-1810.22	2209.43	60.07	59.8199	59.820	
+1	-1404.81	2088.68	61.82	61.8167	61.817	
+1	-1404.81	2088.68	62.07	61.8167	61.817	
+1	-1362.24	2561.74	110.85	110.8480	110.848	
+1	-1362.24	2561.74	111.10	110.8480	110.848	
+1	-1245.09	2676.43	111.57	111.5718	111.572	
+1	-1245.09	2676.43	111.82	111.5718	111.572	
+1	-1214.30	2693.00	111.36	111.1103	111.110	
+1	-1214.30	2693.00	112.30	111.1103	111.110	
+1	-710.76	1470.11	91.30	91.3027	91.303	
+1	-710.76	1470.11	91.55	91.3027	91.303	
+1	-653.38	1249.74	89.17	89.1693	89.169	
+1	-653.38	1249.74	89.42	89.1693	89.169	
+1	-231.42	1669.92	101.06	101.0587	112.785,110.114,107.620,101.059,99.746	down+4.833
+1	-231.42	1669.92	101.31	101.0587	112.785,110.114,107.620,101.059,99.746	down+4.583

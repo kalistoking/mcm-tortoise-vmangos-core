@@ -1,0 +1,91 @@
+# Card b50 (B50, TC65, the Barrens map 1): trt.com --profile testlab --live --test b50.toml
+# Baxxil (91297, guid 2571699, 364-397 HP) is invincible from spawn (9129701, 1 HP floor) and surrenders at 30 % HP
+# (9129702: phase 1, beg, says 91298 "Fine, FINE! ...", combat stop, faction 35, gossip flag, invincibility off).
+# B50's cause: a GM in GM mode is put on no threat list, so Baxxil evades before his in-combat HP rule sees 30 %.
+# This card fights him with `.gm off`: `.damage 60` (he fights back), then `.damage 250` takes him under 30 %; run b50-20261006-200259 showed
+# the surrender at 19 % before a second hit, so the checks read from d1.
+# Krok 2 is TC65 step 3 (B49's DEAL_DAMAGE): the gossip "Time to die" -- Baxxil says 91300, dies; One must not.
+# UnitHealth('target') of a non-party unit is a percent in 1.12.
+timeout = 240
+
+[needs]
+map = 1
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "b50"
+title = "The Barrens: Baxxil surrenders at 30 % with GM off"
+family = "b50"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+depends = [
+  "trt:Claude outputs/karty/test/b50.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "With .gm off beat Baxxil: he defends himself and stays in combat, under 30 % says „Fine, FINE!“, turns green, stops attacking and gets a gossip. He must not heal to full and stay hostile."
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go xyz 320.0 -3612.0 28.0 1" }, { wait = 8 },
+  { lua = "ClearTarget() TargetByName('Baxxil', true) return 'tgt ' .. tostring(UnitName('target'))" }, { wait = 1 },
+  { mark = "t0" }, { say = ".respawn" }, { wait = 4 },
+  { lua = "ClearTarget() TargetByName('Baxxil', true) return 'b0 ' .. tostring(UnitName('target')) .. ' hp=' .. tostring(UnitHealth('target')) .. ' enemy=' .. (UnitCanAttack('player', 'target') and 1 or 0)" }, { wait = 1 },
+  { say = ".gm off" }, { wait = 2 },
+  { mark = "d0" }, { say = ".damage 60" }, { wait = 1 },              # ~84 %: he fights back, stays in combat
+  { lua = "if UnitName('target') ~= 'Baxxil' then TargetByName('Baxxil', true) end return 'b1 hp=' .. tostring(UnitHealth('target')) .. ' enemy=' .. (UnitCanAttack('player', 'target') and 1 or 0) .. ' combat=' .. (UnitAffectingCombat('target') and 1 or 0)" }, { wait = 1 },
+  { mark = "d1" }, { say = ".damage 250" }, { wait = 1 },             # under 30 %, One's melee goes on
+  { lua = "if UnitName('target') ~= 'Baxxil' then TargetByName('Baxxil', true) end return 'b2 hp=' .. tostring(UnitHealth('target')) .. ' enemy=' .. (UnitCanAttack('player', 'target') and 1 or 0) .. ' combat=' .. (UnitAffectingCombat('target') and 1 or 0)" }, { wait = 1 },
+  { face = "target" }, { shot = "d1+3" }, { until = "return false", every = 1, max = 6, face = true },
+  { lua = "if UnitName('target') ~= 'Baxxil' then TargetByName('Baxxil', true) end return 'b3 hp=' .. tostring(UnitHealth('target')) .. ' enemy=' .. (UnitCanAttack('player', 'target') and 1 or 0) .. ' combat=' .. (UnitAffectingCombat('target') and 1 or 0)" }, { wait = 1 },
+  { say = ".npc info" }, { wait = 2 },
+  { face = "target" }, { shot = "d1+12" }, { wait = 1 },
+]
+checks = [
+  { expect = "b0 Baxxil", log = "lua", after = "t0", within = 8, min = 1, quote = "(precondition: Baxxil stands and is selected)" },
+  { expect = "b1 hp=", log = "lua", after = "d0", within = 2, min = 1, quote = "(precondition: after the hit Baxxil is still selected)" },
+  { expect = "enemy=1 combat=1", log = "lua", after = "d0", within = 2, min = 1, quote = "Expected: above 30 % he is hostile and stays in combat" },
+  { expect = "Baxxil hits you", any = ["Baxxil misses you", "Baxxil crits you", "You dodge Baxxil", "You parry Baxxil"], log = "combat", after = "d0", within = 4, min = 1, quote = "Expected: he defends himself -- Baxxil hits One (in combat, not evading)" },
+  { expect = "Fine, FINE!", log = "chat", after = "d0", within = 7, min = 1, quote = "Expected: under 30 % says „Fine, FINE! Take me back to the hole, just don't kill me!“" },
+  { expect = "b3 hp=", log = "lua", after = "d1", within = 12, min = 1, quote = "(precondition: after surrendering Baxxil is still selected)" },
+  { expect = "enemy=0 combat=0", log = "lua", after = "d1+5", within = 7, min = 1, quote = "Expected: turns green and stops fighting" },
+  { forbid = "enemy=1 combat=0", log = "lua", after = "d1", within = 12, quote = "Must not: evade -- out of combat and still hostile (heals to full)" },
+  { forbid_err = true, log = "console", after = "d1", quote = "Must not: an error in the console" },
+]
+
+[[step]]
+name = "Krok 2"
+card_text = "Click Baxxil and choose „Prison is too good for scum like you. Time to die.“: Baxxil says something and dies. One must not die."
+actions = [
+  { say = ".god off" }, { wait = 1 },
+  { lua = "function trtpick(label) local o = { GetGossipOptions() } for i = 1, table.getn(o), 2 do if string.find(o[i], label, 1, true) then SelectGossipOption((i + 1) / 2) return 'picked ' .. o[i] end end return 'no option ' .. label end return 'helpers'" },
+  { say = ".go creature 2571699" }, { wait = 3 },
+  { mark = "c1" }, { click = 2571699 }, { wait = 3 },
+  { lua = "local o = { GetGossipOptions() } return 'options=' .. (table.getn(o) / 2)" }, { wait = 1 },
+  { mark = "p1" }, { lua = "return trtpick('Time to die')" }, { wait = 1 },
+  { face = "target" }, { shot = "p1+2" }, { wait = 4 },
+  { lua = "ClearTarget() TargetByName('Baxxil', true) return 'b4 me=' .. (UnitIsDeadOrGhost('player') and 'dead' or 'alive')" }, { wait = 1 },
+  { face = "target" }, { shot = "p1+7" }, { wait = 1 },
+]
+checks = [
+  { expect = "options=2", log = "lua", after = "c1", within = 5, min = 1, quote = "(precondition: Baxxil offers both gossip options)" },
+  { expect = "picked Prison is too good", log = "lua", after = "p1", within = 2, min = 1, quote = "(precondition: option „Time to die“ chosen)" },
+  { expect = "Please, no! I have gold", log = "chat", after = "p1", within = 4, min = 1, quote = "Expected: Baxxil says „Please, no! I have gold, I can p...“" },
+  { expect = "Baxxil dies", log = "combat", after = "p1", within = 6, min = 1, quote = "Expected: Baxxil dies" },
+  { expect = "me=alive", log = "lua", after = "p1", within = 8, min = 1, quote = "Must not: One dies" },
+  { forbid = "You die", log = "combat", after = "p1", within = 6, quote = "Must not: One dies" },
+  { forbid_err = true, log = "console", after = "c1", quote = "Must not: an error in the console" },
+]

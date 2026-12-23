@@ -1,0 +1,21 @@
+# zg_floor.tsv: the server's floor under every point zg_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/ZulGurub/zg_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-11885.00	-1236.00	85.14	85.1375	141.997,85.137	terrain+56.857
+0	-11885.00	-1236.00	85.39	85.1375	141.997,85.137	terrain+56.607
+309	-12315.90	-1356.10	144.68	144.4342	174.449,166.835,161.025,144.434	down+12.823
+309	-12315.90	-1356.10	145.00	144.4342	174.449,166.835,161.025,144.434	down+12.503
+309	-12301.70	-1370.20	144.87	144.8668	144.867,142.781,136.969	
+309	-12301.70	-1370.20	145.12	144.8668	144.867,142.781,136.969	
+309	-12289.70	-1366.18	145.58	145.5796	157.053,150.740,145.580	up+5.160
+309	-12289.70	-1366.18	145.83	145.5796	157.053,150.740,145.580	up+4.910
+309	-12223.00	-1948.00	130.00	130.2697	130.270	terrain+0.270
+309	-12223.00	-1948.00	130.52	130.2697	130.270	
+309	-12205.00	-1948.00	130.00	130.2697	130.270	terrain+0.270
+309	-12205.00	-1948.00	130.52	130.2697	130.270	
+309	-11732.60	-1806.50	-14.57	-14.8219	-14.822	
+309	-11732.60	-1806.50	-14.00	-14.8219	-14.822	
+309	-11732.60	-1793.50	-16.40	-16.4353	-16.435	
+309	-11732.60	-1793.50	-16.18	-16.4353	-16.435	

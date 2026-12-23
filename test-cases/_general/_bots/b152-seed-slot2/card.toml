@@ -1,0 +1,51 @@
+# Card b152-seed-slot2 (B152, once, PC only): make slot 2's characters on the PC testlab -- Oneb and Twob, copies
+# of One (the pdump testlab-d6\pr-run\pdump\q3-one.dump of 2026-10-05: Human Warrior 60, the green hood and robe)
+# on the account ADMIN (id 5, t1_logon), the way q3-two made Two. Slot 2's names are `slot::character_name`
+# ("Oneb" = One + b). The lab's slots are seeded by scripts/lab_seed_chars.py --slots; this is the PC's.
+#   trt.com --profile testlab --live --server '<wow>\source\tortoise-wow_AIBot\testlab-d6\pr-run' --test "Claude outputs/karty/test/b152-seed-slot2.toml"
+# Done once: a second run finds the names taken ("Character loaded successfully!" is then missing, and the
+# step says so). One stays logged in; the dump is only read. A bot
+# `.bot add Twob` needs a world started after the load (the name cache is read at start).
+timeout = 120
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = true
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "b152-seed-slot2"
+title = "B152: slot 2's Oneb and Twob, copied from One onto ADMIN"
+family = "b152"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+state = "retired"
+retired_why = "B152's once-only setup of slot 2's characters on the PC testlab, done"
+depends = [
+  "trt:Claude outputs/karty/test/b152-seed-slot2.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Kopie"
+card_text = "Oneb and Twob = copies of One on One's account (pdump, done once)"
+control = true
+actions = [
+  { mark = "p0" },
+  { console = "pdump load q3-one.dump ADMIN Oneb" }, { wait = 3 },
+  { console = "pdump load q3-one.dump ADMIN Twob" }, { wait = 3 },
+]
+checks = [
+  { expect = "Character loaded successfully", log = "console", after = "p0", min = 2, quote = "Expected: both copies loaded" },
+  { forbid_err = true, log = "console", after = "p0", quote = "State: pdump bez chyby v konzoli" },
+]

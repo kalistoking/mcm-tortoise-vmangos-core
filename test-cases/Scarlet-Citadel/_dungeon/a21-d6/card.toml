@@ -1,0 +1,266 @@
+# a21-d6: a21.toml with an explicit forbid of B175 (area_template 4022, map 45's "discovered unknown area") beside each console window -- the proof of
+# d6 514f55f5 (needs it applied). Made by a script from a21.toml on 2026-10-13; keep the two in step.
+# The B175 forbids open at the step INTO map 45 (in4 / in5 / pre_gd2), not at the fight's mark: in
+# i1-20261013-151522 Oneb's "discovered unknown area" came 6.8 s before r1, and the r1 window missed it.
+# Since that run B175 is a core fix too (maintainer's fork 61717668, 1181dev a839b8e1: getArea 0 falls back
+# to the map's zone flag) -- the proof needs an i1 core with it.
+# Card a21 (Scarlet Citadel, map 45): trt.com --profile testlab --live --test a21.toml
+#
+# THE MAP HAS NO MAP FILES on the test server (TC52: no .map/vmap for 45, GroundZ -200000): a player put
+# there falls through the floor at once (Z -2256 in TC52, where the owner hovered with trt's free flight, which
+# test mode has no action for). Everything fighting below is therefore done with a HOLD: an `until` with no
+# mark that says `.go ...` again every second, so the character stays beside what it fights. The god mode makes
+# the fall harmless. Nothing here depends on the ground except that the creatures can see the player.
+#
+# What this file covers (the card's steps 4, 5, 6, all three REDUCED):
+#   Krok 4  Rayn (1300021) alone: Shadow Bolt Volley / Mind Flay on the player (combat log) and NO
+#           `FindScriptTargets` line in the console (the card's "Must not ... 4510913/4510814/4510811"; the plain
+#           word is forbidden, so any id counts). NOT covered: True Fulfillment / Impending Doom / Drain Mana (they
+#           need a second player with mana: a bot) and Eric's drain.
+#   Krok 5  Eric's guards (Citadel Inquisitors and Valiants exist ONLY as Eric's summons) called by standing in
+#           the hall's middle, then fought with no bot: no `FindScriptTargets` in the console (the 4510204 / 4510401
+#           spam the card names). The mark is "the character is in combat" (the lua asks the client), so a fight that
+#           never began is cannot be judged, not PASSED. NOT covered: Charge on a bot, Greater Heal on a wounded
+#           ally (a bot).
+#   Krok 6  With the module: the guards are called and Eric's yell "...avenge our fallen brother!" is in the chat
+#           log once (max 1), and wire.log counts 18 guards coming into view (doubled would be 36).
+#
+# not in test mode: Krok 1 (Daelus: `.go creature 1300000` then GOSSIP, a click on the NPC; also his death line
+#   needs the fight the gossip starts), Krok 2 (Mariella: gossip, and a bot with mana), Krok 3 (Mariella's
+#   Sacrifice ends only with the death of a marked player: a bot who dies; a GM never dies). No GM command starts
+#   those fights (`.damage` on a neutral NPC with a gossip would be a guess about his flags).
+#
+# Outside the instance: map 45 has no entrance trigger in areatrigger_teleport, so Stormwind's Trade District
+# (-8913 554 95, a GUESS) is the "outside"; `.instance unbind 45` from there. The hall's middle (129 -10 16) is
+# from the condition 450013 in the SQL ("a living player within 12 yd"), the Z 22 is above it.
+#
+# SQL: NOT applied in its current form. Every key is in t1_world (88/88 events, 228/228 script rows, 114/114
+# generic rows, conditions 27/27, broadcast 47/47) but the OLD version: the mojibake texts of 1.10. are still there
+# (broadcast 450125 reads "Light... all" with a broken apostrophe, 450120 "evening's" likewise), so scarlet_citadel_as_rows.sql of 3.10. 18:16
+# (loaded with --default-character-set=utf8) is not in. The file's checks do not read those texts.
+timeout = 600
+expect_fail = { i2 = ["Krok 7 Ardaeus"] }   # B228: the parity leg on i2 (i2-20261018-180306: module off without the rows) ends with exit 5
+
+[needs]
+map = 45
+instanced = true
+module = "mod-scarlet-citadel"
+exclusive_world = true
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "a21-d6"
+title = "Scarlet Citadel"
+family = "a21"
+generated_by = "hand"
+suites = [
+  "Scarlet Citadel",
+]
+duration = "l"
+covers = [
+  "modules/mod-scarlet-citadel/",
+]
+dungeon = "Scarlet Citadel"
+depends = [
+  "core:modules/mod-scarlet-citadel/",
+  "rows:Scarlet Citadel",
+  "trt:Claude outputs/karty/test/a21-d6.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 4"
+card_text = "Rayn: Shadow Bolt Volley and Mind Flay; no FindScriptTargets in the log"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go xyz -8913 554 95 0" }, { wait = 6 },                   # Stormwind, a guess
+  { console = "module unload mod-scarlet-citadel" },
+  { wait_for = { log = "console", text = "mod-scarlet-citadel unloaded", within = 10 } },
+  { say = ".instance unbind 45" }, { wait = 2 },
+  { mark = "in4" },                                                  # the step into map 45: B175's [err] comes here
+  { say = ".go creature 1300021" }, { wait = 6 },                     # Darkcaller Rayn, GM still on
+  { say = ".gm off" }, { wait = 1 }, { say = ".gm visible on" }, { wait = 1 },
+  { until = "return (UnitAffectingCombat('player') and true or false)", say = ".go creature 1300021", every = 1, max = 25, mark = "r1" },
+  { until = "return false", say = ".go creature 1300021", every = 1, max = 40 },   # the hold: beside him for 40 s
+  { face = "target" }, { shot = "r1+40" },
+  { until = "return false", say = ".go creature 1300021", every = 1, max = 7 },    # the 45 s windows end inside the step
+]
+checks = [
+  # spells on the player; the name alone (the client's wording is not seen in our logs yet)
+  { expect = "Shadow Bolt Volley", any = ["Mind Flay"], log = "combat", after = "r1", within = 45, min = 1, quote = "Expected: True Fulfillment, Impending Doom, Shadow Bolt Volley, Mind Flay (only those two here, the others want a bot)" },
+  { forbid = "FindScriptTargets", log = "console", after = "r1", within = 45, quote = "Must not: FindScriptTargets in the log ... 4510913/4510814/4510811" },
+  { forbid_err = true, log = "console", after = "r1", quote = "Must not: an error in the console" },
+  { forbid = "discovered unknown area", log = "console", after = "in4", quote = "Must not: B175 unknown area (d6 514f55f5)" },
+]
+
+[[step]]
+name = "Krok 5"
+card_text = "Inquisitors and Valiants without a bot: no FindScriptTargets in the log (4510204, 4510401)"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go xyz -8913 554 95 0" }, { wait = 6 },
+  { say = ".instance unbind 45" }, { wait = 2 },
+  # GM ON for the teleport in: a player without GM is refused at the door ("You must be in a raid group to enter
+  # Scarlet Citadel instance", run a21-20261004-020803, where K5/K6 never left Stormwind). GM off once inside;
+  # Eric's per-second check (generic 450021, condition 10450011) counts a game master too, per the SQL's comment.
+  { mark = "in5" },                                                  # the step into map 45: B175's [err] comes here
+  { say = ".go xyz 129 -10 22 45" }, { wait = 3 },                    # the hall's middle: Eric's guards are called
+  { say = ".gm off" }, { wait = 1 }, { say = ".gm visible on" }, { wait = 1 },
+  { until = "ClearTarget(); TargetByName('Citadel Inquisitor', true); return (UnitName('target') == 'Citadel Inquisitor')", say = ".go xyz 129 -10 22 45", every = 1, max = 25, mark = "gd1" },
+  { say = ".gm off" }, { wait = 1 }, { say = ".gm visible on" }, { wait = 1 },
+  { until = "return (UnitAffectingCombat('player') and true or false)", say = ".go xyz 129 -10 22 45", every = 1, max = 30, mark = "e1" },
+  { until = "return false", say = ".go xyz 129 -10 22 45", every = 1, max = 50 },   # the hold: 50 s in the guards' hall
+  { face = "target" }, { shot = "e1+50" },
+  { until = "return false", say = ".go xyz 129 -10 22 45", every = 1, max = 7 },  # the 55 s window ends inside the step
+]
+checks = [
+  { forbid = "FindScriptTargets", log = "console", after = "e1", within = 55, quote = "Must not: FindScriptTargets with 4510204 or 4510401 in the log, even when they have no target" },
+  { forbid_err = true, log = "console", after = "e1", quote = "Must not: an error in the console" },
+  { forbid = "discovered unknown area", log = "console", after = "in5", quote = "Must not: B175 unknown area (d6 514f55f5)" },
+]
+
+[[step]]
+name = "Krok 7 Ardaeus"
+card_text = "Ardaeus (module off, rows A21): not attackable before the answer; option, 3 s line, 7 s shout, 10 s attackable, killed, door"
+# A21 item 2-3 (trt docs/a21-sc-module-off-rows-spec.md, D6 8b4f809d): before Krok 6, so mod-scarlet-citadel is still
+# unloaded (Krok 4) and EventAI runs him. From the 10 s step on i1 differs from i2 by decision (the C++ never clears
+# UNIT_FLAG_SPAWNING, he stays unattackable there): the kill, the exit and the death line are i1-only; Krok 7C reads
+# the C++ side on the same world after Krok 6's module load.
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { lua = "function trthas(label) local o = { GetGossipOptions() } local n = 0 for i = 1, table.getn(o), 2 do if string.find(o[i], label, 1, true) then n = n + 1 end end return n end function trtpick(label) local o = { GetGossipOptions() } for i = 1, table.getn(o), 2 do if string.find(o[i], label, 1, true) then SelectGossipOption((i + 1) / 2) return 'picked ' .. o[i] end end return 'no option ' .. label end return 'helpers'" },
+  { say = ".go xyz -8913 554 95 0" }, { wait = 6 },                   # Stormwind, the "outside"
+  { say = ".instance unbind 45" }, { wait = 2 },                       # a fresh 45: Ardaeus back at his spawn, neutral
+  { say = ".go creature 1300001" }, { wait = 6 },                     # Grand Sorcerer Ardaeus, GM on at the door
+  { say = ".gm off" }, { wait = 1 }, { say = ".gm visible on" }, { wait = 1 },
+  { until = "return false", say = ".go creature 1300001", every = 1, max = 4 },   # the hold: a walk-up with GM off
+  { mark = "r0" }, { lua = "ClearTarget() TargetByName('Grand Sorcerer Ardaeus', true) return 'r0 atk=' .. tostring(UnitCanAttack('player', 'target')) .. ' combat=' .. tostring(UnitAffectingCombat('player')) .. ' name=' .. tostring(UnitName('target'))" },
+  { wait = 1 }, { say = ".npc aiinfo" }, { wait = 2 },   # a tick after the TargetByName, or "You should select a creature." (i1-20261018-171648)
+  { say = ".gobject info 650006" }, { mark = "g0" }, { wait = 2 },     # his entrance, open before the answer
+  { mark = "a1" }, { lua = "SendChatMessage('.go creature 1300001', 'SAY') return 'snap'" }, { wait = 0.15 }, { click = 1300001 },   # the snap/click/snap of ar14's Daelus (no floor WMO)
+  { lua = "SendChatMessage('.go creature 1300001', 'SAY') return 'snap'" },
+  { until = "return GossipFrame:IsVisible()", every = 0.25, max = 12 },
+  { lua = "return 'a1 worst=' .. trthas('Give us your worst, fanatic mage.') .. ' options=' .. (table.getn({ GetGossipOptions() }) / 2)" },
+  { face = "target" }, { shot = "a1+1" },
+  # a chat line inside a1..a0: the forbid on his speech before the pick needs one to judge (i3-20261025-030840: the window was empty, nelze)
+  # No wait off the snap: the hall has no floor WMO, so a 2 s wait let One fall ("You fall and lose 124 health." 06:51:40.696),
+  # the gossip closed out of range and the pick found "no option" (i3-20261025-064714). The reply lands inside the 0.3 s below.
+  { say = ".gobject info 650006" },
+  { lua = "SendChatMessage('.go creature 1300001', 'SAY') return 'snap'" }, { wait = 0.3 },
+  { mark = "a0" }, { lua = "return trtpick('Give us your worst')" },
+  { until = "return false", say = ".go creature 1300001", every = 1, max = 11 },  # the hold through 0/3/7/10 s
+  { mark = "a11" }, { lua = "ClearTarget() TargetByName('Grand Sorcerer Ardaeus', true) return 'a11 atk=' .. tostring(UnitCanAttack('player', 'target')) .. ' combat=' .. tostring(UnitAffectingCombat('player')) .. ' name=' .. tostring(UnitName('target'))" },
+  { say = ".gobject info 650006" }, { mark = "g1" }, { wait = 2 },     # his entrance, shut by the pull
+  { lua = "ClearTarget() TargetByName('Grand Sorcerer Ardaeus', true) CastSpellByName('Attack') return 'swing'" },
+  { until = "return false", say = ".go creature 1300001", every = 1, max = 3 },
+  { until = "if UnitName('target') ~= 'Grand Sorcerer Ardaeus' then TargetByName('Grand Sorcerer Ardaeus', true) end return UnitName('target') == 'Grand Sorcerer Ardaeus' and UnitIsDead('target')", say = ".damage 100000", every = 1, max = 15, mark = "k7", face = true },
+  { say = ".gobject info 650007" }, { mark = "g2" }, { wait = 1.5 },     # his exit, opened by the death
+  { say = ".gobject info 650006" }, { mark = "g3" }, { wait = 2 },       # his entrance, open again
+  { face = "target" }, { shot = "k7+4" },
+  { say = ".go xyz -8913 554 95 0" }, { wait = 4 },
+]
+checks = [
+  { expect = "r0 atk=nil combat=nil name=Grand Sorcerer Ardaeus", log = "lua", after = "r0", within = 3, min = 1, quote = "Expected: before the answer he cannot be attacked, no aggro on approach (UnitReaction returns nil in the client, i1-20261018-171648)" },
+  { expect = "CreatureEventAI", log = "chat", after = "r0", within = 4, min = 1, quote = "Expected: .npc aiinfo -- EventAI (rows world, module off)" },
+  { expect = "GO State: 0", log = "chat", after = "g0", within = 2, min = 1, quote = "Expected: entrance 650006 open before the fight" },
+  { expect = "a1 worst=1 options=1", log = "lua", after = "a1", within = 10, min = 1, quote = "Expected: one option „Give us your worst, fanatic mage.“" },
+  { forbid = "Yours will be a painful death.", log = "chat", after = "a1", before = "a0", quote = "Must not: speech before the option" },
+  { expect = "Yours will be a painful death.", log = "chat", after = "a0+2", within = 3, min = 1, max = 1, quote = "Expected: after 3 s „Yours will be a painful death.“" },
+  { expect = "I HOLD POWER YOU CAN NOT BEGIN TO FATHOM.", log = "chat", after = "a0+6", within = 3, min = 1, max = 1, quote = "Expected: after 7 s the shout „I HOLD POWER YOU CAN NOT BEGIN TO FATHOM.“" },
+  { expect = "a11 atk=1", log = "lua", after = "a11", within = 3, min = 1, quote = "Expected: after 10 s he can be attacked" },
+  { expect = "Grand Sorcerer Ardaeus", log = "combat", after = "a0+9", within = 8, min = 1, quote = "Expected: after 10 s he attacks the player" },
+  { expect = "GO State: 1", log = "chat", after = "g1", within = 2, min = 1, quote = "Expected: entrance 650006 shut during the fight" },
+  { forbid = "dead or unattackable", log = "wire", after = "a11", before = "k7", quote = "Must not: a hit refused because he is not attackable" },
+  { expect = "My soul joins those who", log = "chat", after = "a11", before = "g3+2", min = 1, max = 1, quote = "Expected: on death „My soul joins those who I've lost in eternity.“" },
+  { expect = "GO State: 0", log = "chat", after = "g2", within = 1.5, min = 1, quote = "Expected: within 2 s of death exit 650007 open" },
+  { expect = "GO State: 0", log = "chat", after = "g3", within = 2, min = 1, quote = "Expected: within 2 s of death entrance 650006 open again" },
+  { forbid_err = true, log = "console", after = "r0", quote = "Must not: an error in the console (gossip script 2000001)" },
+  { eyes = "a1+1", quote = "Expected: Ardaeus stands (neither rows nor C++ give him kneeling), window with one option" },
+  { eyes = "k7+4", quote = "Expected: Ardaeus dead" },
+]
+
+[[step]]
+name = "Krok 6"
+card_text = "Eric: one shout, 18 guards, no doubled lines"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go xyz -8913 554 95 0" }, { wait = 6 },
+  { console = "module load mod-scarlet-citadel" },
+  { wait_for = { log = "console", text = "mod-scarlet-citadel loaded", within = 10 } },
+  { say = ".instance unbind 45" }, { wait = 2 },
+  { mark = "pre_gd2" },                                              # before the hall: Eric may call them at once
+  { say = ".go xyz 129 -10 22 45" }, { wait = 3 },                    # the hall's middle, GM on (as in Krok 5)
+  { say = ".gm off" }, { wait = 1 }, { say = ".gm visible on" }, { wait = 1 },
+  { mark = "gd20" }, { until = "ClearTarget(); TargetByName('Citadel Inquisitor', true); return (UnitName('target') == 'Citadel Inquisitor')", say = ".go xyz 129 -10 22 45", every = 1, max = 25, mark = "gd2" },
+  { until = "return false", say = ".go xyz 129 -10 22 45", every = 1, max = 10 },
+  { face = "target" }, { shot = "gd2+10" },
+  { until = "return false", say = ".go xyz 129 -10 22 45", every = 1, max = 6 },  # the 14 s window ends inside the step
+  { mark = "gd9" },
+]
+checks = [
+  # a21-20261007-003119: gd2 came at once (the yell 0.3 s after gd20), so the step ended 18 s after gd20 and a 39 s window
+  # was never lived through ("nelze posoudit"); the window now ends at the step's own last mark.
+  # i1-20261012-191825: Eric yelled 1.2 s after the hall teleport, GM still on, 5.2 s before gd20, so the window
+  # starts at pre_gd2 (Krok 5's yell is before it).
+  { expect = "avenge our fallen brother", log = "chat", after = "pre_gd2", before = "gd9", min = 1, max = 1, quote = "Expected: one shout (Eric: The enemy has gone past the Sacred Fist, avenge our fallen brother!), 18 guards" },
+  # wire.log: Eric's 18 guards (Inquisitor 2000033, Valiant 2000034, Footman 2000035, six each) exist only as his
+  # summons, so each comes into view once after pre_gd2; doubled would be 36. The window ends inside the step (gd2 + 16 s).
+  { expect = "seen 2000033 hp", any = ["seen 2000034 hp", "seen 2000035 hp"], log = "wire", after = "pre_gd2", within = 14, min = 18, max = 18, quote = "Expected: 18 guards; must not: 36 (wire)" },
+  { forbid_err = true, log = "console", after = "gd2", quote = "Must not: an error in the console" },
+  { forbid = "discovered unknown area", log = "console", after = "pre_gd2", quote = "Must not: B175 unknown area (d6 514f55f5)" },
+]
+
+[[step]]
+name = "Krok 7C Ardaeus C++"
+card_text = "Ardaeus with the module (C++): the same up to 10 s; attackability and death only read (the C++ leaves him unattackable, decision A21)"
+# The parity leg on the same world: after Krok 6's module load boss_ardaeus runs him. Judged up to the 10 s step
+# (lines, not attackable before, the entrance shut); "c7a11 atk=" is a read, by decision not a check.
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { lua = "function trthas(label) local o = { GetGossipOptions() } local n = 0 for i = 1, table.getn(o), 2 do if string.find(o[i], label, 1, true) then n = n + 1 end end return n end function trtpick(label) local o = { GetGossipOptions() } for i = 1, table.getn(o), 2 do if string.find(o[i], label, 1, true) then SelectGossipOption((i + 1) / 2) return 'picked ' .. o[i] end end return 'no option ' .. label end return 'helpers'" },
+  { say = ".go xyz -8913 554 95 0" }, { wait = 6 },                   # Stormwind, the "outside"
+  { say = ".instance unbind 45" }, { wait = 2 },                       # a fresh 45: Ardaeus back at his spawn, neutral
+  { say = ".go creature 1300001" }, { wait = 6 },                     # Grand Sorcerer Ardaeus, GM on at the door
+  { say = ".gm off" }, { wait = 1 }, { say = ".gm visible on" }, { wait = 1 },
+  { until = "return false", say = ".go creature 1300001", every = 1, max = 4 },   # the hold: a walk-up with GM off
+  { mark = "c7r0" }, { lua = "ClearTarget() TargetByName('Grand Sorcerer Ardaeus', true) return 'c7r0 atk=' .. tostring(UnitCanAttack('player', 'target')) .. ' combat=' .. tostring(UnitAffectingCombat('player')) .. ' name=' .. tostring(UnitName('target'))" },
+  { wait = 1 }, { say = ".npc aiinfo" }, { wait = 2 },   # a tick after the TargetByName, or "You should select a creature." (i1-20261018-171648)
+  { say = ".gobject info 650006" }, { mark = "c7g0" }, { wait = 2 },     # his entrance, open before the answer
+  { mark = "c7a1" }, { lua = "SendChatMessage('.go creature 1300001', 'SAY') return 'snap'" }, { wait = 0.15 }, { click = 1300001 },   # the snap/click/snap of ar14's Daelus (no floor WMO)
+  { lua = "SendChatMessage('.go creature 1300001', 'SAY') return 'snap'" },
+  { until = "return GossipFrame:IsVisible()", every = 0.25, max = 12 },
+  { lua = "return 'c7a1 worst=' .. trthas('Give us your worst, fanatic mage.') .. ' options=' .. (table.getn({ GetGossipOptions() }) / 2)" },
+  { face = "target" }, { shot = "c7a1+1" },
+  { lua = "SendChatMessage('.go creature 1300001', 'SAY') return 'snap'" }, { wait = 0.3 },
+  { mark = "c7a0" }, { lua = "return trtpick('Give us your worst')" },
+  { until = "return false", say = ".go creature 1300001", every = 1, max = 11 },  # the hold through 0/3/7/10 s
+  { mark = "c7a11" }, { lua = "ClearTarget() TargetByName('Grand Sorcerer Ardaeus', true) return 'c7a11 atk=' .. tostring(UnitCanAttack('player', 'target')) .. ' combat=' .. tostring(UnitAffectingCombat('player')) .. ' name=' .. tostring(UnitName('target'))" },
+  { say = ".gobject info 650006" }, { mark = "c7g1" }, { wait = 2 },     # his entrance, shut by the pull
+  { until = "return false", say = ".go creature 1300001", every = 1, max = 3 },
+  { face = "target" }, { shot = "c7a11+5" },
+  { say = ".go xyz -8913 554 95 0" }, { wait = 4 },
+  { say = ".instance unbind 45" }, { wait = 2 },
+]
+checks = [
+  { expect = "c7r0 atk=nil combat=nil name=Grand Sorcerer Ardaeus", log = "lua", after = "c7r0", within = 3, min = 1, quote = "Expected: before the answer he cannot be attacked" },
+  { forbid = "CreatureEventAI", log = "chat", after = "c7r0", within = 4, quote = "Must not: EventAI with the module (must be class boss_ardaeus)" },
+  { expect = "ScriptName: boss_ardaeus", log = "chat", after = "c7r0", within = 4, min = 1, quote = "reading: .npc aiinfo answered" },
+  { expect = "GO State: 0", log = "chat", after = "c7g0", within = 2, min = 1, quote = "Expected: entrance 650006 open before the fight" },
+  { expect = "c7a1 worst=1 options=1", log = "lua", after = "c7a1", within = 10, min = 1, quote = "Expected: one option „Give us your worst, fanatic mage.“" },
+  { expect = "Yours will be a painful death.", log = "chat", after = "c7a0+2", within = 3, min = 1, max = 1, quote = "Expected: speech after 3 s" },
+  { expect = "I HOLD POWER YOU CAN NOT BEGIN TO FATHOM.", log = "chat", after = "c7a0+6", within = 3, min = 1, max = 1, quote = "Expected: shout after 7 s" },
+  { expect = "GO State: 1", log = "chat", after = "c7g1", within = 2, min = 1, quote = "Expected: entrance 650006 shut during the fight" },
+  { forbid_err = true, log = "console", after = "c7r0", quote = "Must not: an error in the console" },
+  { eyes = "c7a1+1", quote = "Expected: Ardaeus stands (neither rows nor C++ give him kneeling), window with one option" },
+]

@@ -1,0 +1,55 @@
+# Card y6-ralthas-v2 (Y's Episode 1 retake): Ralthas (62635, guid 2590698) walks a waypoint path
+# (movement_type 2), so v1 found him 20-22 yd off. Here he is called to One (.cometome), held by the root idiom (Passive
+# Root 17507, as AC1), and One steps 6 yd back and faces him: the host frames both. Holds ~40 s, recording only.
+timeout = 240
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "y6-ralthas-v2"
+title = "Y6 Ralthas at 6 yd, held for a recording"
+family = "y6"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+state = "retired"
+retired_why = "Dev Log episode 6 recording hold"
+depends = [
+  "trt:Claude outputs/karty/test/y6-ralthas-v2.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "One stands about 6 yd from Ralthas, facing him, both in frame, ~40 s"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go creature 2590698" }, { wait = 6 },
+  { lua = "ClearTarget() TargetByName('Ralthas', true) return 'asked'" }, { wait = 1 },
+  { mark = "t" }, { lua = "return 'target=' .. tostring(UnitName('target'))" },
+  { say = ".cometome" }, { until = "return CheckInteractDistance('target', 3) and true or false", every = 1, max = 15 },
+  { wait = 2 }, { say = ".aura 17507" }, { wait = 1 },
+  { say = ".gm visible on" }, { wait = 1 },   # GM stays on: Ralthas is hostile to One (y6-ralthas-v2-20261007-105028: Arcane Explosion 1449 on One after .gm off)
+  { step_back = 6 }, { face = "target" }, { mark = "hold" },
+  { wait = 10 }, { wait = 10 }, { wait = 10 },
+  { face = "target" }, { shot = "hold+30" }, { wait = 10 }, { mark = "end" }, { face = "target" },
+  { say = ".unaura 17507" }, { wait = 1 }, { say = ".gm on" }, { wait = 1 },
+]
+checks = [
+  { expect = "target=Ralthas", log = "lua", after = "t", within = 3, min = 1, quote = "Expected: Ralthas is the target" },
+  { expect = "test: step back 6.0 yd -> ", log = "trt", after = "t", within = 40, min = 1, quote = "Expected: One stepped back 6 yd" },
+  { eyes = "hold+30", quote = "Expected: One and Ralthas both in frame, about 6 yd apart, facing each other" },
+]

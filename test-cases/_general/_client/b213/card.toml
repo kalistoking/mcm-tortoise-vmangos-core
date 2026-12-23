@@ -1,0 +1,166 @@
+# Card b213 (B213, benilla client trainer windows): trt.com --profile testlab --live --test b213.toml
+# Bug: benilla's GetTrainerServiceInfo returned nil as a rankless service's subText; the 1.12.1 client returns "". The trainer
+# window's FrameXML does format(PARENS_TEMPLATE, serviceSubText) before its nil guard, so with nil it threw
+# "[benilla wow stdlib]:124: bad argument #2 to '_format' (string expected, got nil)". Fix: benilla 71217d39 (trt pin 1ae1eefb).
+# Symptoms (the owner’s screenshots):
+#   (a) a warrior trainer's Plate Mail line (teaching spell 7109 -> spell 750, no rank) cannot be selected or trained;
+#   (b) profession trainers (Flora Silverwind, Krennan Wildberry) throw on opening and show an empty window -- they select row 2
+#       on opening, a rankless wrapper;
+#   (c) a green highlight bar (ClassTrainerSkillHighlightFrame) is left at the frame's top left.
+# What the client logs: a Lua error in a frame script lands in trt.log as
+#   WARN benilla_app::ui_script::extract: ui_script: runtime error: [benilla wow stdlib]:124: bad argument #2 to `_format' ...
+# (extract.rs logs it; the same text opens the ScriptErrors dialog). The world's console log is NOT where it goes, so the Lua-error
+# check reads trt.log ("ui_script: runtime error", from the mark) and the dialog itself (ScriptErrors:IsShown, read by `lua`).
+# CASES (One = guid 1, warrior, level 60, 2099g, knows no class spell and neither 750 nor any herbalism spell; t1_char 2026-10-18):
+#   Krok 1  Ilsa Corbin (creature 79778 = id 5480, warrior trainer, Stormwind terrace -8688.56 325.764 109.521; gossip menu 4650 with a
+#           trainer option; Plate Mail = npc_trainer row 7109, 22000 copper): the rankless line is selected and bought. One's class
+#           can learn it (7109 has no level in npc_trainer, spell level 40 <= 60).
+#   Krok 2  Krennan Wildberry (creature 2594006 = id 62951, profession trainer, -9075.9 338.161 93.039; npc_flags 17): the window
+#           opens FILLED and its first row selects. Every row asks reqskill 142 (not One's), so Train is not expected enabled: the
+#           train result is NOT testable here (said so in the check texts).
+#   Krok 3  Flora Silverwind (creature 577 = id 908, herbalism, -14481.1 451.732 30.6957; npc_flags 16, no gossip): the window opens
+#           filled, its first row (row 2, Apprentice Herbalist) selects. Pressing Train there did NOT charge or teach in runs 3 (b213-20261018-125828: money unchanged, no
+#           spell cast by 908 on the wire, Train greys out) -- B222's read (2026-10-18): not a bug. One knows five primary professions
+#           against MaxPrimaryTradeSkill 2, so 2372 is GREEN_DISABLED (Player.cpp 5371) and the stock TrainerUI greys Train at once
+#           (cpCost2 1 > cp2 0); a disabled button fires no click. The old probe `IsEnabled() ~= nil` read benilla's 0 as enabled;
+#           every probe now asks `IsEnabled() == 1`, so Krok 3's Train reads disabled for One, as it should. The card does not press it.
+# A CARD PLAYS LIKE A PLAYER: One walks up to the trainer (walk_to legs), clicks it (gossip -> the trainer option), clicks the line
+# in the list, presses Train. GM lines are player setup only: .unlearn (a clean start; the slot reset puts One back anyway), the .go xyz
+# to the start. The Lua only picks the line and READS the window.
+# The mark comes after the teleport settled; the checks begin at the mark.
+timeout = 600
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "b213"
+title = "Benilla: trainer windows open filled, a rankless line selects and trains, no Lua error"
+family = "b213"
+generated_by = "hand"
+suites = []
+duration = "l"
+covers = []
+dungeon = ""
+depends = [
+  "trt:Claude outputs/karty/test/b213.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "Ilsa Corbin, warrior trainer in Stormwind: One walks to her, opens the trainer window, picks the row Plate Mail (no rank) and presses Train. The row must be selected, Train enabled, One learns Plate Mail and no Lua error may appear"
+actions = [
+  { lua = "function trtopt() local o = { GetGossipOptions() } for i = 1, table.getn(o), 2 do if o[i + 1] == 'trainer' then SelectGossipOption((i + 1) / 2) return 'picked ' .. o[i] end end return 'no trainer option' end function trtshown() return (ClassTrainerFrame ~= nil and ClassTrainerFrame:IsVisible() ~= nil) end function trtwin(tag) local n = GetNumTrainerServices() local ok = 0 local bad = 0 for i = 1, n do local nm, sub = GetTrainerServiceInfo(i) if type(sub) == 'string' then ok = ok + 1 else bad = bad + 1 end end local vis = trtshown() return tag .. ' window=' .. (vis and 'yes' or 'no') .. ' n=' .. n .. ' strsub=' .. ok .. ' nonstr=' .. bad .. ' filled=' .. ((vis and n > 0 and bad == 0) and 'yes' or 'no') .. ' sel=' .. tostring(GetTrainerSelectionIndex()) end function trtfind(name) for i = 1, GetNumTrainerServices() do local nm, sub, cat = GetTrainerServiceInfo(i) if nm == name and cat ~= 'header' then return i end end return 0 end function trtfirst() for i = 1, GetNumTrainerServices() do local nm, sub, cat = GetTrainerServiceInfo(i) if cat ~= 'header' then return i end end return 0 end function trtclick(idx) if FauxScrollFrame_SetOffset then FauxScrollFrame_SetOffset(ClassTrainerListScrollFrame, math.max(0, idx - 6)) end if ClassTrainerFrame_Update then ClassTrainerFrame_Update() end for i = 1, 11 do local b = getglobal('ClassTrainerSkill' .. i) if b and b:IsVisible() and b:GetID() == idx then b:Click() return 'clicked button ' .. i .. ' for row ' .. idx end end return 'no button for row ' .. idx end function trtpopup() return 'popup=' .. ((ScriptErrors and ScriptErrors:IsShown()) and 'shown' or 'none') end return 'helpers'" },
+  { say = ".unlearn 750" }, { wait = 1 },
+  { say = ".go xyz -8705.41 329.59 111.689 0" }, { wait = 12 },        # beside Ilsa on the Warrior's terrace (a standing NPC's place)
+  { mark = "m1" }, { say = ".gps" }, { wait = 2 },
+  { walk_to = [-8695.0, 327.5] }, { walk_to = [-8691.0, 326.5] },
+  { lua = "return 'k1 money0=' .. GetMoney()" },
+  { mark = "c1" }, { click = 79778 }, { wait = 2 },
+  { until = "return GossipFrame:IsVisible() ~= nil or trtshown()", every = 1, max = 8 },
+  { lua = "if trtshown() then return 'k1 gossip skipped' end return 'k1 ' .. trtopt()" }, { wait = 2 },
+  { until = "return trtshown() and GetNumTrainerServices() > 0", every = 1, max = 8, mark = "w1" },
+  { wait = 2 },
+  { lua = "return trtwin('k1 open')" },
+  { lua = "return 'k1 plate row=' .. trtfind('Plate Mail') .. ' first=' .. trtfirst()" },
+  { shot = "k1_open" },
+  { lua = "local idx = trtfind('Plate Mail') if idx == 0 then ExpandTrainerSkillLine(0) idx = trtfind('Plate Mail') end return 'k1 ' .. trtclick(idx)" }, { wait = 2 },
+  { lua = "local idx = trtfind('Plate Mail') local nm, sub, cat = GetTrainerServiceInfo(idx) local en = (ClassTrainerTrainButton ~= nil and ClassTrainerTrainButton:IsEnabled() == 1) return 'k1 select row=' .. idx .. ' sel=' .. tostring(GetTrainerSelectionIndex()) .. ' selected=' .. ((GetTrainerSelectionIndex() == idx) and 'yes' or 'no') .. ' cat=' .. tostring(cat) .. ' sub=[' .. tostring(sub) .. '] train=' .. (en and 'enabled' or 'disabled')" },
+  { shot = "k1_selected" },
+  { lua = "TRT_M0 = GetMoney() if ClassTrainerTrainButton ~= nil and ClassTrainerTrainButton:IsEnabled() == 1 then ClassTrainerTrainButton:Click() return 'k1 train pressed' end return 'k1 train button disabled'" }, { wait = 3 },
+  { mark = "t1" },
+  { lua = "local idx = trtfind('Plate Mail') local nm, sub, cat = GetTrainerServiceInfo(idx) local book = 'no' for i = 1, 300 do local s = GetSpellName(i, BOOKTYPE_SPELL) if s == 'Plate Mail' then book = 'yes' end end return 'k1 trained paid=' .. (TRT_M0 - GetMoney()) .. ' cat=' .. tostring(cat) .. ' book=' .. book" },
+  { lua = "return 'k1 ' .. trtpopup()" },
+  { shot = "k1_trained" },
+  # The client's chat log carries no "You have learned" line; the server is asked instead: .unlearn 750 answers "You already forgot that spell." only when
+  # One did NOT know 750 (the same line the start's .unlearn gave), so no such line after u1 means the training taught him Plate Mail (which is also the clean-up).
+  { mark = "u1" }, { say = ".unlearn 750" }, { wait = 3 },
+]
+checks = [
+  { expect = "k1 open window=yes", log = "lua", after = "m1", within = 120, min = 1, quote = "Expected: after clicking Ilsa and choosing the trainer the trainer window is open" },
+  { expect = "filled=yes", log = "lua", after = "m1", within = 120, min = 1, quote = "Expected: the window is filled (at least one service and for each the second value of GetTrainerServiceInfo is text, not nil)" },
+  { expect = "k1 select row=", log = "lua", after = "m1", within = 120, min = 1, quote = "Test check: the Plate Mail row is in the list" },
+  { expect = "selected=yes", log = "lua", after = "m1", within = 120, min = 1, quote = "Expected: the Plate Mail row got selected after the click (GetTrainerSelectionIndex is its row)" },
+  { expect = "train=enabled", log = "lua", after = "m1", within = 120, min = 1, quote = "Expected: with Plate Mail selected the Train button is enabled" },
+  { expect = "k1 trained paid=22000", log = "lua", after = "t1", within = 15, min = 1, quote = "Expected: Train took the price of 22000 copper (2 gold 20 silver)" },
+  { expect = "start 7109 by 5480", log = "wire", after = "c1", within = 60, min = 1, quote = "Expected: Ilsa cast the teaching spell 7109 (Plate Mail) on One -- the server did the training" },
+  { forbid = "You already forgot that spell", log = "chat", after = "u1", quote = "Expected: after training One knows spell 750 (.unlearn 750 removes it, \"You already forgot that spell\" would mean it was not learned)" },
+  { expect = "popup=none", log = "lua", after = "m1", within = 120, min = 1, quote = "Expected: no Lua error window (ScriptErrors) appeared" },
+  { forbid = "ui_script: runtime error", log = "trt", after = "m1", quote = "Must not: a client Lua error (stdlib _format nil) in the trainer window" },
+  { forbid = "bad argument", log = "trt", after = "m1", quote = "Must not: \"bad argument\" from the Lua client" },
+]
+
+[[step]]
+name = "Krok 2"
+card_text = "Krennan Wildberry, profession trainer at the camp: One walks to him and opens the window. The window must open filled (title, list, first row selected) and without a Lua error; One picks the first row and presses Train (pays)"
+actions = [
+  { say = ".go xyz -9090.48 320.129 93.8055 0" }, { wait = 12 },       # the free ground at the camp (a standing NPC's place)
+  { mark = "m2" }, { say = ".gps" }, { wait = 2 },
+  { walk_to = [-9084.0, 330.0] }, { walk_to = [-9078.5, 336.0] },
+  { mark = "c2" }, { click = 2594006 }, { wait = 2 },
+  { until = "return GossipFrame:IsVisible() ~= nil or trtshown()", every = 1, max = 8 },
+  { lua = "if trtshown() then return 'k2 gossip skipped' end return 'k2 ' .. trtopt()" }, { wait = 2 },
+  { until = "return trtshown() and GetNumTrainerServices() > 0", every = 1, max = 8, mark = "w2" },
+  { wait = 2 },
+  { lua = "return trtwin('k2 open')" },
+  { shot = "k2_open" },
+  { lua = "local idx = trtfirst() local nm, sub, cat = GetTrainerServiceInfo(idx) return 'k2 click ' .. trtclick(idx) .. ' name=' .. tostring(nm)" }, { wait = 2 },
+  { lua = "local idx = trtfirst() local en = (ClassTrainerTrainButton ~= nil and ClassTrainerTrainButton:IsEnabled() == 1) return 'k2 select row=' .. idx .. ' sel=' .. tostring(GetTrainerSelectionIndex()) .. ' selected=' .. ((GetTrainerSelectionIndex() == idx) and 'yes' or 'no') .. ' train=' .. (en and 'enabled' or 'disabled')" },
+  { shot = "k2_selected" },
+  { lua = "TRT_M0 = GetMoney() if ClassTrainerTrainButton ~= nil and ClassTrainerTrainButton:IsEnabled() == 1 then ClassTrainerTrainButton:Click() return 'k2 train pressed' end return 'k2 train button disabled'" }, { wait = 3 },
+  { mark = "t2" },
+  { lua = "return 'k2 trained paid=' .. (TRT_M0 - GetMoney()) .. ' paid>0=' .. ((TRT_M0 - GetMoney() > 0) and 'yes' or 'no')" },
+  { lua = "return 'k2 ' .. trtpopup()" },
+  { shot = "k2_trained" }, { wait = 5 },
+]
+checks = [
+  { expect = "k2 open window=yes", log = "lua", after = "m2", within = 120, min = 1, quote = "Expected: after opening the talk with Krennan the trainer window is open (not empty)" },
+  { expect = "k2 open window=yes n=", log = "lua", after = "m2", within = 120, min = 1, quote = "State: the window carries the number of services" },
+  { expect = "filled=yes", log = "lua", after = "m2", within = 120, min = 1, quote = "Expected: the window is filled (at least one service, each with a subtext that is text, not nil)" },
+  { expect = "selected=yes", log = "lua", after = "m2", within = 120, min = 1, quote = "Expected: the first row of the list got selected after the click" },
+  { expect = "k2 select row=2 sel=2 selected=yes train=enabled", log = "lua", after = "m2", within = 120, min = 1, quote = "Expected: Train is enabled for the selected row" },
+  { expect = "k2 trained paid=100 paid>0=yes", log = "lua", after = "t2", within = 4, min = 1, quote = "Expected: Train at Krennan cost something (money taken)" },
+  { expect = "popup=none", log = "lua", after = "m2", within = 120, min = 1, quote = "Expected: no Lua error window (ScriptErrors) appeared" },
+  { forbid = "ui_script: runtime error", log = "trt", after = "m2", quote = "Must not: a client Lua error (stdlib _format nil) on opening the profession window" },
+  { forbid = "bad argument", log = "trt", after = "m2", quote = "Must not: \"bad argument\" from the Lua client" },
+]
+
+[[step]]
+name = "Krok 3"
+card_text = "Flora Silverwind, herbalism trainer in Booty Bay: One walks to her, opens the window (no gossip), the first row is selected. Window filled, no Lua error. This card does not test Train with her (see the header)"
+actions = [
+  { say = ".go xyz -14488.5 460.438 30.7151 0" }, { wait = 12 },       # a standing NPC's place on Flora's own level z 30.7 (b213 runs 1-2: from the south hill, y 434, a wall; from the platform above, z 36, out of range in z)
+  { mark = "m3" }, { say = ".gps" }, { wait = 2 },
+  { walk_to = [-14485.0, 456.0] }, { walk_to = [-14482.0, 453.2] },
+  { lua = "return 'k3 money0=' .. GetMoney()" },
+  { mark = "c3" }, { click = 577 }, { wait = 2 },
+  { until = "return GossipFrame:IsVisible() ~= nil or trtshown()", every = 1, max = 8 },
+  { lua = "if trtshown() then return 'k3 gossip skipped' end return 'k3 ' .. trtopt()" }, { wait = 2 },
+  { until = "return trtshown() and GetNumTrainerServices() > 0", every = 1, max = 8, mark = "w3" },
+  { wait = 2 },
+  { lua = "return trtwin('k3 open')" },
+  { shot = "k3_open" },
+  { lua = "local idx = trtfirst() local nm, sub, cat = GetTrainerServiceInfo(idx) return 'k3 click ' .. trtclick(idx) .. ' name=' .. tostring(nm)" }, { wait = 2 },
+  { lua = "local idx = trtfirst() local en = (ClassTrainerTrainButton ~= nil and ClassTrainerTrainButton:IsEnabled() == 1) return 'k3 select row=' .. idx .. ' sel=' .. tostring(GetTrainerSelectionIndex()) .. ' selected=' .. ((GetTrainerSelectionIndex() == idx) and 'yes' or 'no') .. ' train=' .. (en and 'enabled' or 'disabled')" },
+  { shot = "k3_selected" },
+  { lua = "return 'k3 ' .. trtpopup()" },
+]
+checks = [
+  { expect = "k3 open window=yes", log = "lua", after = "m3", within = 120, min = 1, quote = "Expected: after clicking Flora the trainer window is open (not empty)" },
+  { expect = "filled=yes", log = "lua", after = "m3", within = 120, min = 1, quote = "Expected: the window is filled (at least one service, each with a subtext that is text, not nil)" },
+  { expect = "selected=yes", log = "lua", after = "m3", within = 120, min = 1, quote = "Expected: the first row of the list got selected after the click" },
+  { expect = "train=disabled", log = "lua", after = "m3", within = 120, min = 1, quote = "Expected: Train is grey at Flora -- One already has five primary professions (limit 2), so herbalism cannot be learned (B222: not a defect)" },
+  { expect = "popup=none", log = "lua", after = "m3", within = 120, min = 1, quote = "Expected: no Lua error window (ScriptErrors) appeared" },
+  { forbid = "ui_script: runtime error", log = "trt", after = "m3", quote = "Must not: a client Lua error (stdlib _format nil) on opening the profession window" },
+  { forbid = "bad argument", log = "trt", after = "m3", quote = "Must not: \"bad argument\" from the Lua client" },
+]

@@ -1,0 +1,181 @@
+# GENERATED NOWHERE: hand-written (no generator exists for the _smoke family).
+# TC release: the release named on the day of the run (the TC line is written then)
+# Lead faction: Orko (Horde): quest 80301 "Lighting the Pyres" is Horde only (RequiredRaces 434), its giver and ender is Mystic Guya'jin (80801, map 1).
+# mod-daily-quest-timer: a daily quest (SpecialFlags & 4) that a player has TURNED IN is made available again once the stored
+# reset time has passed (mod_daily_quest_timer.cpp Reset: RemoveQuest, status NONE, m_rewarded false, rows deleted from
+# character_queststatus, the next reset the coming midnight; checked every 60 s, the stored time read once at the boot).
+# World it needs (the lab operator, a throwaway clone, NOT a lab world): before the BOOT of the run world set
+#   UPDATE daily_quest_timer SET nextResetTime = UNIX_TIMESTAMP() + 150;
+# (one row; the module reads it once at the boot) and start the world at once; the module checks every 60 s, so the reset
+# fires 150 to 210 s after the boot. The card starts after the boot, turns the quest in, waits and then takes it again. If the card
+# starts later than 150 s after the boot the reset happened before the turn-in and the step "Reset" shows no reset line after
+# the turn-in: the lab operator presets again and reruns (premise below). Expected console line: "Daily quests reset; next reset at <the
+# coming midnight>" (mod_daily_quest_timer.cpp).
+# GM aids (FALLBACK): the quest is put in the log and completed with .quest add / .quest complete (the 8 pyre objects and the
+# prerequisite 80313 are not the subject); the turn-in, the wait and the new accept are the player's. The quest is rewarded 50 copper.
+# The reset is judged on the server (console line, `.quest status` no longer Rewarded, then `.quest add` takes the quest again:
+# a rewarded quest cannot be added). The giver's own offer after the reset is a record only: Mystic Guya'jin offers 80301 only to
+# a character that has done the prerequisite 80313, and the card does not play that chain.
+# NOT WITH: any card that touches quest 80301 or the daily_quest_timer row on the same world.
+
+timeout = 420
+trash = "n/a"
+trash_why = "no creature is fought"
+setup_reason = "the Setup hops to Mystic Guya'jin, installs the dialog helpers and puts quest 80301 in the log completed: the preamble is the measure itself"
+
+[card]
+id = "mod-daily-quest-timer-reset"
+title = "mod-daily-quest-timer: Orko turns in the daily 80301 Lighting the Pyres, the reset time passes, the daily is takeable again"
+family = "mod-smoke"
+generated_by = "hand"
+suites = []
+duration = "l"
+covers = [
+  "modules/mod-daily-quest-timer/src/mod_daily_quest_timer.cpp",
+  "sql:world.quest_template:80301",
+]
+dungeon = ""
+depends = [
+  "core:modules/mod-daily-quest-timer/",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["Orko"]
+group = false
+
+[setup]
+quests_absent = [80301]
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, the helpers, the hop to Mystic Guya'jin, quest 80301 in the log and complete"
+control = true
+timeout = 90
+actions = [
+  { mark = "s0" },
+  { say = ".gm on" },
+  { wait = 1 },
+  { mark = "ai" },
+  { lua = "function trtdlg() local t if QuestFrameDetailPanel and QuestFrameDetailPanel:IsVisible() then t = GetTitleText() elseif QuestFrameProgressPanel and QuestFrameProgressPanel:IsVisible() then t = GetTitleText() elseif QuestFrameRewardPanel and QuestFrameRewardPanel:IsVisible() then t = GetTitleText() elseif QuestFrameGreetingPanel and QuestFrameGreetingPanel:IsVisible() then t = GetAvailableTitle(1) or GetActiveTitle(1) elseif GossipFrame and GossipFrame:IsVisible() then t = GetGossipAvailableQuests() or GetGossipActiveQuests() end return 'dq dlg=' .. tostring(t) end function trtaccept(t) if QuestFrameDetailPanel and QuestFrameDetailPanel:IsVisible() then AcceptQuest() return 'accepted' end if QuestFrameGreetingPanel and QuestFrameGreetingPanel:IsVisible() then for i = 1, GetNumAvailableQuests() do if string.find(tostring(GetAvailableTitle(i)), t, 1, true) then SelectAvailableQuest(i) return 'greeting' end end return 'none' end if GossipFrame and GossipFrame:IsVisible() then local a = { GetGossipAvailableQuests() } for i = 1, table.getn(a), 2 do if string.find(tostring(a[i]), t, 1, true) then SelectGossipAvailableQuest((i + 1) / 2) return 'gossip' end end end return 'none' end function trtturnin(t) if QuestFrameRewardPanel and QuestFrameRewardPanel:IsVisible() then GetQuestReward(1) return 'reward' end if QuestFrameProgressPanel and QuestFrameProgressPanel:IsVisible() then CompleteQuest() return 'progress' end if QuestFrameGreetingPanel and QuestFrameGreetingPanel:IsVisible() then for i = 1, GetNumActiveQuests() do if string.find(tostring(GetActiveTitle(i)), t, 1, true) then SelectActiveQuest(i) return 'greeting' end end return 'none' end if GossipFrame and GossipFrame:IsVisible() then local a = { GetGossipActiveQuests() } for i = 1, table.getn(a), 2 do if string.find(tostring(a[i]), t, 1, true) then SelectGossipActiveQuest((i + 1) / 2) return 'gossip' end end end return 'none' end  return 'dq helpers'" },
+  { wait = 0.5 },
+  { say = ".go creature 2560609" },   # FALLBACK, setup: the hop to Mystic Guya'jin (spawn guid 2560609, map 1; .go creature takes a spawn guid, not an entry); no game_tele names the place
+  { wait = 4 },
+  { lua = "TargetUnit('player') return 'self'" },
+  { wait = 0.5 },
+  { say = ".quest add 80301" },   # FALLBACK, setup: the quest is in the log (the prerequisite 80313 and the eight pyre objects are not the subject)
+  { wait = 1.5 },
+  { say = ".quest complete 80301" },   # FALLBACK, setup: the objectives are done
+  { wait = 1.5 },
+  { mark = "q0" },
+  { say = ".quest status 80301" },   # FALLBACK, a GM read: the quest as the server holds it
+  { wait = 2 },
+  { mark = "q0e" },
+  { say = ".gm off" },   # FALLBACK, setup end: Orko plays the dialogs as a player (a GM never sees NOT_SELECTABLE)
+  { wait = 1 },
+]
+checks = [
+  { expect = "dq helpers", log = "lua", after = "s0", within = 20, min = 1, premise = true, quote = "Premise: Setup: the Lua helpers compiled" },
+  { expect = "Quest ID: 80301 - [COMPLETE]", log = "chat", after = "q0", before = "q0e", min = 1, premise = true, quote = "Premise: Setup: 80301 is in the log and complete (`.quest status`); otherwise there is nothing to turn in" },
+]
+
+[[step]]
+name = "Turn in"
+card_text = "Orko clicks Mystic Guya'jin and turns 80301 in: rewarded"
+control = false
+timeout = 60
+actions = [
+  { mark = "t0" },
+  { lua = "ClearTarget() return 'clear'" },
+  { wait = 0.5 },
+  { until = "if UnitName('target') ~= 'Mystic Guya\\'jin' then TargetByName('Mystic Guya\\'jin', true) return false end return true", every = 0.5, max = 16 },
+  { wait = 0.5 },
+  { click = 2560609 },   # the player's click on Mystic Guya'jin opens the quest dialog (80301's ender)
+  { wait = 1 },
+  { until = "return trtturnin('Lighting the Pyres') == 'reward'", every = 2, max = 12, mark = "r" },   # the player works the dialog to the reward and takes it
+  { wait = 2 },
+  { lua = "TargetUnit('player') return 'self'" },
+  { wait = 0.5 },
+  { mark = "rs" },
+  { say = ".quest status 80301" },   # FALLBACK, a GM read: the quest as the server holds it after the turn-in
+  { wait = 2 },
+  { mark = "rse" },
+  { mark = "tm" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "Quest ID: 80301 - [COMPLETE] - Rewarded: Yes", log = "chat", after = "rs", before = "rse", min = 1, quote = "Expected: the turn-in rewards 80301 (`.quest status`: Rewarded: Yes); a reset that came before the turn-in would show here as an unrewarded quest: then preset again" },
+]
+
+[[step]]
+name = "Reset"
+card_text = "The reset time passes: the console says the dailies were reset"
+control = false
+timeout = 260
+actions = [
+  { mark = "w0" },
+  { wait = 215 },
+  { mark = "w1" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "Daily quests reset; next reset at", log = "console", after = "w0", within = 235, min = 1, quote = "Expected: mod-daily-quest-timer Reset ran after the turn-in (the stored time was preset to boot + 150 s, the module checks every 60 s; mod_daily_quest_timer.cpp Reset ends with `Daily quests reset; next reset at`)" },
+]
+
+[[step]]
+name = "Take again"
+card_text = "80301 is takeable again: the status is not rewarded, Orko accepts it from Mystic Guya'jin"
+control = false
+timeout = 60
+actions = [
+  { mark = "a0" },
+  { lua = "TargetUnit('player') return 'self'" },
+  { wait = 0.5 },
+  { mark = "ns" },
+  { say = ".quest status 80301" },   # FALLBACK, a GM read: the quest after the reset
+  { wait = 2 },
+  { mark = "nse" },
+  { lua = "ClearTarget() return 'clear'" },
+  { wait = 0.5 },
+  { until = "if UnitName('target') ~= 'Mystic Guya\\'jin' then TargetByName('Mystic Guya\\'jin', true) return false end return true", every = 0.5, max = 16 },
+  { wait = 0.5 },
+  { click = 2560609, no_service = "continue" },   # the player's click on the giver; a record, not judged: the giver may offer nothing, see the header (prerequisite 80313 is not done)
+  { wait = 1 },
+  { mark = "da" },
+  { lua = "return trtdlg()" },
+  { wait = 1 },
+  { mark = "dae" },
+  { lua = "return trtaccept('Lighting the Pyres')" },   # a record, not judged: the accept when the giver offers it
+  { wait = 2 },
+  { say = ".gm on" },   # FALLBACK: the GM command below needs GM mode, as in Setup
+  { wait = 1 },
+  { lua = "TargetUnit('player') return 'self'" },   # FALLBACK: the command takes the server selection: Orko, not Guya'jin
+  { wait = 0.5 },
+  { say = ".quest add 80301" },   # FALLBACK: the quest goes into the log by GM, exactly as in Setup; the giver may not offer it because the prerequisite 80313 is not done, which is not the subject
+  { wait = 1.5 },
+  { lua = "TargetUnit('player') return 'self'" },
+  { wait = 0.5 },
+  { mark = "qs" },
+  { say = ".quest status 80301" },   # FALLBACK, a GM read: the quest as the server holds it after the new accept
+  { wait = 2 },
+  { mark = "qse" },
+]
+checks = [
+  { forbid = "Rewarded: Yes", log = "chat", after = "ns", before = "nse", quote = "Must not: 80301 still rewarded after the reset" },
+  { expect = "Quest ID: 80301 - [INCOMPLETE]", log = "chat", after = "qs", before = "qse", min = 1, quote = "Expected: after the reset 80301 can be taken again (the GM add puts it in the log: INCOMPLETE, the 8 objects not done; a still rewarded quest would refuse the add); a dialog that offers no quest leaves the status absent or rewarded" },
+]
+
+[[step]]
+name = "End"
+card_text = "GM off"
+control = true
+timeout = 20
+actions = [
+  { say = ".gm off" },
+  { wait = 1 },
+]
+checks = [
+]

@@ -1,0 +1,13 @@
+# mr_floor.tsv: the server's floor under every point mr_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Mirage-Raceway/mr_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+1	-6250.00	-4010.00	-58.70	-58.7501	-58.750	
+1	-6250.00	-4010.00	-58.50	-58.7501	-58.750	
+1	-6215.00	-3952.00	-58.50	-58.7501	-58.750	
+1	-6215.00	-3952.00	-58.30	-58.7501	-58.750	
+1	-6204.00	-3905.00	-60.30	-60.3179	-60.318	
+1	-6204.00	-3905.00	-60.07	-60.3179	-60.318	
+1	-5800.00	-3600.00	-60.00	-59.5209	-59.521	terrain+0.479
+1	-5800.00	-3600.00	-59.27	-59.5209	-59.521	

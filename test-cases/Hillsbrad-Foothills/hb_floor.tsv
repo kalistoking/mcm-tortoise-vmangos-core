@@ -1,0 +1,9 @@
+# hb_floor.tsv: the server's floor under every point hb_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Hillsbrad-Foothills/hb_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-735.50	-621.40	18.62	19.6178	19.618	terrain+0.998
+0	-735.50	-621.40	19.87	19.6178	19.618	
+0	2.50	-941.50	61.94	61.9407	68.641,61.941,59.534,57.656,56.941	down+5.920
+0	2.50	-941.50	62.19	61.9407	68.641,61.941,59.534,57.656,56.941	down+5.670

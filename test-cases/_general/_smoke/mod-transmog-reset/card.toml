@@ -1,0 +1,132 @@
+# mod-transmog: apply the sword 25 look to the equipped sword 25 (the proven positive path of transmog2: equip -> NewTransmog,
+# DoTransmog:15:25:x -> TransmogResult 0, one Fashion Coin spent), then ResetTransmog:15:0 puts the look back: ResetResult 0,
+# the status shows slot 16 without a source, the sword is still equipped, no coin comes back (mod_transmog.cpp Apply with
+# source 0 erases g_applied and DELETEs the mod_transmog_item row), and a second reset of the same slot answers 0 again.
+# The visible item field and the DB row are not readable from a card; the module's own status reply (g_applied, the
+# same map the DELETE follows) is the proof. NOT PROVEN HERE (needs a mechanism this card does not have, see the report):
+# durability loss keeps the look (no GM command lowers durability), refund/buyback protection (no core code fires
+# MCM_HOOK_PLAYER_REMOVE_TRANSMOGS_TO_ITEM), relog persistence of the reset.
+# World it needs: mod-transmog loaded. NOT WITH: another transmog card on the same character.
+
+timeout = 150
+trash = "n/a"
+trash_why = "no creature is involved"
+setup_reason = "the Setup installs the Lua recorder and helpers, adds and equips the sword and adds the coin: the preamble is the measure itself"
+
+[needs]
+map = 0
+instanced = false
+module = "mod-transmog"
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "mod-transmog-reset"
+title = "mod-transmog: ResetTransmog after an apply restores the look and keeps the item"
+family = "mod-smoke"
+generated_by = "hand"
+suites = []
+duration = "s"
+covers = [
+  "modules/mod-transmog/src/mod_transmog.cpp",
+]
+dungeon = ""
+depends = [
+  "core:modules/mod-transmog/",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, the recorder and helpers, sword 25 equipped in the main hand, one Fashion Coin"
+control = true
+timeout = 80
+actions = [
+  { mark = "s0" },
+  { say = ".gm on" },
+  { wait = 1 },
+  { mark = "ai" },   # `lab = false`: the release build, no knob boss
+  { lua = "RA = {} CF = CreateFrame('Frame') CF:RegisterEvent('CHAT_MSG_ADDON') CF:SetScript('OnEvent', function() if event == 'CHAT_MSG_ADDON' and arg1 == 'TW_TRANSMOG' then table.insert(RA, arg1 .. '|' .. (arg2 or '')) end end) function findItem(e) for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do local l = GetContainerItemLink(b, s) if l and string.find(l, 'item:' .. e .. ':', 1, true) then return b, s end end end return nil end function cnt(e) local c = 0 for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do local l = GetContainerItemLink(b, s) if l and string.find(l, 'item:' .. e .. ':', 1, true) then local _, n = GetContainerItemInfo(b, s) c = c + (n or 1) end end end return c end function laststatus() for i = table.getn(RA), 1, -1 do if string.find(RA[i], 'TransmogStatus:', 1, true) then return RA[i] end end return 'none' end return 'tm recorder ready'" },
+  { wait = 0.5 },
+  { say = ".learn 201" },
+  { wait = 1 },
+  { say = ".lab equip 25" },
+  { wait = 1 },
+  { say = ".additem 51217" },
+  { wait = 1 },
+  { lua = "return 'tm picked sword (worn by .lab equip)'" },
+  { wait = 1 },
+  { lua = "return 'tm placed 16 cursor=' .. tostring(CursorHasItem())" },
+  { wait = 2 },
+  { lua = "return 'tm MH=' .. tostring(GetInventoryItemLink('player', 16) or 'none') .. ' coin=' .. cnt(51217)" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "tm recorder ready", log = "lua", after = "s0", within = 20, min = 1, premise = true, quote = "Premise: Setup: the Lua chunk compiled and ran" },
+  { expect = "item:25:", log = "lua", after = "s0", within = 30, min = 1, premise = true, quote = "Premise: Setup: sword 25 is equipped in the main hand (the equip teaches the look: NewTransmog:25)" },
+  { expect = "TW_TRANSMOG|NewTransmog:25", log = "lua", after = "s0", within = 30, min = 0, max = 1, premise = true, quote = "Premise: Setup: the equip taught the appearance (absent when One already knew it)" },
+]
+
+[[step]]
+name = "Apply"
+card_text = "DoTransmog:15:25:x: ok, the coin is spent, the status shows slot 16 with source 25"
+control = false
+timeout = 40
+actions = [
+  { mark = "a0" },
+  { lua = "TC0 = cnt(51217) SendAddonMessage('TW_TRANSMOG', 'DoTransmog:15:25:x', 'GUILD') return 'tm apply sent coin before=' .. TC0" },
+  { wait = 2 },
+  { lua = "SendAddonMessage('TW_TRANSMOG', 'GetTransmogStatus', 'GUILD') return 'tm status asked'" },
+  { wait = 2 },
+  { lua = "return 'tm applied=' .. tostring(string.find(laststatus(), '16:25', 1, true) ~= nil) .. ' coinspent=' .. (TC0 - cnt(51217)) .. ' ra=' .. table.concat(RA, ';')" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "TW_TRANSMOG|TransmogResult:15:x:0", log = "lua", after = "a0", within = 20, min = 1, quote = "Expected: the apply is accepted (result 0)" },
+  { expect = "tm applied=true coinspent=1", log = "lua", after = "a0", within = 20, min = 1, quote = "Expected: the status shows source 25 on client slot 16 and one coin was taken" },
+]
+
+[[step]]
+name = "Reset"
+card_text = "ResetTransmog:15:0: ok, the status no longer shows the source, the sword stays equipped, a second reset also answers 0"
+control = false
+timeout = 40
+actions = [
+  { mark = "r0" },
+  { lua = "SendAddonMessage('TW_TRANSMOG', 'ResetTransmog:15:0', 'GUILD') return 'tm reset sent'" },
+  { wait = 2 },
+  { lua = "SendAddonMessage('TW_TRANSMOG', 'GetTransmogStatus', 'GUILD') return 'tm status asked 2'" },
+  { wait = 2 },
+  { lua = "return 'tm reset look gone=' .. tostring(string.find(laststatus(), '16:25', 1, true) == nil) .. ' item kept=' .. tostring(string.find(tostring(GetInventoryItemLink('player', 16) or 'none'), 'item:25:', 1, true) ~= nil) .. ' coin=' .. cnt(51217) .. ' (before ' .. TC0 .. ')' .. ' ra=' .. table.concat(RA, ';')" },
+  { wait = 0.5 },
+  { lua = "SendAddonMessage('TW_TRANSMOG', 'ResetTransmog:15:0', 'GUILD') return 'tm reset again sent'" },
+  { wait = 2 },
+  { lua = "local n = 0 for i = 1, table.getn(RA) do if string.find(RA[i], 'ResetResult:15:0:0', 1, true) then n = n + 1 end end return 'tm resets answered 0 x' .. n" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "TW_TRANSMOG|ResetResult:15:0:0", log = "lua", after = "r0", within = 20, min = 1, quote = "Expected: the reset is accepted (result 0)" },
+  { expect = "tm reset look gone=true item kept=true", log = "lua", after = "r0", within = 20, min = 1, quote = "Expected: the module's status holds no source on slot 16 and the item is still equipped" },
+  { expect = "tm resets answered 0 x2", log = "lua", after = "r0", within = 30, min = 1, quote = "Expected: resetting an already reset slot answers 0 again (two answers 0 in all)" },
+  { forbid_err = true, log = "console", quote = "Must not: a console error while the reset plays" },
+]
+
+[[step]]
+name = "End"
+card_text = "GM off"
+control = true
+timeout = 20
+actions = [
+  { say = ".gm off" },
+  { wait = 1 },
+]
+checks = []

@@ -1,0 +1,60 @@
+# Card y6-ralthas-live (Y6 Episode 1, segment 2, after the owner rejected draft 3): trt's own Live panel beside a
+# recording, with nobody at the keyboard. Run with `--profile testlab-y6` (testlab with `[tct] cwd` at the
+# tortoise-capture-tools checkout: testlab's own points at a release folder, where tct decodes nothing -- -161339)
+# and `--beside <Ralthas.jsonl>` (trt 3b52841: `--test` takes it, the
+# panel starts unfolded, and trt.log says `live compare: entry <n>: ...` as it changes). One goes to Ralthas (62635,
+# guid 2590698), targets him and holds ~40 s while the panel sets him beside the recording. GM stays on: Ralthas is
+# hostile to One (y6-ralthas-v2-20261007-105028).
+timeout = 200
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "y6-ralthas-live"
+title = "Y6 Ralthas targeted live, the Live panel beside the recording, held for a recording"
+family = "y6"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+state = "retired"
+retired_why = "Dev Log episode 6 recording hold"
+depends = [
+  "trt:Claude outputs/karty/test/y6-ralthas-live.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "One at Ralthas with Ralthas targeted; the Live panel on the right: “12 field(s) measured, 0 differ”, ~40 s"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go creature 2590698" }, { wait = 6 },
+  { mark = "a" }, { lua = "ClearTarget() TargetByName('Ralthas', true) return 'asked'" }, { wait = 1 },   # read in the same lua it said target=nil (y6-ralthas-live-20261007-161339); the panel answers within it, so its check counts from "a" (-161622)
+  { mark = "t" }, { lua = "return 'target=' .. tostring(UnitName('target'))" },
+  { say = ".cometome" }, { until = "return CheckInteractDistance('target', 3) and true or false", every = 1, max = 15 },   # he walks a waypoint path and left the frame (-161622): called and rooted, as y6-ralthas-v2
+  { wait = 2 }, { say = ".aura 17507" }, { wait = 1 },
+  { step_back = 6 }, { face = "target" },
+  { wait = 5 }, { mark = "hold" },
+  { wait = 10 }, { face = "target" }, { shot = "hold+10" },
+  { wait = 10 }, { wait = 10 }, { face = "target" }, { shot = "hold+30" },
+  { wait = 5 }, { say = ".unaura 17507" }, { wait = 1 },
+]
+checks = [
+  { expect = "target=Ralthas", log = "lua", after = "t", within = 3, min = 1, quote = "Expected: Ralthas is the target" },
+  { expect = "live compare: entry 62635: 12 field(s) measured, 0 differ", log = "trt", after = "a", within = 20, min = 1, quote = "Expected: the Live panel: 12 fields measured, 0 differ" },
+  { forbid = "live compare: entry 62635: the recording measured nothing", log = "trt", after = "a", quote = "Must not: the recording measured nothing" },
+  { eyes = "hold+10", quote = "Expected: on the right the Live panel with „12 field(s) measured, 0 differ“, Ralthas in the window" },
+]

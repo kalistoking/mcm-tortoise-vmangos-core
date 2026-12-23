@@ -1,0 +1,92 @@
+# Core API 1.78 (MCM_HOOK_BOT_REPOP_ENTRANCE) with the TortoiseBots overlay: a REAL managed bot (Two, `.bot add Two`) that dies in the Deadmines
+# and releases its spirit (the bot AI does it, no RepopMe) revives just inside the entrance, not as a ghost at the outdoor graveyard.
+# The overlay (compat/mcm/McmBotRepopHook.cpp) answers the hook and writes `LABSTATE bot repop <name> map <id> door <id>` to the console.
+# Setup: One and Two in the Deadmines at the entrance. Step Bot: Two selected, `.die`, up to ~25 s for the bot AI to release, then the console
+# line, Two not dead/ghost (lua on the party unit) and a `.gps` of the selected Two inside map 36.
+# World it needs: a core with API >= 1.78 AND the TortoiseBots overlay built (bots dir branch mcm-hook62-repop). NOT on a core without the
+# overlay: there Two is the core's own party bot (trt translates `.bot add Two` to `.partybot load Two`) and the hook answers nothing.
+# `lab = false`. NOT WITH: another card that kills party bots.
+# ASSUMPTION: `.namego Two` (used by other cards) brings Two into the instance entrance map 36 from Stormwind (Parta's home).
+# ASSUMPTION: the bot AI releases a dead bot within 25 s without help; `.gps` names the selected unit's map as `Map: 36` (mangos reply).
+
+companion = [{ name = "Two", role = "dps" }]   # trt's "Parta" step brings Two in and groups her (`.bot add Two` with the overlay)
+timeout = 150
+trash = "n/a"
+trash_why = "no creature is involved"
+setup_reason = "the Setup ports the party into the dungeon: the preamble is the measure itself"
+
+[card]
+id = "core-bot-repop-overlay"
+title = "core 1.78 + TortoiseBots: a managed bot released in a dungeon revives inside the entrance (hook 62)"
+family = "core-smoke"
+generated_by = "hand"
+suites = []
+duration = "s"
+covers = [
+  "src/game/Objects/Player.cpp",
+  "compat/mcm/McmBotRepopHook.cpp",
+]
+dungeon = ""
+depends = [
+  "core:src/game/Objects/Player.cpp",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One", "Two"]
+group = true
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, One and the bot Two at the Deadmines entrance"
+control = true
+timeout = 60
+actions = [
+  { mark = "s0" },
+  { mark = "ai" },   # `lab = false`: the release build, no knob boss
+  { say = ".gm on" },
+  { wait = 1 },
+  { say = ".go xyz -14.5732 -385.475 62.4561 36" },   # FALLBACK, setup: the instance entrance of map 36 (no walk-in, the card is about the release)
+  { wait = 4 },
+  { lua = "return 'bot setup zone=' .. tostring(GetRealZoneText())" },
+  { lua = "local f = 0 for i = 1, GetNumPartyMembers() do if UnitName('party' .. i) == 'Two' then TargetUnit('party' .. i) f = 1 end end return 'sel Two ' .. f" },   # Two selected: the GM commands take the server selection
+  { wait = 0.5 },
+  { say = ".namego Two" },   # FALLBACK, setup: the selected bot is summoned to One at the entrance
+  { wait = 6 },
+  { lua = "local u for i = 1, GetNumPartyMembers() do if UnitName('party' .. i) == 'Two' then u = 'party' .. i end end if u then return 'bot setup two=' .. (UnitIsDeadOrGhost(u) and 'dead' or 'alive') end return 'bot setup two=none'" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "bot setup zone=The Deadmines", log = "lua", after = "s0", within = 20, min = 1, premise = true, quote = "Premise: Setup: One stands in the Deadmines" },
+  { expect = "bot setup two=alive", log = "lua", after = "s0", within = 30, min = 1, premise = true, quote = "Premise: Setup: Two is in One's group and alive" },
+  { forbid_err = true, log = "console", after = "s0", quote = "Must not: a console error while the Setup plays" },
+]
+
+[[step]]
+name = "Bot"
+card_text = "Bot: Two dies in the Deadmines and the bot AI releases: alive at once inside the entrance"
+control = false
+timeout = 70
+actions = [
+  { mark = "b0" },
+  { lua = "local f = 0 for i = 1, GetNumPartyMembers() do if UnitName('party' .. i) == 'Two' then TargetUnit('party' .. i) f = 1 end end return 'sel Two ' .. f" },
+  { wait = 0.5 },
+  { say = ".die" },   # FALLBACK: a GM command on the selected bot
+  { wait = 25 },
+  { lua = "local u for i = 1, GetNumPartyMembers() do if UnitName('party' .. i) == 'Two' then u = 'party' .. i end end if u then return 'bot after dead=' .. tostring(UnitIsDeadOrGhost(u) and true or false) end return 'bot after dead=none'" },
+  { wait = 0.5 },
+  { lua = "local f = 0 for i = 1, GetNumPartyMembers() do if UnitName('party' .. i) == 'Two' then TargetUnit('party' .. i) f = 1 end end return 'sel Two ' .. f" },
+  { wait = 0.5 },
+  { mark = "g0" },
+  { say = ".gps" },   # FALLBACK, a GM read: the selected bot's place
+  { wait = 3 },
+]
+checks = [
+  { expect = "LABSTATE bot repop Two map 36", log = "console", after = "b0", within = 40, min = 1, quote = "Expected: the core asked the hook (id 62) and the overlay answered for the managed bot Two in map 36" },
+  { expect = "bot after dead=false", log = "lua", after = "b0", within = 40, min = 1, quote = "Expected: Two is neither dead nor a ghost after her release" },
+  { expect = "Map: 36", log = "chat", after = "g0", within = 10, min = 1, quote = "Expected: the bot's `.gps` names map 36, the Deadmines, not the outdoor graveyard" },
+  { forbid_err = true, log = "console", after = "b0", quote = "Must not: a console error while the bot is released" },
+]

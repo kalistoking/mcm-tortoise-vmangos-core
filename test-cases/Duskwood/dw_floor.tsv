@@ -1,0 +1,15 @@
+# dw_floor.tsv: the server's floor under every point dw_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Duskwood/dw_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-10929.00	-405.00	41.40	41.4526	62.051,44.850,41.453	terrain+0.053
+0	-10929.00	-405.00	41.70	41.4526	62.051,44.850,41.453	up+3.150
+0	-10626.20	-408.60	94.44	94.1884	94.188	
+0	-10626.20	-408.60	94.50	94.1884	94.188	
+0	-10600.00	-1210.00	27.70	27.6688	38.057,27.669,26.313	down+10.060
+0	-10600.00	-1210.00	27.92	27.6688	38.057,27.669,26.313	down+9.840
+0	-10591.40	-1182.60	27.30	27.2794	27.279	
+0	-10591.40	-1182.60	27.53	27.2794	27.279	
+0	-10365.00	-475.00	48.40	20.7994	48.448,20.799	terrain+0.048
+0	-10365.00	-475.00	48.70	48.4475	48.448,20.799	down+117.393

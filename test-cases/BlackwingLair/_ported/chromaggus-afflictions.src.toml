@@ -1,0 +1,125 @@
+# Ported from b292c4: Step 4.4 (D22, Chroma Heal) and Step 4.5 (D21, Chromatic Mutation); the hook step carries the old Setup's lua capture (trtsel, .list auras).
+[[step]]
+name = "Setup hooks"
+card_text = "capture of chat, auras and the raid selection for the following steps"
+control = true
+actions = [
+  { lua = "if not TRTG then TRTG = CreateFrame('Frame') TRTV = {} TRTID = {} TRTB = {} TRTBL = {} TRTCN = {} TRTCL = {} local ev = {'CHAT_MSG_SYSTEM', 'CHAT_MSG_MONSTER_YELL', 'CHAT_MSG_MONSTER_SAY', 'CHAT_MSG_MONSTER_EMOTE', 'CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE', 'CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE', 'CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE', 'CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE', 'CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE', 'CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE', 'CHAT_MSG_SPELL_CREATURE_VS_SELF_BUFFS', 'CHAT_MSG_SPELL_PERIODIC_SELF_BUFFS', 'CHAT_MSG_SPELL_PERIODIC_PARTY_BUFFS'} for i = 1, table.getn(ev) do TRTG:RegisterEvent(ev[i]) end TRTG:SetScript('OnEvent', function() local a = arg1 or '' if event == 'CHAT_MSG_SYSTEM' then local _, _, x, y = string.find(a, 'X: (%-?[%d%.]+) Y: (%-?[%d%.]+) Z:') if x then TRTX = tonumber(x) TRTY = tonumber(y) end if string.find(a, '^Threat list for') then TRTV = {} end local _, _, th, nm = string.find(a, '^%s*([%d%.e%+%-]+) %- Player (%a+) %(') if th then TRTV[nm] = tonumber(th) end local _, _, id = string.find(a, 'id: (%d+)') if id then TRTID[tonumber(id)] = a end elseif event == 'CHAT_MSG_MONSTER_YELL' or event == 'CHAT_MSG_MONSTER_SAY' or event == 'CHAT_MSG_MONSTER_EMOTE' then if string.find(a, 'You are persistent', 1, true) and not TRTT1 then TRTT1 = GetTime() end if string.find(a, 'little red wyrm', 1, true) and not TRTT2 then TRTT2 = GetTime() end if string.find(a, 'Looking for this', 1, true) and not TRTS0 then TRTS0 = GetTime() end if string.find(a, 'I wonder, heroes', 1, true) and not TRTS1 then TRTS1 = GetTime() end local cl = {{'Warriors, I know', 'war'}, {'Paladins...', 'pal'}, {'Hunters and', 'hun'}, {'Rogues?', 'rog'}, {'Priests! If', 'pri'}, {'Shamans, show', 'sha'}, {'Mages too?', 'mag'}, {'Warlocks, you', 'wlk'}, {'Druids and', 'dru'}} for i = 1, 9 do if string.find(a, cl[i][1], 1, true) then TRTCN[cl[i][2]] = (TRTCN[cl[i][2]] or 0) + 1 table.insert(TRTCL, GetTime()) end end else local nms = {'Incinerate', 'Time Lapse', 'Corrosive Acid', 'Ignite Flesh', 'Frost Burn'} for i = 1, 5 do if string.find(a, nms[i], 1, true) and not string.find(a, 'fades', 1, true) and not string.find(a, 'suffer', 1, true) and not TRTB[nms[i]] then TRTB[nms[i]] = 1 table.insert(TRTBL, nms[i]) end end end end) end function trtnear(px, py, r) return TRTX ~= nil and math.abs(TRTX - px) < r and math.abs(TRTY - py) < r end function trtat() return string.format('%.1f %.1f', TRTX or 0, TRTY or 0) end function trtsel(n) for i = 1, GetNumRaidMembers() do if UnitName('raid' .. i) == n then TargetUnit('raid' .. i) return 'sel ' .. n end end return 'nosel ' .. n end return 'bwl hook'" }, { wait = 1 },
+]
+checks = []
+
+[[step]]
+name = "Lever and pull"
+card_text = "the lever 361967 opens the side door, Two joins the raid, Chromaggus fights Two after the pull; One is the player and the pull does .damage 1"
+actions = [
+  { say = ".go xyz -7508.5 -1093.5 477.0 469" }, { wait = 2 },
+  { mark = "lvk" }, { use = { object = 361967 } }, { wait = 4 },
+  { say = ".go creature 85784" }, { wait = 3 },
+  # the env party is journaled, not acted on (runner: A49): Two logs in by `.bot add`, is invited, the party becomes a raid (a raid map takes a non-GM only
+  # in a raid), then `.bot summon` brings him to One; without him One's death leaves Chromaggus no attacker (evade, no Chroma Heal; 231 r508)
+  { say = ".bot add Two" }, { wait = 1 }, { say = ".bot invite Two" }, { wait = 2 },
+  { lua = "ConvertToRaid() return 'raid asked'" }, { wait = 2 },
+  { say = ".revive Two" }, { wait = 0.5 }, { say = ".bot role Two tank" }, { wait = 0.5 },
+  # Two is mortal and the summon drops him into Chromaggus's aggro range: he died on arrival (r510: `Twoe has died`, no five afflictions on a corpse).
+  # `.god on` takes the selected player and finds him on any map, so Two is god before he arrives (the command would else hit One)
+  { lua = "ClearTarget() local u = trtpm('Two') if u then TargetUnit(u) end return 'k4 god pick ' .. tostring(UnitName('target'))" }, { wait = 0.7 },
+  { mark = "gd" },
+  { until = "if UnitName('target') ~= 'Two' then ClearTarget() local u = trtpm('Two') if u then TargetUnit(u) end return false end SendChatMessage('.god on','SAY') return true", every = 0.5, max = 6 }, { wait = 1 },
+  { mark = "cs" }, { say = ".bot summon Two" }, { wait = 2 },
+  { until = "local u = trtpm('Two') return u ~= nil and CheckInteractDistance(u, 4) ~= nil", every = 1, max = 20 },
+  { lua = "return 'k4 two near ' .. tostring(trtpm('Two'))" }, { wait = 1 },
+  { mark = "cf" },
+  { lua = "TargetByName('Chromaggus', true) return 'k4 chromaggus=' .. tostring(UnitName('target'))" }, { wait = 1 },
+  { say = ".gm off" }, { wait = 1 }, { say = ".gm visible on" }, { wait = 1 }, { say = ".damage 1" },
+  { until = "return false", every = 1, max = 10, face = true },
+]
+checks = [
+  { expect = "go~ 179116 state 1 -> 0", log = "wire", after = "lvk", within = 6, min = 1, premise = true, quote = "State: the lever opened the side door 179116; otherwise cannot be judged" },
+  { expect = "raid asked", log = "lua", after = "lvk", within = 12, min = 1, premise = true, quote = "State: One asked for a raid; otherwise cannot be judged" },
+  { expect = "Mode GOD : [ON]", log = "chat", after = "gd", within = 8, min = 1, premise = true, quote = "State: Two is immortal (.god on with Two selected); otherwise cannot judge" },
+  { expect = "k4 two near party", log = "lua", after = "cs", within = 30, min = 1, premise = true, quote = "State: Two is in One’s raid (bot logged in, invited, summoned); otherwise cannot be judged" },
+  { expect = "k4 chromaggus=Chromaggus", log = "lua", after = "cf", within = 10, min = 1, premise = true, quote = "State: Chromaggus jde vybrat; otherwise cannot judge" },
+  { expect = "attack start by 14020", log = "wire", after = "cs", within = 40, min = 1, premise = true, quote = "State: Chromaggus bojuje; otherwise cannot judge" },
+]
+
+[[step]]
+name = "Krok 4.4"
+card_text = "D22: One with Brood Affliction: Red dies → Chromaggus casts Chroma Heal 23168 on itself; the red cast alone heals nothing"
+actions = [
+  # boss_chromaggus.cpp:376-390: a player on the red list (hit by 23155, the list is cleared when a new red kind is rolled, :321) who is
+  # dead -> Chromaggus casts 23168 on himself.
+  { lua = "return trtsel('Two')" }, { wait = 1 }, { say = ".unaura all" }, { wait = 1 },
+  { lua = "TargetUnit('player') return 'k4 d22 self'" }, { wait = 1 }, { say = ".unaura all" }, { wait = 1 },
+  # Three forced draws: the shimmer draws from 0..4 too (every 20 s) and can take one before the affliction does.
+  # FORCED (lab roll force, TW_LAB_TESTS): the kind is Red and the victim One for the next cycle, so the card does not wait for a 1-in-10 draw.
+  # C++ draws urand(0,4) -> 2 = red (:311); rows draw urand(1,100) for the 20 % blue chance (a value above 20: not blue) and a uniform pick
+  # urand(0,3) among the other four, index 1 = red (script 4690156); both are installed, the world uses its own. The victim is the
+  # SelectAttackingTarget(RANDOM) pick of either engine. Four forces within one second: a cycle (7.5 s) landing between them would mix a
+  # forced and a random draw: about 1 s of 7.5 s, a ~13 % chance; the aura check below then reads red (one rerun).
+  { say = ".lab roll clear 14020" }, { wait = 1 },
+  { mark = "rd" },
+  { say = ".lab pick force 14020 One 15" }, { say = ".lab roll force 14020 0 4 2 3" },
+  { say = ".lab roll force 14020 1 100 50 1" }, { say = ".lab roll force 14020 0 3 1 1" }, { wait = 1 },
+  { mark = "fr" },
+  { wait_for = { log = "wire", text = "aura+ player 23155", within = 12 } },
+  { mark = "red" }, { wait = 1 },
+  { lua = "TargetUnit('player') return 'k4 d22 self2'" }, { wait = 1 },
+  # .god off lets the red stacks kill One within ~1 s (b292r4/b292c4: hp 0 a second before .die), so dd comes before it
+  { mark = "dd" }, { say = ".god off" }, { wait = 1 }, { say = ".die" }, { wait = 6 },
+  { say = ".revive" }, { wait = 2 },
+  { say = ".god on" }, { wait = 2 },
+  { lua = "TargetByName('Chromaggus', true) return 'k4 d22 back'" }, { wait = 1 },
+]
+checks = [
+  { expect = "lab roll force 14020 0-4 -> 2 x3", log = "chat", after = "rd", within = 4, min = 1, premise = true, quote = "Premise: the lab aid answered (a TW_LAB_TESTS build with roll-force); otherwise cannot judge" },
+  { expect = "lab pick force 14020 One x15", log = "chat", after = "rd", within = 4, min = 1, premise = true, quote = "Premise: the victim force answered; otherwise cannot judge" },
+  { expect = "aura+ player 23155", log = "wire", after = "fr", within = 12, min = 1, quote = "Expected: with the forced kind Red (C++ 2 of 0..4; rows ‘one of the other four’ index 1) and victim One, One gets Brood Affliction: Red 23155 on the next cycle" },
+  { expect = "Mode GOD : [OFF]", log = "chat", after = "dd", within = 4, min = 1, premise = true, quote = "State: .god off accepted (One can die); otherwise cannot be judged" },
+  { forbid = "spell 23168 by 14020", log = "wire", after = "rd", before = "dd", quote = "Must not: Chroma Heal 23168 while the red player is alive (:376-390)" },
+  { expect = "spell 23168 by 14020", log = "wire", after = "dd", within = 12, min = 1, max = 1, quote = "Expected: red player dead → Chromaggus casts Chroma Heal 23168 on itself (:387), once per player (B292 46f62b3b9; rows: one red mark)" },
+  { forbid_err = true, log = "console", after = "rd", quote = "Must not: an error in the console" },
+]
+
+[[step]]
+name = "Krok 4.5"
+card_text = "D21: Two with five afflictions (GM) gets Chromatic Mutation 23174 from Chromaggus on the next cycle (not from themself), the five afflictions vanish, 23175 and 23177 are added; Two is under its control"
+actions = [
+  # boss_chromaggus.cpp:331-361: after a cast, a target with all five afflictions loses them and a player gets AddAura(23174, caster =
+  # Chromaggus) plus 23175 and 23177. The five are put on Two with `.aura` (the casts of the next cycle hit him within a few passes).
+  { lua = "TargetUnit('player') return 'k4 d21 strip One'" }, { wait = 1 }, { say = ".unaura all" }, { wait = 1 },   # One kept a mutation from 4.4 (b292c4)
+  { lua = "return trtsel('Two')" }, { wait = 1 }, { say = ".unaura all" }, { wait = 1 },
+  { mark = "re" },
+  { lua = "TargetByName('Chromaggus', true) AttackTarget() return 'k4 d21 reengage'" }, { wait = 6 },
+  { lua = "return trtsel('Two')" }, { wait = 1 },
+  { mark = "a5" },   # the mutation lands on the first cast pass after the fifth .aura, often before the .list auras (i2-20261029-223137: 0.8 s before au)
+  # FORCED: Two gets four of the five with `.aura` (not red); the next cycle is forced to Red on Two, so the fifth lands and the mutation
+  # follows at once (the check after every pick, :344-361). Four forces, as in 4.4.
+  # r11300 w2: with waits between the `.aura`s the natural cycles gave Two a Red (4 stacks) and the mutation fired before the forces were armed.
+  # So the forces are armed first and the four `.aura`s follow in the same second; the draw lands on Two within ~7.5 s with all four present.
+  { say = ".unaura all" }, { wait = 1 },
+  { say = ".lab roll clear 14020" }, { wait = 1 }, { mark = "f5" },
+  { say = ".lab pick force 14020 Two 15" }, { say = ".lab roll force 14020 0 4 2 3" },
+  { say = ".lab roll force 14020 1 100 50 1" }, { say = ".lab roll force 14020 0 3 1 1" },
+  { say = ".aura 23153" }, { say = ".aura 23154" }, { say = ".aura 23169" }, { say = ".aura 23170" },
+  { wait_for = { log = "wire", text = " 23174 x", after = "f5", within = 14 } },
+  { mark = "mu" }, { say = ".lab roll clear 14020" }, { wait = 2 },
+  { lua = "TRTID = {} return 'k4 d21 reset2'" },
+  { lua = "return trtsel('Two')" }, { wait = 1 },
+  { mark = "ml" }, { say = ".list auras" }, { wait = 3 },
+  { lua = "local m = TRTID[23174] if not m then return 'k4 mut absent' end if string.find(m, 'Entry: 14020', 1, true) or string.find(m, 'Chromaggus', 1, true) then return 'k4 mut caster=chromaggus' end return 'k4 mut caster=other ' .. m" },
+  { lua = "if TRTID[23153] or TRTID[23154] or TRTID[23155] or TRTID[23169] or TRTID[23170] then return 'k4 mut afflictions left' end return 'k4 mut afflictions gone'" },
+  { lua = "if TRTID[23175] and TRTID[23177] then return 'k4 mut 23175 23177 on' end return 'k4 mut companions missing'" },
+]
+checks = [
+  # UNVERIFIED: after both players were mutated at the end of 4.4 he stops casting (w1 run 160018); AttackTarget re-engages him; the premise turns a still-idle boss into cannot-judge
+  { expect = "by 14020", log = "wire", after = "re", within = 12, min = 1, premise = true, quote = "State: Chromaggus is in combat (after both players mutated in 4.4 it left combat and casts nothing without a new engage); otherwise cannot be judged" },
+  { expect = "lab pick force 14020 Two x15", log = "chat", after = "f5", within = 4, min = 1, premise = true, quote = "Premise: the victim force answered; otherwise cannot judge" },
+  { expect = " 23174 x", log = "wire", after = "f5", within = 14, min = 1, quote = "Expected: with forced Red and victim Two, Two gets the fifth affliction and Chromatic Mutation 23174 (:344-361)" },
+  { forbid = "aura+ player 23174", log = "wire", after = "a5", before = "mu", quote = "Must not: mutation on One until Two has changed (One does not have five afflictions; after Two mutates One can collect all five in later cycles, r514: 44 s and 89 s later)" },
+  # 23175/23177 have no client aura slot (never on the wire in any b292 run); the .list auras read at ml proves them (k4 mut 23175 23177 on)
+  { expect = "k4 mut caster=chromaggus", log = "lua", after = "ml", within = 8, min = 1, quote = "Expected: the caster of 23174 is Chromaggus (AddAura with caster, :359); Must not: Two casts the mutation themself" },
+  { expect = "k4 mut afflictions gone", log = "lua", after = "ml", within = 8, min = 1, quote = "Expected: the five afflictions vanish (RemoveAurasDueToSpell ×5, :351-355)" },
+  { expect = "k4 mut 23175 23177 on", log = "lua", after = "ml", within = 8, min = 1, quote = "Expected: with the mutation also 23175 and 23177 (:360-361; .list auras)" },
+  # control by Chromaggus is not provable on the wire here (no look clauses); the caster and aura clauses above carry the mutation
+  { forbid_err = true, log = "console", after = "a5", quote = "Must not: an error in the console" },
+]

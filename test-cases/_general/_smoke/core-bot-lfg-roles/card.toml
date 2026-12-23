@@ -1,0 +1,80 @@
+# Core API 1.79: PlayerScript IsManagedBot / GetBotRoles are called by the LFG role check (LFGMgr::GetManagedBotRoles, used by
+# LFGMgr::AddToQueue and Group::CalculateLFGRoles). The lab module answers for a player `.lab bot on roles=<mask>` declared.
+# `.lab bot roles` prints what the check counts the player with: 0 for an unmanaged player, the module's mask for a managed one.
+# One then joins the looking-for-group queue as a managed tank: no console error (the queue took the module's mask).
+# World it needs: mod-lab loaded on a core with API 1.79. NOT WITH: another card that queues One.
+
+timeout = 90
+trash = "n/a"
+trash_why = "no creature is involved"
+setup_reason = "the Setup only turns the GM on"
+
+[card]
+id = "core-bot-lfg-roles"
+title = "core 1.79: the LFG role check asks the module for a managed bot's roles"
+family = "core-smoke"
+generated_by = "hand"
+suites = []
+duration = "s"
+covers = [
+  "src/game/LFG/LFGMgr.cpp",
+  "src/game/Group/Group.cpp",
+  "modules/mod-lab/src/mod-lab.cpp",
+]
+dungeon = ""
+depends = [
+  "core:src/game/LFG/LFGMgr.cpp",
+  "core:modules/mod-lab/",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, One is not a bot"
+control = true
+timeout = 30
+actions = [
+  { mark = "s0" },
+  { mark = "ai" },   # `lab = false`: the release build, no knob boss
+  { say = ".gm on" },
+  { wait = 1 },
+  { say = ".lab bot off" },
+  { wait = 1 },
+]
+checks = [
+  { forbid_err = true, log = "console", quote = "Must not: a console error while the Setup plays" },
+]
+
+[[step]]
+name = "Roles"
+card_text = "Roles: 0 for an unmanaged player, the module's mask once One is declared a managed tank, 0 again after off"
+control = false
+timeout = 60
+actions = [
+  { mark = "r0" },
+  { say = ".lab bot roles" },
+  { wait = 1.5 },
+  { say = ".lab bot on roles=1" },
+  { wait = 1 },
+  { say = ".lab bot roles" },
+  { wait = 1.5 },
+  { lua = "SetLookingForGroup(1, 36, 0) return 'lfg joined'" },
+  { wait = 3 },
+  { say = ".lab bot off" },
+  { wait = 1 },
+  { say = ".lab bot roles" },
+  { wait = 1.5 },
+]
+checks = [
+  { expect = "LABSTATE bot lfg roles One 0", log = "console", after = "r0", within = 8, min = 1, quote = "Expected: an unmanaged player is counted with the class roles (the module's answer is 0)" },
+  { expect = "LABSTATE bot lfg roles One 1", log = "console", after = "r0", within = 15, min = 1, quote = "Expected: a managed tank is counted with the module's mask 1" },
+  { expect = "LABSTATE bot lfg roles One 0", log = "console", after = "r0", within = 40, min = 2, quote = "Expected: after off the player is unmanaged again (mask 0)" },
+  { forbid_err = true, log = "console", after = "r0", quote = "Must not: a console error while One queues as a managed bot" },
+]

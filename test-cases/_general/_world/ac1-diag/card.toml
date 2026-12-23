@@ -1,0 +1,64 @@
+# Diagnostic for ac1-20261007-120614 Krok 2 (the Tunneler rooted on the first pull, not on the pull after its evade):
+# `.list auras` of the Tunneler after each pull, after the evade and back home -- is Passive Root 17507 put on again?
+timeout = 240
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "ac1-diag"
+title = "AC1 diagnostic: the Tunneler's auras across a reset"
+family = "ac1"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+state = "retired"
+retired_why = "AC1 diagnostic of the Tunneler's auras, AC1 itself is the card"
+depends = [
+  "trt:Claude outputs/karty/test/ac1-diag.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "auras after the first pull, after an evade, after the return and after the second pull"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go creature 80575" }, { wait = 6 },
+  { lua = "ClearTarget() TargetByName('Kobold Tunneler', true) return 'asked'" }, { wait = 1 },
+  { mark = "l0" }, { say = ".list auras" }, { wait = 2 },
+  { step_back = 12 }, { wait = 2 },
+  { say = ".gm off" }, { wait = 1 }, { say = ".gm visible on" }, { wait = 1 },
+  { face = "target" }, { say = ".cast 770 triggered" }, { wait = 3 },
+  { mark = "l1" }, { say = ".list auras" }, { wait = 3 },
+  { lua = "return 'p1 near=' .. tostring(CheckInteractDistance('target', 3)) .. ' combat=' .. tostring(UnitAffectingCombat('target'))" },
+  { say = ".gm on" }, { wait = 4 },
+  { mark = "l2" }, { say = ".list auras" }, { wait = 2 },
+  { say = ".go creature 79992" }, { wait = 25 },
+  { say = ".go creature 80575" }, { wait = 6 },
+  { lua = "ClearTarget() TargetByName('Kobold Tunneler', true) return 'asked'" }, { wait = 1 },
+  { lua = "return 'r combat=' .. tostring(UnitAffectingCombat('target'))" },
+  { mark = "l3" }, { say = ".list auras" }, { wait = 2 },
+  { step_back = 12 }, { wait = 2 },
+  { say = ".gm off" }, { wait = 1 }, { say = ".gm visible on" }, { wait = 1 },
+  { face = "target" }, { say = ".cast 770 triggered" }, { wait = 3 },
+  { mark = "l4" }, { say = ".list auras" }, { wait = 3 },
+  { lua = "return 'p2 near=' .. tostring(CheckInteractDistance('target', 3)) .. ' combat=' .. tostring(UnitAffectingCombat('target'))" },
+  { say = ".gm on" }, { wait = 3 },
+]
+checks = [
+  { expect = "17507", log = "chat", after = "l1", within = 3, min = 1, quote = "Passive Root after the 1st pull" },
+  { expect = "17507", log = "chat", after = "l4", within = 3, min = 1, quote = "Passive Root after the 2nd pull" },
+]

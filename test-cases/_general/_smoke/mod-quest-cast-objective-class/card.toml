@@ -1,0 +1,120 @@
+# mod-quest-cast-objective: quest 50319 "Snowball Wars: Episode I" (Mr. Mistletoe) asks for the spell Snowball (21343) cast on a
+# non-GM player of each class: quest_cast_objective rows idx 0..3 = Warlock (9), Priest (5), Mage (8), Warrior (1), `player_guid` 0
+# (any player that is not a GM). The module marks each row as a synthetic kill objective of the quest and credits it from
+# MCM_HOOK_SPELL_HIT_UNIT when the target player's class equals the row's (mod_quest_cast_objective.cpp). One accepts the quest
+# (`.quest add`, a FALLBACK: the giver stands on map 813), Two the Human Warrior is selected and `.cast 21343 triggered` throws
+# the snowball: the Warrior line of the quest log turns done, the other three stay open. The log is read with
+# GetQuestLogLeaderBoard. A second throw changes nothing (the objective needs 1).
+# NOT PROVEN HERE: the other classes (they need a bot of that class), the GM branch of quest 80606 (player_guid -1 needs a GM
+# target and a caster who is not that GM), the named-player rows 50321 (target guid 688152...).
+# World it needs: mod-quest-cast-objective loaded with the quest_cast_objective rows of 50319. NOT WITH: another card on
+# quest 50319 with the same character.
+
+companion = [{ name = "Two", role = "dps" }]   # without it Two never logs in (runs 20261223-010214 / 010327)
+timeout = 150
+trash = "n/a"
+trash_why = "no creature is involved"
+setup_reason = "the Setup adds the quest, installs the Lua recorder and helpers and targets the second character: the preamble is the measure itself"
+
+[needs]
+map = 0
+instanced = false
+module = "mod-quest-cast-objective"
+exclusive_world = false
+knobs = []
+needs_two_bot = true
+reload = false
+
+[card]
+id = "mod-quest-cast-objective-class"
+title = "mod-quest-cast-objective: a Snowball cast on the Warrior Two credits the Warrior line of quest 50319 and no other"
+family = "mod-smoke"
+generated_by = "hand"
+suites = []
+duration = "s"
+covers = [
+  "modules/mod-quest-cast-objective/src/mod_quest_cast_objective.cpp",
+  "sql:world.quest_cast_objective:entry=50319",
+]
+dungeon = ""
+depends = [
+  "core:modules/mod-quest-cast-objective/",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, quest 50319 added fresh, the recorder, Two selected"
+control = true
+timeout = 60
+actions = [
+  { mark = "s0" },
+  { say = ".gm on" },
+  { wait = 1 },
+  { say = ".namego Two" },   # FALLBACK, setup: Two stands next to One (a far Two lost the by-name target to the critter "Toad", run 20261219-012821)
+  { wait = 4 },
+  { say = ".bot stay Two" },   # FALLBACK, setup: the bot stays where it stands and does not follow One
+  { wait = 2 },
+  { mark = "ai" },   # `lab = false`: the release build, no knob boss
+  { lua = "TargetUnit('player') return 'qc self=' .. tostring(UnitName('target'))" },   # `.quest` acts on the selected player, and the bot lines above selected Two
+  { wait = 1 },
+  { say = ".quest remove 50319" },   # FALLBACK, setup: One without the quest (an earlier run may have left it)
+  { wait = 1 },
+  { say = ".quest add 50319" },   # FALLBACK, setup: the giver is far away (map 813); the accept is not the part under test
+  { wait = 2 },
+  { lua = "function qcboard() local out = '' local dn = 0 local wd = 0 for i = 1, GetNumQuestLogEntries() do local t = GetQuestLogTitle(i) if t == 'Snowball Wars: Episode I' then SelectQuestLogEntry(i) for j = 1, GetNumQuestLeaderBoards() do local d, ty, done = GetQuestLogLeaderBoard(j) out = out .. ' L' .. j .. '=' .. tostring(d) .. '|done=' .. tostring(done) if done then dn = dn + 1 if string.find(tostring(d), 'Warrior', 1, true) then wd = 1 end end end return 'qc board' .. out .. ' donecount=' .. dn .. ' warriordone=' .. wd end end return 'qc quest not in log' end TargetByName('Two') local _, c = UnitClass('target') return 'qc recorder ready target=' .. tostring(UnitName('target')) .. ' class=' .. tostring(c)" },
+  { wait = 1 },
+  { lua = "return qcboard()" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "qc recorder ready target=Two class=WARRIOR", log = "lua", after = "s0", within = 30, min = 1, premise = true, quote = "Premise: Setup: Two is selected and is a Warrior (the row's class 1); otherwise the card cannot be judged" },
+  { forbid = "qc quest not in log", log = "lua", after = "s0", within = 30, premise = true, quote = "Premise: Setup: One carries quest 50319 (`.quest add`)" },
+  { expect = "donecount=0 warriordone=0", log = "lua", after = "s0", within = 30, min = 1, premise = true, quote = "Premise: Setup: no objective of the quest is done before the throw" },
+]
+
+[[step]]
+name = "Throw"
+card_text = "Snowball (21343) on Two: the Warrior line is done, exactly one line is done, a second throw changes nothing"
+control = false
+timeout = 60
+actions = [
+  { mark = "c0" },
+  { lua = "TargetByName('Two') return 'qc target=' .. tostring(UnitName('target'))" },
+  { wait = 1 },
+  { say = ".cast 21343 triggered" },   # FALLBACK: the throw by GM (the snowball is no learned spell of One's)
+  { wait = 3 },
+  { lua = "return qcboard()" },
+  { wait = 0.5 },
+  { mark = "c1" },
+  { say = ".cast 21343 triggered" },
+  { wait = 3 },
+  { lua = "return 'qc again ' .. qcboard()" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "qc board", log = "lua", after = "c0", before = "c1", min = 1, premise = true, quote = "Premise: the quest log was read after the throw" },
+  { expect = "warriordone=1", log = "lua", after = "c0", before = "c1", min = 1, quote = "Expected: the Warrior line is done after one Snowball on Two (hook SPELL_HIT_UNIT, target class 1)" },
+  { expect = "donecount=1 warriordone=1", log = "lua", after = "c0", before = "c1", min = 1, quote = "Expected: exactly one line is done, the Warlock, Priest and Mage lines stay open (the class of the target decides)" },
+  { expect = "qc again", log = "lua", after = "c1", within = 20, min = 1, premise = true, quote = "Premise: the second read happened" },
+  { expect = "donecount=1 warriordone=1", log = "lua", after = "c1", within = 20, min = 1, quote = "Expected: a second Snowball on Two changes nothing (the objective needs 1)" },
+  { forbid_err = true, log = "console", after = "c0", quote = "Must not: a console error while the snowballs fly" },
+]
+
+[[step]]
+name = "End"
+card_text = "GM off"
+control = true
+timeout = 20
+actions = [
+  { say = ".gm off" },
+  { wait = 1 },
+]
+checks = []

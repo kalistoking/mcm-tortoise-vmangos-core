@@ -1,0 +1,52 @@
+# Card b141: the line after a far teleport reaches the server only once the client is in the new world (B141).
+# No wait between the `.go xyz` and the `.gps`: the run holds the `.gps` until the worldport ack is paid, so the
+# server answers it from the destination map. Before B141 it went out on the same frame as the teleport.
+timeout = 180
+
+[needs]
+instanced = false
+exclusive_world = true
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "b141"
+title = "Far teleport holds the next line"
+family = "b141"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+depends = [
+  "trt:Claude outputs/karty/test/b141.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "into the crypt (map 800) and .gps at once: answers from map 800"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".go xyz -11068 -1830 60 0" }, { wait = 6 },
+  { mark = "in" }, { say = ".go xyz -11145 -1805 -28.5 800" }, { say = ".gps" }, { wait = 8 },
+]
+checks = [
+  { expect = "Map: 800 (", log = "chat", after = "in", within = 6, quote = "Expected: .gps right after the teleport answers from the crypt (Map: 800)" },
+]
+
+[[step]]
+name = "Krok 2"
+card_text = "out (map 0) and .gps at once: answers from map 0"
+actions = [
+  { mark = "out" }, { say = ".go xyz -11068 -1830 60 0" }, { say = ".gps" }, { wait = 8 },
+]
+checks = [
+  { expect = "Map: 0 (", log = "chat", after = "out", within = 6, quote = "Expected: .gps right after the teleport answers from Deadwind Pass (Map: 0)" },
+  { forbid = "Map: 800 (", log = "chat", after = "out", within = 6, quote = "Must not: .gps still answers from the crypt" },
+]

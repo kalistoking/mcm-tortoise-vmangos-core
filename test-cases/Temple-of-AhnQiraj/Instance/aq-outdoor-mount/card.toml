@@ -1,0 +1,124 @@
+# Hand-written lab card (no generator): the AQ40 outdoor mount special case that left Spell.cpp for InstanceData::AllowsMountAt
+# (mod-temple-of-ahnqiraj). Setup source: Temple-of-AhnQiraj/Instance/aq-temple-triggers.
+# Outdoors spot: -8221.35 2014.34 129.07 (the temple entrance; creature 88075, Skeram, answered indoors on the first run); indoors spot: creature 88072 (the Master's Eye).
+# NEEDS mod-temple-of-ahnqiraj built and loaded in the world: without it map 531 runs rows scripts (a CPP world aborts on them) and the hook is not exercised.
+# UNVERIFIED: that the two spots are out- and indoors in the terrain data (`.gps` of each is not read here);
+# the first run reads which way each answers and moves a spot if it does not.
+# UNVERIFIED: the card has not been run; the first run on w1/w2 judges it.
+
+timeout = 380
+trash = "keep"
+trash_why = "the card plays at two spots of one fresh instance; no clause counts on the trash"
+
+[card]
+id = "aq-outdoor-mount"
+title = "Temple of Ahn'Qiraj: a mount works at the open-air entrance and is refused indoors"
+family = "aq"
+suites = ["TempleOfAhnQiraj"]
+duration = "m"
+covers = [
+  "modules/mod-temple-of-ahnqiraj/src/instance_temple_of_ahnqiraj.cpp",
+]
+dungeon = "Temple of Ahn'Qiraj"
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: a new instance at Huhuran, selected"
+control = true
+actions = [
+  { mark = "s0" },
+  { say = ".gm on" },   # FALLBACK, setup: GM for the hops and the reads
+  { wait = 1 },
+  { say = ".god on" },   # One cannot die: the fights are read, not survived
+  { wait = 1 },
+  { say = ".gm visible on" },   # FALLBACK, setup: One is visible (the lab account logs in GM-invisible)
+  { wait = 0.5 },
+  { lua = "function trtwatch() if not trtW then trtW = CreateFrame('Frame') local ev = { 'PLAYER_ENTER_COMBAT', 'PLAYER_LEAVE_COMBAT' } for i = 1, table.getn(ev) do trtW:RegisterEvent(ev[i]) end trtW:SetScript('OnEvent', function() if event == 'PLAYER_ENTER_COMBAT' then trtSwing = true elseif event == 'PLAYER_LEAVE_COMBAT' then trtSwing = false end end) end return 'watch' end function trtswing() if not trtSwing then trtSWT = GetTime() if AttackTarget then AttackTarget() else CastSpellByName('Attack') end end return tostring(trtSwing) end function trtpct(n) if UnitName('target') ~= n or UnitIsDead('target') then ClearTarget() TargetByName(n, true) end if UnitName('target') ~= n then return 100 end return UnitHealth('target') * 100 / UnitHealthMax('target') end function trtdead(n) TargetByName(n, true) if UnitName('target') == n and UnitIsDead('target') then return true end return false end function trtpm(n) for i = 1, GetNumPartyMembers() do if UnitName('party' .. i) == n then return 'party' .. i end end return nil end function trtkn(n, cmd) if trtks then if UnitName('target') ~= n or UnitIsDead('target') then trtks = nil trtkc = 0 return true end trtks = trtks + 1 if trtks > 8 then trtks = nil end return false end if UnitName('target') == n and not UnitIsDead('target') then SendChatMessage(cmd, 'SAY') trtks = 0 return false end trtkc = (trtkc or 0) + 1 if trtkc > 20 then trtkc = 0 return true end if math.floor(trtkc / 2) * 2 == trtkc then TargetNearestEnemy() else TargetByName(n, true) end return false end trtks = nil trtkc = 0 function trtbag() local n = 0 for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do local l = GetContainerItemLink(b, s) if l then local _, c = GetContainerItemInfo(b, s) n = n + (c or 1) end end end return n end function trtbuff(id) for i = 1, 40 do local _, _, _, _, _, _, _, _, _, sid = UnitBuff('target', i) if sid == id then return true end end return false end function trtgps() if not trtGF then trtGF = CreateFrame('Frame') trtGF:RegisterEvent('CHAT_MSG_SYSTEM') trtGF:SetScript('OnEvent', function() local _, _, x, y, z = string.find(tostring(arg1), 'X: ([%-%d%.]+)%s+Y: ([%-%d%.]+)%s+Z: ([%-%d%.]+)') if x then trtGX = tonumber(x) trtGY = tonumber(y) trtGZ = tonumber(z) end end) end return 'gps watch' end function trtunit(n) for i = 1, GetNumPartyMembers() do if UnitName('party' .. i) == n then return 'party' .. i end end for i = 1, 40 do local u = 'raid' .. i if UnitExists(u) and UnitName(u) == n then return u end end return nil end function trtcombat(n) local u = trtunit(n) if not u then return 'none' end return (UnitAffectingCombat(u) and 'yes' or 'no') end function trtpt(n) local u = trtunit(n) if not u then return -1 end return UnitPowerType(u) end function trtdistto(x, y) if not (trtGX and trtGY) then return -1 end return math.sqrt((trtGX - x) ^ 2 + (trtGY - y) ^ 2) end return 'helpers'" },   # the card's Lua helpers
+  { lua = "return trtgps()" },   # the `.gps` watch is armed
+  { lua = "return trtwatch()" },   # the swing watch is armed
+  { wait = 0.5 },
+  { say = ".go xyz -7527 -1225 285.73 0" },   # FALLBACK, setup: out of any instance (the street hop)
+  { wait = 6 },
+  { until = "return not IsInInstance()", every = 1, max = 30 },   # the cross-map hop has landed outside: a say sent while the client still loads is lost
+  { wait = 2 },
+  { mark = "ub" },
+  { say = ".instance unbind 531" },   # FALLBACK, setup: the next entry is a new instance
+  { wait_for = { log = "chat", text = "instances unbound: ", within = 10, after = "ub" } },   # read from the say: the reply can land before the wait's first tick
+  { say = ".go creature 88014" },   # FALLBACK, setup: into a fresh instance at Princess Huhuran's spot
+  { wait = 8 },
+  { say = ".trace mark setup" },   # FALLBACK, a GM read: the server names this instance's trace file, so the harvest finds a trace of its map
+  { wait = 1 },
+  { lua = "ClearTarget() return 'clear'" },   # the GM pick goes: the next pick is a player's
+  { until = "if UnitName('target') ~= 'Princess Huhuran' then TargetByName('Princess Huhuran', true) return false end return true", every = 0.5, max = 20 },
+  { mark = "gb" },
+  { say = ".gps" },   # FALLBACK, a GM read: its reply lands in chat inside the window, so the silence there is read, not assumed
+  { wait_for = { log = "chat", text = "X: ", within = 20, after = "gb" } },
+  { wait = 1 },
+  { mark = "ai" },
+  { say = ".npc aiinfo" },   # FALLBACK, a GM read: W2, the AI class of Princess Huhuran
+  { wait_for = { log = "chat", text = "AIName: ", within = 20, after = "ai" } },
+  { wait = 0.5 },
+  { mark = "aie" },
+  { lua = "ClearTarget() return 'clear'" },   # the GM pick goes: the next pick is a player's
+  { wait = 0.5 },
+  { mark = "su" },
+]
+checks = [
+  { expect = "AIName: ", log = "chat", after = "ai", before = "aie", min = 1, premise = true, quote = "Premise: W2: the `.npc aiinfo` reply of Princess Huhuran came (its class is the mode read, in the chat log: the module's class on a C++ world, CreatureEventAI on a rows world)" },
+  { forbid_err = true, log = "console", after = "s0", quote = "Must not: a console error while the Setup plays" },
+]
+
+[[step]]
+name = "Mount"
+card_text = "One mounts outdoors in AQ40 and is refused indoors"
+actions = [
+  { mark = "s9" },
+  { mark = "o" },
+  { say = ".go xyz -8221.35 2014.34 129.07 531" },   # FALLBACK: One at the temple's open-air entrance
+  { wait = 8 },
+  { lua = "ClearTarget() return 'clear'" },   # the GM pick goes
+  { wait = 0.5 },
+  { say = ".gm off" },   # FALLBACK: One is a player: a GM mounts anywhere
+  { wait = 1 },
+  { say = ".gm visible on" },
+  { wait = 0.5 },
+  { mark = "oc" },
+  { say = ".cast 458" },   # FALLBACK: Brown Horse, a plain mount spell
+  { wait = 4 },
+  { mark = "oe" },
+  { say = ".unaura 458" },   # FALLBACK: dismount
+  { wait = 1 },
+  { say = ".gm on" },
+  { wait = 1 },
+  { mark = "i" },
+  { say = ".go creature 88072" },   # FALLBACK: One at the Master's Eye in the twins' chamber, indoors
+  { wait = 8 },
+  { lua = "ClearTarget() return 'clear'" },   # the GM pick goes
+  { wait = 0.5 },
+  { say = ".gm off" },   # FALLBACK: One is a player: a GM mounts anywhere
+  { wait = 1 },
+  { say = ".gm visible on" },
+  { wait = 0.5 },
+  { mark = "ic" },
+  { say = ".cast 458" },   # FALLBACK: Brown Horse, a plain mount spell
+  { wait = 4 },
+  { mark = "ie" },
+  { say = ".unaura 458" },   # FALLBACK: dismount
+  { wait = 1 },
+  { say = ".gm on" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "aura+ player 458", log = "wire", after = "oc", before = "oe", min = 1, quote = "Expected: outdoors in AQ40 the mount spell works (instance_temple_of_ahnqiraj::AllowsMountAt: IsOutdoors)" },
+  { forbid = "cast failed 458", log = "wire", after = "oc", before = "oe", quote = "Must not: no refusal of the mount outdoors" },
+  { expect = "cast failed 458", log = "wire", after = "ic", before = "ie", min = 1, quote = "Expected: indoors in AQ40 the mount is refused (the map allows no mounts, the hook says no)" },
+  { forbid = "aura+ player 458", log = "wire", after = "ic", before = "ie", quote = "Must not: no mount aura indoors" },
+  { forbid_err = true, log = "console", after = "s9", quote = "Must not: a console error while the card plays" },
+]

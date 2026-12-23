@@ -1,0 +1,13 @@
+# sp_floor.tsv: the server's floor under every point sp_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Silverpine-Forest/sp_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	1293.20	1204.70	52.80	52.6902	65.882,63.329,59.873,52.690,52.352	down+4.200
+0	1293.20	1204.70	52.94	52.6902	65.882,63.329,59.873,52.690,52.352	down+4.060
+0	1310.51	1207.36	58.51	58.5113	65.643,58.511,53.735,52.574	down+6.464
+0	1310.51	1207.36	58.76	58.5113	65.643,58.511,53.735,52.574	down+6.214
+0	1409.68	1090.26	53.70	53.6854	62.875,53.685,52.578	down+8.347
+0	1409.68	1090.26	53.94	53.6854	62.875,53.685,52.578	down+8.107
+0	1409.70	960.30	51.50	51.5229	51.523	terrain+0.023
+0	1409.70	960.30	51.77	51.5229	51.523	

@@ -1,0 +1,66 @@
+# Camera spike 2 (P19), not a card: cam1 with the follow switched off first.
+# benilla-app player/camera_view.rs:387-396 lands FlipCameraYaw in the rig's one absolute yaw, and says the
+# auto-follow reels it back on Smart/Always, never on Never. The shipped `cameraSmoothStyle` is "1" (Smart,
+# cvars.rs:701-707), so cam1's turns were undone. "0" = Never. The zoom cap is 15 yd x
+# `cameraDistanceMaxFactor` (cvars.rs:694-700, 1..2), so "2" lets CameraZoomOut reach 30 yd.
+timeout = 240
+
+[needs]
+map = 229
+instanced = true
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "cam2"
+title = "Camera spike 2: yaw with the follow off"
+family = "cam2"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+state = "retired"
+retired_why = "camera spike 2 (P19), its answer is in trt's camera code"
+depends = [
+  "trt:Claude outputs/karty/test/cam2.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Kamera"
+card_text = "camera turning through Lua with follow off (cameraSmoothStyle 0) and zoom out to 30 yd"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { mark = "cv" }, { lua = "SetCVar('cameraSmoothStyle', '0') SetCVar('cameraDistanceMaxFactor', '2') return 'cvars ' .. tostring(GetCVar('cameraSmoothStyle')) .. ' ' .. tostring(GetCVar('cameraDistanceMaxFactor'))" },
+  { say = ".go object 232790" }, { wait = 8 },
+  { mark = "base" }, { shot = "base" },
+  { lua = "FlipCameraYaw(90) return 'yaw 90'" }, { wait = 2 },
+  { mark = "yaw90" }, { shot = "yaw90" },
+  { lua = "FlipCameraYaw(90) return 'yaw 180'" }, { wait = 2 },
+  { mark = "yaw180" }, { shot = "yaw180" },
+  { lua = "CameraZoomOut(10) return 'zoom out'" }, { wait = 2 },
+  { mark = "zoom" }, { shot = "zoom" },
+  { say = ".go object 232790" }, { wait = 6 },
+  { mark = "after_tp" }, { shot = "after_tp" },
+  { say = ".go forward 5" }, { wait = 4 },
+  { mark = "forward5" }, { shot = "forward5" },
+  { lua = "FlipCameraYaw(-90) return 'yaw -90'" }, { wait = 2 },
+  { mark = "yawm90" }, { shot = "yawm90" },
+  { lua = "SetCVar('cameraSmoothStyle', '1') SetCVar('cameraDistanceMaxFactor', '1') return 'cvars back'" }, { wait = 1 },
+]
+checks = [
+  { expect = "cvars 0 2", log = "lua", after = "cv", within = 5, min = 1, quote = "(precondition: the CVars were set)" },
+  { forbid_err = true, log = "console", after = "base", quote = "Must not: an error in the console" },
+  { eyes = "yaw90", quote = "Expected: view turned 90° against base (the character from the side)" },
+  { eyes = "yaw180", quote = "Expected: view of the character from the front (180° against base)" },
+  { eyes = "zoom", quote = "Expected: camera further than in yaw180" },
+  { eyes = "yawm90", quote = "Expected: view turned -90° against forward5" },
+]

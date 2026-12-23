@@ -1,0 +1,9 @@
+# aq20_floor.tsv: the server's floor under every point aq20_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Ruins-of-AhnQiraj/aq20_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+509	-9160.00	1715.00	41.70	41.6987	103.735,63.493,41.699	down+16.677
+509	-9160.00	1715.00	41.95	41.6987	103.735,63.493,41.699	down+16.427
+509	-9137.00	1599.20	26.84	26.8108	26.811,26.325,-8.354	
+509	-9038.84	1554.66	21.40	21.3855	127.503,21.385	up+106.103

@@ -1,0 +1,13 @@
+# es_floor.tsv: the server's floor under every point es_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Emerald-Sanctum/es_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+1	4819.10	-1746.30	1157.00	1156.9878	1156.988,1155.926	
+1	4819.10	-1746.30	1157.24	1156.9878	1156.988,1155.926	
+807	3256.00	3044.00	23.74	23.4862	23.486	
+807	3256.00	3044.00	25.00	23.4862	23.486	
+807	3279.00	3044.00	27.42	27.1688	27.169	
+807	3279.00	3044.00	28.00	27.1688	27.169	
+807	3305.00	3042.00	24.12	23.8748	23.875	
+807	3305.00	3042.00	25.30	23.8748	23.875	

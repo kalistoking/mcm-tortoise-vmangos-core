@@ -1,0 +1,46 @@
+# Card ungroup (B102 cleanup): a04-20261006-144639 ended between its second `.bot invite Two` and `.bot remove Two`,
+# so One has led a saved group with the bot ever since; the group holds the instance binds (`.instance unbind` answers
+# 0) and every a26 run went back into Dire Maul instance 102. This removes Two and checks One is ungrouped.
+grouped = true                                 # B104: it starts grouped on purpose
+timeout = 120
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "ungroup"
+title = "One leaves the group with the bot Two"
+family = "ungroup"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+depends = [
+  "trt:Claude outputs/karty/test/ungroup.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "`.bot remove Two`: One is not in a group, `.instance unbind all` then releases something or no group holds it."
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { mark = "u0" }, { say = ".bot remove Two" }, { wait = 6 },
+  # ungroup-20261006-161650: "Character 'Two' is not a module-owned bot" (Two is offline), party stayed 1 -- One leaves
+  { lua = "LeaveParty() return 'left'" }, { wait = 4 },
+  { lua = "return 'party=' .. GetNumPartyMembers() .. ' raid=' .. GetNumRaidMembers()" }, { wait = 1 },
+  { say = ".instance unbind all" }, { wait = 2 },
+]
+checks = [
+  { expect = "party=0 raid=0", log = "lua", after = "u0", within = 20, min = 1, quote = "Expected: One is not in a group" },
+]

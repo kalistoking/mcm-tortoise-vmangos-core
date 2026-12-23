@@ -1,0 +1,17 @@
+# Naxxramas Patchwerk SHEET (minimal)
+
+w2 lab runs Naxx scaled (conf 2026-10-30): timing cards with lab = false are judged only on w1 (rows); on w2 they are correctly "nelze posoudit".
+
+Generator: `test-cases/Naxxramas/naxx_cards.py`. One card, both worlds: C++ `modules/mod-naxxramas/src/boss_patchwerk.cpp:298-309`, rows `creature_ai_events 1602812 + creature_ai_scripts 1602812`.
+
+| row | mechanic | class | card | reason |
+|---|---|---|---|---|
+| PW-M1 | Enrage 28131 once below 5 % health; the emote `%s becomes enraged!` (broadcast_text 533385) after the cast | M | naxx-patchwerk-enrage [naxx-patchwerk-enrage green w1+w2 (q732, 10/0/0 each)] | C++ `boss_patchwerk.cpp:298-309`; rows `creature_ai_events 1602812 + creature_ai_scripts 1602812` |
+| PW-U1 | the retry of a refused cast (the next update) | U | naxx-patchwerk-enrage | LIMIT (decision 2026-12-13): no way to make the cast refuse from a card (the retry is the next update after a refused cast, only a failing Enrage cast shows it); a player sees the Enrage land one update later, i.e. not at all; the Enrage itself is judged by naxx-patchwerk-enrage |
+| PW-M2 | Hateful Strike 28308 every 1.2 s on the highest-health non-tank among the top 4 threat players in melee, +500 threat; Summon Player 20477 after 3 out-of-range fails | M | naxx-patchwerk-strike-summon-death (the repeat every 1.2 s and Summon Player after three strikes out of reach); the victim choice among several players: naxx-patchwerk-hateful-target (a mortal Two with 8 000 000 health in reach is struck; One is a god, so the absence of a strike on the tank is not judged), built, not run [newest: naxx-patchwerk-hateful-target green w1 q979 16/0/0, w2 q979 17/0/0; naxx-patchwerk-strike-summon-death green w1+w2 (q698, 20/0/0 each)] | boss_patchwerk.cpp:57, :142-236; green w1+w2 |
+| PW-M3 | Berserk 27680 at 7 min with the emote | M | naxx-patchwerk-berserk (rows, tested-scaled x0.1) + naxx-patchwerk-berserk-cpp (w2: green, q500, 10/0/0, 2026-12-09) [newest: naxx-patchwerk-berserk green w1+w2 (q732, 10/0/0 each); naxx-patchwerk-berserk-cpp green w2 (q589, 10/0/0)] | boss_patchwerk.cpp:56, :316-325; green w1+w2 |
+| PW-M4 | Slime Bolt 32309 from 7:30, every 5 s | M | the same two cards (Slime Bolt at 45 s then every 5 s, scaled) naxx-patchwerk-berserk (Slime Bolt at 45 s, repeat 4..7 s, none before 43 s): green on w1+w2 (q1049 w2, q1050 w1, 2026-12-12) | boss_patchwerk.cpp:61-62, :333-339; U: no card yet |
+| PW-M5 | the pull line (one of two, once), slot 9 = 1, his death line, slot 9 = 3, the exit 533005 opens | boss_patchwerk.cpp:262, death | naxx-patchwerk-strike-summon-death [newest: naxx-patchwerk-strike-summon-death green w1+w2 (q698, 20/0/0 each)] | green w1+w2 |
+| PW-M6 | a wipe: slot 9 = 2 (never 3), the exit stays shut, Patchwerk back at full health | boss_patchwerk.cpp reset | naxx-patchwerk-wipe [newest: naxx-patchwerk-wipe green w1+w2 (q695, 12/0/0 each)] | green w1+w2 |
+
+Flat decisions: a30p5p/pc/pc1 (the single-player flat): ported as PW-M2/M5, enrage and berserk cards; dropped as scaffolding: the linked-trash forbids (the old trash sweep), the .npc aiinfo and module-state reads. a30p5pw/pwc (the wipe flat): ported as PW-M6 and the pull/death clauses of PW-M5/M2; the respawn-after-kill read (`.respawn` on the corpse) is kept-gap (a known red on the rows world). a30p5pg/pgc (five players): the victim order of Hateful Strike, the Divine Shield and dead-Mago cases are kept-gap until a five-player card exists.

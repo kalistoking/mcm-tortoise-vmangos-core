@@ -1,0 +1,11 @@
+# sw_floor.tsv: the server's floor under every point sw_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Swamp-of-Sorrows/sw_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-10226.80	-3321.30	22.40	22.3343	22.334	
+0	-10226.80	-3321.30	22.58	22.3343	22.334	
+0	-9898.50	-3724.60	22.21	21.9582	21.958	
+0	-9898.50	-3724.60	22.42	21.9582	21.958	
+0	-9780.00	-3830.00	21.00	21.8198	21.820	terrain+0.820
+0	-9780.00	-3830.00	22.07	21.8198	21.820	

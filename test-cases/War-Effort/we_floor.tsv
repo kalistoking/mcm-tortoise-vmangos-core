@@ -1,0 +1,25 @@
+# we_floor.tsv: the server's floor under every point we_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/War-Effort/we_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-5582.00	-526.00	400.76	400.7624	415.271,400.762,400.027	down+7.791
+0	-5582.00	-526.00	401.01	400.7624	415.271,400.762,400.027	down+7.541
+0	-4930.90	-1230.05	501.64	501.6528	702.223,501.653	up+0.013
+0	-4930.90	-1230.05	501.90	501.6528	702.223,501.653	down+85.923
+1	-8062.00	1518.00	2.61	2.6084	2.608	
+1	-8062.00	1518.00	2.86	2.6084	2.608	
+1	-7324.39	657.31	1.27	1.2664	1.266	
+1	-7324.39	657.31	1.52	1.2664	1.266	
+1	-7180.80	544.70	5.31	5.3083	5.308	
+1	-7180.80	544.70	5.56	5.3083	5.308	
+1	-6996.00	956.00	13.63	13.3823	13.382,10.164	
+1	-6996.00	956.00	14.50	13.3823	13.382,10.164	
+1	-6992.00	950.00	12.31	12.3120	12.312,11.424	
+1	-6992.00	950.00	12.56	12.3120	12.312,11.424	
+1	-6966.00	944.00	13.56	13.3139	13.314	
+1	-6966.00	944.00	14.50	13.3139	13.314	
+1	1585.32	-4174.46	39.34	39.0910	39.091,10.204	
+1	1585.32	-4174.46	39.50	39.0910	39.091,10.204	
+1	1658.26	-4110.67	34.04	33.8973	33.897,7.085	
+1	1658.26	-4110.67	34.15	33.8973	33.897,7.085	

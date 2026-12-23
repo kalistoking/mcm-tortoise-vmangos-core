@@ -1,0 +1,60 @@
+# Camera spike 3 (P19), not a card: does the camera-view drain run in live at all?
+# cam1/cam2 showed no turn and no zoom, yet lua.log says FlipCameraYaw/CameraZoomOut ran. The drain
+# (benilla-app player/camera_view.rs:314) mirrors a SaveView into the CVars cameraDistanceB /
+# cameraPitchB / cameraYawB (VIEW_CVARS[2], SaveView(3)), and the yaw saved is cam.yaw - facing. So:
+#  - the B CVars change after SaveView(3)  -> the drain runs;
+#  - cameraYawB moves by ~90 after FlipCameraYaw(90) + SaveView(3) -> the flip lands on the rig and
+#    something later (the shot? the seat?) is what hides it;
+#  - cameraDistanceB grows after CameraZoomOut -> the zoom lands too.
+timeout = 200
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "cam3"
+title = "Camera spike 3: is the view drain running"
+family = "cam3"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+state = "retired"
+retired_why = "camera spike 3 (P19), cam3-20261004-113312 answered it"
+depends = [
+  "trt:Claude outputs/karty/test/cam3.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Kamera"
+card_text = "SaveView mirrors the camera pose into the CVars cameraDistanceB/PitchB/YawB; they should change after FlipCameraYaw and CameraZoomOut"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { lua = "function trtb() return GetCVar('cameraDistanceB') .. ' ' .. GetCVar('cameraPitchB') .. ' ' .. GetCVar('cameraYawB') end return 'b0 ' .. trtb()" },
+  { mark = "s1" }, { lua = "SaveView(3) return 'saved'" }, { wait = 2 },
+  { lua = "return 'b1 ' .. trtb()" },
+  { mark = "s2" }, { lua = "FlipCameraYaw(90) return 'flip'" }, { wait = 1 },
+  { lua = "SaveView(3) return 'saved'" }, { wait = 2 },
+  { lua = "return 'b2 ' .. trtb()" },
+  { shot = "flip" },
+  { mark = "s3" }, { lua = "CameraZoomOut(5) return 'zoom'" }, { wait = 3 },
+  { lua = "SaveView(3) return 'saved'" }, { wait = 2 },
+  { lua = "return 'b3 ' .. trtb()" },
+  { shot = "zoom" },
+  { lua = "ResetView(3) return 'reset'" }, { wait = 1 },
+]
+checks = [
+  { expect = "b1 ", log = "lua", after = "s1", within = 5, min = 1, quote = "(reading the CVars after SaveView)" },
+  { forbid_err = true, log = "console", after = "s1", quote = "Must not: an error in the console" },
+]

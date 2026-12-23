@@ -1,0 +1,81 @@
+# Card zoom-proof (B109, the owner’s call of 2026-10-06): the face step's
+# camera frames the target by its size. Release trt-0.2.0-bf5cb8f-b0c3e9c08 (benilla 0c3e9c08).
+#   Krok 1  the giant: AQ20 Anubisath Guardian 87491 (the face-proof fight) -- the whole guardian in frame, feet to
+#           head; trt.log names the height "by its model" and a camera further back than 9 yd.
+#   Krok 2  a normal-sized mob in the same run: Twilight Geolord 43017 (Silithus, a lone humanoid) -- the camera stays at today's 9 yd and One is
+#           clearly visible.
+timeout = 300
+
+[needs]
+instanced = false
+exclusive_world = true
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "zoom-proof"
+title = "Size-aware face camera: Anubisath Guardian and Twilight Geolord"
+family = "zoom-proof"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+state = "retired"
+retired_why = "the size-aware face camera's proof, done"
+depends = [
+  "trt:Claude outputs/karty/test/zoom-proof.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1 (obr)"
+card_text = "Anubisath Guardian wholly in frame from feet to head, One in front of the camera"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go xyz -8370 1500 40 1" }, { wait = 6 },
+  { say = ".instance unbind 509" }, { wait = 2 },
+  { say = ".go creature 87491" }, { wait = 8 },                       # Anubisath Guardian
+  { say = ".gm off" }, { wait = 2 }, { say = ".gm visible on" }, { wait = 1 },
+  { lua = "ClearTarget() TargetByName('Anubisath Guardian', true) return 'asked'" }, { wait = 1 },
+  { mark = "g0" }, { face = "target" },   # the spell form (.damage N 3 403), not .cometome: no clause here rests on One's own melee (maintainer's ruling of 2026-10-07) and .cometome stood the mob on One's spot -- zoom-proof-20261007-005718's Geolord at 0.0 yd, One inside it; pulled by a spell the mob runs in and stops at melee reach, in front of One
+  { until = "if UnitName('target') ~= 'Anubisath Guardian' then TargetByName('Anubisath Guardian', true) end return (UnitAffectingCombat('target') and true or false)", say = ".damage 100 3 403", every = 2, max = 15, mark = "g1", face = true },
+  { until = "if UnitName('target') ~= 'Anubisath Guardian' then TargetByName('Anubisath Guardian', true) end return false", say = ".damage 100 3 403", every = 1, max = 10, face = true },
+  { face = "target" }, { shot = "g1+11" }, { wait = 2 },
+]
+checks = [
+  { expect = "by its model", log = "trt", after = "g0", min = 5, quote = "Expected: the guardian’s height from the model (not from combat reach)" },
+  { forbid = "camera 9.0 yd", log = "trt", after = "g0", quote = "Must not: at the giant the camera at today’s 9 yd" },
+  { forbid = "face target -> no answer", log = "trt", after = "g0", quote = "Must not: a turn without an answer" },
+  { forbid = "swing refused: facing", log = "wire", after = "g1", quote = "Must not: „You are facing the wrong way!“ (the facing rule)" },
+  { eyes = "g1+11", quote = "Expected: the whole guardian in frame from feet to head, One in front of the camera" },
+  { forbid_err = true, log = "console", after = "g0", quote = "Must not: an error in the console" },
+]
+
+[[step]]
+name = "Step 2 (ordinary mob)"
+card_text = "Twilight Geolord in frame, camera at 9 yd, One well visible"
+actions = [
+  { lua = "ClearTarget() return 'cleared'" }, { wait = 1 },
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".go creature 43017" }, { wait = 10 },                      # Twilight Geolord, Silithus (a lone humanoid; the AQ20 warrior stood in a pack)
+  { say = ".gm off" }, { wait = 2 }, { say = ".gm visible on" }, { wait = 1 },
+  { lua = "ClearTarget() TargetByName('Twilight Geolord', true) return 'asked'" }, { wait = 1 },
+  { mark = "w0" }, { face = "target" },
+  { until = "if UnitName('target') ~= 'Twilight Geolord' then TargetByName('Twilight Geolord', true) end return (UnitAffectingCombat('target') and true or false)", say = ".damage 100 3 403", every = 2, max = 15, mark = "w1", face = true },
+  { until = "if UnitName('target') ~= 'Twilight Geolord' then TargetByName('Twilight Geolord', true) end return false", say = ".damage 100 3 403", every = 1, max = 10, face = true },
+  { face = "target" }, { shot = "w1+11" }, { wait = 2 },
+]
+checks = [
+  { expect = "camera 9.0 yd", log = "trt", after = "w0", min = 5, quote = "Expected: at an ordinary mob the camera at today’s 9 yd" },
+  { forbid = "face target -> no answer", log = "trt", after = "w0", quote = "Must not: a turn without an answer" },
+  { forbid = "swing refused: facing", log = "wire", after = "w1", quote = "Must not: „You are facing the wrong way!“ (the facing rule)" },
+  { eyes = "w1+11", quote = "Expected: Twilight Geolord in front of One, One well visible" },
+  { forbid_err = true, log = "console", after = "w0", quote = "Must not: an error in the console" },
+]

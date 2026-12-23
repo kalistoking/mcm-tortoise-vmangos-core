@@ -1,0 +1,9 @@
+# uc_floor.tsv: the server's floor under every point uc_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Undercity/uc_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	1295.50	309.00	-59.00	-59.0573	13.080,-59.057,-60.083	down+25.538
+0	1295.50	309.00	-58.81	-59.0573	13.080,-59.057,-60.083	down+25.348
+0	1420.00	284.00	-62.20	-62.1764	61.589,0.653,-62.176	up+0.024
+0	1420.00	284.00	-61.93	-62.1764	61.589,0.653,-62.176	down+56.878

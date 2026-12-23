@@ -1,0 +1,72 @@
+# B321 box 12.7, deliberate case 2 of 2: `client_not_shown` ("server ano, klient ne").
+# The GM writes a `.trace mark b321w2` line into the instance's trace, and a `wait_for` on the trace waits for that line
+# with a `shown` text the client's wire log never writes. The server line is there, the client's is not, so the
+# EXPECTED outcome is the krok "Server ano, klient ne" nelze posoudit, the run stopped there, and `verdict.json`
+# `stop_class = "client_not_shown"` (spec 7.2). A pass, a FAILED with `server_not_done`, or no stop_class is the
+# box's failure.
+# The mark is said right before the wait, so it is in the wait's first fetch (the catch-up) and counts as the wait's
+# only by its own wall time with a MEASURED VM skew (spec 7.1, HISTORY_SKEW 3 s). trt.log shows the skew beside the
+# anchor: a run whose skew is "not measured" sees the line as history, ends `server_not_done`, and is not evidence for
+# this case (rerun it, do not count it as the box's failure).
+# Where: as b321w1 (fresh BRD at Windsor g47622, i2 or i3 with ServerTrace.Enable = 1).
+# Time: ~40 s in the world, plus the frame.
+timeout = 180
+
+[needs]
+map = 230
+instanced = true
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "b321w2"
+title = "BRD: wait_for on the trace, a mark the client never shows -> client_not_shown (B321 12.7 case 2)"
+family = "b321"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+depends = [
+  "trt:Claude outputs/karty/test/b321w2-client-not-shown.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Scene"
+card_text = "new BRD instance at Windsor, trash gone"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { mark = "ts" }, { say = ".trace status" }, { wait = 1 },
+  { scene = { creature = 47622, fresh = true, clear = "trash", r = 120, dist = 8, party = false } },
+  { wait_streamed = true, within = 60 },
+]
+checks = [
+  { forbid_err = true, log = "console", after = "ts", quote = "Must not: an error in the console" },
+]
+
+[[step]]
+name = "Server ano, klient ne"
+card_text = "mark b321w2 is in the trace, the client will never show it: verdict server yes, client no"
+actions = [
+  { mark = "mk" }, { say = ".trace mark b321w2" },
+  { wait_for = { log = "trace", text = "mark\t...\tb321w2", within = 10, shown ={ log = "wire", text = "b321w2-never-written-by-the-client", within = 3 } } },
+]
+checks = [
+  { expect = "trace mark b321w2 | map 230", log = "chat", after = "mk", within = 3, min = 1, quote = "`.trace mark` written to the BRD trace (without it cannot be judged)" },
+]
+
+[[step]]
+# The state the card needs: the trace on.
+name = "Trace (kontrola)"
+control = true
+checks = [
+  { expect = "trace: on, dir", log = "chat", after = "ts", within = 3, min = 1, quote = "State: trace is enabled on the world (ServerTrace.Enable = 1); otherwise cannot be judged" },
+]

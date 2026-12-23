@@ -1,0 +1,57 @@
+# Card b110 (B110, the `step_back` action): .cometome stands the mob on One's spot (0.0 yd), so a shot shows the mob
+# inside One; `{ step_back = 4 }` walks One 4 yd straight away from his target and turns him back to it, and the shot
+# after it must show One beside the mob, facing it. A Kobold Vermin (6) in Northshire, guid 79992.
+# Log: trt.log writes `test: step back 4.0 yd -> <d> yd from <guid>` (the yards asked, the distance reached);
+# `.gps` with the mob targeted is the server's word on where it stands.
+timeout = 180
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "b110"
+title = "B110 step_back after .cometome"
+family = "b110"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+depends = [
+  "trt:Claude outputs/karty/test/b110.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "after .cometome the kobold stands inside One; after step_back 4 One stands next to it (about 4 yd), facing it"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go creature 79992" }, { wait = 6 },
+  { lua = "ClearTarget() TargetByName('Kobold Vermin', true) return 'target=' .. tostring(UnitName('target'))" }, { wait = 1 },
+  { say = ".gm off" }, { wait = 1 }, { say = ".gm visible on" }, { wait = 1 },
+  { mark = "come" }, { say = ".cometome" },
+  { until = "return CheckInteractDistance('target', 3) and true or false", every = 1, max = 12, face = true },
+  { until = "return false", every = 1, max = 2, face = true },
+  { face = "target" }, { shot = "come+4" },
+  { mark = "back" }, { step_back = 4 }, { wait = 1 },
+  { lua = "return 'near=' .. tostring(CheckInteractDistance('target', 3)) .. ' far=' .. tostring(CheckInteractDistance('target', 2))" },
+  { shot = "back+2" },
+  { say = ".gm on" }, { wait = 18 },   # b110-20261007-101700: the back+20 windows were clipped by the step's end
+]
+checks = [
+  { expect = "test: step back 4.0 yd -> ", log = "trt", after = "back", within = 5, min = 1, quote = "Expected: One stepped back 4 yd from the target and turned back" },
+  { forbid = "blocked after", log = "trt", after = "back", within = 5, quote = "Must not: the retreat stopped by a wall" },
+  { eyes = "come+4", quote = "Expected (control): the kobold stands inside One or right against them" },
+  { eyes = "back+2", quote = "Expected: One stands next to the kobold (a few yards), facing it; the kobold wholly in frame" },
+]

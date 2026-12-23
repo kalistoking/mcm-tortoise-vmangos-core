@@ -1,0 +1,46 @@
+# The attach-mode SOAP console (trt main fcacc511, docs/attach-mode.md "SOAP console") on lab-w1, the first live use.
+# The card sends `server info` over SOAP: trt writes `> server info`, the marker `[console soap:<world>] server info` and the
+# core's reply lines into console.log (the core does not log a SOAP command's output). The reply carries "Core revision:"
+# (Commands.cpp HandleServerInfoCommand) and "Server uptime:" (mangos_string 13).
+# Krok 2 toggles a module only if the world loads one: left out on purpose until the lab’s w1 build says which modules it has.
+# Where: an attached world with `[attach] soap` in the profile (w1 after the lab’s TortoiseBots + SOAP rebuild). Takes WORLD.lock:
+# no other slot may hold a lease while it runs. Time: ~15 s in the world.
+timeout = 120
+
+[needs]
+instanced = false
+exclusive_world = true
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "b321s1"
+title = "SOAP console in attach mode: server info arrives and the reply is in console.log"
+family = "b321"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+depends = [
+  "trt:Claude outputs/karty/test/b321s1-soap-console.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "trt sends `server info` over SOAP; the core’s answer is in console.log"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { mark = "s1" }, { console = "server info" }, { wait = 2 },
+]
+checks = [
+  { expect = "server info", log = "console", after = "s1", within = 5, min = 1, quote = "State: trt recorded the sent line; otherwise cannot be judged" },
+  { expect = "Core revision:", log = "console", after = "s1", within = 5, min = 1, quote = "Expected: the core’s answer over SOAP (Core revision)" },
+  { expect = "Server uptime:", log = "console", after = "s1", within = 5, min = 1, quote = "Expected: the core’s answer over SOAP (Server uptime)" },
+]

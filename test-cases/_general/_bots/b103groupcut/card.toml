@@ -1,0 +1,46 @@
+# Card b103groupcut: as b103group, but the run is cut by its timeout after the invite (a run that dies grouped, as a04 did).
+# Card b103group (B103 setup): One invites the bot Two and stays grouped, so the next run logs in with a group list --
+# the trigger of B103 (PARTY_LEADER_CHANGED at login before any battlefield-queue push). Run b103 after, ungroup last.
+companion = "Two"                              # the bot joins the group
+timeout = 100
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = true
+reload = false
+
+[card]
+id = "b103groupcut"
+title = "One leads a group with the bot Two and stays in it"
+family = "b103"
+generated_by = "hand"
+suites = []
+duration = "s"
+covers = []
+dungeon = ""
+state = "retired"
+retired_why = "B103's timeout-cut variant of the b103group setup, B103 is done"
+depends = [
+  "trt:Claude outputs/karty/test/b103groupcut.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One", "Two"]
+group = true
+
+[[step]]
+name = "Krok 1"
+card_text = "`.bot add Two`, `.bot invite Two`: One je ve skupinÄ› a zĹŻstane v nĂ­ i po odhlĂˇĹˇenĂ­."
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { mark = "g0" }, { say = ".bot add Two" }, { wait = 8 },
+  { say = ".bot invite Two" }, { wait = 4 },
+  { lua = "return 'party=' .. GetNumPartyMembers()" }, { wait = 120 },
+]
+checks = [
+  { expect = "party=1", log = "lua", after = "g0", within = 30, min = 1, quote = "Expected: One is in a group with Two" },
+]

@@ -1,0 +1,120 @@
+# Two TW_SHOP Buy messages for one item, sent by one Lua action (so one step and one client frame), with the balance
+# set to 60 tokens and the item priced 40: exactly one purchase. mod-shop settles the balance with a direct UPDATE
+# before it grants the item (mod_shop.cpp Buy), so the second message finds 20 tokens and answers `notenoughtokens`.
+# The server handles addon messages one after the other on the world thread; the card proves that outcome (one
+# `BuyResult:ok`, one `BuyResult:notenoughtokens`, balance 20, one new item in the bag, one new `shop_logs` row), it
+# cannot make two threads race. Mechanisms the lab proved (the lab notes smoke2a/transmog2, Easter eg-refund):
+# `.shop log` on the selected self names the account and prints its rows, `.balance <account> <n>` adds tokens,
+# `TW_SHOP\tBalance|Buy:<item>` addon messages, the bag scan by GetContainerItemLink.
+# World it needs: a world with mod-shop loaded and the shop_items row item 20371 price 40 (t1_tw7live clones have it;
+# check `SELECT price FROM shop_items WHERE item = 20371`). The account's token balance is left at 20 (the account's,
+# harmless; the next run sets it to 60 again). NOT WITH: another card that buys from the shop on the same account.
+
+timeout = 150
+trash = "n/a"
+trash_why = "no creature is involved"
+setup_reason = "the Setup installs the Lua recorder and helpers and sets the account's balance: the preamble is the measure itself"
+
+[needs]
+map = 0
+instanced = false
+module = "mod-shop"
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "mod-shop-double-buy"
+title = "mod-shop: two Buy messages in one step for one item give one purchase"
+family = "mod-smoke"
+generated_by = "hand"
+suites = []
+duration = "s"
+covers = [
+  "modules/mod-shop/src/mod_shop.cpp",
+  "sql:world.shop_items:item=20371",
+]
+dungeon = ""
+depends = [
+  "core:modules/mod-shop/",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, the recorder and helpers, the account and its balance set to 60 tokens"
+control = true
+timeout = 60
+actions = [
+  { mark = "s0" },
+  { say = ".gm on" },
+  { wait = 1 },
+  { mark = "ai" },   # `lab = false`: the release build, no knob boss
+  { lua = "SH = {} SHA = nil SHB = nil SHX = nil SHL = 0 function shev() if event == 'CHAT_MSG_ADDON' then if arg1 == 'TW_SHOP' then table.insert(SH, arg1 .. '|' .. arg2) end return end local t = arg1 if not t then return end local _, _, a, n = string.find(t, 'Current tokens on accouns (%S+) : (%-?%d+)') if a then SHA = a SHB = tonumber(n) SHX = 1 end _, _, a, n = string.find(t, 'Account (%S+) now has (%-?%d+) coins') if a then SHA = a SHB = tonumber(n) SHX = 1 end if string.find(t, 'spent 40 tokens on item 20371', 1, true) then SHL = SHL + 1 end end if not SHF then SHF = CreateFrame('Frame') SHF:RegisterEvent('CHAT_MSG_SYSTEM') SHF:RegisterEvent('CHAT_MSG_ADDON') SHF:SetScript('OnEvent', shev) end function shcount(s) local n = 0 for i = 1, table.getn(SH) do if string.find(SH[i], s, 1, true) then n = n + 1 end end return n end function shbag(e) local c = 0 for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do local l = GetContainerItemLink(b, s) if l and string.find(l, 'item:' .. e .. ':', 1, true) then local _, n = GetContainerItemInfo(b, s) c = c + (n or 1) end end end return c end return 'sh recorder ready'" },
+  { wait = 0.5 },
+  { lua = "TargetUnit('player') local n = shbag(20371) if n > 0 then SendChatMessage('.additem 20371 -' .. n, 'SAY') end return 'sh clear ' .. n" },   # a clean-bag premise: `.additem` with a negative count refuses more than One holds, so the count is read first and every item goes; the first Buy has a free slot and the second reaches the token check (not bagsfulloralreadyhaveitem)
+  { wait = 1 },
+  { lua = "TargetUnit('player') return 'self'" },
+  { wait = 0.5 },
+  { say = ".shop log" },   # a GM read: the account's name and tokens (first line) and One's shop rows
+  { wait = 3 },
+  { lua = "SHL0 = SHL SHL = 0 return 'sh account=' .. tostring(SHA) .. ' tokens=' .. tostring(SHB) .. ' logrows=' .. SHL0" },
+  { wait = 0.5 },
+  { lua = "if SHA and SHB and SHB ~= 60 then SHX = nil SendChatMessage('.balance ' .. SHA .. ' ' .. (60 - SHB), 'SAY') end return 'sh balance asked from ' .. tostring(SHB)" },
+  { wait = 3 },
+  { lua = "SendAddonMessage('TW_SHOP', 'Balance', 'GUILD') return 'sh balance read'" },
+  { wait = 2 },
+  { lua = "return 'sh setup addon=' .. table.concat(SH, ';')" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "sh recorder ready", log = "lua", after = "s0", within = 20, min = 1, premise = true, quote = "Premise: Setup: the Lua chunk compiled and ran" },
+  { expect = "sh account=", log = "lua", after = "s0", within = 20, min = 1, premise = true, quote = "Premise: Setup: `.shop log` named the account (a name, not nil)" },
+  { forbid = "sh account=nil", log = "lua", after = "s0", within = 20, premise = true, quote = "Premise: Setup: the account name was read" },
+  { expect = "TW_SHOP|Balance:60", log = "lua", after = "s0", within = 30, min = 1, premise = true, quote = "Premise: Setup: the account holds exactly 60 tokens" },
+]
+
+[[step]]
+name = "Two buys"
+card_text = "Two Buy:20371 messages in one Lua action: one BuyResult ok, one notenoughtokens, balance 20, one new item, one new log row"
+control = false
+timeout = 60
+actions = [
+  { mark = "b0" },
+  { lua = "SH = {} SHN0 = shbag(20371) SendAddonMessage('TW_SHOP', 'Buy:20371', 'GUILD') SendAddonMessage('TW_SHOP', 'Buy:20371', 'GUILD') return 'sh two buys sent, bag before=' .. SHN0" },
+  { wait = 4 },
+  { lua = "SendAddonMessage('TW_SHOP', 'Balance', 'GUILD') return 'sh balance asked'" },
+  { wait = 2 },
+  { say = ".shop log" },
+  { wait = 3 },
+  { lua = "local ok = shcount('BuyResult:ok') local no = shcount('BuyResult:notenoughtokens') local d = shbag(20371) - SHN0 return 'sh result ok=' .. ok .. ' notenough=' .. no .. ' bagdelta=' .. d .. ' newlogrows=' .. (SHL - SHL0) .. ' addon=' .. table.concat(SH, ';')" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "sh result ok=1 notenough=1 bagdelta=1", log = "lua", after = "b0", within = 20, min = 1, quote = "Expected: exactly one purchase: one BuyResult:ok, the other notenoughtokens, one new item (mod_shop.cpp Buy: direct UPDATE before the grant)" },
+  { expect = "TW_SHOP|Balance:20", log = "lua", after = "b0", within = 20, min = 1, quote = "Expected: the balance was deducted once (60 - 40 = 20)" },
+  { forbid = "TW_SHOP|Balance:-", log = "lua", after = "b0", within = 20, quote = "Must not: a negative balance" },
+  { expect = "TW_SHOP|BuyResult:ok", log = "lua", after = "b0", within = 20, min = 1, quote = "Expected: the first message is answered ok" },
+  { expect = "TW_SHOP|BuyResult:notenoughtokens", log = "lua", after = "b0", within = 20, min = 1, quote = "Expected: the second message is refused for tokens" },
+  { expect = "newlogrows=1 ", log = "lua", after = "b0", within = 20, min = 1, quote = "Expected: one new shop_logs row (`.shop log` lists one more 'spent 40 tokens on item 20371' than before)" },
+  { forbid_err = true, log = "console", after = "b0", quote = "Must not: a console error while the two buys play" },
+]
+
+[[step]]
+name = "End"
+card_text = "GM off"
+control = true
+timeout = 20
+actions = [
+  { say = ".gm off" },
+  { wait = 1 },
+]
+checks = []

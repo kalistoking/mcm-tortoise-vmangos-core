@@ -1,0 +1,48 @@
+# sprint-4 10.3, the deliberate wrong build: the card asks `[preconditions] build = "deadbeef"`, a core sha no world
+# runs. The EXPECTED outcome is the generated step "Preconditions" cannot be judged with the reason
+# `precondition build deadbeef -- the core reports build "<sha>"`, the run ended within 30 s of the world (exit 6), and no
+# step of the card started. A pass, a FAILED, or a run that reaches "Step 1" is the box's failure.
+# Where: any world whose core answers `.trace state` (B321: i2, i3, w1). No bots, no console: w1 can run it.
+# Time: ~20 s in the world.
+timeout = 120
+
+[needs]
+instanced = false
+exclusive_world = true
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "b103w"
+title = "Precondition: build deadbeef on a world with a different core -> cannot be judged within 30 s (sprint-4 10.3)"
+family = "b103"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+state = "retired"
+retired_why = "B103's wrong-build proof, trt's own tests keep the build precondition"
+depends = [
+  "trt:Claude outputs/karty/test/b103w-wrong-build.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[preconditions]
+build = "deadbeef"
+
+[[step]]
+name = "Krok 1"
+card_text = "it must not start: the build precondition failed"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { mark = "k1" }, { say = ".trace status" }, { wait = 1 },
+]
+checks = [
+  { expect = "trace: on, dir", log = "chat", after = "k1", within = 3, min = 1, quote = "Step 1 should not start at all" },
+]

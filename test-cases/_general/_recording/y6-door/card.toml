@@ -1,0 +1,57 @@
+# Card y6-door (Y's Episode 1, segment 3 -- E10 on Rhahk'Zor's door rule): Rhahk'Zor (644, guid 79168) is
+# EventAI with no script_name in t1_world; rule 64402 (on death) opens the Factory Door 30533 (command 11) and sets slot
+# 2 = 3. A fresh instance, One 10 yd north of him facing south -- he and the door 9 yd beyond him in one line -- he is
+# killed, the door opens, ~30 s held, recording only. y6-door-20261007-110523: `go+ 13965 state 1` (closed) at
+# -191.4 -457.4 on arrival, `go~ 13965 state 1 -> 0` in the tick of his `hp- 644 0/5357`.
+timeout = 240
+
+[needs]
+map = 36
+instanced = true
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "y6-door"
+title = "Y6 Rhahk'Zor's door rule, held for a recording"
+family = "y6"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+state = "retired"
+retired_why = "Dev Log episode 6 recording hold"
+depends = [
+  "trt:Claude outputs/karty/test/y6-door.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "One stands by Rhahk'Zor, he dies and the Factory Door behind him opens, ~30 s"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".instance unbind all" }, { wait = 2 },
+  { say = ".go creature 79168" }, { wait = 8 },
+  { say = ".go xyz -192.9 -438.2 54.43 36" }, { wait = 3 },
+  { lua = "ClearTarget() TargetByName(\"Rhahk'Zor\", true) return 'asked'" }, { wait = 1 },
+  { mark = "t" }, { lua = "return 'target=' .. tostring(UnitName('target'))" },
+  { face = "target" }, { wait = 3 },
+  { say = ".gm visible on" }, { wait = 1 },   # GM stays on: he must not pull One before the kill
+  { mark = "kill" }, { say = ".damage 99999" }, { wait = 1 }, { face = "target" },
+  { wait = 5 }, { shot = "kill+6" }, { wait = 10 }, { wait = 10 }, { wait = 5 },
+  { say = ".gm on" }, { wait = 1 },
+]
+checks = [
+  { expect = "target=Rhahk'Zor", log = "lua", after = "t", within = 3, min = 1, quote = "Expected: Rhahk'Zor is the target" },
+  { expect = "go~ 13965 state 1 -> 0", log = "wire", after = "kill", within = 5, min = 1, quote = "Expected: Factory Door (13965, guid 30533) opens when Rhahk'Zor falls" },
+  { eyes = "kill+6", quote = "Expected: Rhahk'Zor lies dead, the Factory Door behind him is open" },
+]

@@ -1,0 +1,111 @@
+# CALLS_GUARDS (the old flags_extra SUMMON_GUARD 0x8, after the flags_extra remap static_flags1 0x08000000): a creature that carries it
+# calls a guard when a player hostile to it comes into its sight (ReactorAI::MoveInLineOfSight -> GuardMgr::SummonGuard, GuardMgr.cpp:413:
+# the area's own guard is summoned and set on the player, or CallNearestGuard where the area has no entry). The subject is Topper McNabb
+# (entry 1402, guid 79724, level 1, faction 12 Stormwind, no npc flags, stands still at -8795.2 675.2 102.0, map 0): t1_tw7live row
+# flags_extra 0x8000A = NO_AGGRO | SUMMON_GUARD | PVP, one of the 2396 rows with that triple, the ones the remap changes to NO_AGGRO +
+# CALLS_GUARDS + PVP_ENABLING. Stormwind City Guards (entry 68, guid 79840 63 yd away) are the guards of the street. The hostile player
+# is Orko (Horde): Stormwind's civilians are hostile to him, One (Alliance) would never call a guard.
+# What a fail means: a civilian with the flag does not call a guard on a hostile player: the remap put the bit where the core does not read
+# it (or the reader of static_flags1 0x08000000 is missing), or the migration did not run on this world (the old bit 0x8 then still works).
+# The card holds both worlds' state: it reads only what the world does, the flag is the data. UNVERIFIED: the guard's exact entry (68 for
+# the Stormwind area, 1976 patroller or another guard where the area has no entry): the checks take both.
+# Orko is a 60 Horde; his health is set to 500000 for the step (a 55 elite guard would kill him) and put back at the End.
+# NOT WITH: a card that stands in Stormwind Old Town. Do not run between 02:00 and 03:00 (event 152 makes map-0 console errors).
+
+timeout = 130
+trash = "n/a"
+trash_why = "one level 1 civilian and the guard it calls"
+setup_reason = "the Setup is one hop to the civilian, a health raise and the face read: no preamble to spare"
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "cf-calls-guards"
+title = "Creature flag CALLS_GUARDS: Topper McNabb (the old SUMMON_GUARD row) calls a Stormwind guard on a hostile player"
+family = "cf-smoke"
+generated_by = "hand"
+suites = []
+duration = "s"
+covers = [
+  "sql:world.creature_template:entry=1402",
+  "src/game/GuardMgr.cpp",
+]
+dungeon = ""
+depends = [
+  "core:src/game/Objects/Creature.cpp",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["Orko"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: GM on, Orko beside Topper McNabb, hostile to Stormwind, health raised"
+control = true
+timeout = 70
+actions = [
+  { mark = "s0" },
+  { say = ".gm on" },
+  { wait = 1 },
+  { mark = "ai" },
+  { lua = "CG_HP = UnitHealthMax('player') ClearTarget() return 'cg hp0=' .. CG_HP .. ' race=' .. tostring(UnitRace('player'))" },
+  { say = ".go xyz -8791.5 673.5 102.0 0" },   # FALLBACK, setup: 4 yd beside Topper McNabb (a standing civilian)
+  { wait = 10 },
+  { say = ".modify hp 500000" },   # FALLBACK, setup: a 55 elite guard comes; the step reads its blows, not a death
+  { wait = 1 },
+  { lua = "TargetByName('Topper McNabb', true) return 'cg target=' .. tostring(UnitName('target')) .. ' level=' .. tostring(UnitLevel('target'))" },
+  { wait = 1 },
+  { lua = "ClearTarget() return 'clear'" },
+  { wait = 0.5 },
+]
+checks = [
+  { expect = "race=Orc", log = "lua", after = "s0", within = 40, min = 1, premise = true, quote = "Premise: Setup: the lead is Horde, the Orc Orko (read as race: the faction group is nil while GM mode is on) (Stormwind's civilians are hostile to him); an Alliance lead is no enemy of Topper and no guard comes" },
+  { expect = "cg target=Topper McNabb level=1", log = "lua", after = "s0", within = 40, min = 1, premise = true, quote = "Premise: Setup: Topper McNabb stands within reach of the client (the hop landed beside him); otherwise the card cannot be judged" },
+  { forbid_err = true, log = "console", after = "s0", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "Call"
+card_text = "GM off: the civilian sees a hostile player and a Stormwind guard comes and attacks him"
+control = false
+timeout = 70
+actions = [
+  { mark = "c0" },
+  { say = ".gm off" },   # a GM is no target of a sight check; Orko stands as a player
+  { wait = 1 },
+  { say = ".gm visible on" },
+  { wait = 20 },
+  { say = ".gps" },   # FALLBACK, a GM read: a chat line inside the window
+  { wait = 2 },
+  { mark = "c1" },
+]
+checks = [
+  { expect = "melee by 68 on player ", any = ["melee by 1976 on player "], log = "wire", after = "c0", within = 22, min = 1, quote = "Expected: Topper McNabb (CALLS_GUARDS) summons the area guard or calls the nearest one and its blow lands on Orko: `melee by 68 on player ` (the Stormwind City Guard; the wire logs no `attack start` line for the guard) in c0 .. c0+21" },
+  { expect = "Stormwind City Guard hits you", any = ["Stormwind City Guard crits you", "Stormwind City Guard misses you", "Stormwind City Guard attacks. You", "Stormwind City Patroller hits you", "Stormwind City Patroller crits you", "Stormwind City Patroller misses you", "Stormwind City Patroller attacks. You"], log = "combat", after = "c0", before = "c1", min = 1, quote = "Expected: the guard reaches Orko and swings: a blow, crit, miss or dodge line from a Stormwind guard" },
+  { forbid = "You are not in a group", log = "chat", after = "c0", before = "c1", quote = "Must not: a chat error line (a wrong target of the commands)" },
+  { forbid_err = true, log = "console", after = "c0", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "End"
+card_text = "Orko's health put back, GM on"
+control = true
+timeout = 25
+actions = [
+  { say = ".gm on" },
+  { wait = 3 },
+  { lua = "SendChatMessage('.modify hp ' .. tostring(CG_HP or 4000), 'SAY') return 'cg restore hp ' .. tostring(CG_HP)" },   # FALLBACK, cleanup: the health noted in the Setup
+  { wait = 2 },
+]
+checks = []

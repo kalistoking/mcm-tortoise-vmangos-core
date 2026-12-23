@@ -1,0 +1,100 @@
+# Ported unchanged from b292c2 (Step 2.1: the intro D9+D10; Step 2.2: the quest D12), the hook step carries the old Setup's lua capture (TRTG: chat clocks, .list auras, .gps).
+[[step]]
+name = "Setup hooks"
+card_text = "capture of chat, auras and position for the following steps"
+control = true
+actions = [
+  { lua = "if not TRTG then TRTG = CreateFrame('Frame') TRTV = {} TRTID = {} TRTB = {} TRTBL = {} TRTCN = {} TRTCL = {} local ev = {'CHAT_MSG_SYSTEM', 'CHAT_MSG_MONSTER_YELL', 'CHAT_MSG_MONSTER_SAY', 'CHAT_MSG_MONSTER_EMOTE', 'CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE', 'CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE', 'CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE', 'CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE', 'CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE', 'CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE', 'CHAT_MSG_SPELL_CREATURE_VS_SELF_BUFFS', 'CHAT_MSG_SPELL_PERIODIC_SELF_BUFFS', 'CHAT_MSG_SPELL_PERIODIC_PARTY_BUFFS'} for i = 1, table.getn(ev) do TRTG:RegisterEvent(ev[i]) end TRTG:SetScript('OnEvent', function() local a = arg1 or '' if event == 'CHAT_MSG_SYSTEM' then local _, _, x, y = string.find(a, 'X: (%-?[%d%.]+) Y: (%-?[%d%.]+) Z:') if x then TRTX = tonumber(x) TRTY = tonumber(y) end if string.find(a, '^Threat list for') then TRTV = {} end local _, _, th, nm = string.find(a, '^%s*([%d%.e%+%-]+) %- Player (%a+) %(') if th then TRTV[nm] = tonumber(th) end local _, _, id = string.find(a, 'id: (%d+)') if id then TRTID[tonumber(id)] = a end elseif event == 'CHAT_MSG_MONSTER_YELL' or event == 'CHAT_MSG_MONSTER_SAY' or event == 'CHAT_MSG_MONSTER_EMOTE' then if string.find(a, 'You are persistent', 1, true) and not TRTT1 then TRTT1 = GetTime() end if string.find(a, 'little red wyrm', 1, true) and not TRTT2 then TRTT2 = GetTime() end if string.find(a, 'Looking for this', 1, true) and not TRTS0 then TRTS0 = GetTime() end if string.find(a, 'I wonder, heroes', 1, true) and not TRTS1 then TRTS1 = GetTime() end local cl = {{'Warriors, I know', 'war'}, {'Paladins...', 'pal'}, {'Hunters and', 'hun'}, {'Rogues?', 'rog'}, {'Priests! If', 'pri'}, {'Shamans, show', 'sha'}, {'Mages too?', 'mag'}, {'Warlocks, you', 'wlk'}, {'Druids and', 'dru'}} for i = 1, 9 do if string.find(a, cl[i][1], 1, true) then TRTCN[cl[i][2]] = (TRTCN[cl[i][2]] or 0) + 1 table.insert(TRTCL, GetTime()) end end else local nms = {'Incinerate', 'Time Lapse', 'Corrosive Acid', 'Ignite Flesh', 'Frost Burn'} for i = 1, 5 do if string.find(a, nms[i], 1, true) and not string.find(a, 'fades', 1, true) and not string.find(a, 'suffer', 1, true) and not TRTB[nms[i]] then TRTB[nms[i]] = 1 table.insert(TRTBL, nms[i]) end end end end) end function trtnear(px, py, r) return TRTX ~= nil and math.abs(TRTX - px) < r and math.abs(TRTY - py) < r end function trtat() return string.format('%.1f %.1f', TRTX or 0, TRTY or 0) end function trtsel(n) for i = 1, GetNumRaidMembers() do if UnitName('raid' .. i) == n then TargetUnit('raid' .. i) return 'sel ' .. n end end return 'nosel ' .. n end return 'bwl hook'" }, { wait = 1 },
+]
+checks = []
+
+[[step]]
+name = "Krok 2.1"
+card_text = "D9 + D10: into the room → Nefarius after 1 s, after 2 s a beam on Vael and Corruption for 24 s (without 16404), second line after ~15.75 s, after ~26 s gossip and quest again"
+actions = [
+  # the intro (boss_vaelastrasz.cpp:238-279): the trigger sets the intro timer to 1000 ms; phase 0 summons Nefarius (10162, 25 s,
+  # NOT_SELECTABLE), phase 1 after 1 s sets his channel (16404 is the channel spell, not an aura on Vael) and adds Corruption 23642 with
+  # a 24000 ms duration plus the first line, phase 2 after 15750 ms the second line and the 8250 ms selectable timer (:296-310) that
+  # gives Vael UNIT_NPC_FLAG_QUESTGIVER | GOSSIP (3) at +26.0 s.
+  { lua = "TRTT1 = nil TRTT2 = nil TRTID = {} return 'i2 clocks reset'" },
+  { say = ".go xyz -7516.5 -1007.2 409 469" }, { wait = 3 },       # parked in GM mode, 12.6 yd out of the areatrigger (a28 Krok 1)
+  { say = ".gm off" },
+  { mark = "i2" }, { say = ".go xyz -7529 -1007 409 469" }, { wait = 3 },   # onto areatrigger 3626
+  # b292c2 i1-20261029-201243 / i2-20261029-203638: One's back camera showed the floor, Vael 47.9 yd off and out of frame -- the
+  # trigger has fired. b292r2 i3-20261029-215448: from ~10 yd the camera sat inside Vael's wing. b292c2 w2-20261029-233032 from ~22 yd
+  # beyond Vael on the Nefarius (-7466 -1041) -> Vael (-7482 -1017) line (camera 3.1 yd, arm clipped, pitch 28.6 deg up): Nefarius
+  # behind Vael and below the frame -- the aim tilts to the centre of Vael's 45 yd box and the frame is 45 deg high. So the shot stays on
+  # the trigger: Vael 47.9 yd, Nefarius 71 yd, 16 degrees apart (the frame is 72 deg wide); the pitch is ~16 deg up, so the floor under
+  # Nefarius is in the frame, and the corridor behind One leaves the camera arm open
+  { wait = 2 },
+  # b292c2 i1-20261030-014705: the aim turned right (bearing -12.4 deg to Vael, 47.9 yd) yet Vael was not drawn -- the camera, arm
+  # clipped 8.7 yd behind One at the trigger's doorway, stood in another room, and benilla elects a body inside a building only when
+  # its room (or one a doorway away) is visible from the camera (benilla-world exterior_cull.rs, wmo_portal/room_vis.rs; inferred,
+  # not proven). FALLBACK (setup): the trigger has fired, so One steps 9 yd in towards Vael and the camera comes closer (zoom 5)
+  { say = ".go xyz -7520 -1009 409 469" }, { wait = 2 },
+  { lua = "TargetByName('Vaelastrasz the Corrupt', true) return 'i2 aim ' .. tostring(UnitName('target'))" }, { aim = "target", zoom = 5 },
+  { shot = "i2+5" },
+  { say = ".go creature 84512" }, { wait = 2 },
+  { lua = "TargetByName('Vaelastrasz the Corrupt', true) return 'v2 asked'" }, { wait = 1 },
+  { mark = "la" }, { say = ".list auras" }, { wait = 3 },           # Vael is the server selection: ~ +11 s, Corruption has ~13 s to run
+  { lua = "local m = TRTID[23642] if not m then return 'v2 corruption absent' end if string.find(m, 'maxduration: 24000', 1, true) then return 'v2 corruption maxdur=24000' end return 'v2 corruption other ' .. m" },
+  { lua = "if TRTID[16404] then return 'v2 banish present' end return 'v2 banish none'" },
+  { wait = 10 },
+  { lua = "local d = (TRTT2 or 0) - (TRTT1 or 0) if TRTT1 and TRTT2 and d > 15.5 and d < 16.0 then return 'intro dt ok ' .. string.format('%.2f', d) end return 'intro dt bad ' .. tostring(TRTT1) .. ' ' .. tostring(TRTT2)" },
+  { wait = 1 },
+  { mark = "f0" }, { say = ".npc info" }, { wait = 6 },             # ~ +22 s: no gossip, no quest giver yet
+  { mark = "f1" }, { say = ".npc info" }, { wait = 3 },             # ~ +30 s: flags 3 (set at +26.0 s, :309)
+  # the six technicians on Vaelastrasz's floor ran up the passage as the trigger fired for a player not in GM mode (the C++'s
+  # SetData(TYPE_VAEL_EVENT, DONE), the rows' 4690024): none stands here once the intro is over (the old a28 Krok 1)
+  # the run is 33.5-38.5 s long (wire: move 13996 run ... 33497-38489 ms, both worlds alike) and a technician is removed at z 430 on arrival: look
+  # ~10 s after the last one, not while they still stand at the end of the passage (r561 w1 listed five at +33 s, w2 had just lost them)
+  { wait = 10 },
+  { mark = "r1" }, { say = ".npc near 30" }, { wait = 2 },
+]
+checks = [
+  { expect = "seen 10162 hp", log = "wire", after = "i2", within = 5, min = 1, quote = "Expected: Nefarius (10162) appears after 1 s (boss_vaelastrasz.cpp:244)" },
+  { expect = "aura+ 13020 23642", log = "wire", after = "i2", within = 6, min = 1, quote = "Expected: Corruption 23642 on Vael after 2 s (:253-260)" },
+  { expect = "v2 corruption maxdur=24000", log = "lua", after = "la", within = 6, min = 1, quote = "Expected: Corruption has a maximum duration of 24000 ms (.list auras; :259)" },
+  { forbid = "aura+ 13020 16404", log = "wire", after = "i2", within = 40, quote = "Must not: 16404 as an aura on Vael (it is only Nefarius's channel, :254-255)" },
+  { expect = "v2 banish none", log = "lua", after = "la", within = 6, min = 1, quote = "Must not: 16404 in .list auras of Vael" },
+  { expect = "You are persistent", log = "chat", after = "i2", within = 5, min = 1, quote = "Expected: after 2 s Nefarius „You are persistent…“ (:262)" },
+  { expect = "little red wyrm", log = "chat", after = "i2+16", within = 5, min = 1, quote = "Expected: second line „Get up, little red wyrm…“ after 15.75 s (:264-268)" },
+  { expect = "intro dt ok", log = "lua", after = "i2+18", within = 8, min = 1, quote = "Expected: the lines are 15.6-15.9 s apart on the client clock (nominal 15.75 s, :264)" },
+  # beam 16404 is a creature channel the wire trace does not emit; SHEET row V-U4 is U until a trace aid exists
+  { expect = "npcFlags: 0.", log = "chat", after = "f0", within = 4, min = 1, quote = "Expected: ~22 s after entry Vael still without gossip and quest (:296)" },
+  { expect = "npcFlags: 3.", log = "chat", after = "f1", within = 4, min = 1, quote = "Expected: ~30 s after entry Vael has gossip and quest (:309, after 26 s)" },
+  { forbid_err = true, new_only = true, log = "console", after = "i2", quote = "Must not: a new error in the console (TortoiseBots' \"Summon teleport rejected\" of a 5-man party repeats from Setup on, b292r2)" },
+  { expect = "Found near", log = "chat", after = "r1", within = 3, min = 1, premise = true, quote = "Premise: `.npc near 30` answered; otherwise cannot judge" },
+  # `.npc near` lists the despawned (a week) rows creature too, at its spawn position (AllCreaturesInRange visits the grid; the C++ DeleteLater takes it out),
+  # so the listing cannot tell the two worlds apart (r572 w1: six at z 408.5 after their `gone` lines): the wire's `gone` per technician is the proof
+  { expect = "gone 13996", log = "wire", after = "i2", within = 90, min = 6, quote = "T-E2: the six Blackwing Technicians of Vaelastrasz's room run up the corridor and are gone from the room after the intro (a player without GM entered it)" },
+  { forbid = "target 13996 -> player", log = "wire", after = "i2", within = 40, quote = "T-E2: no technician of Vaelastrasz's room takes One as its target during the intro instead of fleeing" },
+  { forbid = "by 13996", log = "wire", after = "i2", within = 40, quote = "T-E2: no technician of Vaelastrasz's room casts (bottles, bombs) during the intro instead of fleeing" },
+]
+
+[[step]]
+name = "Krok 2.2"
+card_text = "D12: quest 8730 from Vael’s gossip is accepted and binds the instance; after it is removed Vael no longer offers it (the run has started)"
+actions = [
+  { say = ".go creature 84512" }, { wait = 4 },
+  { mark = "q2" }, { click = 84512 },
+  { until = "return (GossipFrame:IsVisible() and GetGossipAvailableQuests() ~= nil) or QuestFrame:IsVisible()", every = 1, max = 10 },
+  { lua = "if GossipFrame:IsVisible() then SelectGossipAvailableQuest(1) return 'q2 gossip quest' end if QuestFrameGreetingPanel:IsVisible() then SelectAvailableQuest(1) return 'q2 greeting' end return 'q2 detail'" }, { wait = 2 },
+  { lua = "if QuestFrameDetailPanel:IsVisible() then AcceptQuest() return 'q2 accepted ' .. tostring(GetTitleText()) end return 'q2 no detail'" }, { wait = 3 },
+  { lua = "CloseGossip() CloseQuest() return 'q2 closed'" }, { wait = 1 },
+  { say = ".quest status 8730 One" }, { wait = 2 },                # named: the selection is Vael, and a creature selected answers "Player not found!" (a28)
+  { say = ".instance listbinds" }, { wait = 3 },
+  # QuestAccept_vaelastrasz (:479-500) set TYPE_SCEPTER_RUN to SPECIAL: GossipHello offers the quest menu only while it is NOT_STARTED (:470)
+  { say = ".quest remove 8730 One" }, { wait = 2 },
+  { mark = "q2b" }, { click = 84512 },
+  { until = "return GossipFrame:IsVisible() and GetGossipOptions() ~= nil", every = 1, max = 10 },
+  { lua = "local q = GetGossipAvailableQuests() CloseGossip() return 'q2b offered=' .. tostring(q)" }, { wait = 1 },
+]
+checks = [
+  { expect = "q2 accepted Nefarius", log = "lua", after = "q2", within = 20, min = 1, quote = "Expected: quest Nefarius's Corruption accepted from Vael’s gossip (AcceptQuest)" },
+  { expect = "[INCOMPLETE]", log = "chat", after = "q2", within = 25, min = 1, quote = "Expected: quest 8730 in the log (QuestAccept_vaelastrasz did not cancel it: the first to take it, :489)" },
+  { expect = "map: 469 (Blackwing Lair)", log = "chat", after = "q2", within = 40, min = 1, quote = "Expected: listbinds shows a bind to 469 after the quest (:497)" },
+  { expect = "perm: yes", log = "chat", after = "q2", within = 40, min = 1, quote = "Expected: bind perm: yes" },
+  { expect = "q2b offered=nil", log = "lua", after = "q2b", within = 15, min = 1, quote = "Must not: quest offered after the run started (boss_vaelastrasz.cpp:470); Expected: gossip without the quest" },
+  { forbid_err = true, new_only = true, log = "console", after = "q2", quote = "Must not: a new error in the console (TortoiseBots' \"Summon teleport rejected\" of a 5-man party repeats from Setup on, b292r2)" },
+]

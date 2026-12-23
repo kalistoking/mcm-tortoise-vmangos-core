@@ -1,0 +1,176 @@
+# NOT a card to run: B115's plain-waits try (ar14-20261007-222152, OutOfRange at the click). Map 45's terrain streams since
+# benilla 6227aac4, but the citadel's floor is a WMO Turtle never shipped (world\wmo\dungeon\monestary\scarlet_munistary_interior.wmo
+# is in no MPQ); the ADT ground is flat at z 0, 16.9 yd under the bosses, so the holds in ar14.toml stay.
+# Card ar14 (AR14, Scarlet Citadel's C++ with more logic, map 45): trt.com --profile testlab --live --test ar14.toml
+# The module mod-scarlet-citadel stays LOADED (the point is the C++ as it is).
+# The C++ read:
+#  - boss_daelus.cpp:493-548 (module), Sacred Fist Daelus 2000000: Reset (:80-86) kneels, stuns, sets the gossip
+#    flag and a neutral faction. GossipHello: inside the instance one option "This will be your resting place,
+#    old-timer." (boss_daelus.hpp:78) over text 1000002 ("I like to remember the Monastery as it used to be...");
+#    outside, an error line and no menu. GossipSelect action 1: close, gossip flag off; +2 s says "You're about to
+#    face the thickest wall the Scarlet Crusade has ever built!"; +7 s stands, unstuns, yells "MY FIST FOR THE
+#    SCARLET CRUSADE!"; +9 s scarlet faction, in combat with the zone.
+#  - boss_ardaeus.cpp:431-499 (core), Grand Sorcerer Ardaeus 2000001: Reset (:51-64) gossip flag, neutral.
+#    GossipHello (the Daelus-DONE gate is commented out, :435): one option "Give us your worst, fanatic mage."
+#    over text 1000001 ("For years, I have studied the arcane..."). Select: close, flag off; +3 s says "Yours will
+#    be a painful death."; +7 s yells "I HOLD POWER YOU CAN NOT BEGIN TO FATHOM." and summons the sun; +10 s scarlet
+#    faction, in combat with the zone, the sun moves down.
+#  - boss_mariella.cpp:784-858 (module), High Inquisitor Mariella 2000002: Reset (:104-110) gossip flag, stunned,
+#    rooted, neutral. GossipHello (gate commented out, :788): one option "We will see who ends who." over text
+#    1000000 ("It seems Mistress Abbendis was rash..."). Select: close, flag off; +1 s says "I will have you
+#    confess!"; +2 s summoning circles; +6 s yells "In Lady Whitemane's name!"; +8 s the kill zone; +10 s scarlet
+#    faction, in combat with the zone.
+# How each clause is read:
+#  - the option and the menu text from Lua (GetGossipOptions / GetGossipText), picked with SelectGossipOption;
+#  - the say/yell in the chat log ("<Name> says: ..." / "yells: ..."), each in its own window cut by the C++ delays;
+#  - the fight's start in the combat log by the boss's name; the sun, the circles and the kill zone by eyes.
+# MAP 45: the test server has no map files for it, and until B115 the client had no terrain either (Turtle's later
+# patches drop its Map.dbc row), so One fell and every wait was a HOLD (`.go creature` every second; the card as it was
+# is ar14-pre-b115.toml). Since benilla 6227aac4 the client streams Scarlet Citadel's own WDT: one `.go creature` per
+# boss, then plain waits.
+# GM is ON for every teleport in (a player without GM is refused at the door: a21-20261004-020803), off inside.
+# Each boss in a fresh instance (Stormwind's Trade District as the "outside", a21's guess; `.instance unbind 45`).
+# DB (read 2026-10-04, t1_world): Daelus guid 1300000 (67.4, 13.3, 16.9), Ardaeus 1300001 (283.9, -116.9, 16.9),
+# Mariella 1300002 (188.3, 48.6, 32.8); creature_template npc_flags 0 for all three (the flag comes from Reset);
+# npc_text 1000000-1000002 -> broadcast_text 1000000-1000002.
+timeout = 480                                  # ~330 s of actions + ~60 s world start + slack
+
+[needs]
+map = 45
+instanced = true
+module = "mod-scarlet-citadel"
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "ar14-plain-waits-b115"
+title = "Scarlet Citadel: Daelus, Ardaeus, Mariella"
+family = "ar14"
+generated_by = "hand"
+suites = [
+  "Scarlet Citadel",
+]
+duration = "m"
+covers = [
+  "modules/mod-scarlet-citadel/",
+]
+dungeon = "Scarlet Citadel"
+state = "retired"
+retired_why = "B115's plain-waits try, says itself it is not a card; ar14 is the card"
+depends = [
+  "core:modules/mod-scarlet-citadel/",
+  "rows:Scarlet Citadel",
+  "trt:Claude outputs/karty/test/ar14-plain-waits-b115.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "Daelus: option „This will be your resting place, old-timer.“, after 2 s „You're about to face the thickest wall…“, after 7 s the shout „MY FIST FOR THE SCARLET CRUSADE!“, then the fight"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { lua = "function trthas(label) local o = { GetGossipOptions() } local n = 0 for i = 1, table.getn(o), 2 do if string.find(o[i], label, 1, true) then n = n + 1 end end return n end function trtpick(label) local o = { GetGossipOptions() } for i = 1, table.getn(o), 2 do if string.find(o[i], label, 1, true) then SelectGossipOption((i + 1) / 2) return 'picked ' .. o[i] end end return 'no option ' .. label end return 'helpers'" },
+  { say = ".go xyz -8913 554 95 0" }, { wait = 6 },                   # Stormwind, a21's "outside"
+  { say = ".instance unbind 45" }, { wait = 2 },
+  { say = ".go creature 1300000" }, { wait = 6 },                     # Daelus, GM on at the door
+  { say = ".gm off" }, { wait = 1 }, { say = ".gm visible on" }, { wait = 1 },
+  { wait = 4 },   # streams him
+  { mark = "d1" }, { say = ".server info" }, { wait = 0.5 },   # a chat line inside d1..d2 for the forbid; said between the gossip and the pick it cost the gossip (ar14-20261004-162510)
+  { click = 1300000 },
+  { until = "return GossipFrame:IsVisible()", every = 0.25, max = 12 },
+  { lua = "return 'd1 rest=' .. trthas('This will be your resting place, old-timer.') .. ' options=' .. (table.getn({ GetGossipOptions() }) / 2) .. ' text=' .. string.sub(tostring(GetGossipText()), 1, 40)" },
+  { face = "target" }, { shot = "d1+1" },
+  { mark = "d2" }, { lua = "return trtpick('This will be your resting place')" },
+  { wait = 8 },
+  { step_back = 4 }, { shot = "d2+8" },   # step_back: .go puts One on the boss's own spot (face 0.0 yd), so the boss stood inside One in every eyes shot (ar14-20261007-153335)
+  { wait = 12 },
+  { step_back = 4 }, { shot = "d2+20" },
+  { wait = 3 },
+]
+checks = [
+  { expect = "d1 rest=1 options=1", log = "lua", after = "d1", within = 10, min = 1, quote = "Expected: one option „This will be your resting place, old-timer.“" },
+  { expect = "text=I like to remember the Monastery", log = "lua", after = "d1", within = 10, min = 1, quote = "Expected: text „I like to remember the Monastery as it used to be.“" },
+  { forbid = "thickest wall", log = "chat", after = "d1", before = "d2", quote = "Must not: speech before the option" },
+  { expect = "You're about to face the thickest wall the Scarlet Crusade has ever built!", log = "chat", after = "d2", within = 6, min = 1, quote = "Expected: after 2 s „You're about to face the thickest wall the Scarlet Crusade has ever built!“" },
+  { forbid = "MY FIST FOR THE SCARLET CRUSADE!", log = "chat", after = "d2", within = 5, quote = "Must not: the shout before 7 s" },
+  { expect = "MY FIST FOR THE SCARLET CRUSADE!", log = "chat", after = "d2+5", within = 6, min = 1, quote = "Expected: after 7 s the shout „MY FIST FOR THE SCARLET CRUSADE!“" },
+  { expect = "Sacred Fist Daelus", log = "combat", after = "d2+8", within = 14, min = 1, quote = "Expected: after 9 s Daelus attacks" },
+  { forbid_err = true, log = "console", after = "d1", quote = "Must not: an error in the console" },
+  { eyes = "d1+1", quote = "Expected: Daelus kneels, window with one option" },
+  { eyes = "d2+20", quote = "Expected: Daelus stands and fights" },
+]
+
+[[step]]
+name = "Krok 2"
+card_text = "Ardaeus: option „Give us your worst, fanatic mage.“, after 3 s „Yours will be a painful death.“, after 7 s the shout „I HOLD POWER YOU CAN NOT BEGIN TO FATHOM.“ and the sun, then the fight"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".go xyz -8913 554 95 0" }, { wait = 6 },
+  { say = ".instance unbind 45" }, { wait = 2 },
+  { say = ".go creature 1300001" }, { wait = 6 },                     # Ardaeus, fresh instance
+  { say = ".gm off" }, { wait = 1 }, { say = ".gm visible on" }, { wait = 1 },
+  { wait = 4 },
+  { mark = "a1" }, { click = 1300001 },
+  { until = "return GossipFrame:IsVisible()", every = 0.25, max = 12 },
+  { lua = "return 'a1 worst=' .. trthas('Give us your worst, fanatic mage.') .. ' options=' .. (table.getn({ GetGossipOptions() }) / 2) .. ' text=' .. string.sub(tostring(GetGossipText()), 1, 40)" },
+  { face = "target" }, { shot = "a1+1" },
+  { mark = "a2" }, { lua = "return trtpick('Give us your worst')" },
+  { wait = 9 },
+  { step_back = 4 }, { shot = "a2+9" },
+  { wait = 11 },
+  { step_back = 4 }, { shot = "a2+20" },
+  { wait = 3 },
+]
+checks = [
+  { expect = "a1 worst=1 options=1", log = "lua", after = "a1", within = 10, min = 1, quote = "Expected: one option „Give us your worst, fanatic mage.“ (without Daelus dying, the gate is commented out in the C++)" },
+  { expect = "text=For years, I have studied the arcane", log = "lua", after = "a1", within = 10, min = 1, quote = "Expected: text „For years, I have studied the arcane.“" },
+  { expect = "Yours will be a painful death.", log = "chat", after = "a2", within = 6, min = 1, quote = "Expected: after 3 s „Yours will be a painful death.“" },
+  { forbid = "I HOLD POWER", log = "chat", after = "a2", within = 5, quote = "Must not: the shout before 7 s" },
+  { expect = "I HOLD POWER YOU CAN NOT BEGIN TO FATHOM.", log = "chat", after = "a2+5", within = 6, min = 1, quote = "Expected: after 7 s the shout „I HOLD POWER YOU CAN NOT BEGIN TO FATHOM.“" },
+  { expect = "Grand Sorcerer Ardaeus", log = "combat", after = "a2+9", within = 13, min = 1, quote = "Expected: after 10 s Ardaeus attacks" },
+  { forbid_err = true, log = "console", after = "a1", quote = "Must not: an error in the console" },
+  { eyes = "a2+9", quote = "Expected: a sun above Ardaeus" },
+  { eyes = "a2+20", quote = "Expected: the sun sinks, Ardaeus fights" },
+]
+
+[[step]]
+name = "Krok 3"
+card_text = "Mariella: option „We will see who ends who.“, after 1 s „I will have you confess!“, circles, after 6 s the shout „In Lady Whitemane's name!“, kill zone, then the fight"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".go xyz -8913 554 95 0" }, { wait = 6 },
+  { say = ".instance unbind 45" }, { wait = 2 },
+  { say = ".go creature 1300002" }, { wait = 6 },                     # Mariella, fresh instance
+  { say = ".gm off" }, { wait = 1 }, { say = ".gm visible on" }, { wait = 1 },
+  { wait = 4 },
+  { mark = "m1" }, { click = 1300002 },
+  { until = "return GossipFrame:IsVisible()", every = 0.25, max = 12 },
+  { lua = "return 'm1 ends=' .. trthas('We will see who ends who.') .. ' options=' .. (table.getn({ GetGossipOptions() }) / 2) .. ' text=' .. string.sub(tostring(GetGossipText()), 1, 40)" },
+  { face = "target" }, { shot = "m1+1" },
+  { mark = "m2" }, { lua = "return trtpick('We will see who ends who')" },
+  { wait = 4 },
+  { step_back = 4 }, { shot = "m2+4" },
+  { wait = 6 },
+  { step_back = 4 }, { shot = "m2+10" },
+  { wait = 10 }, { wait = 2 },
+]
+checks = [
+  { expect = "m1 ends=1 options=1", log = "lua", after = "m1", within = 10, min = 1, quote = "Expected: one option „We will see who ends who.“" },
+  { expect = "text=It seems Mistress Abbendis was rash", log = "lua", after = "m1", within = 10, min = 1, quote = "Expected: text „It seems Mistress Abbendis was rash…“" },
+  { expect = "I will have you confess!", log = "chat", after = "m2", within = 4, min = 1, quote = "Expected: after 1 s „I will have you confess!“" },
+  { forbid = "In Lady Whitemane's name!", log = "chat", after = "m2", within = 4, quote = "Must not: the shout before 6 s" },
+  { expect = "In Lady Whitemane's name!", log = "chat", after = "m2+4", within = 6, min = 1, quote = "Expected: after 6 s the shout „In Lady Whitemane's name!“" },
+  # B84: she has no melee (UpdateAI never calls DoMeleeAttackIfReady); solo only Shadow Volley (21341, every 3.5 s) can log --
+  # Void Zones need 2+ on the threat list (:259-265), Felhounds a non-GM mana user (:415), One is a warrior
+  { expect = "Shadow Bolt Volley", log = "combat", after = "m2+9", within = 10, min = 1, quote = "Expected: after 10 s Mariella attacks (solo: Shadow Volley)" },
+  { forbid_err = true, log = "console", after = "m1", quote = "Must not: an error in the console" },
+  { eyes = "m2+4", quote = "Expected: summoning circles around Mariella" },
+  { eyes = "m2+10", quote = "Expected: kill zone on the ground, Mariella in combat" },
+]

@@ -1,0 +1,231 @@
+# Ported from b292c4 Krok 4.2 (Two joins the fight) and Krok 4.6 (the wipe and the pair read), with the first fight of
+# Krok 4.3 whose pair read 4.6 compares to. The card's Join step brings Two in with the file's raid helpers; this file
+# holds the hook, the first fight, the wipe and the second fight. The old card's eyes clauses and screenshots are
+# dropped; the Czech card texts and quotes are translated to English.
+# The strips (Krok 4.3): each fight clears the brood afflictions on Two and One three times (about pull+18/+36/+54 s)
+# and reselects Chromaggus, so Chromatic Mutation does not force an evade before the second breath; the wipe's kill of
+# Two is guarded, so a stale selection never puts `.god off` or `.die` on the boss.
+# The pair compare is tolerant: the chat client sees only a breath that hit a player in its view, so the second fight may
+# read one id. What stays strict: the first fight reads two ids and the wire counts exactly two breaths in the second fight.
+
+# The breath capture registers more chat events: in one run a breath that hit only Two (a raid member, no damage to One) was
+# missed, because the creature-vs-self and periodic-self/party lines did not carry it.
+# UNVERIFIED: CHAT_MSG_SPELL_PARTY_DAMAGE, CHAT_MSG_SPELL_FRIENDLYPLAYER_DAMAGE and CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE
+# carry a breath that hit only Two.
+# The hook also registers UNIT_SPELLCAST_START: the C++ casts both breaths himself (boss_chromaggus.cpp:291,300) and they are
+# area spells; the cast reaches the client as the target's spell cast, with the spell name in arg2.
+# UNVERIFIED: the client fires UNIT_SPELLCAST_START with the spell name in arg2 for an NPC target (the first lab run is the probe).
+# The probe: the hook counts every UNIT_SPELLCAST_START it sees (TRTSC, before the target filter) and keeps each recorded id's
+# source in TRTSRC ('u' the cast event, 'c' a chat line); the pair prints append `src=` (one letter per id, in order) and `sc=`.
+# UNVERIFIED: a blind second fight prints sc=0 (the cast event never reached the handler) rather than sc>0 with no matching name.
+[[step]]
+name = "Hooks"
+card_text = "the breath capture: each of Chromaggus's five breaths once, with its spell id, in the order cast"
+control = true
+actions = [
+  { lua = "TRTB = {} TRTBL = {} TRTSC = 0 TRTSRC = {} if not TRTH then TRTH = CreateFrame('Frame') local ev = {'CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE', 'CHAT_MSG_SPELL_CREATURE_VS_PARTY_DAMAGE', 'CHAT_MSG_SPELL_CREATURE_VS_CREATURE_DAMAGE', 'CHAT_MSG_SPELL_PARTY_DAMAGE', 'CHAT_MSG_SPELL_FRIENDLYPLAYER_DAMAGE', 'CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE', 'CHAT_MSG_SPELL_PERIODIC_PARTY_DAMAGE', 'CHAT_MSG_SPELL_PERIODIC_FRIENDLYPLAYER_DAMAGE', 'CHAT_MSG_SPELL_PERIODIC_CREATURE_DAMAGE', 'UNIT_SPELLCAST_START'} for i = 1, table.getn(ev) do TRTH:RegisterEvent(ev[i]) end TRTH:SetScript('OnEvent', function() local a = arg1 or '' if event == 'UNIT_SPELLCAST_START' then TRTSC = TRTSC + 1 if arg1 ~= 'target' or UnitName('target') ~= 'Chromaggus' then return end a = arg2 or '' end local nms = {'Incinerate', 'Time Lapse', 'Corrosive Acid', 'Ignite Flesh', 'Frost Burn'} local ids = {'23308', '23310', '23313', '23315', '23187'} for i = 1, 5 do if string.find(a, nms[i], 1, true) and not string.find(a, 'fades', 1, true) and not string.find(a, 'suffer', 1, true) and not TRTB[ids[i]] then TRTB[ids[i]] = 1 TRTSRC[ids[i]] = (event == 'UNIT_SPELLCAST_START') and 'u' or 'c' table.insert(TRTBL, ids[i]) end end end) end return 'wipe breath hook'" }, { wait = 1 },
+]
+checks = []
+
+[[step]]
+name = "Lever"
+card_text = "the lever 361967 opens the side door 179116; Chromaggus is selectable and walks"
+actions = [
+  # The minimal lever of Krok 4.1 (its flags and walk are bwl-chromaggus-lever): the door must be open before the pull.
+  # One (GM) beside the lever 361967, then back to Chromaggus once the door opens.
+  { say = ".go xyz -7508.5 -1093.5 477.0 469" }, { wait = 2 },
+  { mark = "lv" }, { use = { object = 361967 } }, { wait = 4 },
+  { say = ".go creature 85784" }, { wait = 2 },
+  { mark = "sel0" },
+  { until = "if UnitName('target') ~= 'Chromaggus' then TargetByName('Chromaggus', true) return false end return true", every = 0.5, max = 16 },
+  { lua = "return 'wipe c asked ' .. tostring(UnitName('target'))" }, { wait = 1 },
+]
+checks = [
+  { expect = "go~ 179116 state 1 -> 0", log = "wire", after = "lv", within = 6, min = 1, premise = true, quote = "Premise: the lever opened the side door 179116; otherwise the pull cannot start" },
+  { expect = "wipe c asked Chromaggus", log = "lua", after = "sel0", within = 10, min = 1, premise = true, quote = "Premise: Chromaggus is selectable after the door opens; otherwise the pull cannot start" },
+]
+
+[[step]]
+name = "First fight"
+card_text = "Two is summoned onto One at Chromaggus; the pull starts the fight and the first two breaths are read as a pair of spell ids"
+actions = [
+  # The old Krok 4.3 pull and clock, kept only for the pair that 4.6 compares to. Two is god from the Join step;
+  # the summon is the aggro anchor (Chromaggus attacks a player at 54 yd), and the .damage is One's pull. One drops
+  # GM before the pick: a GM client picks what a player cannot (gm-target), so the selection follows `.gm off`.
+  { mark = "cf" },
+  { lua = "TRTB = {} TRTBL = {} TRTSC = 0 return 'wipe breaths reset A'" },
+  { say = ".summon Two" },
+  { wait = 1.5 },
+  { say = ".bot stay Two" },
+  { wait = 0.5 },
+  { lua = "local u = trtunit('Two') if not u then return 'wipe two absent' end return 'wipe two near=' .. (CheckInteractDistance(u, 4) and 'yes' or 'no')" },
+  { wait = 1 },
+  { say = ".gm off" },
+  { wait = 1 },
+  { say = ".gm visible on" },
+  { wait = 0.5 },
+  { lua = "TargetByName('Chromaggus', true) return 'wipe c sel A ' .. tostring(UnitName('target'))" },
+  { wait = 1 },
+  { say = ".damage 1" },
+  { wait_for = { log = "wire", text = "attack start by 14020 on ", within = 30, after = "cf" } },
+  { wait = 1 },
+  { melee = true },
+  { wait = 0.5 },
+  { melee = false },
+  { lua = "trtW = GetTime() return 'stamp trtW'" },
+  # The strips: 11/29/47 s after the stamp is about pull+18/+36/+54 (the stamp is ~7 s after the pull), the old Krok 4.3
+  # rhythm. Each strip selects Two, clears his auras, selects One, clears his, and puts Chromaggus back.
+  # UNVERIFIED: the 18 s strip rhythm is enough; a kind landing twice within one window could still complete the Mutation.
+  # UNVERIFIED: one strip per ~18 s may need ~14 s (the picks and the four 1 s waits), which 14 s is the first window's max.
+  { until = "return GetTime() - trtW >= 11", every = 1, max = 14, face = true },
+  { lua = "local u = trtunit('Two') if u then TargetUnit(u) end return 'strip Two'" }, { wait = 1 },
+  { say = ".unaura all" }, { wait = 1 },
+  { lua = "TargetUnit('player') return 'strip One'" }, { wait = 1 },
+  { say = ".unaura all" }, { wait = 1 },
+  { lua = "TargetByName('Chromaggus', true) return 'strip back'" }, { wait = 1 },
+  { until = "return GetTime() - trtW >= 29", every = 1, max = 20, face = true },
+  { lua = "local u = trtunit('Two') if u then TargetUnit(u) end return 'strip Two'" }, { wait = 1 },
+  { say = ".unaura all" }, { wait = 1 },
+  { lua = "TargetUnit('player') return 'strip One'" }, { wait = 1 },
+  { say = ".unaura all" }, { wait = 1 },
+  { lua = "TargetByName('Chromaggus', true) return 'strip back'" }, { wait = 1 },
+  { until = "return GetTime() - trtW >= 47", every = 1, max = 20, face = true },
+  { lua = "local u = trtunit('Two') if u then TargetUnit(u) end return 'strip Two'" }, { wait = 1 },
+  { say = ".unaura all" }, { wait = 1 },
+  { lua = "TargetUnit('player') return 'strip One'" }, { wait = 1 },
+  { say = ".unaura all" }, { wait = 1 },
+  { lua = "TargetByName('Chromaggus', true) return 'strip back'" }, { wait = 1 },
+  { until = "return GetTime() - trtW >= 72", every = 1, max = 30, face = true },
+  { mark = "fa" },
+  { lua = "TRTPA = table.concat(TRTBL, ',') TRTNA = table.getn(TRTBL) local s = '' for i = 1, TRTNA do s = s .. (TRTSRC[TRTBL[i]] or '?') end return 'wipe pair A n=' .. TRTNA .. ' ' .. TRTPA .. ' src=' .. s .. ' sc=' .. tostring(TRTSC)" },
+  { wait = 9 },
+]
+checks = [
+  { expect = "wipe two near=yes", log = "lua", after = "cf", within = 8, min = 1, premise = true, quote = "Premise: Two stands beside One after the summon; otherwise the pair has one player to hit" },
+  { expect = "wipe c sel A Chromaggus", log = "lua", after = "cf", within = 12, min = 1, premise = true, quote = "Premise: Chromaggus is selected for the pull; otherwise cannot judge" },
+  { expect = "attack start by 14020 on ", log = "wire", after = "cf", within = 30, min = 1, premise = true, quote = "Premise: Chromaggus starts the fight (the summon's aggro or the `.damage 1`); otherwise the breath clock cannot be read" },
+  { expect = "start 23308 by 14020 ", any = ["start 23310 by 14020 ", "start 23313 by 14020 ", "start 23315 by 14020 ", "start 23187 by 14020 "], log = "wire", after = "cf", within = 70, min = 2, max = 2, quote = "C-M4: the first fight casts exactly two breaths (first at 30 s, second at 60 s)" },
+  { expect = "wipe pair A n=2", log = "lua", after = "fa", within = 6, min = 1, premise = true, quote = "Premise: the first fight's breath pair was read, two ids; otherwise the kept pair cannot be judged" },
+]
+
+[[step]]
+name = "Wipe"
+card_text = "the wipe: Two dies, One goes GM so Chromaggus evades; away from him Two is revived and god again"
+actions = [
+  # b292c4 4.6: a wipe needs every player GM or dead. Two is killed first and raised after; the Reset's kill of a
+  # mutated player is not read here (bwl-chromaggus-afflictions owns D21/D22). The revive runs away from
+  # Chromaggus: a player selection while One is a GM is what the gm-target rule refuses.
+  { mark = "w0" },
+  { lua = "local u = trtunit('Two') if not u then return 'wipe two absent' end TargetUnit(u) return 'wipe two sel'" },
+  { wait = 1 },
+  { mark = "goff" },
+  # Both commands are guarded: `.god off` goes only while Two is the selection, and `.die` only while Two is selected
+  # and alive. A bare say fell on Chromaggus once (a stale selection), killed the boss and left no reset.
+  # UNVERIFIED: 6 s is enough for the pick-and-say loop to see Two selected.
+  { until = "local u = trtunit('Two') if not u then return true end if UnitName('target') ~= 'Two' then TargetUnit(u) return false end SendChatMessage('.god off','SAY') return true", every = 0.5, max = 6 },
+  { wait = 1 },
+  { mark = "dd" },
+  { until = "local u = trtunit('Two') if u and UnitIsDead(u) then return true end if UnitName('target') ~= 'Two' then TargetUnit(u) return false end SendChatMessage('.die','SAY') return false", every = 1, max = 6 },
+  { wait = 2 },
+  { lua = "local u = trtunit('Two') if not u then return 'wipe two absent' end if UnitIsDead(u) then return 'wipe two dead' end return 'wipe two alive'" },
+  { wait = 1 },
+  { lua = "TargetUnit('player') return 'wipe self A'" },
+  { wait = 0.5 },
+  { say = ".gm on" },
+  { wait = 45 },
+  { mark = "rv" },
+  { say = ".go xyz -7549.5 -1070.0 409.0 469" },   # Razorgore's room, out of Chromaggus's aggro
+  { wait = 4 },
+  { say = ".gm off" },
+  { wait = 1 },
+  { lua = "local u = trtunit('Two') if not u then return 'wipe two absent' end TargetUnit(u) return 'wipe two back'" },
+  { wait = 1 },
+  { say = ".revive Two" },
+  { wait = 3 },
+  { say = ".god on" },
+  { wait = 1 },
+  { lua = "local u = trtunit('Two') if not u then return 'wipe two absent' end if UnitIsDead(u) then return 'wipe two still dead' end return 'wipe two alive'" },
+  { wait = 1 },
+  { lua = "TargetUnit('player') return 'wipe self B'" },
+  { wait = 0.5 },
+  { say = ".gm on" },
+  { wait = 1 },
+  { say = ".go creature 85784" },   # back to Chromaggus for the second pull; the wait ends at the boss with One (GM) only
+  { wait = 3 },
+]
+checks = [
+  { expect = "wipe two sel", log = "lua", after = "w0", within = 6, min = 1, premise = true, quote = "Premise: Two is selected for `.god off` and `.die`; otherwise the wipe is not his" },
+  { expect = "Mode GOD : [OFF]", log = "chat", after = "goff", within = 4, min = 1, premise = true, quote = "Premise: `.god off` on the selected Two answered `Mode GOD : [OFF]`; otherwise the kill is not a player death" },
+  { expect = "wipe two dead", log = "lua", after = "dd", within = 6, min = 1, premise = true, quote = "Premise: Two died before One goes GM; otherwise Chromaggus has a living player and does not evade" },
+  { forbid = "wipe two alive", log = "lua", after = "dd", within = 6, quote = "Must not: Two still alive when One goes GM (the wipe needs every player dead or GM)" },
+  { expect = "wipe two back", log = "lua", after = "rv", within = 12, min = 1, premise = true, quote = "Premise: Two is selected again for the revive; otherwise cannot judge" },
+  { expect = "wipe two alive", log = "lua", after = "rv", within = 20, min = 1, premise = true, quote = "Premise: Two is alive and god before the second pull; otherwise the second fight has one player" },
+]
+
+[[step]]
+name = "Krok 4.6"
+card_text = "D20: after the wipe the breath pair is the same and in the same order; the timers restart at 30 s and 60 s"
+actions = [
+  # Reset (boss_chromaggus.cpp:112-145) restarts the timers; the pair is the instance's DATA_CHROM_BREATH (:80-87)
+  # and survives. The reader skips "fades" and "suffer": a residual tick of the first fight is not a new breath.
+  { lua = "TRTB = {} TRTBL = {} TRTSC = 0 return 'wipe breaths reset B'" },
+  { mark = "cb" },
+  # GM off before the pick (gm-target: a GM client picks what a player cannot). cb stays before `.gm off`: the
+  # proximity aggro can come at once, and the pull clock and the attack-start window start there. Two is summoned
+  # after the mark (fight A's placement), so his prox does not start the fight before cb.
+  { say = ".summon Two" }, { wait = 1.5 }, { say = ".bot stay Two" }, { wait = 0.5 },
+  { lua = "local u = trtunit('Two') if not u then return 'wipe two absent' end return 'wipe two near B=' .. (CheckInteractDistance(u, 4) and 'yes' or 'no')" },
+  { wait = 1 },
+  { say = ".gm off" },
+  { wait = 1 },
+  { say = ".gm visible on" },
+  { wait = 0.5 },
+  { mark = "selB" },
+  { lua = "TargetByName('Chromaggus', true) return 'wipe c sel B ' .. tostring(UnitName('target'))" },
+  { wait = 1 },
+  { say = ".damage 1" },
+  { wait_for = { log = "wire", text = "attack start by 14020 on ", within = 30, after = "cb" } },
+  { wait = 1 },
+  { melee = true },
+  { wait = 0.5 },
+  { melee = false },
+  { lua = "trtW2 = GetTime() return 'stamp trtW2'" },
+  # The strips again (same thresholds and rhythm); the second fight's Mutation would otherwise come before its second breath.
+  { until = "return GetTime() - trtW2 >= 11", every = 1, max = 14, face = true },
+  { lua = "local u = trtunit('Two') if u then TargetUnit(u) end return 'strip Two'" }, { wait = 1 },
+  { say = ".unaura all" }, { wait = 1 },
+  { lua = "TargetUnit('player') return 'strip One'" }, { wait = 1 },
+  { say = ".unaura all" }, { wait = 1 },
+  { lua = "TargetByName('Chromaggus', true) return 'strip back'" }, { wait = 1 },
+  { until = "return GetTime() - trtW2 >= 29", every = 1, max = 20, face = true },
+  { lua = "local u = trtunit('Two') if u then TargetUnit(u) end return 'strip Two'" }, { wait = 1 },
+  { say = ".unaura all" }, { wait = 1 },
+  { lua = "TargetUnit('player') return 'strip One'" }, { wait = 1 },
+  { say = ".unaura all" }, { wait = 1 },
+  { lua = "TargetByName('Chromaggus', true) return 'strip back'" }, { wait = 1 },
+  { until = "return GetTime() - trtW2 >= 47", every = 1, max = 20, face = true },
+  { lua = "local u = trtunit('Two') if u then TargetUnit(u) end return 'strip Two'" }, { wait = 1 },
+  { say = ".unaura all" }, { wait = 1 },
+  { lua = "TargetUnit('player') return 'strip One'" }, { wait = 1 },
+  { say = ".unaura all" }, { wait = 1 },
+  { lua = "TargetByName('Chromaggus', true) return 'strip back'" }, { wait = 1 },
+  { until = "return GetTime() - trtW2 >= 72", every = 1, max = 30, face = true },
+  { mark = "fb" },
+  { lua = "local b = table.concat(TRTBL, ',') local nb = table.getn(TRTBL) local s = '' for i = 1, nb do s = s .. (TRTSRC[TRTBL[i]] or '?') end return 'wipe pair B n=' .. nb .. ' ' .. b .. ' src=' .. s .. ' sc=' .. tostring(TRTSC)" },
+  { lua = "local b = table.concat(TRTBL, ',') local nb = table.getn(TRTBL) if (TRTNA or 0) < 2 or nb == 0 then return 'wipe pair unread A=' .. tostring(TRTPA) .. ' B=' .. b end if b == TRTPA then return 'wipe pair same ' .. b end if nb == 1 and string.find(',' .. TRTPA .. ',', ',' .. TRTBL[1] .. ',', 1, true) then return 'wipe pair same part ' .. TRTBL[1] end return 'wipe pair differ A=' .. TRTPA .. ' B=' .. b" },
+  { wait = 9 },
+]
+checks = [
+  { expect = "wipe c sel B Chromaggus", log = "lua", after = "selB", within = 6, min = 1, premise = true, quote = "Premise: Chromaggus is selected for the second pull; otherwise cannot judge" },
+  { expect = "attack start by 14020 on ", log = "wire", after = "cb", within = 30, min = 1, premise = true, quote = "Premise: the second pull starts him; otherwise the reset clock cannot be read" },
+  { expect = "wipe two near B=yes", log = "lua", after = "cb", within = 8, min = 1, premise = true, quote = "Premise: Two stands beside One before the second pull; otherwise the pair has one player to hit" },
+  { expect = "skin shimmers", log = "chat", after = "cb", within = 5, min = 1, quote = "C-U4: the reset starts the shimmer timer at 0, so a new vulnerability is announced at once (:118)" },
+  { forbid = "start 23308 by 14020 ", any = ["start 23310 by 14020 ", "start 23313 by 14020 ", "start 23315 by 14020 ", "start 23187 by 14020 "], log = "wire", after = "cb", before = "cb+27", quote = "Must not: a breath before 30 s of the new pull (the old timer would have fired at 90 s, about 18 s after cb)" },
+  { expect = "start 23308 by 14020 ", any = ["start 23310 by 14020 ", "start 23313 by 14020 ", "start 23315 by 14020 ", "start 23187 by 14020 "], log = "wire", after = "cb+27", within = 7, min = 1, max = 1, quote = "C-U4: the first breath 30 s after the new pull (:119)" },
+  { expect = "start 23308 by 14020 ", any = ["start 23310 by 14020 ", "start 23313 by 14020 ", "start 23315 by 14020 ", "start 23187 by 14020 "], log = "wire", after = "cb+57", within = 7, min = 1, max = 1, quote = "C-U4: the second breath 60 s after the new pull (:120)" },
+  { expect = "start 23308 by 14020 ", any = ["start 23310 by 14020 ", "start 23313 by 14020 ", "start 23315 by 14020 ", "start 23187 by 14020 "], log = "wire", after = "cb", within = 68, min = 2, max = 2, quote = "C-U4: exactly two breaths in the new fight" },
+  { expect = "wipe pair B n=1", any = ["wipe pair B n=2"], log = "lua", after = "fb", within = 8, min = 1, premise = true, quote = "Premise: at least one id of the second fight's pair was read; the wire clause C-M4 below counts the two breaths exactly" },
+  { expect = "wipe pair same ", log = "lua", after = "fb", within = 8, min = 1, quote = "C-U4: the same pair after the reset (DATA_CHROM_BREATH is the instance's, :80-87), in full when both breaths were visible to the client, otherwise the one seen is one of the first fight's two" },
+  { forbid = "wipe pair differ", log = "lua", after = "fb", within = 8, quote = "Must not: the wipe changes the breath pair" },
+  { forbid = "wipe pair unread", log = "lua", after = "fb", within = 8, quote = "Must not: an unread pair (the premise above carries the state)" },
+]

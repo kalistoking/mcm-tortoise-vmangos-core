@@ -1,0 +1,21 @@
+# SHEET: Grobbulus (15931, guid 88303)
+
+w2 lab runs Naxx scaled (conf 2026-10-30): timing cards with lab = false are judged only on w1 (rows); on w2 they are correctly "nelze posoudit".
+
+Source: `modules/mod-naxxramas/src/naxxramas_grobbulus.cpp`. Written 2026-12-07.
+
+| row | mechanic | C++ | card | status |
+|---|---|---|---|---|
+| GR-M1 | Mutating Injection 28169, first at 12 s, then 7..13 s (3..7 s under 30 %) | :60-70, :83, :105-125 | naxx-grobbulus-injection (green on w1, q446 and q491, 6/0/0), naxx-grobbulus-timers | green on w1 (run 20261208-161101) |
+| GR-M2 | Poison Cloud 28240 on himself, first at 16 s, every 16 s | :29, :84, :180-187 | naxx-grobbulus-cloud (green on w1, q447), naxx-grobbulus-timers | green on w1 (run 20261208-161237) |
+| GR-M3 | Slime Spray 28157 at his victim, first at 20..30 s, then 30..35 s | :30, :85, :190-197 | naxx-grobbulus-spray (green on w1, q448), naxx-grobbulus-timers | green on w1 (run 20261208-161407) |
+| GR-M4 | Slime Stream 28137 every 1.5 s while his victim is out of melee range | :31, :140-155 | naxx-grobbulus-stream (green on w1, q491, 6/0/0, 2026-12-09) | newest results: naxx-grobbulus-stream w1 q988 6/0/0 / w2 q988 6/0/0 (all green, chain tables, 2026-12-12). Earlier: U: green on w1 |
+| GR-M5 | a Fallout Slime 16290 where a Slime Spray target stands | :128-135 | naxx-grobbulus-fallout (green on w1, q480, 7/0/0, 2026-12-09) | newest results: naxx-grobbulus-fallout w1 q730 7/0/0 / w2 q730 7/0/0 (all green, chain tables, 2026-12-12). Earlier: U: green on w1 |
+| GR-M6 | Berserk 26662 at 12 min | :32, :200-205 | naxx-grobbulus-berserk (rows, tested-scaled) + naxx-grobbulus-berserk-cpp (w2) | rows tested-scaled green 2/0 (the lab notes, run 20261209-001437); the w2 twin green (q493, pin 98a1c16cf, 7/0/0, 2026-12-09) |
+| GR-M7 | the pull: slot 10 = 1 | naxxramas_grobbulus.cpp:78-81 | naxx-grobbulus-wipe-done | green w1+w2 (q722, 20495caf2) |
+| GR-M8 | the wipe by the death of the last player (slot 10 = 2); his death (slot 10 = 3) | :94-105 | naxx-grobbulus-wipe-done | green w1+w2 (q722, 20495caf2) |
+| GR-M9 | the injection's end: Mutagen Explosion 28206 by Grobbulus, Poison Cloud 28240 by the injected player | aura_event_script 28169 (rows), naxxramas_grobbulus.cpp | naxx-grobbulus-injection-expiry | green w1+w2 (q741, 2b717cc60) |
+| GR-M11 | the explosion's size: Mutagen Explosion 28206 x1.5 when the injection expires, /1.5 when it is dispelled (rows: aura events 5 and 6, CAST_SPELL mode 3, scripts 9324002 / 9324003) | boss_grobbulus.cpp:69-83, :85-103 | naxx-grobbulus-injection-removed | new, not yet run ; q1052 w2 once red (expiry 28206 "no targets" at 18:06:06, w1 hit); q1061+q1062 (pin a533af643, w2) green 27/0/0 both, expiry hit, but run in parallel against one boss (same Grobbulus guid), not two independent repeats: INTERMITTENT, cause not found, q1063/q1065 one solo w2 run (w2-20261212-182220) green 27/0/0, expiry hit: no `no targets` in 3 runs since q1052; left green as intermittent-once ; the lab notes: 4 of 5 lone w2 runs green, the 5th "nelze posoudit" on the two lua premises (a fixed wait before the combat line was parsed): the card now polls until the line is parsed (up to 8 / 9 s) and its windows are wider -- flakiness, not a defect; GREEN on w1 and w2 in three lone repeats (q1074, the lab notes) |
+| GR-M10 | the injection taken off early: a dispel gives the explosion and the cloud once each; the player's death with it on gives the explosion only; Grobbulus's death gives the cloud only | naxxramas_grobbulus.cpp:85-103 | naxx-grobbulus-injection-removed | green on w1 27/0/0 (q1052) and w2 27/0/0 (q1061/q1062, a533af643) |
+| GR-M12 | a dispel whose /1.5 explosion kills the holder: Mutagen Explosion 28206 exactly once, no second x1.5 explosion (module: aura removed first; rows: aura event 6 runs the dispel script after the removal) | boss_grobbulus.cpp:85-103 | naxx-grobbulus-injection-removed (step Dispel kills) | green on w1 27/0/0 (q1052) and w2 27/0/0 (q1061/q1062) |
+| GR-M13 | his pull closes the exit 533005, his death opens it (the Grobbulus half of the old flat's Krok 9) | instance_naxxramas.cpp door handling | naxx-grobbulus-wipe-done | newest results: naxx-grobbulus-wipe-done w1 q922 14/0/0 / w2 q922 14/0/0 (all green, chain tables, 2026-12-12) |

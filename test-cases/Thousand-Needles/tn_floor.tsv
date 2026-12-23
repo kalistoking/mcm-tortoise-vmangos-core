@@ -1,0 +1,9 @@
+# tn_floor.tsv: the server's floor under every point tn_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Thousand-Needles/tn_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+1	-4744.20	-2102.00	83.70	83.5831	83.583	
+1	-4744.20	-2102.00	83.83	83.5831	83.583	
+1	-4697.00	-1434.00	-50.50	-50.5661	-50.566	
+1	-4697.00	-1434.00	-50.32	-50.5661	-50.566	

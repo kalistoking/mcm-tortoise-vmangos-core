@@ -1,0 +1,115 @@
+# Card b212 (B212, benilla client terrain streaming): trt.com --profile testlab --live --test b212.toml
+# Bug: benilla's stream_terrain skipped "settled" frames keyed on the focus TILE, so the next ADT tile was first requested only when
+# the player stepped onto it, and the loading screen's backstop (loading_screen.rs "focus not resident") raised the loading screen
+# mid-walk. Fix (benilla eadb4f8e): the skip is keyed on the whole stream window (focus chunk +-13 = 433 yd), and one info line per
+# newly requested tile is logged:  terrain: tile 33,44 requested at focus chunk 524,711 (tile 32,44)
+# The owner saw it 2026-10-15: Westfall at speed 3x, and at 1x from Stormwind toward Goldshire.
+# TILE ARITHMETIC (benilla tile = the server's .gps TileX/TileY): tx = floor(32 - y/533.333), ty = floor(32 - x/533.333); a chunk is
+# 1/16 of a tile (33.33 yd); the window is the tiles under focus chunk +-13. So a tile must be requested while One is still up to 433 yd
+# short of its border. "(tile cx,cy)" at the end of the line is the tile One stands on: a requested tile is never the one he stands on.
+# The geometry below (worked out from the window, ±13 chunks around the focus) lists, for each route, the tiles that enter the window after the start:
+#   Krok 1 (start window tx 30-31, ty 47-49): (32,48)+(32,49) at y<433 (the bridge), (30,50)+(31,50)+(32,50) at x<-9167 (past the
+#     bridge), (33,49)+(33,50) at y<-100 (the road south of Goldshire) -- 7 tiles, crossing the tile borders ty 48/49 (x -9067),
+#     tx 31/32 (y 0) and approaching ty 49/50 (x -9600).
+#   Krok 2 (start window tx 29-30, ty 50-51): (29,52)+(30,52) at x<-10234, (31,50..52) at y<966, (29,53)+(30,53) at x<-10767,
+#     (31,53) -- 8 tiles; One crosses ty 51/52 (x -10667; the start is already past -10133) and approaches ty 52/53 (-11200).
+# ROUTES are the roads the server's own patrol NPCs walk (creature_movement, a path the world already walks): Krok 1 = Stormwind City
+# Guard 79857/79859 (gate to the bridge) + Kira Songshine 80283 (the bridge to Goldshire and on south, points 1-21), Krok 2 =
+# Protector Dorana 89532 (Saldean's Farm west to Westfall's town) + Protector Korelor 89538 (the town on SW). A first try straight
+# through the festival camp outside the gate and from beside the bridge was blocked (b212p2/p3 probes), these points are the free road.
+# A CARD PLAYS LIKE A PLAYER: One walks every yard (walk_to legs <= 150 yd). GM lines are player setup only: .gm on, .god on,
+# .go xyz to the start, .modify speed 1 / 3 (a player's own speed, 3x as the owner saw it); no .go on the way, no teleport.
+# The mark comes after the teleport has settled (the loading screen at the .go is allowed); the checks begin at the mark, so any
+# "loading screen: up" after it is the bug (or another interruption): a walk through streaming terrain must not raise it.
+timeout = 600
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "b212"
+title = "Benilla: terrain streams ahead of the walker, no loading screen mid-walk"
+family = "b212"
+generated_by = "hand"
+suites = []
+duration = "l"
+covers = []
+dungeon = ""
+depends = [
+  "trt:Claude outputs/karty/test/b212.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "1x speed: One walks from the Stormwind gate along the road over the bridge, through Elwynn to Goldshire and on south (ADT tile borders across the yards). The next tiles must be requested before One steps on them, and no loading screen may appear"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".modify speed 1" }, { wait = 1 },
+  { say = ".go xyz -8965.6 525.9 96.6 0" }, { wait = 12 },            # just outside Stormwind's gate, on the guards' road
+  { mark = "m1" }, { say = ".gps" }, { wait = 2 },
+  { walk_to = [-8971.5, 515.0] }, { walk_to = [-8992.2, 498.9] }, { walk_to = [-9038.5, 463.1] }, { walk_to = [-9077.3, 442.1] },
+  { walk_to = [-9086.6, 417.5] }, { walk_to = [-9121, 394.5] }, { walk_to = [-9142, 376.2] }, { walk_to = [-9165.4, 351.6] },
+  { walk_to = [-9175.9, 342.2] }, { walk_to = [-9183.6, 314.5] }, { walk_to = [-9184.6, 259.4] }, { walk_to = [-9194.3, 230.4] },
+  { walk_to = [-9233.1, 190.3] }, { walk_to = [-9257.9, 161.2] }, { walk_to = [-9298.3, 149.5] }, { walk_to = [-9328.9, 133.7] },
+  { walk_to = [-9363.2, 113] }, { walk_to = [-9393, 104.5] }, { walk_to = [-9455.6, 63.4] }, { walk_to = [-9483.7, 65] },
+  { walk_to = [-9492.1, 57.9] }, { walk_to = [-9507.1, 35.1] },
+  { mark = "g1" }, { walk_to = [-9544, -40.1] }, { say = ".gps" }, { wait = 2 },     # y 0 is the border tx 31/32: gps after the step onto it
+  { walk_to = [-9550.2, -69] },
+  { walk_to = [-9554.4, -115.3] },
+  { say = ".gps" }, { wait = 2 },
+  { shot = "k1_goldshire" },
+]
+checks = [
+  { expect = "requested at focus chunk", log = "trt", after = "m1", within = 250, min = 5, quote = "Expected: on the way new terrain tiles were requested before the border (at least 5 of 7 by the geometry of the window ±13 chunks)" },
+  { expect = "terrain: tile 32,49 requested at focus chunk", log = "trt", after = "m1", within = 250, min = 1, quote = "Expected: tile 32,49 (past border tx 31/32) was requested before stepping on it" },
+  { expect = "terrain: tile 31,50 requested at focus chunk", log = "trt", after = "m1", within = 250, min = 1, quote = "Expected: tile 31,50 (past border ty 49/50) was requested before stepping on it" },
+  { expect = "terrain: tile 32,50 requested at focus chunk", log = "trt", after = "m1", within = 250, min = 1, quote = "Expected: tile 32,50 (past both borders) was requested before stepping on it" },
+  { expect = "terrain: tile 32,49 requested at focus chunk", log = "trt", after = "m1", before = "g1", min = 1, quote = "Expected: tile 32,49 was requested BEFORE the step onto it (One was still on tile 31,49, 35 yd before border y 0)" },
+  { expect = "TileX: 32, TileY: 49", log = "chat", after = "g1", within = 15, min = 1, quote = "Expected: One then really stands on tile 32,49 (.gps) -- crossed the border without a loading screen" },
+  { forbid = "loading screen: up", log = "trt", after = "m1", quote = "Must not: a loading screen while walking (terrain did not load ahead of the player)" },
+  { forbid = "focus not resident", log = "trt", after = "m1", quote = "Must not: the loading screen safety net \"focus not resident\"" },
+  { forbid_err = true, log = "console", after = "m1", quote = "Must not: an error in the console" },
+]
+
+[[step]]
+name = "Krok 2"
+card_text = "3x speed: Westfall, the road from the Saldean farm west to town and on south-west. New terrain tiles are again requested ahead, no loading screen"
+actions = [
+  { say = ".go xyz -10111.8 992.0 38.2 0" }, { wait = 12 },             # Saldean's Farm road, Westfall
+  { say = ".modify speed 3" }, { wait = 2 },
+  { mark = "m2" }, { say = ".gps" }, { wait = 2 },
+  { walk_to = [-10182.4, 985.2] }, { walk_to = [-10254.3, 993.3] }, { walk_to = [-10280.1, 966.4] }, { walk_to = [-10325, 974.8] },
+  { walk_to = [-10372.5, 983.4] }, { walk_to = [-10408.4, 992.9] }, { walk_to = [-10432.3, 984.4] }, { walk_to = [-10468.8, 954.8] },
+  { walk_to = [-10513.5, 954.4] }, { walk_to = [-10558.3, 974.7] }, { walk_to = [-10629.3, 1008.8] }, { walk_to = [-10656.2, 1021.8] },
+  { mark = "g2" }, { walk_to = [-10679.3, 1031.2] }, { say = ".gps" }, { wait = 2 },     # x -10667 is the border ty 51/52
+  { walk_to = [-10709.5, 1032] }, { walk_to = [-10746.8, 1019.3] }, { walk_to = [-10772.6, 1016.3] },
+  { walk_to = [-10810, 1016] }, { walk_to = [-10836, 1009.3] }, { walk_to = [-10873, 1005.1] }, { walk_to = [-10903.3, 997.2] },
+  { walk_to = [-10917.9, 993.9] }, { walk_to = [-10943.6, 961.7] }, { walk_to = [-10949.9, 936.4] }, { walk_to = [-10921.3, 911.8] },
+  { walk_to = [-10914.4, 899.9] }, { walk_to = [-10914.2, 879.6] }, { walk_to = [-10920.2, 864] }, { walk_to = [-10926.5, 849.3] },
+  { walk_to = [-10927.7, 829.9] }, { walk_to = [-10924.5, 813.4] }, { walk_to = [-10915.6, 793.8] }, { walk_to = [-10901.5, 777.9] },
+  { walk_to = [-10881.2, 752.1] }, { walk_to = [-10877.5, 738.6] }, { walk_to = [-10867.9, 672.3] },
+  { say = ".gps" }, { wait = 2 },
+  { shot = "k2_westfall" },
+  { say = ".modify speed 1" }, { wait = 1 },
+]
+checks = [
+  { expect = "requested at focus chunk", log = "trt", after = "m2", within = 150, min = 4, quote = "Expected: at 3x running the new tiles were requested ahead (at least 4 of 8 by the window geometry)" },
+  { expect = "terrain: tile 30,52 requested at focus chunk", log = "trt", after = "m2", within = 150, min = 1, quote = "Expected: tile 30,52 (past border ty 51/52) was requested before stepping on it" },
+  { expect = "terrain: tile 30,53 requested at focus chunk", log = "trt", after = "m2", within = 150, min = 1, quote = "Expected: tile 30,53 (past border ty 52/53) was requested before stepping on it" },
+  { expect = "terrain: tile 30,52 requested at focus chunk", log = "trt", after = "m2", before = "g2", min = 1, quote = "Expected: tile 30,52 was requested BEFORE the step onto it (One was still on tile 30,51, 37 yd before border x -10667)" },
+  { expect = "TileX: 30, TileY: 52", log = "chat", after = "g2", within = 15, min = 1, quote = "Expected: One then really stands on tile 30,52 (.gps) -- crossed the border without a loading screen" },
+  { forbid = "loading screen: up", log = "trt", after = "m2", quote = "Must not: a loading screen while walking at 3x" },
+  { forbid = "focus not resident", log = "trt", after = "m2", quote = "Must not: the loading screen safety net \"focus not resident\"" },
+  { forbid_err = true, log = "console", after = "m2", quote = "Must not: an error in the console" },
+]

@@ -1,0 +1,17 @@
+# rv_floor.tsv: the server's floor under every point rv_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Stormwind-Rendezvous/rv_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-9120.00	392.00	91.00	91.9545	91.954	terrain+0.954
+0	-9120.00	392.00	92.20	91.9545	91.954	
+0	-9046.00	436.00	93.10	93.0558	93.056,87.904	
+0	-9046.00	436.00	93.31	93.0558	93.056,87.904	
+0	-9046.00	448.00	93.10	93.0558	93.056,73.156	
+0	-9046.00	448.00	93.31	93.0558	93.056,73.156	
+0	-8953.90	524.00	96.40	96.3565	96.357,73.332	
+0	-8953.90	524.00	96.61	96.3566	96.357,73.332	
+0	-8450.00	345.00	121.14	120.8856	120.886,59.457	down+46.434
+0	-8450.00	345.00	121.40	120.8856	120.886,59.457	down+46.174
+0	-8446.40	339.60	121.40	121.3293	121.329,59.457	down+51.101
+0	-8446.40	339.60	121.58	121.3293	121.329,59.457	down+50.921

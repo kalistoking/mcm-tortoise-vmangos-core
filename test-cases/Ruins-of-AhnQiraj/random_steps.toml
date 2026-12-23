@@ -1,0 +1,36 @@
+# Steps random by nature. Hand-filled: an entry is added only after the pass was READ (the clause judged, not nelze).
+# A red on a read clause is never averaged away: put it in `note`, do not add a passed_run for it.
+# passed_run = "" means: named, no pass recorded yet. `accepted = "yes"` marks a step the owner accepted without a read pass (not a proof).
+
+[[step]]
+card = "aq20-rajaxx"
+step = "Death"
+world = "w1"
+passed_run = "w1-20261201-172322"
+runs = ["w1-20261201-164338", "w1-20261201-172322"]
+note = "PROSLO in both runs, the clause read (army clear on cards21 and cards23)"
+
+[[step]]
+card = "aq20-rajaxx"
+step = "Death"
+world = "w2"
+passed_run = "w2-20261201-172347"
+runs = ["w2-20261201-164403", "w2-20261201-165759", "w2-20261201-172347"]
+note = "PROSLO in w2-20261201-164403 and w2-20261201-172347 (army clear swept=10); w2-20261201-165759 was not judged (a Needler took One after an incomplete clear, fixed in cards23)"
+
+[[step]]
+card = "aq20-rajaxx"
+step = "Corpse"
+world = "w1"
+passed_run = ""
+accepted = "yes"
+runs = ["w1-20261201-164338", "w1-20261201-165736", "w1-20261201-172322"]
+note = "never judged on w1: not judged in all three (no attack start by 15392 / no chat line between s5 and dv)"
+
+[[step]]
+card = "aq20-rajaxx"
+step = "Corpse"
+world = "w2"
+passed_run = "w2-20261201-172347"
+runs = ["w2-20261201-164403", "w2-20261201-165759", "w2-20261201-172347"]
+note = "PROSLO in w2-20261201-165759 (cards22) and w2-20261201-172347 (cards23, full green); not judged in w2-20261201-164403"

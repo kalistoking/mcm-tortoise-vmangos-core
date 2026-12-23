@@ -1,0 +1,105 @@
+# Core probe (old b85; the core fix of B85, Molten Core map 409 only as the ground): world-agnostic, no module involved
+# B85's analysis (docs/b85-near-go-undone.md): a near `.go` while One is confused is undone. TeleportTo disables the
+# spline, but ConfusedMovementGenerator::Update starts a new one from the OLD spot in the same tick; the client's ack
+# runs Player::ExecuteTeleportNear (MovementHandler.cpp), which relocates without disabling that spline, and the next
+# Unit::UpdateSplineMovement writes the spline's (old) position back. Fix: DisableSpline() in ExecuteTeleportNear, and
+# the confuse re-anchors when the unit is > 20 yd from its anchor.
+# This probe: Ancient Despair (19369, 5 s confuse, aura interrupt flags 0) on self with `.aura`, 1 s later a `.go xyz`
+# ~440 yd away on the same map, `.gps` at +3 s (inside the confuse) and +8 s (after it). Twice, both directions.
+# Points (t1_world creature rows, 2026-10-06): Baron Geddon 56655 (614.043, -806.284, -207.001); Lucifron 56605
+# (1024.41, -973.309, -181.505) -- both spawn spots stand on a floor.
+# trt.log: benilla's `took control of player @ Vec3(a, b, c)` at the confuse's end is bevy coordinates = WoW
+# (-c, -a, b): at Lucifron a ~ 973 ("Vec3(97"), at Geddon a ~ 806 ("Vec3(80"). The confused walk drifts <= a few yd.
+# wire.log logs no SMSG_MONSTER_MOVE (wire.rs: auras, hp, spell go/start, sounds), so the spline is read in trt.log
+# (`charge/ride: server spline N drives the avatar`).
+# Before the core fix (baseline): `.gps` and "took control" at the ORIGIN. After it: both at the destination.
+timeout = 240                                  # ~60 s of actions + ~60 s world start + slack
+
+trash = "n/a"
+trash_why = "no fight: One (a GM and a god) is confused with a self-aura and teleports between two spawn spots; nothing attacks"
+
+[needs]
+map = 409
+instanced = true
+module = "mod-molten-core"
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "core-near-go-confused"
+title = "Core probe: a near .go during a confuse stands (Molten Core ground)"
+family = "core-near-go-confused"
+generated_by = "hand"
+suites = [
+  "Molten Core",
+]
+duration = "m"
+covers = [
+  "modules/mod-molten-core/",
+]
+dungeon = "Molten Core"
+depends = [
+  "core:modules/mod-molten-core/",
+  "rows:Molten Core",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "One is confused (Ancient Despair, 5 s) at Geddon and does .go to Lucifron: stays at Lucifron during and after the confusion, the server does not bring them back."
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go xyz -7527 -1225 290 0" }, { wait = 6 },  # floor-ok: Blackrock Mountain entrance hop, the same spot every MC card uses             # Blackrock Mountain (as ar09)
+  { say = ".instance unbind 409" }, { wait = 2 },
+  { say = ".go xyz 614.0 -806.3 -207.0 409" }, { wait = 10 },        # Baron Geddon's spawn spot, GM on
+  { lua = "TargetByName('Baron Geddon', true) return 'asked'" }, { wait = 1 },
+  { mark = "ai" }, { say = ".npc aiinfo" }, { wait = 2 },   # the lab premise reads the knob boss: Baron Geddon
+  { lua = "TargetUnit('player') return 'tgt ' .. tostring(UnitName('target'))" }, { wait = 1 },
+  { mark = "a1" }, { say = ".aura 19369" }, { wait = 1 },            # Ancient Despair on self: confused 5 s
+  { mark = "g1" }, { say = ".go xyz 1024.4 -973.3 -181.5 409" }, { wait = 3 },   # Lucifron's spawn spot, ~440 yd
+  { say = ".gps" }, { wait = 1 }, { face = "target" }, { shot = "g1+4" }, { wait = 4 },
+  { say = ".gps" }, { wait = 1 }, { face = "target" }, { shot = "g1+9" }, { wait = 3 },
+]
+checks = [
+  { expect = "You are afflicted by Ancient Despair", log = "combat", after = "a1", within = 2, min = 1, quote = "(precondition: One is confused)" },
+  { expect = "drives the avatar", log = "trt", after = "a1", within = 2, min = 1, quote = "(precondition: the server moves One along the confusion splines)" },
+  { expect = "teleport: snapped to", log = "trt", after = "g1", within = 2, min = 1, quote = "(precondition: the client performed and acknowledged the teleport)" },
+  { expect = "X: 102", log = "chat", after = "g1", within = 5, min = 1, quote = "Expected: 3 s after .go (still confused) One stands at Lucifron (X 1024)" },
+  { expect = "X: 102", log = "chat", after = "g1", within = 10, min = 2, quote = "Expected: 8 s after .go (confusion over) One still stands at Lucifron" },
+  { forbid = "X: 61", log = "chat", after = "g1", within = 12, quote = "Must not: .gps shows One back at Geddon (X 614)" },
+  { expect = "took control of player @ Vec3(97", log = "trt", after = "g1", within = 10, min = 1, quote = "Expected: after the confusion ends the client takes One over at Lucifron" },
+  { forbid = "took control of player @ Vec3(80", any = ["took control of player @ Vec3(81"], log = "trt", after = "g1", within = 12, quote = "Must not: the client takes One over at Geddon" },
+  { forbid_err = true, log = "console", after = "a1", quote = "Must not: an error in the console" },
+]
+
+[[step]]
+name = "Krok 2"
+card_text = "The same reversed: confused at Lucifron, .go to Geddon; One stays at Geddon."
+actions = [
+  { lua = "TargetUnit('player') return 'tgt ' .. tostring(UnitName('target'))" }, { wait = 1 },
+  { mark = "a2" }, { say = ".aura 19369" }, { wait = 1 },
+  { mark = "g2" }, { say = ".go xyz 614.0 -806.3 -207.0 409" }, { wait = 3 },
+  { say = ".gps" }, { wait = 1 }, { face = "target" }, { shot = "g2+4" }, { wait = 4 },
+  { say = ".gps" }, { wait = 1 }, { face = "target" }, { shot = "g2+9" }, { wait = 3 },
+]
+checks = [
+  { expect = "You are afflicted by Ancient Despair", log = "combat", after = "a2", within = 2, min = 1, quote = "(precondition: One is confused)" },
+  { expect = "drives the avatar", log = "trt", after = "a2", within = 2, min = 1, quote = "(precondition: the server moves One along the confusion splines)" },
+  { expect = "teleport: snapped to", log = "trt", after = "g2", within = 2, min = 1, quote = "(precondition: the client performed and acknowledged the teleport)" },
+  { expect = "X: 61", log = "chat", after = "g2", within = 5, min = 1, quote = "Expected: 3 s after .go (still confused) One stands at Geddon (X 614)" },
+  { expect = "X: 61", log = "chat", after = "g2", within = 10, min = 2, quote = "Expected: 8 s after .go (confusion over) One still stands at Geddon" },
+  { forbid = "X: 102", log = "chat", after = "g2", within = 12, quote = "Must not: .gps shows One back at Lucifron (X 1024)" },
+  { expect = "took control of player @ Vec3(80", any = ["took control of player @ Vec3(81", "took control of player @ Vec3(79"], log = "trt", after = "g2", within = 10, min = 1, quote = "Expected: after the confusion ends the client takes One over at Geddon" },
+  { forbid = "took control of player @ Vec3(97", log = "trt", after = "g2", within = 12, quote = "Must not: the client takes One over at Lucifron" },
+  { forbid_err = true, log = "console", after = "a2", quote = "Must not: an error in the console" },
+]

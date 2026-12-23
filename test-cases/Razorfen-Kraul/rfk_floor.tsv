@@ -1,0 +1,7 @@
+# rfk_floor.tsv: the server's floor under every point rfk_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Razorfen-Kraul/rfk_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+1	-4708.00	-3727.00	54.00	54.6111	97.060,54.611,47.225	up+0.611
+1	-4708.00	-3727.00	54.86	54.6111	97.060,54.611,47.225	down+24.862

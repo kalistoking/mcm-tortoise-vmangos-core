@@ -1,0 +1,71 @@
+# Card q3-two (Q3 Half B, once): make the companion "Two" -- a copy of One (Human Warrior 60) on One's own
+# account, so TortoiseBots' `.bot add Two` can log it in as an owned bot. trt.com --live --test q3-two.toml.
+# docs/q-analyses/Q3-second-player.md s9 Half B item 3. The world console's `pdump write` /
+# `pdump load` (Commands.cpp HandlePDumpLoadCommand) copy One with a new name and guid into account ADMIN (id 5,
+# t1_logon). Done once in q3-two-20261005-202427 ("Character loaded successfully!", t1_char guid 4); the two
+# console lines are kept here as comments. `.bot add` found no "Two" in that same run: the world's name cache is
+# read at start, and a pdump load does not add to it, so the bot step needs a world started after the load.
+# Then the bot is logged in and out once, to prove `.bot add` takes it and the online watch lets it through.
+companion = "Two"
+timeout = 120
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = true
+reload = false
+
+[card]
+id = "q3-two"
+title = "Q3: the companion Two, copied from One, logged in as a bot once"
+family = "q3"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+state = "retired"
+retired_why = "Q3 half B's once-only setup of the companion Two, done; Two exists on every slot since"
+depends = [
+  "trt:Claude outputs/karty/test/q3-two.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One", "Two"]
+group = true
+
+[[step]]
+name = "Setup"
+card_text = "Two = a copy of One on One's account (pdump, done once)"
+control = true
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { mark = "p0" },
+  # { console = "pdump write q3-one.dump One" }, { wait = 3 },
+  # { console = "pdump load q3-one.dump ADMIN Two" }, { wait = 3 },
+  { wait = 2 },
+]
+checks = [
+  { forbid_err = true, log = "console", after = "p0", quote = "State: pdump bez chyby v konzoli" },
+]
+
+[[step]]
+name = "Bot"
+card_text = "Two logs in as a bot, is in the list, logs out"
+actions = [
+  { mark = "b0" },
+  { say = ".bot add Two" }, { wait = 8 },
+  { say = ".bot list" }, { wait = 3 },
+  { say = ".bot invite Two" }, { wait = 3 },
+  { lua = "return 'party=' .. GetNumPartyMembers()" }, { wait = 1 },
+  { say = ".bot remove Two" }, { wait = 8 },
+]
+checks = [
+  { expect = "Two", log = "chat", after = "b0", within = 15, min = 1, quote = "Expected: Two is in .bot list" },
+  { expect = "party=1", log = "lua", after = "b0", within = 20, min = 1, quote = "Expected: Two in a party with One" },
+  { forbid = "not found", log = "chat", after = "b0", within = 20, quote = "Must not: “Character 'Two' not found”" },
+  { forbid_err = true, log = "console", after = "b0", quote = "Must not: an error in the console" },
+]

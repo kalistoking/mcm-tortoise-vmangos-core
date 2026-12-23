@@ -1,0 +1,40 @@
+# Test mode's smoke card: log in, say one GM line, take one shot. No card behind it -- it proves the
+# runner itself (login from the OS store, the world start and stop, the run folder) in about a minute.
+timeout = 240
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "smoke"
+title = "test mode smoke"
+family = "smoke"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+depends = [
+  "trt:Claude outputs/karty/test/smoke.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Login"
+card_text = "trt logs in by itself and takes a picture"
+actions = [
+  { mark = "in" }, { lua = "return 'in world as ' .. (UnitName('player') or '?') .. ' in ' .. GetZoneText()" },
+  { say = ".gm on" }, { wait = 3 }, { shot = "in" },
+]
+checks = [
+  { expect = "in world as ", log = "lua", after = "in", within = 3, quote = "logged into the world" },
+]

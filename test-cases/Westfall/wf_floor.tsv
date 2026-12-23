@@ -1,0 +1,13 @@
+# wf_floor.tsv: the server's floor under every point wf_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Westfall/wf_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-11482.00	1425.00	84.60	84.5891	84.589	
+0	-11482.00	1425.00	84.84	84.5891	84.589	
+0	-11478.00	1553.00	48.70	49.1517	49.152	terrain+0.452
+0	-11478.00	1553.00	49.40	49.1517	49.152	
+0	-10975.00	1612.00	46.00	45.8986	45.899	
+0	-10975.00	1612.00	46.15	45.8986	45.899	
+0	-10090.70	1558.10	41.00	40.7587	40.759	
+0	-10090.70	1558.10	41.01	40.7587	40.759	

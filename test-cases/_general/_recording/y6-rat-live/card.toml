@@ -1,0 +1,69 @@
+# Card y6-rat-live (Y6, 2026-10-07: the login may be shown on video with the password blurred): the login on
+# camera -- trt logs in by itself (`--account admin --char One`, the password from Credential Manager inside trt;
+# nobody types it) -- then One goes to the rat Y's Server Control pushed into t1_world (17:07/17:08): Black Rat 2110
+# as "Giant Black Rat", rare elite, scale 5, spawn 4000067 on GM Island (16226.2 16257.0 13.2, wander 0; the
+# second push's duplicate 4000068 deleted before). One stands where y6-rat-v2 put him (~6.8 yd off), faces the
+# rat, holds it in frame, selected. After the recording: Claude outputs/restore-2110-t1_world-20261007.sql.
+# Maintainer 2026-10-07 19:3x (the owner’s idea via Y): the rat at level 58 rare elite (Y pushes it, on camera), and
+# One -- a level-60 warrior, .god on -- fights it: pulled with `.damage 1` as the other cards pull, then auto-attack.
+# The rat called and rooted as Ralthas (it ran off after the pull). The camera at 35 deg off One's back: +90 lost the rat (-192912), 35 had both whole (-193100).
+timeout = 200
+
+[needs]
+map = 1
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "y6-rat-live"
+title = "Y6 the pushed level-58 Giant Black Rat fought live, after an on-camera login, held for a recording"
+family = "y6"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+state = "retired"
+retired_why = "Dev Log episode 6 recording hold"
+depends = [
+  "trt:Claude outputs/karty/test/y6-rat-live.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "Login on camera, then One (warrior 60, god) fights Giant Black Rat (2110, level 58 rare elite, size 5); a shot of its health and the fight, ~20 s"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go xyz 16232.7 16252.6 14.5 1" }, { wait = 6 },
+  { lua = "ClearTarget() TargetByName('Giant Black Rat', true) return 'asked'" }, { wait = 1 },
+  { mark = "t" }, { lua = "return 'target=' .. tostring(UnitName('target')) .. ' class=' .. tostring(UnitClassification('target')) .. ' level=' .. tostring(UnitLevel('target')) .. ' hp=' .. tostring(UnitHealthMax('target'))" },
+  { say = ".cometome" }, { until = "return CheckInteractDistance('target', 3) and true or false", every = 1, max = 15 },   # after .damage it ran 22 yd off (-193924): called and rooted, as y6-ralthas-live
+  { wait = 2 }, { say = ".aura 17507" }, { wait = 1 },
+  { step_back = 3 },
+  { say = ".gm off" }, { wait = 1 }, { say = ".gm visible on" }, { wait = 1 },
+  { face = "target" }, { mark = "face" },
+  { say = ".damage 1" }, { mark = "pull" }, { wait = 1 },
+  { lua = "CastSpellByName('Attack') return 'attack'" }, { wait = 3 },   # benilla has no AttackTarget (-193924); "Attack" is the 6603 spell
+  { face = "target" }, { lua = "FlipCameraYaw(35) return 'yaw 35'" },
+  { wait = 4 }, { shot = "pull+8" },
+  { wait = 10 }, { shot = "pull+18" },
+  { wait = 3 },
+  { say = ".gm on" }, { wait = 1 }, { say = ".unaura 17507" }, { wait = 1 },
+]
+checks = [
+  { expect = "target=Giant Black Rat", log = "lua", after = "t", within = 3, min = 1, quote = "Expected: Giant Black Rat is the target" },
+  { expect = "class=rareelite level=58", log = "lua", after = "t", within = 3, min = 1, quote = "Expected: the rat is a level 58 rare elite" },
+  { expect = "(target 2.3 yd tall, by its model)", log = "trt", after = "face", within = 2, min = 1, quote = "Expected: the rat measured by model is 2.3 yd tall (size 5)" },
+  { expect = "Giant Black Rat for", log = "combat", after = "pull", within = 20, min = 2, quote = "Expected: One hits the rat (You hit Giant Black Rat for …)" },
+  { expect = "Giant Black Rat", log = "combat", after = "pull", within = 20, min = 4, quote = "Expected: the fight runs, the rat attacks back" },
+  { eyes = "pull+18", quote = "Expected: One and the giant rat in combat, both wholly in frame, the rat targeted, its health dropping" },
+]

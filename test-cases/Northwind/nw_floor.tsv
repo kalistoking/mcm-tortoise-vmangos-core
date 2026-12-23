@@ -1,0 +1,15 @@
+# nw_floor.tsv: the server's floor under every point nw_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Northwind/nw_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+0	-7553.00	1033.00	49.00	48.9374	48.937	
+0	-7553.00	1033.00	49.19	48.9374	48.937	
+0	-7058.00	-510.00	158.30	158.3476	158.348	terrain+0.048
+0	-7058.00	-510.00	158.60	158.3476	158.348	
+0	-7022.70	-566.80	176.50	176.6839	194.276,176.684	terrain+0.184
+0	-7022.70	-566.80	176.93	176.6839	194.276,176.684	down+6.838
+0	-7016.40	-570.50	184.40	184.4291	198.016,184.429,176.785	up+0.029
+0	-7016.40	-570.50	184.68	184.4291	198.016,184.429,176.785	down+11.016
+0	-7008.80	-540.20	172.10	172.2896	172.290	terrain+0.190
+0	-7008.80	-540.20	172.54	172.2896	172.290	

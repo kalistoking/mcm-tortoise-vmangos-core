@@ -1,0 +1,65 @@
+# Card y6-rat-v2 ( item 4): the retake variant of y6-rat (recorded, not edited). y6-rat-20261007-134025 had
+# the camera in GM Island's ferns, and the rat at `.modify scale 5` read as near normal size. Its trt.log shows the
+# scale did reach the client -- `scale change: guid ... 1 -> 5 (2 s cosine ease)`, and the face line measured the rat
+# "2.3 yd tall, by its model" (Stand box 0.46 yd x 5) -- so what was missing was a size beside it: the camera sat
+# behind One, 8 yd from the rat, with nothing to compare it to. Here:
+#  - One stands ~4.5 yd from the rat on the same line as scene 0's placement 2 (55 % of the way from the rat to it),
+#    so a human and the rat stand side by side in the frame;
+#  - the camera looks from the SIDE (FlipCameraYaw(90) after the face), not from behind One. Validated alone in
+#    y6-rat-v2-20261007-154213: +90 deg is clear (the rat beside One, both whole, camera 9.0 yd, not clipped); the
+#    other side (-90) sat in ferns again, so it was taken out.
+#  - two log checks prove the scale shows: the wire's scale change on the rat, and the face line's height by model.
+timeout = 200
+
+[needs]
+map = 1
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "y6-rat-v2"
+title = "Y6 the giant rat beside One, held for a recording (retake variant)"
+family = "y6"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+state = "retired"
+retired_why = "Dev Log episode 6 recording hold"
+depends = [
+  "trt:Claude outputs/karty/test/y6-rat-v2.toml",
+  "trt:crates/trt/",
+]
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Krok 1"
+card_text = "One stands ~4.5 yd from the giant rat (Black Rat at size 5), facing it; camera from the side (+90°), both in frame, ~30 s"
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go xyz 16228.5 16251.2 13.0 1" }, { wait = 6 },
+  { say = ".npc summon 2110" }, { wait = 2 },
+  { lua = "ClearTarget() TargetByName('Black Rat', true) return 'asked'" }, { wait = 1 },
+  { mark = "t" }, { lua = "return 'target=' .. tostring(UnitName('target'))" },
+  { say = ".modify scale 5" }, { wait = 3 }, { say = ".aura 17507" }, { wait = 1 },   # a critter wanders: rooted (y6-rat-20261007-105630); 3 s for the 2 s scale ease
+  { say = ".gm off" }, { wait = 1 }, { say = ".gm visible on" }, { wait = 1 },
+  { say = ".go xyz 16232.7 16252.6 14.5 1" }, { wait = 3 }, { face = "target" }, { mark = "face" },   # 55 % of the way to placement 2 (16236.2 16253.7 14.9)
+  { lua = "FlipCameraYaw(90) return 'yaw 90'" }, { mark = "sa" },
+  { wait = 8 }, { shot = "sa+8" },
+  { wait = 10 }, { wait = 12 },
+  { say = ".unaura 17507" }, { wait = 1 }, { say = ".gm on" }, { wait = 1 },
+]
+checks = [
+  { expect = "target=Black Rat", log = "lua", after = "t", within = 3, min = 1, quote = "Expected: the rat is the target" },
+  { expect = " 1 -> 5 (", log = "trt", after = "t", within = 5, min = 1, quote = "Expected: size 5 reached the client (scale change 1 -> 5)" },
+  { expect = "(target 2.3 yd tall, by its model)", log = "trt", after = "face", within = 2, min = 1, quote = "Expected: the rat measured by model is 2.3 yd tall (0.46 × 5)" },
+  { eyes = "sa+8", quote = "Expected: from the side the giant rat and One next to it, both wholly in frame, no fern in front of the camera" },
+]

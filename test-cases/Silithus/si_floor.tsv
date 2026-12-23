@@ -1,0 +1,29 @@
+# si_floor.tsv: the server's floor under every point si_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Silithus/si_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+1	-8066.60	1639.90	27.00	27.0300	27.030,24.336,4.637	up+0.030
+1	-8066.60	1639.90	27.28	27.0300	27.030,24.336,4.637	
+1	-8026.50	1540.40	2.60	2.6084	2.608	
+1	-8026.50	1540.40	2.86	2.6084	2.608	
+1	-7931.00	1936.00	4.50	4.2497	4.250	
+1	-7931.00	1936.00	5.80	4.2497	4.250	
+1	-7901.00	1893.00	7.98	7.7313	7.731,7.593	
+1	-7901.00	1893.00	9.20	7.7313	7.731,7.593	
+1	-7845.50	1905.00	4.80	4.5516	4.552	
+1	-7845.50	1905.00	5.70	4.5516	4.552	
+1	-7716.00	1680.00	7.10	7.6466	7.647	terrain+0.547
+1	-7716.00	1680.00	7.90	7.6466	7.647	
+1	-7552.00	732.00	-16.67	-16.9161	-16.916	
+1	-7552.00	732.00	-16.40	-16.9161	-16.916	
+1	-7223.00	875.00	-1.52	-1.7672	-1.767	
+1	-7223.00	875.00	-1.00	-1.7672	-1.767	
+1	-7174.00	1400.00	2.37	2.1195	2.119	
+1	-7174.00	1400.00	2.70	2.1195	2.119	
+1	-6820.00	812.00	51.15	50.8984	50.898	
+1	-6820.00	812.00	51.60	50.8984	50.898	
+1	-6560.00	975.00	0.40	0.3786	0.379	
+1	-6560.00	975.00	0.63	0.3786	0.379	
+1	-6152.00	1775.00	29.10	30.2259	30.226	terrain+1.126
+1	-6152.00	1775.00	30.48	30.2259	30.226	

@@ -1,0 +1,67 @@
+# Card tb-smoke: TortoiseBots v1.14.0 smoke on s1 (realm <lab-host>:8097, login 3736, account <account>, One + Two).
+# One mechanic: a hired, grouped bot can be summoned and answers (trt's Parta step does `.bot add` + `.bot invite` first). Handoff 230-tortoisebots-v1.14.0.
+#
+# What a run sees: Two is in One's party (party=1, p1=Two..); `.bot summon Two` answers
+# "Summoning Two to a safe position near you (3s)..." (Party.cpp HandleSummon); `stats` said in party chat is a chat command
+# the bot answers with its gold, bag, repair, xp and power line ("... Bag ... Pwr", StatsAction.cpp), so a reply line means
+# the bot AI is alive and reads chat, not only that the character is in the group.
+companion = "Two"                              # the bot joins the group
+timeout = 180
+trash = "n/a"
+trash_why = "the card stays where the character logs in; no pack is pulled or cleared (One is a GM)"
+
+[needs]
+instanced = false
+exclusive_world = true
+knobs = []
+needs_two_bot = true
+reload = false
+
+[card]
+id = "tb-smoke"
+title = "TortoiseBots smoke: One hires Two, summons it, Two answers in party chat"
+family = "tb"
+generated_by = "hand"
+suites = []
+duration = "m"
+covers = []
+dungeon = ""
+depends = [
+  "trt:crates/trt/",
+]
+
+[preconditions]
+build = "5d73928d"                       # s1: TortoiseBots 1.14.0, core 5d73928d (judged against .trace status)
+
+[env]
+party = ["One", "Two"]
+group = true
+
+[[step]]
+name = "Krok 1"
+card_text = "`.bot summon Two` (Two is already in the group from the Party step, which does `.bot add` and `.bot invite`): summon answers and Two answers `stats` in party chat."
+actions = [
+  { say = ".gm on" }, { wait = 1 },
+  { mark = "t0" },
+  { lua = "return 'party=' .. GetNumPartyMembers() .. ' p1=' .. tostring(UnitName('party1'))" }, { wait = 1 },
+  { mark = "t1" }, { say = ".bot summon Two" }, { wait = 6 },
+  { mark = "t2" }, { lua = "SendChatMessage('stats', 'PARTY') return 'asked'" }, { wait = 6 },
+]
+checks = [
+  { expect = "party=1 p1=Two", log = "lua", after = "t0", within = 30, min = 1, quote = "Expected: Two is in a group with One" },
+  { expect = "Summoning Two", log = "chat", after = "t1", within = 10, min = 1, quote = "Expected: .bot summon Two answers" },
+  { expect = "Pwr", log = "chat", after = "t2", within = 12, min = 1, quote = "Expected: Two answers stats with a line with Bag and Pwr" },
+]
+
+[[step]]
+name = "Cleanup"
+card_text = "`.bot remove Two`, One leaves the group: party=0 raid=0, `.instance unbind all`."
+actions = [
+  { mark = "c0" }, { say = ".bot remove Two" }, { wait = 6 },
+  { lua = "LeaveParty() return 'left'" }, { wait = 4 },
+  { lua = "return 'party=' .. GetNumPartyMembers() .. ' raid=' .. GetNumRaidMembers()" }, { wait = 1 },
+  { say = ".instance unbind all" }, { wait = 2 },
+]
+checks = [
+  { expect = "party=0 raid=0", log = "lua", after = "c0", within = 20, min = 1, quote = "Expected: One is not in a group" },
+]

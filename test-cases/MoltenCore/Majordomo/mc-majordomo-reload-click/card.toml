@@ -1,0 +1,90 @@
+# mc-majordomo-reload-click: Molten Core: after a world restart one rune is used again and Majordomo with eight fresh adds stand in the hall, once (D2, read half of pair a). One card for both worlds (the old a27 rows/C++ twins differed only by the world check, now only the AI class is read).
+# The restart pairs: write (a: mc-majordomo-restart-write-a, b: mc-majordomo-restart-write-b) -> a worldserver restart -> the read of its pair on the SAME slot (a: mc-majordomo-reload-click after the strict mc-majordomo-reload-noclick, b: mc-majordomo-reload-fight).
+# Lab worlds: w1 rows, w2 C++ (module saves token 23). Bosses are killed with `.die` (GM on); the runes are used with the lab's `use` verb; the outside spot is -7527 -1225 290 0.
+
+trash = "keep"
+trash_why = "the card plays in a fresh instance at Majordomo's hall or in the one the paired write left; what it needs dead it kills itself"
+timeout = 240
+
+[needs]
+restart = true
+after = "mc-majordomo-restart-write-a"
+map = 409
+instanced = true
+module = "mod-molten-core"
+exclusive_world = true
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "mc-majordomo-reload-click"
+title = "Molten Core: after a world restart one rune is used again and Majordomo with eight fresh adds stand in the hall, once (D2, read half of pair a)"
+family = "mc-majordomo-restart"
+suites = [
+  "Molten Core",
+]
+duration = "m"
+covers = [
+  "modules/mod-molten-core/",
+]
+dungeon = "Molten Core"
+depends = [
+  "core:modules/mod-molten-core/",
+  "rows:Molten Core",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+# Run 2 of 2: right after mc-majordomo-restart-write-a and a worldserver restart, on the same slot. The map must be loaded again from the save: Instance.UnloadDelay is 30 min,
+# so without the restart mc-majordomo-restart-write-a's marked Elite (500000/500000) is still in it and the first wire check says so.
+# keep_binds: One's bind to mc-majordomo-restart-write-a's instance is what this card enters.
+[setup]
+keep_binds = true
+
+[[step]]
+name = "Krok 1r"
+# Run 2 of 2 of Krok 1, after mc-majordomo-restart-write-a's worldserver restart. Precondition (wire, not `.npc near`): the map was really loaded again from the save -- the Elite marked at
+# 500000/500000 by mc-majordomo-restart-write-a is not seen (a map that stayed loaded would still hold it), and all eight adds are seen at full health (fresh ones).
+card_text = "after a world restart in the same instance: Majordomo and 8 fresh servants by the stairs (the mark from mc-majordomo-restart-write-a is gone), no second Majordomo, the runes stay doused"
+actions = [
+  # which world this is, read only: `.npc aiinfo` on Golemagg the Incinerator (GM on, a teleport and back; read by "World (control)")
+  { say = ".go creature 56684" }, { wait = 6 },
+  { lua = "ClearTarget() TargetByName('Golemagg the Incinerator', true) return 'asked'" }, { wait = 1 },
+  { mark = "ai" }, { say = ".npc aiinfo" }, { wait = 2 },
+  { lua = "ClearTarget() return 'cleared'" }, { wait = 1 },
+  { say = ".go xyz -7527 -1225 290 0" }, { wait = 5 },
+  { say = ".gm on" }, { wait = 1 },
+  { say = ".god on" }, { wait = 1 },
+  { say = ".go xyz -7527 -1225 290 0" }, { wait = 6 },                # outside; NO unbind: One enters the instance mc-majordomo-restart-write-a left him bound to
+  { mark = "r2bd" }, { say = ".instance listbinds" }, { wait = 2 }, { say = ".gps" }, { wait = 2 },
+  { mark = "rclk" }, { say = ".go object 232212" }, { wait = 4 }, { use = { object = 232212 } }, { wait = 10 },   # one rune used again after the restart: the C++ calls Majordomo only on a rune use (TypeDomoSpawn is not saved), the rows already have him (no second one)
+  { mark = "r2e0" }, { say = ".go xyz 758 -1160 -118.6 409" }, { wait = 15 },   # the hall: the map was loaded from the save
+  { mark = "r2n0" }, { say = ".npc near 60" }, { wait = 3 },
+  { lua = "ClearTarget() TargetByName('Majordomo Executus', true) return 'asked'" }, { wait = 1 },
+  { until = "return false", every = 1, max = 3, face = true }, { face = "target" }, { shot = "r2n0+4" },
+]
+checks = [
+  { expect = "map: 409 (", log = "chat", after = "r2bd", within = 2, min = 1, quote = "Precondition: One is bound to the instance from mc-majordomo-restart-write-a" },
+  # the reload happened: a map that stayed loaded (Instance.UnloadDelay 1800000 ms) still holds mc-majordomo-restart-write-a's marked Elite
+  { forbid = "seen 11664 hp 500000/", any = ["seen 11663 hp 500000/"], log = "wire", after = "r2e0", within = 18, quote = "Precondition: the instance was loaded again (world restarted between mc-majordomo-restart-write-a and mc-majordomo-reload-click) -- the marked servant from mc-majordomo-restart-write-a is not in the hall" },
+  { expect = "entry 12018", log = "chat", after = "r2n0", within = 6, min = 1, max = 1, quote = "Expected: one Majordomo by the stairs" },
+  { expect = "seen 11664 hp 182098/182098", log = "wire", after = "rclk", within = 45, min = 4, quote = "Expected: four live Flamewaker Elite (D2, wire)" },
+  { expect = "seen 11663 hp 173083/173083", log = "wire", after = "rclk", within = 45, min = 4, quote = "Expected: four live Flamewaker Healer (D2, wire)" },
+  { eyes = "r2n0+4", quote = "Expected: the runes stayed doused and the circles are gone (same on both worlds)" },
+  { forbid_err = true, log = "console", after = "r2e0", quote = "Must not: an error in the console" },
+]
+
+[[step]]
+# The state the card needs: the right world (the module on i1, the rows on i3).
+name = "World (control)"
+control = true
+checks = [
+  { expect = "AIName:", log = "chat", after = "ai", within = 4, min = 1, quote = "State: .npc aiinfo answered on Golemagg the Incinerator; otherwise cannot be judged" },
+]

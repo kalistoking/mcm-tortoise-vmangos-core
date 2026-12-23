@@ -1,0 +1,17 @@
+# cg_floor.tsv: the server's floor under every point cg_cards.py asks one for (tools/vmapfloor batch, GetHeightStatic from z + 2;
+# floors = every up-facing surface and the terrain in the column; above = the nearest surface over z). Generated: do not edit;
+# a run of `python test-cases/Crescent-Grove/cg_cards.py` asks vmapfloor for a missing row (VMAPFLOOR=<vmapfloor.exe>, default <wow>/cargo-target/release),
+# --floors asks every row again, --check reads only this table (test-cases/_common/floor.py).
+map	x	y	z	floor	floors	above
+802	-651.30	-390.50	352.40	352.8912	356.037,352.891	terrain+0.491
+802	-651.30	-390.50	353.14	352.8912	356.037,352.891	up+2.897
+802	-42.70	27.30	297.40	298.4258	307.915,298.426	terrain+1.026
+802	-42.70	27.30	298.68	298.4258	307.915,298.426	up+9.235
+802	1.80	-96.00	292.60	292.3526	301.507,292.353	up+8.907
+802	1.80	-96.00	293.10	292.3526	301.507,292.353	up+8.407
+802	130.60	67.90	230.40	230.4271	230.427	terrain+0.027
+802	130.60	67.90	230.68	230.4271	230.427	
+802	274.30	-158.40	276.30	276.1706	276.171	
+802	274.30	-158.40	276.42	276.1706	276.171	
+802	508.90	80.70	261.90	262.7559	262.756	terrain+0.856
+802	508.90	80.70	263.01	262.7559	262.756	
