@@ -3507,8 +3507,11 @@ SpellCastResult Spell::prepare(Aura* triggeredByAura, uint32 chance)
 
 void Spell::cancel()
 {
-    if (m_spellState == SPELL_STATE_FINISHED)
+    // removing the auras of a channel interrupts the caster's channel again from inside this function
+    if (m_spellState == SPELL_STATE_FINISHED || m_bIsBeingCancelled)
         return;
+
+    m_bIsBeingCancelled = true;
 
     // channeled spells don't display interrupted message even if they are interrupted, possible other cases with no "Interrupted" message
     bool sendInterrupt = !(m_channeled && m_spellState != SPELL_STATE_PREPARING);
@@ -3579,12 +3582,11 @@ void Spell::cancel()
         } break;
     }
 
-    m_bIsBeingCancelled = true;
     finish(false);
-    m_bIsBeingCancelled = false;
     m_caster->RemoveDynObject(m_spellInfo->Id);
     if (m_casterUnit)
         m_casterUnit->RemoveGameObject(m_spellInfo->Id, true);
+    m_bIsBeingCancelled = false;
 }
 
 void Spell::cast(bool skipCheck)
