@@ -2,8 +2,8 @@
 # Spec: test-cases/MoltenCore/SHEET.md (the rows cited in the quotes). C++ run: w2. Rows run: w1.
 # TC release: the release named on the day of the run (the TC line is written then)
 # Lead faction: One: Molten Core is neutral raid content, One leads.
-# Proof of the lab’s lab aid for map 409 on both worlds (w2 module, w1 rows): done 7..0 each answer `state 0 -> 3 (DONE)`
-# and remove the boss; done 23 calls Majordomo Executus.
+# Proof of the lab’s lab aid for map 409 on both worlds (w2 module, w1 rows): done 7..0 each answer `state 0 -> 3
+# (DONE)` and remove the boss; done 23 calls Majordomo Executus.
 # Not judged: the rune circles that done 0..6 douse (no wire or chat line) and Majordomo's gossip (it needs his eight
 # adds dead first: mc-majordomo-adds / -gossip).
 # The order is Lucifron first (the Setup hop), then each boss's own spot; every boss is pulled by nothing, so no fight

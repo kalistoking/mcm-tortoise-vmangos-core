@@ -2,6 +2,7 @@
 #
 # setup-testlab.sh - Linux twin of Install-Testlab.ps1 for the MCM testlab.
 #
+# NOTE: selection mcm is not supported at present.
 # STATUS: run to PASS on a Linux lab host (Ubuntu): selections mcm and rows (v1 contract), and selection all
 # with the repo/dump/stock world routes, module SQL and the self-check gates (150 modules, 13 gates, boot gate
 # without unexplained errors).
@@ -63,6 +64,8 @@ CURRENT_STEP_NS=0
 LOCK_FILE=""
 LOCK_OWNED=0
 LOCK_FD=""
+SHARED_LOCK_FDS=()
+SHARED_LOCK_DIR=/tmp
 
 format_duration() {
     # $1 = nanoseconds; "N.Ns" under a minute, "Xm Ys" from a minute on (same as Format-Duration)
@@ -373,14 +376,57 @@ release_lock() {
     LOCK_OWNED=0
 }
 
-# One install per machine and testlab root: flock on the lock file (the kernel drops it when the process dies, so a
-# killed run never leaves a stale lock) plus a lock file that says who runs and since when.
+# What a run writes, and so must have to itself: its four databases (the DB prefix) and the folders it builds, installs
+# or updates. Ports are not locked: they are checked free before the servers start.
+install_lock_keys() {
+    local dir dirs=("$CFG_TESTLAB_ROOT" "$CFG_SERVER_DIR") name
+    [[ "${NO_BUILD:-0}" == "1" ]] || dirs+=("$CFG_BUILD_DIR")
+    [[ -z "$CFG_SOURCE_URL" ]] || dirs+=("$CFG_SOURCE_DIR")
+    [[ -z "$CFG_DB_URL" ]] || dirs+=("$CFG_DB_DIR")
+    if [[ "$CFG_EXTRACT_ENABLED" == "1" || -n "$CFG_DATA_SOURCE" ]]; then dirs+=("$CFG_DATA_DIR"); fi
+    {
+        for dir in "${dirs[@]}"; do
+            [[ -z "$dir" ]] || printf 'folder %s\n' "$(realpath -m -- "$dir")"
+        done
+        for name in "${DB_NAMES[@]}"; do
+            printf 'database %s\n' "${name,,}"
+        done
+    } | sort -u
+}
+
+# One flock per key, in a folder every user of the machine shares. The file is only read after it exists, so another
+# user can lock it too. The kernel drops the lock when the process dies.
+acquire_shared_locks() {
+    local key file fd
+    while IFS= read -r key; do
+        file="$SHARED_LOCK_DIR/tortoise-mcm-install-$(printf '%s' "$key" | sha1sum | cut -c1-16).lock"
+        [[ -e "$file" ]] || ( umask 000; : >> "$file" ) 2>/dev/null || true
+        exec {fd}<"$file" || die "Could not open the lock file $file of the $key."
+        if ! flock -n "$fd"; then
+            printf 'ERROR: Another install is already in progress on this machine and uses the %s. Wait for it to finish, then start again.\n' "$key" >&2
+            exit 2
+        fi
+        SHARED_LOCK_FDS+=("$fd")
+    done < <(install_lock_keys)
+}
+
+# For a child that outlives the run (the started servers): it must not inherit the locks.
+close_lock_fds() {
+    local fd
+    for fd in ${SHARED_LOCK_FDS[@]+"${SHARED_LOCK_FDS[@]}"} $LOCK_FD; do
+        exec {fd}>&-
+    done
+}
+
+# Two runs may run at the same time when they share no testlab root, DB prefix or folder. The lock file in the testlab
+# root says who runs and since when; its flock never goes stale.
 acquire_lock() {
     LOCK_FILE="$CFG_TESTLAB_ROOT/install_running.lock"
     if ! command -v flock >/dev/null 2>&1; then
         LOCK_FILE=""
         die "The 'flock' tool (util-linux) is needed for the single-install lock and was not found; install it and start again."
     fi
+    acquire_shared_locks
     exec {LOCK_FD}>>"$LOCK_FILE" || die "Could not open the run lock file $LOCK_FILE; the testlab root has to be writable."
     if ! flock -n "$LOCK_FD"; then
         LOCK_FILE=""
@@ -905,7 +951,6 @@ resolve_tool_path() {
 
 CMAKE_FLAGS=()
 BUILD_TARGETS=()
-CPP_MODULES=()
 OFF_MODULES=()
 DISCOVERED_MODULES=()
 SELECTED_MODULES=()
@@ -948,8 +993,8 @@ validate_config() {
     if [[ -n "$CFG_MODULES_OFF" ]]; then
         mapfile -t OFF_MODULES <<<"$CFG_MODULES_OFF"
     fi
-    if (( ${#OFF_MODULES[@]} > 0 )) && [[ "$CFG_SELECTION" != "all" ]]; then
-        die "modules.off is used only by selection 'all' (selection is '$CFG_SELECTION'); empty it or use selection 'all'."
+    if (( ${#OFF_MODULES[@]} > 0 )) && [[ "$CFG_SELECTION" != "all" && "$CFG_SELECTION" != "cpp" && "$CFG_SELECTION" != "both" ]]; then
+        die "modules.off is used only by selections 'all', 'cpp' and 'both' (selection is '$CFG_SELECTION'); empty it or use one of those."
     fi
 
     case "$CFG_BOTS" in
@@ -1136,6 +1181,20 @@ discover_modules() {
 
 # Spells have no database rows: the rows selection builds their modules too, or the core's own spell scripts would run.
 ROWS_SPELL_MODULES=("mod-spells-druid" "mod-spells-hunter" "mod-spells-item" "mod-spells-mage" "mod-spells-paladin" "mod-spells-priest" "mod-spells-rogue" "mod-spells-shaman" "mod-spells-special" "mod-spells-warlock" "mod-spells-warrior")
+# Game systems are no dungeon or zone content and have no rows form: rows builds their modules as well.
+ROWS_SYSTEM_MODULES=("mod-arena" "mod-bg-common" "mod-bg-queue" "mod-cartographer" "mod-challenge-modes" "mod-chat-channels" "mod-collection-mount" "mod-collection-pet" "mod-collection-toy" "mod-custom-character-skins" "mod-custom-merchant" "mod-daily-quest-timer" "mod-dynamic-visibility" "mod-generic-spell-ai" "mod-guards" "mod-gm-ticket-template" "mod-hardcore" "mod-honor-rules" "mod-miscellaneous" "mod-object-scaling" "mod-phase-quest" "mod-player-state" "mod-quest-cast-objective" "mod-shell-coin" "mod-shop" "mod-skill-race-class-mod" "mod-spell-tw-tables" "mod-sunnyglade" "mod-threat-meter" "mod-titles" "mod-transmog" "mod-waypoint-straight-path" "mod-xp-rules")
+
+# all, cpp and both build the same thing, every C++ module; only mcm and rows differ.
+# Modules that carry no dungeon, zone or event content. Every other module under modules/ is content:
+# every selection builds it, and rows switches its C++ off in the module config (<module>.Cpp = 0).
+INFRASTRUCTURE_MODULES=("mod-tortoise-db-scripts" "mod-world-safe-locs" "mod-instance-data-slot" "mod-lab" "mod-probe" "mod-real" "mod-trttemplate")
+
+selection_kind() {
+    case "$CFG_SELECTION" in
+        all|cpp|both) printf 'all' ;;
+        *) printf '%s' "$CFG_SELECTION" ;;
+    esac
+}
 
 resolve_module_selection() {
     # Fills DISCOVERED_MODULES / SELECTED_MODULES / ROWS_SELECTED / MODULES_DEFERRED once the source tree exists.
@@ -1143,7 +1202,9 @@ resolve_module_selection() {
     DISCOVERED_MODULES=()
     MODULES_DEFERRED=0
     local name
-    case "$CFG_SELECTION" in
+    # A content module in modules.off is built with its C++ off, so its rows run; the split below is redone on every call.
+    if [[ -n "${CFG_MODULES_OFF:-}" ]]; then mapfile -t OFF_MODULES <<<"$CFG_MODULES_OFF"; fi
+    case "$(selection_kind)" in
         all)
             if [[ ! -d "$CFG_SOURCE_DIR/modules" ]]; then
                 if [[ -z "$CFG_SOURCE_URL" ]]; then
@@ -1176,24 +1237,46 @@ resolve_module_selection() {
             ;;
         rows)
             SELECTED_MODULES+=("mod-tortoise-db-scripts" "mod-world-safe-locs")
-            SELECTED_MODULES+=("${ROWS_SPELL_MODULES[@]}")
-            ;;
-        cpp)
-            if (( ${#CPP_MODULES[@]} > 0 )); then
-                SELECTED_MODULES+=("${CPP_MODULES[@]}")
-            fi
-            ;;
-        both)
-            SELECTED_MODULES+=("mod-tortoise-db-scripts")
-            if (( ${#CPP_MODULES[@]} > 0 )); then
-                for name in "${CPP_MODULES[@]}"; do
-                    if ! in_list "$name" "${SELECTED_MODULES[@]}"; then
-                        SELECTED_MODULES+=("$name")
-                    fi
-                done
-            fi
+            SELECTED_MODULES+=("${ROWS_SPELL_MODULES[@]}" "${ROWS_SYSTEM_MODULES[@]}")
             ;;
     esac
+    CONTENT_MODULES=()
+    CPP_OFF_MODULES=()
+    if [[ "$(selection_kind)" != "all" ]]; then
+        if [[ -d "$CFG_SOURCE_DIR/modules" ]]; then
+            discover_modules
+            for name in ${DISCOVERED_MODULES[@]+"${DISCOVERED_MODULES[@]}"}; do
+                if ! in_list "$name" "${INFRASTRUCTURE_MODULES[@]}" "${ROWS_SPELL_MODULES[@]}" "${ROWS_SYSTEM_MODULES[@]}"; then
+                    CONTENT_MODULES+=("$name")
+                fi
+            done
+        elif [[ -n "$CFG_SOURCE_URL" ]]; then
+            MODULES_DEFERRED=1
+        fi
+        if (( ${#CONTENT_MODULES[@]} > 0 )); then
+            SELECTED_MODULES+=("${CONTENT_MODULES[@]}")
+            if [[ "$CFG_SELECTION" == "rows" ]]; then CPP_OFF_MODULES=("${CONTENT_MODULES[@]}"); fi
+        fi
+        # rows loads every module all loads, so one build serves a rows and a cpp install (--no-build): mangosd does
+        # not start without the config of every module it was built with.
+        if [[ "$CFG_SELECTION" == "rows" ]]; then
+            for name in ${DISCOVERED_MODULES[@]+"${DISCOVERED_MODULES[@]}"}; do
+                in_list "$name" "${SELECTED_MODULES[@]}" || SELECTED_MODULES+=("$name")
+            done
+        fi
+    elif (( ${#OFF_MODULES[@]} > 0 )); then
+        local still_off=()
+        for name in "${OFF_MODULES[@]}"; do
+            if in_list "$name" "${INFRASTRUCTURE_MODULES[@]}" "${ROWS_SPELL_MODULES[@]}" "${ROWS_SYSTEM_MODULES[@]}" \
+                || [[ ! -d "$CFG_SOURCE_DIR/modules/$name/src" ]]; then
+                still_off+=("$name")
+            else
+                SELECTED_MODULES+=("$name")
+                CPP_OFF_MODULES+=("$name")
+            fi
+        done
+        OFF_MODULES=(${still_off[@]+"${still_off[@]}"})
+    fi
     ROWS_SELECTED=0
     if (( ${#SELECTED_MODULES[@]} > 0 )) && in_list "mod-tortoise-db-scripts" "${SELECTED_MODULES[@]}"; then
         ROWS_SELECTED=1
@@ -1208,11 +1291,12 @@ module_selected() {
 derive_cmake_flags() {
     CMAKE_FLAGS=("-DCMAKE_BUILD_TYPE=Release")
     local name mode
-    case "$CFG_SELECTION" in
-        all)
-            # Every discovered module gets an explicit mode, so a reused build folder never keeps a stale
-            # per-module cache value; MCM_CPP_COMPILES is switched off because it forces its own list.
-            CMAKE_FLAGS+=("-DMODULES=dynamic" "-DMCM_CPP_COMPILES=OFF")
+    case "$(selection_kind)" in
+        all|rows)
+            # rows configures the build exactly as all does: the same binaries serve both, only the module configs and
+            # the world database differ. Every discovered module gets an explicit mode, so a reused build folder never
+            # keeps a stale per-module cache value.
+            CMAKE_FLAGS+=("-DMODULES=dynamic")
             if (( ${#DISCOVERED_MODULES[@]} > 0 )); then
                 for name in "${DISCOVERED_MODULES[@]}"; do
                     mode="dynamic"
@@ -1226,16 +1310,10 @@ derive_cmake_flags() {
             ;;
         mcm)
             CMAKE_FLAGS+=("-DMODULES=disabled")
-            ;;
-        rows)
-            CMAKE_FLAGS+=("-DMODULES=disabled" "-DMODULE_MOD_TORTOISE_DB_SCRIPTS=dynamic" "-DMODULE_MOD_WORLD_SAFE_LOCS=dynamic")
-            CMAKE_FLAGS+=("-DMODULE_MOD_SPELLS_DRUID=dynamic" "-DMODULE_MOD_SPELLS_HUNTER=dynamic" "-DMODULE_MOD_SPELLS_ITEM=dynamic" "-DMODULE_MOD_SPELLS_MAGE=dynamic" "-DMODULE_MOD_SPELLS_PALADIN=dynamic" "-DMODULE_MOD_SPELLS_PRIEST=dynamic" "-DMODULE_MOD_SPELLS_ROGUE=dynamic" "-DMODULE_MOD_SPELLS_SHAMAN=dynamic" "-DMODULE_MOD_SPELLS_SPECIAL=dynamic" "-DMODULE_MOD_SPELLS_WARLOCK=dynamic" "-DMODULE_MOD_SPELLS_WARRIOR=dynamic")
-            ;;
-        cpp)
-            CMAKE_FLAGS+=("-DMODULES=disabled" "-DMCM_CPP_COMPILES=ON")
-            ;;
-        both)
-            CMAKE_FLAGS+=("-DMODULES=disabled" "-DMCM_CPP_COMPILES=ON" "-DMODULE_MOD_TORTOISE_DB_SCRIPTS=dynamic")
+            for name in ${CONTENT_MODULES[@]+"${CONTENT_MODULES[@]}"}; do
+                module_cache_var "$name"
+                CMAKE_FLAGS+=("-D$MODULE_VAR=dynamic")
+            done
             ;;
     esac
     if [[ "$CFG_BOTS" != "off" ]]; then
@@ -1315,6 +1393,10 @@ print_install_plan() {
     if (( ${#OFF_MODULES[@]} > 0 )); then
         printf 'Modules off (%d):\n' "${#OFF_MODULES[@]}"
         wrap_list "${OFF_MODULES[@]}"
+    fi
+    if (( ${#CPP_OFF_MODULES[@]} > 0 )); then
+        printf 'Modules with C++ off, run by rows (%d):\n' "${#CPP_OFF_MODULES[@]}"
+        wrap_list "${CPP_OFF_MODULES[@]}"
     fi
     local lines=()
     lines+=("repository: clone or verify $CFG_SOURCE_DIR")
@@ -1585,9 +1667,9 @@ test_world_preflight() {
     fi
     if [[ "$CFG_WORLD_SOURCE" == "repo" || "$CFG_WORLD_SOURCE" == "dump" ]]; then
         local rows_module_off=0
-        if [[ "$CFG_SELECTION" == "cpp" || "$CFG_SELECTION" == "mcm" ]]; then
+        if [[ "$CFG_SELECTION" == "mcm" ]]; then
             rows_module_off=1
-        elif [[ "$CFG_SELECTION" == "all" ]] && (( ${#OFF_MODULES[@]} > 0 )) && in_list "mod-tortoise-db-scripts" "${OFF_MODULES[@]}"; then
+        elif (( ${#OFF_MODULES[@]} > 0 )) && in_list "mod-tortoise-db-scripts" "${OFF_MODULES[@]}"; then
             rows_module_off=1
         fi
         if (( rows_module_off == 1 )); then
@@ -1741,28 +1823,6 @@ ensure_repos() {
 
 # --- Build ----------------------------------------------------------------------
 
-load_cpp_modules() {
-    CPP_MODULES=()
-    if [[ "$CFG_SELECTION" != "cpp" && "$CFG_SELECTION" != "both" ]]; then
-        return 0
-    fi
-    local compiles="$CFG_SOURCE_DIR/modules/COMPILES.txt"
-    if [[ ! -f "$compiles" ]]; then
-        note "modules/COMPILES.txt not found; treating C++ module list as empty."
-        return 0
-    fi
-    local raw line
-    while IFS= read -r raw || [[ -n "$raw" ]]; do
-        line="$(trim "$raw")"
-        if [[ -z "$line" ]]; then
-            continue
-        fi
-        if [[ "$line" == \#* ]]; then
-            continue
-        fi
-        CPP_MODULES+=("$line")
-    done < "$compiles"
-}
 
 module_target_for() {
     local name="$1"
@@ -1866,7 +1926,7 @@ run_build() {
     fi
     compute_build_targets
     local build_list=("${BUILD_TARGETS[@]}")
-    if [[ "$CFG_SELECTION" == "all" ]]; then
+    if [[ "$(selection_kind)" == "all" || "$(selection_kind)" == "rows" ]]; then
         # The whole configured tree (every enabled module, extractors when on); the per-target list is
         # still used below to verify the outputs.
         if [[ "$generator" == "Visual Studio"* ]]; then
@@ -2009,7 +2069,11 @@ ensure_data_link() {
         local existing wanted
         existing="$(readlink -f "$link" 2>/dev/null || true)"
         wanted="$(readlink -f "$target" 2>/dev/null || true)"
-        if [[ -n "$existing" && "$existing" == "$wanted" ]]; then
+        # a dangling link, or one that reaches the same folder through another installation, is replaced by the direct one
+        if [[ ! -e "$link" || ( -n "$existing" && "$existing" == "$wanted" ) ]]; then
+            if [[ "$(readlink "$link")" != "$target" ]]; then
+                ln -sfn "$target" "$link" || die "Failed to replace the 5875 layout symlink: $link -> $target"
+            fi
             return 0
         fi
         die "5875 layout link points elsewhere: $link (expected $target)"
@@ -2026,9 +2090,13 @@ ensure_data_layout() {
     if ! mkdir -p "$CFG_DATA_DIR/5875"; then
         die "Failed to create 5875 data directory: $CFG_DATA_DIR/5875"
     fi
+    # data_dir may be a link to a data_source that several installations share, and 5875 then lies inside that source:
+    # its links must name the source itself, never one installation's path to it
+    local root
+    root="$(readlink -f "$CFG_DATA_DIR")" || die "Cannot resolve the data directory: $CFG_DATA_DIR"
     local sub
     for sub in dbc maps vmaps mmaps; do
-        ensure_data_link "$CFG_DATA_DIR/$sub" "$CFG_DATA_DIR/5875/$sub" "$sub"
+        ensure_data_link "$root/$sub" "$CFG_DATA_DIR/5875/$sub" "$sub"
     done
 }
 
@@ -2412,29 +2480,34 @@ invoke_world_dump() {
 }
 
 invoke_world_repo() {
-    # setup_databases has loaded the complete converted world (converted with selection all). The other rows
-    # selections build no raid modules: they get the rows that stand in for the raid scripts (package file 65) and the two files that clear the raid script names.
-    # Selections rows and both also get the rows of Tortoise's row packages (package file 63). Selection rows gets file 64
-    # too: the dungeons and zones that selection both runs with C++ modules. Selection all gets neither.
+    # setup_databases has loaded the complete converted world, a C++ world. Rows stand in for what is not built:
+    #   selection rows builds no script modules and applies the package files whole (65, the two files that clear the raid
+    #   script names, 63, 66, 64);
+    #   the rows of a content module with C++ off are its own *.rows.sql (step 05b); selection both also applies the rows
+    #   no module carries, with the database repository's standin_rows.py.
     step_header "05a: World Content - converted world of the database repository"
-    local names=() name
-    if [[ "$CFG_SELECTION" != "all" ]]; then
-        names+=(65_rows_out_of_base.sql 53_raid_script_name_shadow.sql 54_raid_script_name_shadow_module_scripts.sql)
-    fi
-    if [[ "$CFG_SELECTION" == "rows" || "$CFG_SELECTION" == "both" ]]; then
-        names+=(63_tortoise_d6_rows.sql 66_rows_absolute_stats.sql)
-    fi
-    if [[ "$CFG_SELECTION" == "rows" ]]; then
-        names+=(64_tortoise_d6_rows_cpp_covered.sql)
-    fi
-    if [[ ${#names[@]} -eq 0 ]]; then
-        ok "The converted world is loaded; nothing to add for selection all."
+    local name
+    if [[ "$(selection_kind)" != "all" ]]; then
+        for name in 65_rows_out_of_base.sql 53_raid_script_name_shadow.sql 54_raid_script_name_shadow_module_scripts.sql \
+                    63_tortoise_d6_rows.sql 66_rows_absolute_stats.sql 64_tortoise_d6_rows_cpp_covered.sql; do
+            mysql_file "$DB_WORLD" "$(rows_package_path "$name")"
+            note "applied $name"
+        done
         return 0
     fi
-    for name in "${names[@]}"; do
-        mysql_file "$DB_WORLD" "$(rows_package_path "$name")"
-        note "applied $name"
-    done
+    if [[ "$CFG_SELECTION" != "both" ]]; then
+        ok "The converted world is loaded; every module is built, nothing to add."
+        return 0
+    fi
+    local tool="$CFG_DB_DIR/tools/db/standin_rows.py" sql_file args
+    [[ -f "$tool" ]] || die "The database repository has no tools/db/standin_rows.py; it cuts out the rows of switched-off modules: $tool"
+    sql_file="$(mktemp)"
+    args=("$tool" --db-repo "$CFG_DB_DIR" --core-dir "$CFG_SOURCE_DIR" --out "$sql_file")
+    args+=(--no-module)
+    "$PYTHON_BIN" "${args[@]}" || { rm -f "$sql_file"; die "standin_rows.py failed"; }
+    mysql_file "$DB_WORLD" "$sql_file"
+    rm -f "$sql_file"
+    ok "Stand-in rows applied."
 }
 
 invoke_world_stock() {
@@ -2456,7 +2529,11 @@ invoke_unbuilt_script_names() {
     local sql_file built
     sql_file="$(mktemp)"
     built="$(IFS=,; echo "${SELECTED_MODULES[*]-}")"
-    "$PYTHON_BIN" "$SCRIPT_DIR/unbuilt_script_names.py" --core-dir "$CFG_SOURCE_DIR" --built "$built" --out "$sql_file" || { rm -f "$sql_file"; die "unbuilt_script_names.py failed"; }
+    local off=""
+    if (( ${#OFF_MODULES[@]} > 0 )); then off="$(IFS=,; echo "${OFF_MODULES[*]}")"; fi
+    local cpp_off=""
+    if (( ${#CPP_OFF_MODULES[@]} > 0 )); then cpp_off="$(IFS=,; echo "${CPP_OFF_MODULES[*]}")"; fi
+    "$PYTHON_BIN" "$SCRIPT_DIR/unbuilt_script_names.py" --core-dir "$CFG_SOURCE_DIR" --built "$built" --off "$off" --cpp-off "$cpp_off" --out "$sql_file" || { rm -f "$sql_file"; die "unbuilt_script_names.py failed"; }
     mysql_file "$DB_WORLD" "$sql_file"
     rm -f "$sql_file"
     ok "Script names of modules that are not built are cleared."
@@ -2496,7 +2573,14 @@ invoke_module_sql() {
                 else
                     other_files+=("$file"$'\t'"$module_name"$'\t'"$kind")
                 fi
-            done < <(find "$kind_dir" -maxdepth 1 -type f -name '*.sql')
+            done < <(
+                # *.cpp.sql binds names of the module's C++ AI: only where that C++ is built.
+                if (( ${#CPP_OFF_MODULES[@]} > 0 )) && in_list "$module_name" "${CPP_OFF_MODULES[@]}"; then
+                    find "$kind_dir" -maxdepth 1 -type f -name '*.sql' ! -name '*.cpp.sql'
+                else
+                    # *.rows.sql is what stands in for that C++: only where it is off.
+                    find "$kind_dir" -maxdepth 1 -type f -name '*.sql' ! -name '*.rows.sql'
+                fi)
         done
     done
     local ordered=() entry
@@ -2661,6 +2745,9 @@ invoke_server_gates() {
         local at_roots=()
         [[ -d "$CFG_SOURCE_DIR/src/scripts" ]] && at_roots+=("$CFG_SOURCE_DIR/src/scripts")
         # Only the modules built into this install are scanned: step 05a cleared the names an unbuilt module would register.
+        # A module with its C++ off had its names cleared too; the gate then asks for rows that give the trigger a behaviour.
+        local at_extra=()
+        if (( ${#CPP_OFF_MODULES[@]} > 0 )); then at_extra=(--cpp-off "$(IFS=,; echo "${CPP_OFF_MODULES[*]}")"); fi
         local at_mod
         for at_mod in "${SELECTED_MODULES[@]-}"; do
             [[ -n "$at_mod" && -d "$CFG_SOURCE_DIR/modules/$at_mod" ]] && at_roots+=("$CFG_SOURCE_DIR/modules/$at_mod")
@@ -2668,7 +2755,7 @@ invoke_server_gates() {
         if (( ${#at_roots[@]} == 0 )); then
             add_gate_result "areatrigger_scripts_bound" "SKIP" "no C++ source folder under $CFG_SOURCE_DIR"
         else
-            invoke_gate_tool "areatrigger_scripts_bound" areatrigger_scripts_bound.py gate-areatrigger-scripts-bound.log --db "$world" --source-roots "${at_roots[@]}"
+            invoke_gate_tool "areatrigger_scripts_bound" areatrigger_scripts_bound.py gate-areatrigger-scripts-bound.log --db "$world" --source-roots "${at_roots[@]}" ${at_extra[@]+"${at_extra[@]}"}
         fi
     fi
 
@@ -2980,6 +3067,13 @@ stage_module_configs() {
         if ! cp -f "$dist" "$dest"; then
             die "Failed to stage module config from $dist"
         fi
+        if (( ${#CPP_OFF_MODULES[@]} > 0 )) && in_list "$label" "${CPP_OFF_MODULES[@]}"; then
+            if grep -q "^$label\.Cpp[[:space:]]*=" "$dest"; then
+                sed -i "s/^$label\.Cpp[[:space:]]*=.*/$label.Cpp = 0/" "$dest"
+            else
+                printf '\n%s.Cpp = 0\n' "$label" >> "$dest"
+            fi
+        fi
         note "Staged $label module config: etc/modules/${base%.dist}"
     done
 }
@@ -3205,6 +3299,7 @@ write_resolved_json() {
         R_RUNTIME_DLL_DIR="$CFG_RUNTIME_DLL_DIR" \
         R_SELECTED_MODULES="$(printf '%s\n' ${SELECTED_MODULES[@]+"${SELECTED_MODULES[@]}"})" \
         R_OFF_MODULES="$(printf '%s\n' ${OFF_MODULES[@]+"${OFF_MODULES[@]}"})" \
+        R_CPP_OFF_MODULES="$(printf '%s\n' ${CPP_OFF_MODULES[@]+"${CPP_OFF_MODULES[@]}"})" \
         R_WORLD_SOURCE="$CFG_WORLD_SOURCE" \
         R_MODULE_SQL="$module_sql_true" \
         R_GATES_ENABLED="$gates_true" \
@@ -3272,6 +3367,7 @@ resolved = {
     },
     "selected_modules": lines("R_SELECTED_MODULES"),
     "off_modules": lines("R_OFF_MODULES"),
+    "cpp_off_modules": lines("R_CPP_OFF_MODULES"),
     "world_source": os.environ.get("R_WORLD_SOURCE", ""),
     "module_sql": boolean("R_MODULE_SQL"),
     "gates_enabled": boolean("R_GATES_ENABLED"),
@@ -3654,7 +3750,7 @@ start_servers() {
         return 1
     fi
 
-    ( cd "$CFG_SERVER_DIR/bin" && exec ./realmd -c ../etc/realmd.conf ) \
+    ( close_lock_fds; cd "$CFG_SERVER_DIR/bin" && exec ./realmd -c ../etc/realmd.conf ) \
         > "$CFG_SERVER_DIR/logs/installer-realmd.log" 2>&1 &
     REALMD_PID=$!
     STARTED_PIDS+=("$REALMD_PID")
@@ -3665,7 +3761,7 @@ start_servers() {
         START_ERROR="failed to create console fifo $console_fifo"
         return 1
     fi
-    ( cd "$CFG_SERVER_DIR/bin" && exec 3<> "$console_fifo" && exec ./mangosd -c ../etc/mangosd.conf <&3 ) \
+    ( close_lock_fds; cd "$CFG_SERVER_DIR/bin" && exec 3<> "$console_fifo" && exec ./mangosd -c ../etc/mangosd.conf <&3 ) \
         > "$CFG_SERVER_DIR/logs/installer-mangosd.log" 2>&1 &
     MANGOSD_PID=$!
     STARTED_PIDS+=("$MANGOSD_PID")
@@ -3863,9 +3959,6 @@ echo "Invoked as: setup-testlab.sh${INVOKED_ARGS:+ $INVOKED_ARGS}"
 echo "Setting up variables"
 preflight
 
-if [[ -d "$CFG_SOURCE_DIR" ]]; then
-    load_cpp_modules
-fi
 # On a fresh checkout the module list (and the per-module CMake flags) is resolved again after the clone.
 resolve_module_selection
 test_world_preflight
@@ -3903,10 +3996,6 @@ fi
 step_header "03: Git Source Management"
 
 ensure_repos
-load_cpp_modules
-if [[ "$CFG_SELECTION" == "cpp" || "$CFG_SELECTION" == "both" ]] && (( ${#CPP_MODULES[@]} == 0 )); then
-    note "C++ module list (modules/COMPILES.txt) is empty; only core targets will be built."
-fi
 resolve_module_selection
 if [[ "$MODULES_DEFERRED" == "1" ]]; then
     die "Selection 'all' could not discover modules after the repository step under $CFG_SOURCE_DIR/modules."

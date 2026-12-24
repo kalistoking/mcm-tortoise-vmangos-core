@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_stormwind_city
 {
@@ -18,6 +19,9 @@ void Addmod_zone_stormwind_cityScripts()
         sLog.outString("[mod-zone-stormwind-city] disabled by mod-zone-stormwind-city.Enable -- no script registered");
         return;
     }
-    mod_zone_stormwind_city::AddSC_stormwind_city();
+    if (ModuleCppEnabled("mod-zone-stormwind-city"))
+    {
+        mod_zone_stormwind_city::AddSC_stormwind_city();
+    }
     sLog.outString("[mod-zone-stormwind-city] Stormwind City's scripts registered from the module");
 }

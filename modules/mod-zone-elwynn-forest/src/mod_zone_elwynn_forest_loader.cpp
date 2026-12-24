@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_elwynn_forest
 {
@@ -18,6 +19,9 @@ void Addmod_zone_elwynn_forestScripts()
         sLog.outString("[mod-zone-elwynn-forest] disabled by mod-zone-elwynn-forest.Enable -- no script registered");
         return;
     }
-    mod_zone_elwynn_forest::AddSC_elwynn_forest();
+    if (ModuleCppEnabled("mod-zone-elwynn-forest"))
+    {
+        mod_zone_elwynn_forest::AddSC_elwynn_forest();
+    }
     sLog.outString("[mod-zone-elwynn-forest] Elwynn Forest's scripts registered from the module");
 }

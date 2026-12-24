@@ -1,0 +1,11 @@
+###################################################################################################
+# mod-bg-common module configuration
+###################################################################################################
+
+[ModuleConf]
+
+# mod-bg-common.Enable
+#     Scripts shared by the battlegrounds: npc_spirit_guide (resurrection waves), npc_etendard
+#     (faction banners) and spell_battleground_banner_trigger. When 0 no battleground has them.
+#     Default: 1
+mod-bg-common.Enable = 1

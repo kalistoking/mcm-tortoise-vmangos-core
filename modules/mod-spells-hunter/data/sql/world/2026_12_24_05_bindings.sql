@@ -1,0 +1,20 @@
+-- Script bindings of this module that every installation needs.
+UPDATE `spell_template` SET `script_name` = 'spell_hunter_aimed_shot' WHERE `script_name` = '' AND `entry` IN (19434, 20900, 20901, 20902, 20903, 20904, 27632);
+UPDATE `spell_template` SET `script_name` = 'spell_hunter_alone_against_the_world' WHERE `script_name` = '' AND `entry` IN (52891, 52892);
+UPDATE `spell_template` SET `script_name` = 'spell_hunter_bestial_wrath' WHERE `script_name` = '' AND `entry` IN (19574);
+UPDATE `spell_template` SET `script_name` = 'spell_hunter_coordinated_assault' WHERE `script_name` = '' AND `entry` IN (49559);
+UPDATE `spell_template` SET `script_name` = 'spell_hunter_experimental_ammunition' WHERE `script_name` = '' AND `entry` IN (58108);
+UPDATE `spell_template` SET `script_name` = 'spell_hunter_experimental_ammunition_trigger' WHERE `script_name` = '' AND `entry` IN (58112, 58113, 58114);
+UPDATE `spell_template` SET `script_name` = 'spell_hunter_eyes_of_the_beast' WHERE `script_name` = '' AND `entry` IN (1002);
+UPDATE `spell_template` SET `script_name` = 'spell_hunter_improved_mend_pet' WHERE `script_name` = '' AND `entry` IN (19572, 19573);
+UPDATE `spell_template` SET `script_name` = 'spell_hunter_improved_primal_aspects' WHERE `script_name` = '' AND `entry` IN (19549, 19550, 19551);
+UPDATE `spell_template` SET `script_name` = 'spell_hunter_kill_command' WHERE `script_name` = '' AND `entry` IN (41827);
+UPDATE `spell_template` SET `script_name` = 'spell_hunter_kill_command_damage' WHERE `script_name` = '' AND `entry` IN (41828);
+UPDATE `spell_template` SET `script_name` = 'spell_hunter_lacerate' WHERE `script_name` = '' AND `entry` IN (48049);
+UPDATE `spell_template` SET `script_name` = 'spell_hunter_lock_and_load' WHERE `script_name` = '' AND `entry` IN (52920);
+UPDATE `spell_template` SET `script_name` = 'spell_hunter_piercing_shots' WHERE `script_name` = '' AND `entry` IN (51512, 51513);
+UPDATE `spell_template` SET `script_name` = 'spell_hunter_stinging_nettle_fire_trap' WHERE `script_name` = '' AND `entry` IN (13797, 13812, 14298, 14299, 14300, 14301, 14314, 14315);
+UPDATE `spell_template` SET `script_name` = 'spell_hunter_strike_together_damage' WHERE `script_name` = '' AND `entry` IN (49557);
+UPDATE `spell_template` SET `script_name` = 'spell_hunter_swift_aspects' WHERE `script_name` = '' AND `entry` IN (19552, 19553, 19554, 19555, 19556);
+UPDATE `spell_template` SET `script_name` = 'spell_hunter_trap' WHERE `script_name` = '' AND `entry` IN (1499, 13795, 13809, 13813, 14302, 14303, 14304, 14305, 14310, 14311, 14316, 14317);
+UPDATE `spell_template` SET `script_name` = 'spell_hunter_volley' WHERE `script_name` = '' AND `entry` IN (1510, 14294, 14295);

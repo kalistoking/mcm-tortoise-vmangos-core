@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// The event ids, saved variables and world states this module uses.
+#pragma once
+
+#include "GameEventMgr.h"
+#include "ObjectMgr.h"
+
+enum
+{
+    WS_SI_WINTERSPRING_INVADED = 2259,
+    WS_SI_AZSHARA_INVADED = 2260,
+    WS_SI_EASTERN_PLAGUELANDS_INVADED = 2264,
+    WS_SI_BLASTED_LANDS_INVADED = 2261,
+    WS_SI_BURNING_STEPPES_INVADED = 2262,
+    WS_SI_TANARIS_INVADED = 2263,
+    WS_SI_BATTLES_WON = 2219,
+    WS_SI_AZSHARA_REMAINING = 2279,
+    WS_SI_BLASTED_LANDS_REMAINING = 2280,
+    WS_SI_BURNING_STEPPES_REMAINING = 2281,
+    WS_SI_PLAGUELANDS_REMAINING = 2282,
+    WS_SI_TANARIS_REMAINING = 2283,
+    WS_SI_WINTERSPRING_REMAINING = 2284,
+};

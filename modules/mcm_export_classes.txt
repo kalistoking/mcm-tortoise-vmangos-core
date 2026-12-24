@@ -93,3 +93,7 @@ ChannelMgr
 ItemPrototype
 PlayerCacheData
 HeadlessSessionMgr
+OutdoorPvP
+OPvPCapturePoint
+ZoneScript
+ZoneScriptMgr

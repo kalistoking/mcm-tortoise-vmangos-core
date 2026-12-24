@@ -1,0 +1,27 @@
+-- Script bindings of this module that every installation needs.
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_blessed_strikes' WHERE `script_name` = '' AND `entry` IN (51317, 51318, 51319, 51320, 51321);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_consecration' WHERE `script_name` = '' AND `entry` IN (20116, 20922, 20923, 20924, 26573);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_conviction_seals' WHERE `script_name` = '' AND `entry` IN (20375, 20915, 20918, 20919, 20920);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_crusader_strike' WHERE `script_name` = '' AND `entry` IN (2537, 8823, 8824, 10336, 10337);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_daybreak_heal' WHERE `script_name` = '' AND `entry` IN (50931);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_daybreak_proc' WHERE `script_name` = '' AND `entry` IN (51322);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_eye_for_an_eye' WHERE `script_name` = '' AND `entry` IN (9799, 25988);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_flash_of_light' WHERE `script_name` = '' AND `entry` IN (19750, 19939, 19940, 19941, 19942, 19943, 51743);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_holy_strike' WHERE `script_name` = '' AND `entry` IN (678, 679, 680, 1866, 2495, 5569, 10332, 10333);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_illumination' WHERE `script_name` = '' AND `entry` IN (20210, 20212, 20213, 20214, 20215);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_improved_devotion_aura' WHERE `script_name` = '' AND `entry` IN (27850);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_improved_lay_on_hands' WHERE `script_name` = '' AND `entry` IN (20234, 20235);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_invulnerability_forbearance' WHERE `script_name` = '' AND `entry` IN (498, 642, 1020, 1022, 5573, 5599, 10278);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_judgement' WHERE `script_name` = '' AND `entry` IN (20271);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_judgement_of_command' WHERE `script_name` = '' AND `entry` IN (20467, 20963, 20964, 20965, 20966);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_judgement_of_light_wisdom' WHERE `script_name` = '' AND `entry` IN (20185, 20186, 20267, 20341, 20342, 20343, 20344, 20345, 20346, 20354, 20355, 51751, 51752);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_judgement_of_the_crusader' WHERE `script_name` = '' AND `entry` IN (20188, 20300, 20301, 20302, 20303, 21183);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_mending_light' WHERE `script_name` = '' AND `entry` IN (51324, 51875, 51876, 51877, 51878, 51879, 51880, 51881);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_repent' WHERE `script_name` = '' AND `entry` IN (51360, 51561, 51562);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_repentance_passive' WHERE `script_name` = '' AND `entry` IN (51362);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_righteous_defense' WHERE `script_name` = '' AND `entry` IN (51328, 51329, 51330);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_sanctified_command' WHERE `script_name` = '' AND `entry` IN (45954, 45955);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_seal_of_fury_proc' WHERE `script_name` = '' AND `entry` IN (20231, 20415, 20416, 20417, 20418);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_seal_of_righteousness' WHERE `script_name` = '' AND `entry` IN (20154, 20287, 20288, 20289, 20290, 20291, 20292, 20293, 21084, 25713, 25715, 25727, 25728, 25729, 25730, 25731, 25732, 25733, 25734, 25735, 25736, 25737, 25738, 25739, 25740, 25741, 25742);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_shield_specialization' WHERE `script_name` = '' AND `entry` IN (20148, 20149, 20150);
+UPDATE `spell_template` SET `script_name` = 'spell_paladin_vengeance' WHERE `script_name` = '' AND `entry` IN (20050, 20052, 20053, 20054, 20055);

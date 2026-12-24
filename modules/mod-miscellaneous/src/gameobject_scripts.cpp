@@ -29,12 +29,11 @@ go_western_crystal_pylon
 go_field_repair_bot_74A
 go_orb_of_command
 go_resonite_cask
-go_silithyste
 go_Hive_Regal_Glyphed_Crystal
 go_Hive_Ashi_Glyphed_Crystal
 go_Hive_Zora_Glyphed_Crystal
 go_bells
-go_darkmoon_faire_music
+go_mark_of_detonation
 EndContentData */
 
 #include "scriptPCH.h"
@@ -261,36 +260,6 @@ bool GOHello_go_resonite_cask(Player* pPlayer, GameObject* pGO)
     return true;
 }
 
-// go_silithyste
-bool GOHello_go_silithyste(Player* pPlayer, GameObject* pGo)
-{
-    if (!pPlayer || !pGo)
-        return true;
-
-    if (pPlayer->HasAura(29519, EFFECT_INDEX_0))
-    {
-        return true;
-    }
-
-    pPlayer->CastSpell(pPlayer, 29519, true);
-
-    sLog.Out(LOG_BG, LOG_LVL_BASIC, "%s [%u:%u:'%s'] reprend une Silithyst d'un monticule",
-             pPlayer->GetName(),
-             pPlayer->GetGUIDLow(), pPlayer->GetSession()->GetAccountId(), pPlayer->GetSession()->GetRemoteAddress().c_str());
-
-    if (pGo->GetEntry() == 181597)
-    {
-        pGo->SetLootState(GO_JUST_DEACTIVATED);
-        pGo->AddObjectToRemoveList();
-    }
-    else
-    {
-        pGo->SetLootState(GO_JUST_DEACTIVATED);
-    }
-
-    return true;
-}
-
 /*####
 ## go_bells
 ####*/
@@ -437,64 +406,6 @@ GameObjectAI* GetAI_go_bells(GameObject* gameobject)
 }
 
 /*####
-## go_darkmoon_faire_music
-####*/
-
-enum DarkmoonFaireMusic
-{
-    MUSIC_DARKMOON_FAIRE_MUSIC = 8440
-};
-
-enum DarkmoonFaireMusicEvents
-{
-    EVENT_DFM_START_MUSIC = 1,
-    GAME_EVENT_DARKMOON_FAIRE_ELWYNN = 4,
-    GAME_EVENT_DARKMOON_FAIRE_THUNDER = 5
-};
-
-class go_darkmoon_faire_music : public GameObjectAI
-{
-public:
-    go_darkmoon_faire_music(GameObject* gobj) : GameObjectAI(gobj)
-    {
-        _events.ScheduleEvent(EVENT_DFM_START_MUSIC, Seconds(1));
-    }
-
-    void UpdateAI(const uint32 diff)
-    {
-        _events.Update(diff);
-        while (uint32 eventId = _events.ExecuteEvent())
-        {
-            switch (eventId)
-            {
-                case EVENT_DFM_START_MUSIC:
-                {
-                    if (sGameEventMgr.IsActiveEvent(GAME_EVENT_DARKMOON_FAIRE_ELWYNN) || sGameEventMgr.IsActiveEvent(GAME_EVENT_DARKMOON_FAIRE_THUNDER))
-                    {
-                        me->PlayDistanceSound(MUSIC_DARKMOON_FAIRE_MUSIC);
-                    }
-
-                    _events.ScheduleEvent(EVENT_DFM_START_MUSIC, Seconds(300)); // 5 min.
-                    break;
-                }
-                default:
-                {
-                    break;
-                }
-            }
-        }
-    }
-
-private:
-    EventMap _events;
-};
-
-GameObjectAI* GetAI_go_darkmoon_faire_music(GameObject* gameobject)
-{
-    return new go_darkmoon_faire_music(gameobject);
-}
-
-/*####
 ## go_roleplay_event
 ####*/
 
@@ -567,6 +478,38 @@ GameObjectAI* GetAI_go_containment_coffer(GameObject* gameobject)
     return new go_containment_coffer(gameobject);
 }
 
+/*######
+## go_mark_of_detonation
+######*/
+
+enum MarkOfDetonationData
+{
+    QUEST_WHEN_SMOKEY_SINGS__I_GET_VIOLENT  = 6041,
+    SPELL_PLACING_SMOKEY_S_EXPLOSIVES       = 19250,
+    TRIGGER_SCOURGE_STRUCTURE = 12247
+};
+
+bool EffectDummyGameObj_go_mark_of_detonation(WorldObject* pCaster, uint32 uiSpellId, SpellEffectIndex effIndex, GameObject* pGameObjectTarget)
+{
+    // Always check spellid and effectindex
+    if (uiSpellId == SPELL_PLACING_SMOKEY_S_EXPLOSIVES && effIndex == EFFECT_INDEX_0)
+    {
+        if (Player* pPlayer = pCaster->ToPlayer())
+        {
+            if (Creature* pCreature = pGameObjectTarget->FindNearestCreature(TRIGGER_SCOURGE_STRUCTURE, 8.000000, true))
+            {
+                pPlayer->KilledMonsterCredit(pCreature->GetEntry(), pCreature->GetObjectGuid());
+                pCreature->DealDamage(pCreature, pCreature->GetHealth(), nullptr, DIRECT_DAMAGE, SPELL_SCHOOL_MASK_NORMAL, nullptr, false);
+            }
+            // Always return true when we are handling this spell and effect
+            pGameObjectTarget->SetLootState(GO_JUST_DEACTIVATED);
+            return true;
+        }
+    }
+
+    return false;
+}
+
 void AddSC_go_scripts()
 {
     Script *newscript;
@@ -612,18 +555,8 @@ void AddSC_go_scripts()
     newscript->RegisterSelf();
 
     newscript = new Script;
-    newscript->Name = "go_silithyste";
-    newscript->pGOHello = &GOHello_go_silithyste;
-    newscript->RegisterSelf();
-
-    newscript = new Script;
     newscript->Name = "go_bells";
     newscript->GOGetAI = &GetAI_go_bells;
-    newscript->RegisterSelf();
-
-    newscript = new Script;
-    newscript->Name = "go_darkmoon_faire_music";
-    newscript->GOGetAI = &GetAI_go_darkmoon_faire_music;
     newscript->RegisterSelf();
 
     newscript = new Script;
@@ -634,6 +567,11 @@ void AddSC_go_scripts()
     newscript = new Script;
     newscript->Name = "go_containment_coffer";
     newscript->GOGetAI = &GetAI_go_containment_coffer;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "go_mark_of_detonation";
+    newscript->pEffectDummyGameObj = &EffectDummyGameObj_go_mark_of_detonation;
     newscript->RegisterSelf();
 }
 

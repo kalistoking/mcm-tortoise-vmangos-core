@@ -36,7 +36,15 @@ elseif(MINGW) # Allows same flags as GCC
 endif()
 
 # Added by Giperion, in WIN32 output all compiled files in one directory
-set( CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin )
-set( CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/lib )
+# MCM: MCM_BIN_DIR moves the output out of the source tree. The testlab installer sets it to <build dir>/bin: two builds
+# of one checkout would otherwise overwrite each other's binaries, and a newer file of one keeps the other from linking.
+set(MCM_BIN_DIR "" CACHE PATH "Folder of the built executables and modules (empty: <source>/bin).")
+if(MCM_BIN_DIR)
+  set( CMAKE_RUNTIME_OUTPUT_DIRECTORY ${MCM_BIN_DIR} )
+  set( CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib )
+else()
+  set( CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/bin )
+  set( CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/lib )
+endif()
 # Allow creating folders in solution
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)

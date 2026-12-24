@@ -5,8 +5,21 @@
 [ModuleConf]
 
 # mod-zone-silithus.Enable
-#     Register Silithus's scripts. When 0 the module registers nothing: the world database
-#     still names the scripts, and their creatures and objects run on what the core gives them
-#     without one -- their ai_name, their rows.
+#     Register Silithus's scripts.
+#     1: the module is on. 0: the module is disabled, its content is gone.
+#     On an installed server change it with tools/testlab_pipeline/module_state.py
+#     (--set mod-zone-silithus=disabled|on|rows), which also changes the world data,
+#     and restart the server once.
 #     Default: 1
 mod-zone-silithus.Enable = 1
+
+# mod-zone-silithus.Cpp
+#     1: the module's creature, instance, gossip and object scripts run in C++.
+#     0: its C++ is off and the module's database rows run them; the content stays.
+#     Change it with module_state.py (--set mod-zone-silithus=rows|on), then restart once.
+mod-zone-silithus.Cpp = 1
+
+# OutdoorPvP.SI.Enable
+#     Silithus's outdoor PvP (content patch 1.12).
+#     Default: 1
+OutdoorPvP.SI.Enable = 1

@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_shadowfang_keep
 {
@@ -18,6 +19,9 @@ void Addmod_shadowfang_keepScripts()
         sLog.outString("[mod-shadowfang-keep] disabled by mod-shadowfang-keep.Enable -- no script registered");
         return;
     }
-    mod_shadowfang_keep::AddSC_instance_shadowfang_keep();
+    if (ModuleCppEnabled("mod-shadowfang-keep"))
+    {
+        mod_shadowfang_keep::AddSC_instance_shadowfang_keep();
+    }
     sLog.outString("[mod-shadowfang-keep] Shadowfang Keep's scripts registered from the module");
 }

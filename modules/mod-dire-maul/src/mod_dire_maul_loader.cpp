@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_dire_maul
 {
@@ -26,14 +27,17 @@ void Addmod_dire_maulScripts()
         sLog.outString("[mod-dire-maul] disabled by mod-dire-maul.Enable -- no script registered");
         return;
     }
-    mod_dire_maul::AddSC_npc_king_gordok();
-    mod_dire_maul::AddSC_boss_immol_thar();
-    mod_dire_maul::AddSC_boss_tendris_warpwood();
-    mod_dire_maul::AddSC_boss_zevrim();
-    mod_dire_maul::AddSC_npc_ecorcefer();
-    mod_dire_maul::AddSC_npc_pusillin();
-    mod_dire_maul::AddSC_dreadsteed_ritual();
-    mod_dire_maul::AddSC_npc_j_eevee();
-    mod_dire_maul::AddSC_instance_dire_maul();
+    if (ModuleCppEnabled("mod-dire-maul"))
+    {
+        mod_dire_maul::AddSC_npc_king_gordok();
+        mod_dire_maul::AddSC_boss_immol_thar();
+        mod_dire_maul::AddSC_boss_tendris_warpwood();
+        mod_dire_maul::AddSC_boss_zevrim();
+        mod_dire_maul::AddSC_npc_ecorcefer();
+        mod_dire_maul::AddSC_npc_pusillin();
+        mod_dire_maul::AddSC_dreadsteed_ritual();
+        mod_dire_maul::AddSC_npc_j_eevee();
+        mod_dire_maul::AddSC_instance_dire_maul();
+    }
     sLog.outString("[mod-dire-maul] Dire Maul's scripts registered from the module");
 }

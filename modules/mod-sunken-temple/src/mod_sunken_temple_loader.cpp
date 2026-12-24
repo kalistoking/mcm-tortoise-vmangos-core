@@ -3,6 +3,7 @@
 // The legacy Script + RegisterSelf registers each under the script_name the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_sunken_temple
 {
@@ -18,7 +19,10 @@ void Addmod_sunken_templeScripts()
         sLog.outString("[mod-sunken-temple] disabled by mod-sunken-temple.Enable -- no script registered");
         return;
     }
-    mod_sunken_temple::AddSC_sunken_temple();
-    mod_sunken_temple::AddSC_instance_sunken_temple();
+    if (ModuleCppEnabled("mod-sunken-temple"))
+    {
+        mod_sunken_temple::AddSC_sunken_temple();
+        mod_sunken_temple::AddSC_instance_sunken_temple();
+    }
     sLog.outString("[mod-sunken-temple] Sunken Temple's scripts registered from the module");
 }

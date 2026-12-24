@@ -4,6 +4,8 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ScriptObjects.h"
+#include "Mcm/McmHooks.h"
 
 namespace mod_miscellaneous
 {
@@ -20,8 +22,34 @@ namespace mod_miscellaneous
     void AddSC_random_scripts_2();
     void AddSC_random_scripts_3();
     void AddSC_boss_omen();
+    void AddSC_npc_loothelper();
     void AddSC_chronoboon_world_buffs();
     void AddSC_honor_rank_display();
+    void AddSC_loothelper_command();
+}
+
+namespace
+{
+// Clean Up Stink Bomb fails without a stink bomb.
+class MiscellaneousStinkBomb : public WorldScript
+{
+public:
+    MiscellaneousStinkBomb() : WorldScript("mod-miscellaneous_MiscellaneousStinkBomb") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args || id != MCM_HOOK_SPELL_SCRIPT_GO_REQUIRED || args->size < sizeof(McmHookSpellScriptGoRequired))
+            return false;
+        auto* h = static_cast<McmHookSpellScriptGoRequired*>(const_cast<McmHookArgs*>(args));
+        switch (h->spell_id)
+        {
+            case 24973:
+                h->required = 1;
+                break;
+        }
+        return true;
+    }
+};
 }
 
 void Addmod_miscellaneousScripts()
@@ -45,7 +73,11 @@ void Addmod_miscellaneousScripts()
     mod_miscellaneous::AddSC_random_scripts_2();
     mod_miscellaneous::AddSC_random_scripts_3();
     mod_miscellaneous::AddSC_boss_omen();
+    mod_miscellaneous::AddSC_npc_loothelper();
     mod_miscellaneous::AddSC_chronoboon_world_buffs();
     mod_miscellaneous::AddSC_honor_rank_display();
+    mod_miscellaneous::AddSC_loothelper_command();
+    McmWantHook(MCM_HOOK_SPELL_SCRIPT_GO_REQUIRED);
+    new MiscellaneousStinkBomb();
     sLog.outString("[mod-miscellaneous] Miscellaneous's scripts registered from the module");
 }

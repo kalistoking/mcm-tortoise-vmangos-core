@@ -26,6 +26,7 @@
 #include "Geometry.h"
 
 #include "Detour/Include/DetourCommon.h"
+#include "Mcm/McmHookCall.h"
 
 // Distance to target
 #define SMOOTH_PATH_SLOP 0.4f
@@ -119,13 +120,13 @@ bool PathInfo::calculate(Vector3 const& start, Vector3 dest, bool forceDest, boo
         // target moved, so we need to update the poly path
         BuildPolyPath(start, dest);
 
-        // in these Tel'Abim areas creatures without a path go straight
-        if (m_type & PATHFIND_NOPATH && m_sourceUnit->GetMapId() == 1)
+        if (m_type & PATHFIND_NOPATH && McmHookWanted(MCM_HOOK_PATH_NOT_FOUND))
         {
-            uint32 zoneId = 0;
-            uint32 areaId = 0;
-            m_sourceUnit->GetZoneAndAreaId(zoneId, areaId);
-            if (zoneId == 5121 && (areaId == 5122 || areaId == 5128 || areaId == 5129))
+            McmHookPathNotFound hook;
+            McmHookInit(hook, MCM_HOOK_PATH_NOT_FOUND);
+            hook.unit = const_cast<Unit*>(m_sourceUnit);
+            McmFireHook(hook);
+            if (hook.straight)
             {
                 BuildShortcut();
                 m_type = PathType(PATHFIND_NORMAL | PATHFIND_NOT_USING_PATH);

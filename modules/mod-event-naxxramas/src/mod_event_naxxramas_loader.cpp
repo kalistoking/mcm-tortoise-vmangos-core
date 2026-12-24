@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_event_naxxramas
 {
@@ -18,6 +19,9 @@ void Addmod_event_naxxramasScripts()
         sLog.outString("[mod-event-naxxramas] disabled by mod-event-naxxramas.Enable -- no script registered");
         return;
     }
-    mod_event_naxxramas::AddSC_world_event_naxxramas();
+    if (ModuleCppEnabled("mod-event-naxxramas"))
+    {
+        mod_event_naxxramas::AddSC_world_event_naxxramas();
+    }
     sLog.outString("[mod-event-naxxramas] Naxxramas's scripts registered from the module");
 }

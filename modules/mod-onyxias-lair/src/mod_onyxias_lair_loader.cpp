@@ -3,6 +3,7 @@
 // The legacy Script + RegisterSelf registers each under the script_name the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_onyxias_lair
 {
@@ -20,8 +21,11 @@ void Addmod_onyxias_lairScripts()
         sLog.outString("[mod-onyxias-lair] disabled by mod-onyxias-lair.Enable -- no script registered");
         return;
     }
-    mod_onyxias_lair::AddSC_instance_onyxia_lair();
-    mod_onyxias_lair::AddSC_onyxian_whelp();
+    if (ModuleCppEnabled("mod-onyxias-lair"))
+    {
+        mod_onyxias_lair::AddSC_instance_onyxia_lair();
+        mod_onyxias_lair::AddSC_onyxian_whelp();
+    }
     mod_onyxias_lair::AddSC_boss_onyxia();
     mod_onyxias_lair::AddSC_boss_axelus();
     sLog.outString("[mod-onyxias-lair] Onyxias Lair's scripts registered from the module");

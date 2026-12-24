@@ -1,0 +1,2 @@
+# kind<TAB>key<TAB>reason (see parity_gate.py). Reviewed entries only; a gap that is only known is not accepted here.
+script-moved	arena_master	our own mod-arena registers it; placement only, the behaviour is not compared here

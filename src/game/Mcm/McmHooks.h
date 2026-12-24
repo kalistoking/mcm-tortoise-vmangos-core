@@ -95,6 +95,38 @@ enum McmHookId : std::uint32_t
     MCM_HOOK_BG_PREMATURE_WINNER = 60,      // BattleGround::Update: the winner when the premature finish timer of a battleground runs out (McmHookBgPrematureWinner)
     MCM_HOOK_LAB_ENCOUNTER = 61,            // module to module: the lab module's .lab instance done asks every WorldScript whether a map's instance data offers an encounter (phase 0) and tells it the encounter is done (phase 1) (McmHookLabEncounter); the core never fires it
     MCM_HOOK_BOT_REPOP_ENTRANCE = 62,       // Player::RepopAtGraveyard: a module-managed bot released inside a dungeon says it is a bot and may name the door it revives at (McmHookBotRepopEntrance)
+    MCM_HOOK_SHAPESHIFT_DISPLAY =           63,      // GetShapeshiftDisplayInfo: the model of a player's form (McmHookShapeshiftDisplay)
+    MCM_HOOK_SHAPESHIFT_SPELLS =            64,      // Aura::HandleShapeshiftBoosts: the passive spells a form carries (McmHookShapeshiftSpells)
+    MCM_HOOK_PLAYER_ARMOR =                 65,      // Player::UpdateArmor: armor added on top of the auras (McmHookPlayerArmor)
+    MCM_HOOK_UNIT_DAMAGE_ENTRY =            66,      // Unit::DealDamage, on entry: the dealer may change the damage (McmHookUnitDamageEntry)
+    MCM_HOOK_UNIT_DAMAGE_TAKEN =            67,      // notification: Unit::DealDamage, the damage was dealt (McmHookUnitDamageTaken)
+    MCM_HOOK_UNIT_MOUNT =                   68,      // notification: Unit::Mount, before the mount model is set (McmHookUnitMount)
+    MCM_HOOK_PLAYER_CAST_REQUEST =          69,      // notification: the client asked to cast a spell (McmHookPlayerCastRequest)
+    MCM_HOOK_SPELL_APPLY_AURA_EFFECT =      70,      // Spell::EffectApplyAura before the aura is made: base points or no aura (McmHookSpellApplyAuraEffect)
+    MCM_HOOK_PET_AURA_CAST =                71,      // Unit::CastPetAuraOnUnit: a module may cast the pet aura its own way (McmHookPetAuraCast)
+    MCM_HOOK_PET_PASSIVES =                 72,      // notification: a pet was loaded or created, before its passives are learnt (McmHookPetPassives)
+    MCM_HOOK_CHARGE_CONSUME_CHANCE =        73,      // Player::CastItemCombatSpell: the chance that a weapon enchant charge is used up (McmHookChargeConsumeChance)
+    MCM_HOOK_AURA_PROC_VETO =               74,      // Unit::IsTriggeredAtSpellProcEvent: an aura may not proc from this spell (McmHookAuraProcVeto)
+    MCM_HOOK_AREATRIGGER_LEVEL =            75,      // area trigger teleport: waive the minimum level (McmHookAreaTriggerLevel)
+    MCM_HOOK_SELF_RESURRECT_MANA =          76,      // Spell::EffectSelfResurrect: the mana the player rises with (McmHookSelfResurrectMana)
+    MCM_HOOK_CLASS_SCRIPT_DAMAGE =          77,      // spell damage bonus: an override class script the core has no case for (McmHookClassScriptDamage)
+    MCM_HOOK_SPELL_DURATION =               78,      // aura duration after the caster's spell mods (McmHookSpellDuration)
+    MCM_HOOK_SPELL_STACK =                  79,      // SpellMgr::IsNoStackSpellDueToSpell: a module decides a pair of spells (McmHookSpellStack)
+    MCM_HOOK_TARGETS_ANY_PLAYER =           80,      // the unit's harmful spells target players, friend or foe (McmHookTargetsAnyPlayer)
+    MCM_HOOK_PATH_NOT_FOUND =               81,      // PathFinder: no path was found, a module may let the unit go straight (McmHookPathNotFound)
+    MCM_HOOK_GO_LOOT_SNAPSHOT =             82,      // GameObject::AddToWorld: only the players in the map now may loot it (McmHookGoLootSnapshot)
+    MCM_HOOK_TRANSFER_EXPORT =              83,      // notification: a character is being transferred away, before the dump (McmHookTransferExport)
+    MCM_HOOK_CREATURE_ADD_COMMAND =         84,      // .npc add: refuse to spawn an entry by hand (McmHookCreatureAddCommand)
+    MCM_HOOK_AURA_CRIT_BONUS =              85,      // a crit chance aura is applied to a player: the amount (McmHookAuraCritBonus)
+    MCM_HOOK_CREATURE_DELETE_COMMAND =      86,      // .npc delete: refuse to remove an entry by hand (McmHookCreatureDeleteCommand)
+    MCM_HOOK_DISMOUNT_COMMAND =             87,      // .dismount: refuse it, the module says why (McmHookDismountCommand)
+    MCM_HOOK_PLAYER_WORLD_STATES = 88,      // Player::SendInitWorldStates: a module adds its own world states before they are sent (McmHookPlayerWorldStates)
+    MCM_HOOK_DOT_FULL_RESIST =              89,      // Unit::RollMagicResistanceMultiplierOutcomeAgainst: a damage over time spell rolls its resists like a direct one (McmHookDotFullResist)
+    MCM_HOOK_SPELL_CONE_ARC =               90,      // Spell::SetTargetMap: a frontal cone spell takes an arc around the caster instead (McmHookSpellConeArc)
+    MCM_HOOK_SPELL_SCRIPT_GO_REQUIRED =     91,      // Spell::CheckCast: an optional script gameobject target is required for this spell (McmHookSpellScriptGoRequired)
+    MCM_HOOK_SPELL_TARGET_MIN_DISTANCE =    92,      // Spell::SetTargetMap: area targets nearer than this are left out (McmHookSpellTargetMinDistance)
+    MCM_HOOK_WORLD_BOSS_IMMUNE =            93,      // Creature::IsImmuneToSpell: a debuff that never lands on world bosses (McmHookWorldBossImmune)
+    MCM_HOOK_AURA_SECONDARY_FOCUS =         94,      // SpellAuraHolder: an aura that makes its target a secondary focus (McmHookAuraSecondaryFocus)
     MCM_HOOK_COUNT
 };
 
@@ -633,6 +665,13 @@ struct McmHookBgPrematureWinner : McmHookArgs
     std::uint32_t winner;           // in: the core's winner (the team that still has the minimum players, else TEAM_NONE 0); out: the Team that wins (0 = none)
 };
 
+struct McmHookPlayerWorldStates : McmHookArgs
+{
+    void* player;                   // Player*
+    std::uint32_t zone_id;
+    void* states;                   // std::vector<std::pair<std::uint32_t, std::int32_t>>*: append to it
+};
+
 struct McmHookBotRepopEntrance : McmHookArgs
 {
     void* player;                   // Player* released inside a dungeon (dead, in a map that IsDungeon)
@@ -640,6 +679,212 @@ struct McmHookBotRepopEntrance : McmHookArgs
     float x, y, z;                  // where the player died: the corpse if it is in this map, else the player
     std::uint32_t managed;          // in: 0; out: 1 = the player is a module-managed bot: the core revives it just inside the entrance instead of at the outdoor graveyard
     std::uint32_t trigger_id;       // in: 0; out: the area trigger id of the door to revive at (0 = the dungeon's default entrance). Taken only when it is a registered entrance into map_id with valid coordinates
+};
+
+struct McmHookShapeshiftDisplay : McmHookArgs
+{
+    void* unit;                     // Unit* (a player)
+    std::uint32_t form;             // ShapeshiftForm
+    std::uint32_t display_id;       // in: the core's model; out: the model to show
+};
+
+struct McmHookShapeshiftSpells : McmHookArgs
+{
+    void* unit;                     // Unit*
+    std::uint32_t form;             // ShapeshiftForm
+    std::uint32_t spell1;           // in/out: passive spell of the form (0 = none)
+    std::uint32_t spell2;           // in/out: second passive spell (0 = none)
+};
+
+struct McmHookPlayerArmor : McmHookArgs
+{
+    void* player;                   // Player*
+    float bonus;                    // in: 0; add the extra armor
+};
+
+struct McmHookUnitDamageEntry : McmHookArgs
+{
+    void* attacker;                 // Unit*
+    void* victim;                   // Unit*, may be null
+    void const* spell_info;         // SpellEntry const*, may be null
+    std::uint32_t damage;           // in/out
+};
+
+struct McmHookUnitDamageTaken : McmHookArgs
+{
+    void* attacker;                 // Unit*
+    void* victim;                   // Unit*
+};
+
+struct McmHookUnitMount : McmHookArgs
+{
+    void* unit;                     // Unit*
+};
+
+struct McmHookPlayerCastRequest : McmHookArgs
+{
+    void* player;                   // Player*
+    void const* spell_info;         // SpellEntry const*
+};
+
+struct McmHookSpellApplyAuraEffect : McmHookArgs
+{
+    void* target;                   // Unit*
+    void const* spell_info;         // SpellEntry const*
+    std::uint32_t effect;           // SpellEffectIndex
+    std::int32_t* base_points;      // in/out: the effect's base points
+    std::uint32_t cancel;           // out: 1 = make no aura for this effect
+};
+
+struct McmHookPetAuraCast : McmHookArgs
+{
+    void* target;                   // Unit*: the pet or enslaved demon
+    std::uint32_t aura_id;          // spell of the pet aura
+    std::int32_t damage;            // PetAura::GetDamage()
+    std::uint32_t handled;          // out: 1 = the module cast it
+};
+
+struct McmHookPetPassives : McmHookArgs
+{
+    void* pet;                      // Pet*
+    void* owner;                    // Player*
+};
+
+struct McmHookChargeConsumeChance : McmHookArgs
+{
+    void* player;                   // Player*
+    void const* spell_info;         // SpellEntry const* of the enchant spell
+    float chance;                   // in/out: percent, after the spell mods
+};
+
+struct McmHookAuraProcVeto : McmHookArgs
+{
+    void const* aura_spell;         // SpellEntry const* of the aura
+    void const* proc_spell;         // SpellEntry const* that may trigger it
+    std::uint32_t veto;             // out: 1 = no proc
+};
+
+struct McmHookAreaTriggerLevel : McmHookArgs
+{
+    void* player;                   // Player*
+    std::uint32_t map_id;           // target map
+    std::uint32_t waive;            // out: 1 = no level requirement
+};
+
+struct McmHookSelfResurrectMana : McmHookArgs
+{
+    void* unit;                     // Unit*
+    float mana;                     // in/out: before the cap at maximum mana
+};
+
+struct McmHookClassScriptDamage : McmHookArgs
+{
+    void* owner;                    // Unit*: has the class script aura
+    std::int32_t script;            // the aura's misc value
+    std::int32_t amount;            // the aura's amount
+    float total_mod;                // in/out: the done damage multiplier
+};
+
+struct McmHookSpellDuration : McmHookArgs
+{
+    void* player;                   // Player*: the spell mod owner of the caster
+    void const* spell_info;         // SpellEntry const*
+    std::int32_t base;              // duration before the spell mods
+    std::int32_t duration;          // in/out
+};
+
+struct McmHookSpellStack : McmHookArgs
+{
+    std::uint32_t spell_id1;       
+    std::uint32_t spell_id2;       
+    std::int32_t result;            // in: -1 = the core decides; out: 0 = they stack, 1 = they do not
+};
+
+struct McmHookTargetsAnyPlayer : McmHookArgs
+{
+    void* unit;                     // Unit*: the caster
+    std::uint32_t any_player;       // out: 1 = yes
+};
+
+struct McmHookPathNotFound : McmHookArgs
+{
+    void* unit;                     // Unit*
+    std::uint32_t straight;         // out: 1 = use a straight line
+};
+
+struct McmHookGoLootSnapshot : McmHookArgs
+{
+    void* go;                       // GameObject*
+    std::uint32_t entry;           
+    std::uint32_t snapshot;         // out: 1 = restrict the loot
+};
+
+struct McmHookTransferExport : McmHookArgs
+{
+    std::uint32_t guid_low;         // the offline character
+};
+
+struct McmHookCreatureAddCommand : McmHookArgs
+{
+    std::uint32_t entry;            // creature entry
+    std::uint32_t refuse;           // out: 1 = refuse
+};
+
+struct McmHookAuraCritBonus : McmHookArgs
+{
+    void* caster;                   // Unit*: the aura's caster, may be null
+    std::uint32_t spell_id;         // the crit aura
+    std::int32_t amount;            // in/out
+};
+
+struct McmHookCreatureDeleteCommand : McmHookArgs
+{
+    std::uint32_t entry;            // creature entry
+    std::uint32_t refuse;           // out: 1 = refuse
+};
+
+struct McmHookDismountCommand : McmHookArgs
+{
+    void* player;                   // Player*
+    std::uint32_t refuse;           // out: 1 = refuse, the module has told the player
+};
+
+struct McmHookDotFullResist : McmHookArgs
+{
+    std::uint32_t spell_id;         // the damage over time spell
+    std::uint32_t full_resist;      // out: 1 = not the tenth of the resist chance periodic damage gets
+};
+
+struct McmHookSpellConeArc : McmHookArgs
+{
+    std::uint32_t spell_id;
+    std::uint32_t use_arc;          // out: 1 = targets within arc around the caster, instead of the frontal cone
+    float angle;                    // out: middle of the arc, radians from the caster's facing
+    float arc;                      // out: width of the arc, radians
+};
+
+struct McmHookSpellScriptGoRequired : McmHookArgs
+{
+    std::uint32_t spell_id;
+    std::uint32_t required;         // out: 1 = the cast fails without the gameobject
+};
+
+struct McmHookSpellTargetMinDistance : McmHookArgs
+{
+    std::uint32_t spell_id;
+    float min_distance;             // out: 0 = none
+};
+
+struct McmHookWorldBossImmune : McmHookArgs
+{
+    void const* spell;              // SpellEntry const*
+    std::uint32_t immune;           // out: 1 = immune
+};
+
+struct McmHookAuraSecondaryFocus : McmHookArgs
+{
+    std::uint32_t spell_id;
+    std::uint32_t secondary;        // out: 1 = secondary focus
 };
 
 #endif

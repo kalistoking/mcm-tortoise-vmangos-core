@@ -189,6 +189,8 @@ def main():
     if a.build_dir:
         for rel in CORE_LIBS:
             lib = os.path.join(a.build_dir, rel.format(c=a.config))
+            if not os.path.exists(lib) and rel.startswith('dep/src/zlib/'):
+                continue              # zlib from vcpkg or the system: the modules link it themselves
             if not os.path.exists(lib):
                 sys.exit('missing library %s (build the core first)' % lib)
             core |= lib_symbols(dumpbin(['/linkermember:1', lib]))

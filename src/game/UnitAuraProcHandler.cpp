@@ -33,6 +33,7 @@
 #include "GridMap.h"
 #include "Utilities/Random.h"
 #include "ScriptMgr.h"
+#include "Mcm/McmHookCall.h"
 
 pAuraProcHandler AuraProcHandler[TOTAL_AURAS] =
 {
@@ -286,9 +287,17 @@ SpellProcEventTriggerCheck Unit::IsTriggeredAtSpellProcEvent(Unit* pVictim, Spel
     if (spellProto->SpellIconID == 108 && spellProto->SpellVisual == 2759 && m_extraAttacks)
         return SPELL_PROC_TRIGGER_FAILED;
 
-    // Blind procs nothing but these three (Tortoise)
-    if (procSpell && procSpell->Id == 2094 && spellProto->Id != 52535 && spellProto->Id != 52536 && spellProto->Id != 52537)
-        return SPELL_PROC_TRIGGER_FAILED;
+    if (procSpell)
+        if (McmHookWanted(MCM_HOOK_AURA_PROC_VETO))
+        {
+            McmHookAuraProcVeto hook;
+            McmHookInit(hook, MCM_HOOK_AURA_PROC_VETO);
+            hook.aura_spell = spellProto;
+            hook.proc_spell = procSpell;
+            McmFireHook(hook);
+            if (hook.veto)
+                return SPELL_PROC_TRIGGER_FAILED;
+        }
 
     if (holder->GetAuraScript())
         if (auto result = holder->GetAuraScript()->OnCheckProc(this, pVictim, holder, procSpell, procFlag, procExtra, attType, isVictim))

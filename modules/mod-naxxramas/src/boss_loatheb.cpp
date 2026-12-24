@@ -20,6 +20,7 @@
 #include "LabScale.h"
 #include <algorithm>
 #include <limits>
+#include "ModuleCpp.h"
 
 namespace mod_naxxramas
 {
@@ -516,15 +517,18 @@ struct spell_loatheb_corrupted_mind : public SpellScript
 void AddSC_boss_loatheb()
 {
     Script* NewScript;
-    NewScript = new Script;
-    NewScript->Name = "boss_loatheb";
-    NewScript->GetAI = &GetAI_boss_loatheb;
-    NewScript->RegisterSelf();
+    if (ModuleCppEnabled("mod-naxxramas"))
+    {
+        NewScript = new Script;
+        NewScript->Name = "boss_loatheb";
+        NewScript->GetAI = &GetAI_boss_loatheb;
+        NewScript->RegisterSelf();
 
-    NewScript = new Script;
-    NewScript->Name = "mob_eye_stalk";
-    NewScript->GetAI = &GetAI_mob_eyeStalk;
-    NewScript->RegisterSelf();
+        NewScript = new Script;
+        NewScript->Name = "mob_eye_stalk";
+        NewScript->GetAI = &GetAI_mob_eyeStalk;
+        NewScript->RegisterSelf();
+    }
 
     RegisterSpellScript("spell_loatheb_corrupted_mind", &GetSpellScript<spell_loatheb_corrupted_mind>);
 }

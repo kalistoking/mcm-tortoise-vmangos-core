@@ -704,7 +704,7 @@ def say_if_two(cmd, c):
     return lua("if UnitName('target') == 'Two' then SendChatMessage('%s', 'SAY') return 'two said' end return 'two not picked'" % cmd, c)
 
 
-def two_select(c="Two selected as a party member: the core's `.partybot pause` / `.partybot unpause` / `.partybot setrole` act on the selected player (PlayerBotMgr.cpp)"):
+def two_select(c="Two selected as a party member: the GM commands said after it (`.tele`, `.instance unbind`) see her as the selection"):
     """Select Two from the group roster (a party/raid token: no visible world object is needed, unlike TargetByName)."""
     return lua("local f = 0 for i = 1, GetNumRaidMembers() do local n = UnitName('raid' .. i) if n == 'Two' then TargetUnit('raid' .. i) f = 1 end end "
                "for i = 1, GetNumPartyMembers() do local n = UnitName('party' .. i) if n == 'Two' then TargetUnit('party' .. i) f = 1 end end "
@@ -712,9 +712,9 @@ def two_select(c="Two selected as a party member: the core's `.partybot pause` /
 
 
 def two_in_party():
-    """Until Two is in One's group: a loaded party bot joins its loader's group itself (PartyBotAI::AddToPlayerGroup)."""
-    return until("for i = 1, GetNumPartyMembers() do if UnitName('party' .. i) == 'Two' then return true end end return false", every=1, mx=15,
-                 c="the wait for Two in One's group (a loaded party bot joins One's group itself, PartyBotAI::AddToPlayerGroup)")
+    """Until Two is in One's group: `.bot invite` is said while she is not (a bot still logging in refuses it, so it is asked again)."""
+    return until("for i = 1, GetNumPartyMembers() do if UnitName('party' .. i) == 'Two' then return true end end SendChatMessage('.bot invite ' .. 'Two', 'SAY') return false", every=2, mx=15,
+                 c="the wait for Two in One's group (`.bot invite` again until she is in)")
 
 
 def heal_two():
@@ -725,20 +725,21 @@ def heal_two():
 # r325 design change (Two took the boss before One's pull on every Two card: gerstahn w1 07:35:44.947 / i2 07:46:11.066, theldren i3 06:48:36.8 /
 # i2 07:14:49.8, plugger i2 07:28:42, the Emperor's solo step i2 07:36:06): `.bot add` makes the bot follow One once in the world ("it will follow
 # Onek after entering the world", i2 06:35:41), whatever the scene's `party` says, and a bot is no GM: a boss beside One aggroes him. The dr-zuluhed
-# recipe (R8): Two is paused before the Setup's scene (the core's `.partybot pause 3600000`: m_updateTimer reset, movement stopped, idle; she
-# stays loaded in One's group) and resumes only after One's pull (`two_join`, a pull's mid). A second `.partybot load Two` after
-# `.partybot remove` in one run logs her in at her DB position outside the instance (measured), so cards keep her loaded and pause/unpause her. The
+# recipe (R8): Two is paused before the Setup's scene (`.bot stay` and `.bot strategy +passive`: she holds where she is and takes no action; she
+# stays loaded in One's group) and resumes only after One's pull (`two_join`, a pull's mid). A second load of Two after
+# her removal in one run logged her in at her DB position outside the instance (measured on the core's former built-in bots), so cards keep her loaded and pause/unpause her. The
 # boss's spells that need a second player retry until one is there (Banish, Curse of Tongues, the Hand, Charge reset their timers only on
 # CAST_OK), so their first windows run from the due time to the hold.
-TWO_OFF = [two_select("FALLBACK, setup: Two selected (the core's `.partybot pause` acts on the selected player, PlayerBotMgr.cpp)"), w(0.5),
+TWO_OFF = [two_select("FALLBACK, setup: Two selected (the target of the teleport's recorded context)"), w(0.5),
            mark("twoff0"),
-           say(".partybot pause 3600000", "FALLBACK, setup: the core's party-bot command: the selected party bot (Two) is paused (m_updateTimer reset 3600000 ms, movement stopped, idle) until `.partybot unpause`; she stays loaded in One's group"), w(6), mark("twoff"),
-           say(".tele name Two Stormwind", "FALLBACK, setup: a GM teleport of the paused bot out of the instance (the bot's teleport acks are answered by the packet path, not by her paused AI update), so she stands outside the aggro radius and threat of the bosses while One pulls alone"), w(3),
-           lua("return 'two paused party=' .. GetNumPartyMembers()", "Two stays in One's group, paused"), w(0.5), mark("twoffe")]
-TWO_OFF_CHK = [E("paused for 3600 seconds.", "chat", after="twoff0", before="twoff", mn=1, premise=True,
-                 quote="Two is paused by the core's `.partybot pause 3600000` (HandlePartyBotPauseHelper; its reply names the duration); she stays in One's group and loaded, not logged out"),
+           say(".bot stay Two", "FALLBACK, setup: Two holds her spot (no follow)"), w(1),
+           say(".bot strategy +passive Two", "FALLBACK, setup: Two takes no action until `.bot strategy -passive`; she stays loaded in One's group"), w(5), mark("twoff"),
+           say(".tele name Two Stormwind", "FALLBACK, setup: a GM teleport of the idle bot out of the instance, so she stands outside the aggro radius and threat of the bosses while One pulls alone"), w(3),
+           lua("return 'two paused party=' .. GetNumPartyMembers()", "Two stays in One's group, idle"), w(0.5), mark("twoffe")]
+TWO_OFF_CHK = [E("Strategy change '+passive' applied to 1 bot(s).", "chat", after="twoff0", before="twoff", mn=1, premise=True,
+                 quote="Two is made passive by `.bot strategy +passive` (its reply); she stays in One's group and loaded, not logged out"),
                E("two paused party=1", "lua", after="twoff", before="twoffe", mn=1, premise=True,
-                 quote="Two stays in One's group before the scene (paused by `.partybot pause`, not removed: a second `.partybot load` after `.partybot remove` in one run logs her in outside the instance); otherwise cannot judge")]
+                 quote="Two stays in One's group before the scene (passive, not removed: a second load after a removal in one run logged her in outside the instance); otherwise cannot judge")]
 
 
 def two_off(step):
@@ -749,38 +750,39 @@ def two_off(step):
 
 
 def two_join(tag="tj", boss=None, target=None):
-    """Two joins the pull (a loaded party bot paused by two_off; the core's `.partybot unpause` resumes her AI), is selected and given role dps
-    (`.partybot setrole dps`, as trt's Party step does), is summoned beside One and attacks the selected target (`.partybot attackstart`): a pull's
-    mid, after One has the boss. A card that never had Two loaded says `.partybot load Two` once (guarded: only while she is not in One's group).
+    """Two joins the pull (a loaded party bot paused by two_off; `.bot strategy -passive` and `.bot follow` resume her), is selected and given role dps
+    (`.bot role Two dps`, as trt's Party step does), is summoned beside One and attacks the selected target (`.bot attack Two`): a pull's
+    mid, after One has the boss. A card that never had Two loaded says `.bot add Two` once (guarded: only while she is not in One's group).
     `boss` (the sturdy join): Two revived and healed, sent at the boss again, and the premise that the boss is on Two. `target`: the unit One has
-    selected to pull (default `boss`); `.partybot attackstart` makes the group's party bots attack the selected unit.
+    selected to pull (default `boss`); `.bot attack Two` makes Two attack the unit One has selected.
     Returns (actions, checks)."""
     tgt = target or boss
     acts = [mark(tag),
             lua("local f = 0 for i = 1, GetNumPartyMembers() do if UnitName('party' .. i) == 'Two' then f = 1 end end "
-                "if f == 0 then SendChatMessage('.partybot load Two', 'SAY') end return 'two join load=' .. f",
-                "FALLBACK, setup: the guarded first load -- `.partybot load Two` is said only while Two is not in One's group (a card that never had her); a Two already loaded and paused by two_off stays in the group, so nothing is said"),
+                "if f == 0 then SendChatMessage('.bot add Two', 'SAY') end return 'two join load=' .. f",
+                "FALLBACK, setup: the guarded first load -- `.bot add Two` is said only while Two is not in One's group (a card that never had her); a Two already loaded and made passive by two_off stays in the group, so nothing is said"),
             two_in_party(), two_select(), w(0.5),
-            say(".partybot unpause", "FALLBACK, setup: the selected Two is unpaused (the core's `.partybot unpause` resets her update timer to 0, so her AI resumes; she stays in One's group while paused, PlayerBotMgr.cpp HandlePartyBotPauseHelper)"), w(0.5),
-            say(".partybot setrole dps", "FALLBACK, setup: Two's role, as trt's Party step sets it (`.partybot setrole dps` on the selected Two)"), w(0.5),
+            say(".bot strategy -passive Two", "FALLBACK, setup: Two acts again"), w(0.5),
+            say(".bot follow Two", "FALLBACK, setup: Two follows One again"), w(0.5),
+            say(".bot role Two dps", "FALLBACK, setup: Two's role, as trt's Party step sets it"), w(0.5),
             say(".summon Two", "FALLBACK, setup: the second player stands at One (a bot cannot walk in behind One)"), w(3),
             until("local u = trttwo() return u ~= nil and CheckInteractDistance(u, 4) ~= nil", every=1, mx=15,
                   c="the wait for Two beside One (the summon, or the bot's own follow)"),
             lua("local u = trttwo() local seen = u and CheckInteractDistance(u, 4) local held = u and not seen and not UnitIsVisible(u) and UnitInParty(u) and UnitHealth(u) > 0 and not UnitIsDeadOrGhost(u) return 'roster two=' .. tostring(u) .. ' vis=' .. tostring(u and UnitIsVisible(u)) .. ' hp=' .. tostring(u and UnitHealth(u)) .. ' dead=' .. tostring(u and UnitIsDeadOrGhost(u)) .. ' near=' .. ((seen or held) and 'yes' or 'no') .. (held and ' via=party-frame (the client has no object for a bot the server placed beside One)' or '')")]
     if tgt:
         acts += [pick(tgt, every=0.5, mx=16), w(0.5)]
-    acts += [say(".partybot attackstart", "the core's party-bot command: every party bot in the group attacks the selected unit (the boss), so Two is on its threat (`.bot attack Two` does not exist on this core)"), w(1)]
+    acts += [say(".bot attack Two", "the player's own bot command: Two attacks the selected unit (the boss), so she is on its threat"), w(1)]
     if boss:
         # r327/r328 (brd-plugger w1 09:43:07: Two at hp 231/2769, dead to the patrons; brd-theldren i3 09:00:10.051: Two the warrior holds the
         # boss at once): the sturdy join revives and heals Two, sends him at the boss again and reads that the boss is on Two (its target's target)
-        acts += [say(".revive Two", "FALLBACK, setup: Two alive (a bot that died in an earlier fight logs in dead)"), w(1)] + heal_two() +             refocus(boss) + [say(".partybot attackstart", "Two attacks the boss again (after the heal's selection)"), w(2),
+        acts += [say(".revive Two", "FALLBACK, setup: Two alive (a bot that died in an earlier fight logs in dead)"), w(1)] + heal_two() +             refocus(boss) + [say(".bot attack Two", "Two attacks the boss again (after the heal's selection)"), w(2),
                              until("local u = trttwo() return u ~= nil and UnitIsUnit('targettarget', u) == 1", every=0.5, mx=20,
                                    c="the wait for the boss on Two (Two the warrior takes the top of the threat)"),
                              lua("local u = trttwo() return 'boss on two=' .. ((u and UnitIsUnit('targettarget', u)) and 'yes' or 'no')",
                                  "the boss's target is Two"), w(0.5)]
     acts += [mark(tag + "e")]
-    chk = [E("unpaused.", "chat", after=tag, before=tag + "e", mn=1, premise=True,
-             quote="Two is unpaused by the core's `.partybot unpause` (its reply) after the pause (two_off); otherwise the join cannot be judged"),
+    chk = [E("Strategy change '-passive' applied to 1 bot(s).", "chat", after=tag, before=tag + "e", mn=1, premise=True,
+             quote="Two's passive order is lifted by `.bot strategy -passive` (its reply) after two_off; otherwise the join cannot be judged"),
            E("roster two=party", "lua", after=tag, before=tag + "e", mn=1, premise=True,
              quote="Two is in One's party after the join; otherwise cannot judge"),
            E("near=yes", "lua", after=tag, before=tag + "e", mn=1, premise=True,
@@ -2692,7 +2694,7 @@ LEGACY = {'a12j': {'step': [{'card_text': "Party One + Two in a fresh instance, 
                                {'forbid': 'nullptr', 'log': 'console', 'after': 'a1', 'quote': 'Must not: “nullptr source” in the server console'},
                                {'forbid_err': True, 'log': 'console', 'after': 'a1', 'quote': 'Must not: an error in the console'},
                                {'eyes': 'w16+3', 'quote': 'Expected: Reginald (Windsor already gone) in the storage doorway, door open, crate gone; camera pulled back (CameraZoomOut), not behind One'}]},
-                   {'card_text': "Handover: Windsor disappears, Reginald stands in the room and says „Can you feel the power, One??? It's time to ROCK!“; at the Jaz cell he says „Open it.“ and waits; after opening "
+                   {'card_text': "Handover: Windsor disappears, Reginald stands in the room and says „Can you feel the power, One??? It's time to ROCK!“; at the Jaz cell he says „Open it.“ and waits; after the "
                                  'the cell: Ograbisi „Ograbisi needs new hat.“, both attack, Reginald gets aura 15167 and says „No!“; after they die the aura fades and he goes on („I never did like those '
                                  'two.“)',
                     'actions': [{'until': "return trtheard('Can you feel the power')", 'every': 2, 'max': 30, 'mark': 'h1'},
@@ -2763,7 +2765,7 @@ LEGACY = {'a12j': {'step': [{'card_text': "Party One + Two in a fresh instance, 
                                {'eyes': 'jo+10', 'quote': 'Expected: Jaz and Ograbisi fight Reginald'}]},
                    {'card_text': 'Shill cell: „Open it and be careful this time!“, after opening Shill „Perhaps Ograbisi will use your head as a tiny little hat...“ and Reginald „Administering fists of '
                                  "fury on Shill Dinger!“; after his death „That intolerant dirtbag...“ and „Alright, let's go.“. Crest Killer cell: „Open it. We need to hurry up...“, after opening Crest "
-                                 '„Where I come from, you get shanked...“ a Reginald „Administering fists of fury on Crest Killer!“, pak „He has to be in the last cell...“; u cely Tobiase „Get him '
+                                 '„Where I come from, you get shanked...“ and Reginald „Administering fists of fury on Crest Killer!“, then „He has to be in the last cell...“; at the Tobias cell „Get him '
                                  'out of there!“',
                     'actions': [{'until': "return trtstay('Open it and be careful this time!', 'Marshal Reginald Windsor', '.go target')", 'every': 4, 'max': 35, 'mark': 's11'},
                                 {'wait': 2},
@@ -2990,7 +2992,9 @@ LEGACY = {'a12j': {'step': [{'card_text': "Party One + Two in a fresh instance, 
                                 {'wait': 6},
                                 {'lua': "local f = 0 for i = 1, GetNumRaidMembers() do local n = UnitName('raid' .. i) if n == 'Two' then TargetUnit('raid' .. i) f = 1 end end for i = 1, GetNumPartyMembers() do local n = UnitName('party' .. i) if n == 'Two' then TargetUnit('party' .. i) f = 1 end end return 'sel Two ' .. f"},
                                 {'wait': 0.5},
-                                {'say': '.partybot remove'},
+                                {'say': '.bot uninvite Two'},
+                                {'wait': 1},
+                                {'say': '.bot remove Two'},
                                 {'wait': 6},
                                 {'say': '.instance unbind 230'},
                                 {'wait': 2},
@@ -3029,7 +3033,7 @@ LEGACY = {'a12j': {'step': [{'card_text': "Party One + Two in a fresh instance, 
                                 {'wait': 1},
                                 {'say': '.go xyz 322.96 -207.13 -77.87 230'},
                                 {'wait': 6},
-                                # Two left at the reset and is not reloaded (a second .partybot load in a run logs her in outside the instance)
+                                # Two left at the reset and is not reloaded (a second load in a run logged her in outside the instance)
                                 {'say': '.additem 11140 -1'},
                                 {'wait': 1},
                                 {'say': '.additem 11140'},
@@ -3064,7 +3068,9 @@ LEGACY = {'a12j': {'step': [{'card_text': "Party One + Two in a fresh instance, 
                                 {'until': "return trtstay('never said', 'Marshal Windsor', '.go creature 47622')", 'every': 3.5, 'max': 4},
                                 {'lua': "local f = 0 for i = 1, GetNumPartyMembers() do local n = UnitName('party' .. i) if n == 'Two' then TargetUnit('party' .. i) f = 1 end end return 'sel Two ' .. f"},
                                 {'wait': 0.5},
-                                {'say': '.partybot remove'},
+                                {'say': '.bot uninvite Two'},
+                                {'wait': 1},
+                                {'say': '.bot remove Two'},
                                 {'wait': 4},
                                 {'mark': 'c1'},
                                 {'until': "return trtstay('never said', 'Marshal Windsor', '.go creature 47622')", 'every': 4, 'max': 6},
@@ -3118,7 +3124,9 @@ LEGACY = {'a12j': {'step': [{'card_text': "Party One + Two in a fresh instance, 
                                 {'wait': 6},
                                 {'lua': "local f = 0 for i = 1, GetNumRaidMembers() do local n = UnitName('raid' .. i) if n == 'Two' then TargetUnit('raid' .. i) f = 1 end end for i = 1, GetNumPartyMembers() do local n = UnitName('party' .. i) if n == 'Two' then TargetUnit('party' .. i) f = 1 end end return 'sel Two ' .. f"},
                                 {'wait': 0.5},
-                                {'say': '.partybot remove'},
+                                {'say': '.bot uninvite Two'},
+                                {'wait': 1},
+                                {'say': '.bot remove Two'},
                                 {'wait': 4},
                                 {'say': '.instance unbind 230'},
                                 {'wait': 2},
@@ -3175,7 +3183,7 @@ LEGACY = {'a12j': {'step': [{'card_text': "Party One + Two in a fresh instance, 
                                 {'wait': 1},
                                 {'say': '.go xyz 322.96 -207.13 -77.87 230'},
                                 {'wait': 6},
-                                # Two left at the reset and is not reloaded (a second .partybot load in a run logs her in outside the instance)
+                                # Two left at the reset and is not reloaded (a second load in a run logged her in outside the instance)
                                 {'say': '.additem 11140 -1'},
                                 {'wait': 1},
                                 {'say': '.additem 11140'},
@@ -4199,7 +4207,7 @@ def _legacy_steps(idx, rename=None):
             if rid:
                 c["quote"] = "%s -- %s" % (rid, q)
             chk.append(c)
-        txt = "%s. Original text of the step (a12j, in Czech): %s" % (JB_STEP[i], s["card_text"])
+        txt = "%s. Original text of the step (a12j, translated): %s" % (JB_STEP[i], s["card_text"])
         acts = [({k: (rename.get(v, v) if k == "mark" else v) for k, v in a.items()}, None) for a in s["actions"]]
         for k_, (a_, _c) in enumerate(acts):
             if a_.get("mark") == "ai":
@@ -4212,14 +4220,15 @@ def _legacy_steps(idx, rename=None):
 def card_jail():
     steps, d = _legacy_steps([0, 1, 2, 3], {"m1": "ai"})
     # the instance reset: the party step grouped Two with One, and a group carries its own instance bind; Two is
-    # removed first (the group disbands and its bind goes; she is not reloaded in this run: a second `.partybot load`
-    # after `.partybot remove` logs her in at her DB position outside the instance), then One selected says
+    # removed first (the group disbands and its bind goes; she is not reloaded in this run: a second load
+    # after a removal logged her in at her DB position outside the instance), then One selected says
     # `.instance unbind all` after `.god on`, and the jail break is One's alone. The state read at the subject says
     # whether the instance is fresh: its clause is a premise, so a reused instance prints the state and the card goes on.
     a0 = steps[0].actions
     u = next(i for i, (a, _c) in enumerate(a0) if a.get("say") == ".instance unbind 230")
-    a0[u:u + 2] = [two_select("FALLBACK, setup: Two selected (the core's `.partybot remove` acts on the selected player)"), w(0.5),
-                   say(".partybot remove", "FALLBACK, setup: Two leaves the group (the group's instance bind goes with it) and logs out; the jail break is One's alone"), w(6),
+    a0[u:u + 2] = [two_select("FALLBACK, setup: Two selected"), w(0.5),
+                   say(".bot uninvite Two", "FALLBACK, setup: Two leaves the group (the group's instance bind goes with it)"), w(1),
+                   say(".bot remove Two", "FALLBACK, setup: Two logs out; the jail break is One's alone"), w(6),
                    lua("ClearTarget() TargetUnit('player') return 'self'", "the GM command's target is One himself (`.instance unbind` acts on the selected player)"), w(0.5),
                    say(".god on", "FALLBACK, setup: One in god mode, selected"), w(1),
                    say(".instance unbind all", "FALLBACK, setup: One selected, his saved instances unbound (the core's unbind acts on the selected player), so the hop enters a new instance"), w(2)]
@@ -4486,7 +4495,7 @@ def _legacy_card(path, idx, rid, names, rename=None):
         acts = [(a_, c_) for a_, c_ in acts if not (a_.get("mark") in shots and a_.get("mark") is not None)]
         if need_end:
             acts.append(mark("ze%d" % i))
-        out.append(Step(names[i], "%s. Original text of the step (a12g, in Czech): %s" % (names[i], s.get("card_text", "")), acts, chk))
+        out.append(Step(names[i], "%s. Original text of the step (a12g, translated): %s" % (names[i], s.get("card_text", "")), acts, chk))
     return out, d
 
 
@@ -4578,8 +4587,9 @@ def card_plugger():
     # Two leaves and logs out before the thefts: the last two scenes are One's alone
     th = scene_step("th", 47703, e, n, cls, clear="none", leave_fight=True,
                     text="Two logs out, a new server scene at Plugger (a new instance: the thefts need the bar untouched; One leaves the kill's fight first)")
-    th.actions = [two_select("FALLBACK, setup: Two selected (the core's `.partybot remove` acts on the selected player)"), w(0.5),
-                  say(".partybot remove", "FALLBACK, setup: the bot leaves the group and logs out: the thefts and the patrons are One's alone"), w(6), mark("twoff2"),
+    th.actions = [two_select("FALLBACK, setup: Two selected"), w(0.5),
+                  say(".bot uninvite Two", "FALLBACK, setup: the bot leaves the group"), w(1),
+                  say(".bot remove Two", "FALLBACK, setup: the bot logs out: the thefts and the patrons are One's alone"), w(6), mark("twoff2"),
                   lua("return 'two off party=' .. GetNumPartyMembers()", "Two is out of the group"), w(0.5), mark("twoff2e")] + list(th.actions)
     th.checks = [E("two off party=0", "lua", after="twoff2", before="twoff2e", mn=1, premise=True,
                    quote="Two is out of One's group and offline before the thefts (r334: the bot opened a mug 165738 itself, w2 12:06:15.730)")] + list(th.checks)
@@ -4843,7 +4853,7 @@ def card_theldren():
     # r327 (Two stayed in the group from Theldren to Malgen: Volida's Cone of Cold on Two i3, on i1 a ghost at Malgen 09:05:40 `hp 1/2769`):
     # Two is paused right after Theldren's death (idle in One's group, not removed: a second load is not needed); the members' fights are One's
     # alone, Malgen's join (two_join) unpauses her; Malgen's scene brings the party along (`party=party`) so Two is in his instance
-    steps[-1].actions += [two_select("Two idled again (paused)"), w(0.5), say(".partybot pause 3600000", "FALLBACK: the selected Two is paused (idle, no movement/AI updates) for the members' fights, which are One's alone; she stays in One's group and Malgen's join unpauses her"), w(6)]
+    steps[-1].actions += [two_select("Two idled again (passive)"), w(0.5), say(".bot stay Two", "FALLBACK: Two holds her spot"), w(1), say(".bot strategy +passive Two", "FALLBACK: Two takes no action for the members' fights, which are One's alone; she stays in One's group and Malgen's join unpauses her"), w(6)]
     # the variant members, each summoned for his own fight (SHEET 7.1)
     # r336 (TH5 red on rows w1: attack 13:05:50.458, start 21401 13:06:00.918, a+10.46, hit a+10.51, 11 ms past 10.5; C++ w2 a+9.97): a fixed
     # timer fires on the server tick after it is due, so every fixed-timer window runs from 0.5 s before to 2 s after the due time (the
@@ -4896,7 +4906,7 @@ def card_theldren():
         pl.checks = list(pl.checks) + tj[1]
         steps.append(pl)
         if party:  # Two leaves again: the steps after are One's alone
-            steps[-1].actions += [two_select("Two leaves the group again"), w(0.5), say(".partybot remove", "FALLBACK: the bot leaves the group and logs out"), w(6)]
+            steps[-1].actions += [two_select("Two leaves the group again"), w(0.5), say(".bot uninvite Two", "FALLBACK: the bot leaves the group"), w(1), say(".bot remove Two", "FALLBACK: the bot logs out"), w(6)]
         steps.append(out_at(t, nm, e, "%s dies to a gated GM kill" % nm, step="Death: " + nm))
     # the banner flow: a new scene, the banner, a second use, a wipe, the group, its death
     # r327 (Scene NELZE on both worlds, "no AIName within 20 s"): the banner flow's scene summons nobody, so Theldren is not there to answer

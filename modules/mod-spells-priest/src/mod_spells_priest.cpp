@@ -10,6 +10,8 @@
 #include "SpellClassMask.h"
 #include <algorithm>
 #include <cstdlib>
+#include "ScriptObjects.h"
+#include "Mcm/McmHooks.h"
 
 namespace mod_spells_priest
 {
@@ -920,6 +922,36 @@ private:
 
 } // namespace mod_spells_priest
 
+namespace
+{
+class PriestSeams : public WorldScript
+{
+public:
+    PriestSeams() : WorldScript("mod-spells-priest_PriestSeams") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args)
+            return false;
+        switch (id)
+        {
+            case MCM_HOOK_SHAPESHIFT_SPELLS:
+            {
+                if (args->size < sizeof(McmHookShapeshiftSpells))
+                    return false;
+                auto* h = static_cast<McmHookShapeshiftSpells*>(const_cast<McmHookArgs*>(args));
+                Unit* unit = static_cast<Unit*>(h->unit);
+                ShapeshiftForm const form = ShapeshiftForm(h->form);
+                if ((form == FORM_GHOSTWOLF || form == FORM_AMBIENT || form == FORM_GHOUL || form == FORM_SHADOW) && unit->HasSpell(45553))  // Improved Shadowform
+                    h->spell1 = 45553;
+                return true;
+            }
+        }
+        return false;
+    }
+};
+}
+
 // Tortoise spell_priest.cpp:884 (AddSC_priest_spell_scripts)
 void Addmod_spells_priestScripts()
 {
@@ -947,5 +979,7 @@ void Addmod_spells_priestScripts()
     RegisterAuraScript("spell_priest_elunes_grace", &GetAuraScript<spell_priest_elunes_grace>);
     RegisterSpellScript("spell_champion_buff", &GetSpellScript<spell_champion_buff>);
     RegisterAuraScript("spell_proclaim_champion", &GetAuraScript<spell_proclaim_champion>);
+    McmWantHook(MCM_HOOK_SHAPESHIFT_SPELLS);
+    new PriestSeams();
     sLog.outString("[mod-spells-priest] Tortoise priest spell scripts registered from the module");
 }

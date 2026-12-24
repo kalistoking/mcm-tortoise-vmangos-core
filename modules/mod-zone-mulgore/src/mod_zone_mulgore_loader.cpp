@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_mulgore
 {
@@ -18,6 +19,9 @@ void Addmod_zone_mulgoreScripts()
         sLog.outString("[mod-zone-mulgore] disabled by mod-zone-mulgore.Enable -- no script registered");
         return;
     }
-    mod_zone_mulgore::AddSC_mulgore();
+    if (ModuleCppEnabled("mod-zone-mulgore"))
+    {
+        mod_zone_mulgore::AddSC_mulgore();
+    }
     sLog.outString("[mod-zone-mulgore] Mulgore's scripts registered from the module");
 }

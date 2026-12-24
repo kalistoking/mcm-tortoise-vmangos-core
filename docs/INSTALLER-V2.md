@@ -15,7 +15,7 @@ self-check that decides PASS or FAIL before the server starts.
   is excluded; the `bots` key controls it.
 - `modules.off` lists the folder names to switch off. Names are case-sensitive. An unknown
   name is an error, so a typo cannot leave a module on.
-- CMake: `-DMODULES=dynamic -DMCM_CPP_COMPILES=OFF` plus one
+- CMake: `-DMODULES=dynamic` plus one
   `-DMODULE_<NAME>=dynamic|disabled` per discovered module. Each module gets an explicit
   value, so a reused build folder never keeps a stale cache entry. The build target is
   `ALL_BUILD`. Afterwards every selected module's DLL must exist.
@@ -23,11 +23,9 @@ self-check that decides PASS or FAIL before the server starts.
   `bin/modules` that belongs to a module no longer selected is removed (mangosd loads every
   DLL there).
 - Start: every selected module needs a `Loaded dynamic module <name>` boot line.
-- **`modules/COMPILES.txt`** is the legacy allow-list, read only by `-DMCM_CPP_COMPILES=ON`
-  (selections `cpp` and `both`). An empty `COMPILES.txt` means "no C++ module", never "all".
-  Selection `all` ignores the file. Its header now says so.
-- `mcm`, `rows`, `cpp` and `both` keep their v1 meaning; `modules.off` with them is an
-  error.
+- `cpp` and `both` build the same as `all`; `modules.off` applies to all three. With modules off, the rows of those modules
+  stand in (selection `both` also gets the rows no module carries). See `tools/testlab_pipeline/selection.contract.md`.
+- `mcm` and `rows` keep their v1 meaning; `modules.off` with them is an error. `mcm` is not supported at present.
 
 On today's tree (core main 0b30b445d) `all` discovers 150 modules, the same 150 DLLs as
 the reference build (`MODULES=dynamic`). Lab-only modules (`mod-lab`, `mod-probe`,

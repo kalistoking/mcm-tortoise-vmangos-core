@@ -766,6 +766,8 @@ def card_victor_killcount(scaled):
     card("bwl-victor-killcount" + ("" if scaled else "-retail"), "Victor-Nefarius", title, Z.finish(st, [fight]), 300,
          ["Layer 3: SHEET VN-U1 (the 42 / 40 kills) and N-E2's precondition. " + ("Needs the lab knob mod-blackwing-lair.Victor.KillCount = 5 on w2 and the rows twin 20261226130000 on w1." if scaled else "Runs with the knob unset and the twin's undo applied: the restore proof."),
           "UNVERIFIED: the drakonid names are the creature names of 14261-14265 and 14302 as the client shows them; `seen 11583` is the wire's first sighting line of the summoned Nefarian (his flight is visible)."])
+    if scaled:
+        CARDS[-1].conf = ["mod-blackwing-lair.Victor.KillCount=5"]
 
 
 SCEPTER_TEXTS = [("I wonder, heroes", "first taunt (-1469038)"), ("A chip in the shard", "taunt 1 (-1469040)"), ("Would it not be glorious", "taunt 2 (-1469041)"),
@@ -904,6 +906,9 @@ def needs_lines(c, map_id, instanced, module, exclusive=False):
     companion = list(getattr(c, "companion", []) or [])
     two = "Two" in companion or bool(re.search(r"\bTwo\b", text))
     out = ["[needs]"]
+    conf = list(getattr(c, "conf", []) or [])
+    if conf:
+        out.append("conf = [%s]" % ", ".join(Z.jstr(v) for v in conf))
     if map_id is not None:
         out.append("map = %d" % map_id)
     out.append("instanced = %s" % ("true" if instanced else "false"))

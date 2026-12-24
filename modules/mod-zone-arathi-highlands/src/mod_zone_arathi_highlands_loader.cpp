@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_arathi_highlands
 {
@@ -18,6 +19,9 @@ void Addmod_zone_arathi_highlandsScripts()
         sLog.outString("[mod-zone-arathi-highlands] disabled by mod-zone-arathi-highlands.Enable -- no script registered");
         return;
     }
-    mod_zone_arathi_highlands::AddSC_arathi_highlands();
+    if (ModuleCppEnabled("mod-zone-arathi-highlands"))
+    {
+        mod_zone_arathi_highlands::AddSC_arathi_highlands();
+    }
     sLog.outString("[mod-zone-arathi-highlands] Arathi Highlands's scripts registered from the module");
 }

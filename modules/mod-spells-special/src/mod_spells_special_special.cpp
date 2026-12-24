@@ -375,34 +375,6 @@ struct spell_stoneform : public AuraScript
     }
 };
 
-// Tortoise spell_special.cpp:389
-struct spell_silithyst : public AuraScript
-{
-    void OnAfterApply(Aura* aura, bool apply) override
-    {
-        Unit* target = aura->GetTarget();
-        if (target->GetTypeId() != TYPEID_PLAYER)
-            return;
-
-        Player* player = target->ToPlayer();
-        if (player->GetZoneId() != 1377)
-            return;
-
-        uint32 const buffSpell = player->GetTeam() == ALLIANCE ? 29894 : 29895;
-        if (apply)
-        {
-            player->CastSpell(player, buffSpell, true);
-            return;
-        }
-
-        player->RemoveAurasDueToSpell(buffSpell);
-        AuraRemoveMode const removeMode = aura->GetRemoveMode();
-        if (removeMode == AURA_REMOVE_BY_CANCEL || removeMode == AURA_REMOVE_BY_DEATH || removeMode == AURA_REMOVE_BY_DISPEL)
-            if (ZoneScript* zoneScript = player->GetZoneScript())
-                zoneScript->HandleDropFlag(player, aura->GetId());
-    }
-};
-
 // Tortoise spell_special.cpp:416
 struct spell_controlling_steam_tonk : public AuraScript
 {
@@ -766,7 +738,6 @@ void RegisterSpecialScripts()
     RegisterAuraScript("spell_flamethrower", &GetAuraScript<spell_darkmoon_vehicle_mana_drain>);
     RegisterAuraScript("spell_shadowmeld", &GetAuraScript<spell_shadowmeld>);
     RegisterAuraScript("spell_stoneform", &GetAuraScript<spell_stoneform>);
-    RegisterAuraScript("spell_silithyst", &GetAuraScript<spell_silithyst>);
     RegisterAuraScript("spell_controlling_steam_tonk", &GetAuraScript<spell_controlling_steam_tonk>);
     RegisterSpellScript("spell_battleground_banner_open", &GetSpellScript<spell_battleground_banner_open>);
     RegisterSpellScript("spell_decoy_place_loot", &GetSpellScript<spell_decoy_place_loot>);

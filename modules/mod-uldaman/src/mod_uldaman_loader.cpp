@@ -4,6 +4,7 @@
 // map 70's C++. The legacy Script + RegisterSelf registers each under the script_name the world database gives.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_uldaman
 {
@@ -22,10 +23,16 @@ void Addmod_uldamanScripts()
         sLog.outString("[mod-uldaman] disabled by mod-uldaman.Enable -- no script registered");
         return;
     }
-    mod_uldaman::AddSC_boss_ironaya();
-    mod_uldaman::AddSC_uldaman_creatures();
-    mod_uldaman::AddSC_instance_uldaman();
+    if (ModuleCppEnabled("mod-uldaman"))
+    {
+        mod_uldaman::AddSC_boss_ironaya();
+        mod_uldaman::AddSC_uldaman_creatures();
+        mod_uldaman::AddSC_instance_uldaman();
+    }
     mod_uldaman::AddSC_uldaman();
-    mod_uldaman::AddSC_boss_archaedas();
+    if (ModuleCppEnabled("mod-uldaman"))
+    {
+        mod_uldaman::AddSC_boss_archaedas();
+    }
     sLog.outString("[mod-uldaman] Uldaman's scripts registered from the module");
 }

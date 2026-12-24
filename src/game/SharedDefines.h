@@ -113,15 +113,6 @@ enum Classes
 
 #define CLASSMASK_WAND_USERS ((1<<(CLASS_PRIEST-1))|(1<<(CLASS_MAGE-1))|(1<<(CLASS_WARLOCK-1)))
 
-enum CombatBotRoles
-{
-    ROLE_INVALID,
-    ROLE_MELEE_DPS,
-    ROLE_RANGE_DPS,
-    ROLE_TANK,
-    ROLE_HEALER,
-};
-
 #define PLAYER_MAX_BATTLEGROUND_QUEUES 3
 
 enum ReputationRank : uint32
@@ -862,25 +853,9 @@ enum LockType
 
 enum HolidayIds
 {
+    // Game events carry any holiday id of the client in their data; the core names none of them.
+    // A battleground module passes its own (Call to Arms) to RegisterBattleGroundType.
     HOLIDAY_NONE                     = 0,
-
-    HOLIDAY_FIREWORKS_SPECTACULAR    = 62,
-    HOLIDAY_FEAST_OF_WINTER_VEIL     = 141,
-    HOLIDAY_NOBLEGARDEN              = 181,
-    HOLIDAY_CHILDRENS_WEEK           = 201,
-    HOLIDAY_CALL_TO_ARMS_AV          = 283,
-    HOLIDAY_CALL_TO_ARMS_WS          = 284,
-    HOLIDAY_CALL_TO_ARMS_AB          = 285,
-    HOLIDAY_FISHING_EXTRAVAGANZA     = 301,
-    HOLIDAY_HARVEST_FESTIVAL         = 321,
-    HOLIDAY_HALLOWS_END              = 324,
-    HOLIDAY_LUNAR_FESTIVAL           = 327,
-    HOLIDAY_LOVE_IS_IN_THE_AIR       = 335,
-    HOLIDAY_FIRE_FESTIVAL            = 341,
-    HOLIDAY_BREWFEST                 = 372,
-    HOLIDAY_DARKMOON_FAIRE_ELWYNN    = 374,
-    HOLIDAY_DARKMOON_FAIRE_THUNDER   = 375,
-    HOLIDAY_DARKMOON_FAIRE_SHATTRATH = 376,
 };
 
 // Values based on QuestSort.dbc
@@ -1638,9 +1613,8 @@ enum BattleGroundTypeId
     BATTLEGROUND_WS            = 2,
     BATTLEGROUND_AB            = 3,
 };
-#define MAX_BUILTIN_BATTLEGROUND_TYPE_ID 4
-// Ids from MAX_BUILTIN_BATTLEGROUND_TYPE_ID up to MAX_BATTLEGROUND_TYPE_ID - 1 are free for battleground types a module
-// registers at startup (BattleGroundMgr::RegisterBattleGroundType).
+// Every battleground type is registered at startup by the module that has it (BattleGroundMgr::RegisterBattleGroundType);
+// the ids above are the client's, ids up to MAX_BATTLEGROUND_TYPE_ID - 1 are free.
 #define MAX_BATTLEGROUND_TYPE_ID 8
 
 // Registered battleground types (BattleGroundMgr.cpp); BATTLEGROUND_TYPE_NONE / 0 when nothing is registered.
@@ -1649,24 +1623,12 @@ uint32 GetRegisteredBattleGroundMapIdByTypeId(BattleGroundTypeId bgTypeId);
 
 inline BattleGroundTypeId GetBattleGroundTypeIdByMapId(uint32 mapId)
 {
-    switch(mapId)
-    {
-        case MAP_ALTERAC_VALLEY: return BATTLEGROUND_AV;
-        case MAP_WARSONG_GULCH:  return BATTLEGROUND_WS;
-        case MAP_ARATHI_BASIN:   return BATTLEGROUND_AB;
-        default:                 return GetRegisteredBattleGroundTypeIdByMapId(mapId);
-    }
+    return GetRegisteredBattleGroundTypeIdByMapId(mapId);
 }
 
 inline uint32 GetBattleGrounMapIdByTypeId(BattleGroundTypeId bgTypeId)
 {
-    switch(bgTypeId)
-    {
-        case BATTLEGROUND_AV:   return MAP_ALTERAC_VALLEY;
-        case BATTLEGROUND_WS:   return MAP_WARSONG_GULCH;
-        case BATTLEGROUND_AB:   return MAP_ARATHI_BASIN;
-        default:                return GetRegisteredBattleGroundMapIdByTypeId(bgTypeId);
-    }
+    return GetRegisteredBattleGroundMapIdByTypeId(bgTypeId);
 }
 
 enum MailResponseType

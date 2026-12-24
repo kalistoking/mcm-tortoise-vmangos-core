@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_winterspring
 {
@@ -18,6 +19,9 @@ void Addmod_zone_winterspringScripts()
         sLog.outString("[mod-zone-winterspring] disabled by mod-zone-winterspring.Enable -- no script registered");
         return;
     }
-    mod_zone_winterspring::AddSC_winterspring();
+    if (ModuleCppEnabled("mod-zone-winterspring"))
+    {
+        mod_zone_winterspring::AddSC_winterspring();
+    }
     sLog.outString("[mod-zone-winterspring] Winterspring's scripts registered from the module");
 }

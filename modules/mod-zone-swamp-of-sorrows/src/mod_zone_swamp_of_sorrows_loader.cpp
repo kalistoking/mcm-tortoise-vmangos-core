@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_swamp_of_sorrows
 {
@@ -18,6 +19,9 @@ void Addmod_zone_swamp_of_sorrowsScripts()
         sLog.outString("[mod-zone-swamp-of-sorrows] disabled by mod-zone-swamp-of-sorrows.Enable -- no script registered");
         return;
     }
-    mod_zone_swamp_of_sorrows::AddSC_swamp_of_sorrows();
+    if (ModuleCppEnabled("mod-zone-swamp-of-sorrows"))
+    {
+        mod_zone_swamp_of_sorrows::AddSC_swamp_of_sorrows();
+    }
     sLog.outString("[mod-zone-swamp-of-sorrows] Swamp Of Sorrows's scripts registered from the module");
 }

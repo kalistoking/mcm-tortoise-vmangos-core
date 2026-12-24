@@ -242,6 +242,8 @@ class ZoneScript
         virtual void HandleKill(Player* /*killer*/, Unit* /*killed*/) {}
         virtual void AwardKillBonus(Player* /*plr*/) {}
         virtual bool HandleDropFlag(Player* /*plr*/, uint32 /*spellId*/) { return false; }
+        // a player of the zone is about to lose what mounting or stealth removes
+        virtual void OnPlayerMountOrStealth(Player* /*plr*/) {}
         virtual bool HandleGossipOption(Player* /*plr*/, uint64 /*guid*/, uint32 /*gossipid*/) {return false; }
         void TeamApplyBuff(TeamId team, uint32 spellId, uint32 spellId2 = 0);
         Map* GetMap() const { return m_pMap; }

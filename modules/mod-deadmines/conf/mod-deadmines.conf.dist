@@ -6,8 +6,16 @@
 
 # mod-deadmines.Enable
 #     Register the Deadmines' scripts -- Mr. Smite, the instance, the doors' lever, the cannon and
-#     the gunpowder. When 0 the module registers nothing: the world database still names the
-#     scripts, the server logs them as not found, and the Deadmines run without their C++, as
-#     with no module at all.
+#     the gunpowder.
+#     1: the module is on. 0: the module is disabled, its content is gone.
+#     On an installed server change it with tools/testlab_pipeline/module_state.py
+#     (--set mod-deadmines=disabled|on|rows), which also changes the world data,
+#     and restart the server once.
 #     Default: 1
 mod-deadmines.Enable = 1
+
+# mod-deadmines.Cpp
+#     1: the module's creature, instance, gossip and object scripts run in C++.
+#     0: its C++ is off and the module's database rows run them; the content stays.
+#     Change it with module_state.py (--set mod-deadmines=rows|on), then restart once.
+mod-deadmines.Cpp = 1

@@ -1,0 +1,11 @@
+###################################################################################################
+# mod-bg-warsong-gulch module configuration
+###################################################################################################
+
+[ModuleConf]
+
+# mod-bg-warsong-gulch.Enable
+#     Register Warsong Gulch (battleground type 2, map 489). When 0 the battleground does not exist
+#     on the server: its battleground_template row is skipped and nobody can queue.
+#     Default: 1
+mod-bg-warsong-gulch.Enable = 1

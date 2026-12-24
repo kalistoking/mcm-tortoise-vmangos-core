@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_event_dark_reaver
 {
@@ -18,6 +19,9 @@ void Addmod_event_dark_reaverScripts()
         sLog.outString("[mod-event-dark-reaver] disabled by mod-event-dark-reaver.Enable -- no script registered");
         return;
     }
-    mod_event_dark_reaver::AddSC_boss_dark_reaver();
+    if (ModuleCppEnabled("mod-event-dark-reaver"))
+    {
+        mod_event_dark_reaver::AddSC_boss_dark_reaver();
+    }
     sLog.outString("[mod-event-dark-reaver] Dark Reaver's scripts registered from the module");
 }

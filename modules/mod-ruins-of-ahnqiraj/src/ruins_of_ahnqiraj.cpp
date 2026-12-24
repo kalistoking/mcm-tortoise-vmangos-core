@@ -30,6 +30,7 @@ EndContentData */
 #include "ruins_of_ahnqiraj.h"
 #include <algorithm>
 #include <cstdlib>
+#include "ModuleCpp.h"
 
 namespace mod_ruins_of_ahnqiraj
 {
@@ -262,10 +263,13 @@ struct spell_rajaxx_thundercrash : public SpellScript
 void AddSC_ruins_of_ahnqiraj()
 {
     Script *newscript;
-    newscript = new Script;
-    newscript->Name = "mob_flesh_hunter";
-    newscript->GetAI = &GetAI_mob_flesh_hunter;
-    newscript->RegisterSelf();
+    if (ModuleCppEnabled("mod-ruins-of-ahnqiraj"))
+    {
+        newscript = new Script;
+        newscript->Name = "mob_flesh_hunter";
+        newscript->GetAI = &GetAI_mob_flesh_hunter;
+        newscript->RegisterSelf();
+    }
 
     RegisterSpellScript("spell_aq20_drain_mana", &GetSpellScript<spell_aq20_drain_mana>);
     RegisterSpellScript("spell_rajaxx_thundercrash", &GetSpellScript<spell_rajaxx_thundercrash>);

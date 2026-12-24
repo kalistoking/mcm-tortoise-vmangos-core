@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_burning_steppes
 {
@@ -18,6 +19,9 @@ void Addmod_zone_burning_steppesScripts()
         sLog.outString("[mod-zone-burning-steppes] disabled by mod-zone-burning-steppes.Enable -- no script registered");
         return;
     }
-    mod_zone_burning_steppes::AddSC_burning_steppes();
+    if (ModuleCppEnabled("mod-zone-burning-steppes"))
+    {
+        mod_zone_burning_steppes::AddSC_burning_steppes();
+    }
     sLog.outString("[mod-zone-burning-steppes] Burning Steppes's scripts registered from the module");
 }

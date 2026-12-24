@@ -285,6 +285,7 @@ enum ConditionSource                                        // From where was th
     CONDITION_FROM_QUEST            = 11,                   // Used to check a condition from quest_template
     CONDITION_FROM_SPELL_TARGET     = 14,                   // Used to check a condition from spell_target_condition (module); 12 and 13 are reserved
     CONDITION_FROM_QUEST_RELATION   = 17,                   // Used to check a condition from quest_relation_condition
+    CONDITION_FROM_GAME_EVENT       = 18,                   // Used to check a condition from game_event_schedule (no target, source or map)
 };
 
 enum ConditionRequirement
@@ -332,6 +333,8 @@ class ConditionEntry
         int32 McmType() const { return int32(m_condition); }                 // MCM extension: the registries in Mcm/McmExtensions.h read the row through these
         int64 McmValue(int index) const { return index == 1 ? m_value1 : index == 2 ? m_value2 : index == 3 ? m_value3 : m_value4; }
         static bool CanBeUsedWithoutPlayer(uint32 entry);
+        // true when no part of the condition needs a target, a source or a map
+        static bool CanBeUsedWithNoParams(uint32 entry);
         // True when a Unit can be the condition's target (the other side, the source, is whatever the caller has) without a part of the condition refusing it as
         // the wrong kind: needing a player, a creature or a game object of it. A refusal is logged "used with bad parameters" at every check.
         // reason (optional) gets a short cause of the first refusal.

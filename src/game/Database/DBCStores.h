@@ -63,7 +63,7 @@ extern DBCStorage <CharSectionsEntry>            sCharSectionsStore;
 extern MCM_CORE_API DBCStorage <ChrClassesEntry>              sChrClassesStore;
 extern MCM_CORE_API DBCStorage <ChrRacesEntry>                sChrRacesStore;
 extern DBCStorage <CinematicSequencesEntry>      sCinematicSequencesStore;
-extern DBCStorage <CreatureDisplayInfoEntry>     sCreatureDisplayInfoStore;
+extern MCM_CORE_API DBCStorage <CreatureDisplayInfoEntry>     sCreatureDisplayInfoStore;
 extern DBCStorage <CreatureDisplayInfoExtraEntry>sCreatureDisplayInfoExtraStore;
 extern DBCStorage <CreatureModelDataEntry>       sCreatureModelDataStore;
 extern DBCStorage <CreatureSoundDataEntry>       sCreatureSoundDataStore;
@@ -107,7 +107,7 @@ extern DBCStorage <TransportAnimationEntry> sTransportAnimationStore;
 extern DBCStorage <WMOAreaTableEntry>            sWMOAreaTableStore;
 //extern DBCStorage <WorldMapAreaEntry>           sWorldMapAreaStore; -- use Zone2MapCoordinates and Map2ZoneCoordinates
 //extern DBCStorage <WorldMapOverlayEntry>         sWorldMapOverlayStore;
-extern DBCStorage <WorldSafeLocsEntry>           sWorldSafeLocsStore;
+extern MCM_CORE_API DBCStorage <WorldSafeLocsEntry>     sWorldSafeLocsStore;
 
 void LoadDBCStores(std::string const& dataPath);
 

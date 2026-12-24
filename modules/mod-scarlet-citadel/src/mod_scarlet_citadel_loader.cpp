@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_scarlet_citadel
 {
@@ -24,12 +25,15 @@ void Addmod_scarlet_citadelScripts()
         sLog.outString("[mod-scarlet-citadel] disabled by mod-scarlet-citadel.Enable -- no script registered");
         return;
     }
-    mod_scarlet_citadel::AddSC_boss_abbendis();
-    mod_scarlet_citadel::AddSC_trash_mobs_scarlet_citadel();
-    mod_scarlet_citadel::AddSC_trash_bosses_scarlet_citadel();
-    mod_scarlet_citadel::AddSC_boss_daelus();
-    mod_scarlet_citadel::AddSC_boss_mariella();
-    mod_scarlet_citadel::AddSC_boss_ardaeus();
-    mod_scarlet_citadel::AddSC_instance_scarlet_citadel();
+    if (ModuleCppEnabled("mod-scarlet-citadel"))
+    {
+        mod_scarlet_citadel::AddSC_boss_abbendis();
+        mod_scarlet_citadel::AddSC_trash_mobs_scarlet_citadel();
+        mod_scarlet_citadel::AddSC_trash_bosses_scarlet_citadel();
+        mod_scarlet_citadel::AddSC_boss_daelus();
+        mod_scarlet_citadel::AddSC_boss_mariella();
+        mod_scarlet_citadel::AddSC_boss_ardaeus();
+        mod_scarlet_citadel::AddSC_instance_scarlet_citadel();
+    }
     sLog.outString("[mod-scarlet-citadel] Scarlet Citadel's scripts registered from the module");
 }

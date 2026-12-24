@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_frostmane_hollow
 {
@@ -18,6 +19,9 @@ void Addmod_frostmane_hollowScripts()
         sLog.outString("[mod-frostmane-hollow] disabled by mod-frostmane-hollow.Enable -- no script registered");
         return;
     }
-    mod_frostmane_hollow::AddSC_boss_hailar_the_frigid();
+    if (ModuleCppEnabled("mod-frostmane-hollow"))
+    {
+        mod_frostmane_hollow::AddSC_boss_hailar_the_frigid();
+    }
     sLog.outString("[mod-frostmane-hollow] Frostmane Hollow's scripts registered from the module");
 }

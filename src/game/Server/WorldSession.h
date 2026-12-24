@@ -92,7 +92,6 @@ class MasterPlayer;
 
 struct OpcodeHandler;
 struct OpcodeHandlerPacketImplDetails;
-struct PlayerBotEntry;
 
 enum PartyOperation
 {
@@ -329,10 +328,6 @@ class WorldSession
         time_t GetLastPubChanMsgTime() const { return m_lastPubChannelMsgTime; }
         void SetLastPubChanMsgTime(time_t time) { m_lastPubChannelMsgTime = time; }
 
-        // Bot system
-        PlayerBotEntry* GetBot() const { return m_bot.get(); }
-        void SetBot(std::shared_ptr<PlayerBotEntry> const& b) { m_bot = b; }
-
         // Warden / Anticheat
         void InitWarden();
         void SetSessionKey(BigNumber const& sessionKey) { m_sessionKey = sessionKey; }
@@ -414,7 +409,7 @@ class WorldSession
 
         void SendNameQueryOpcode(Player* p);
         void SendNameQueryOpcodeFromDB(ObjectGuid guid);
-        static void SendNameQueryOpcodeFromDBCallBack(QueryResult* result, uint32 accountId);
+        static void SendNameQueryOpcodeFromDBCallBack(QueryResult* result, uint32 sessionGuid);
 
         // Trainer
         void SendTrainerList(ObjectGuid guid);
@@ -842,7 +837,7 @@ class WorldSession
 #endif
 
         void HandleCharRenameOpcode(WorldPackets::Character::CharRename const& packet);
-        static void HandleChangePlayerNameOpcodeCallBack(std::unique_ptr<QueryResult> result, uint32 accountId, std::string newname);
+        static void HandleChangePlayerNameOpcodeCallBack(std::unique_ptr<QueryResult> result, uint32 sessionGuid, std::string newname);
 
         //BattleGround
         void HandleBattlefieldJoinOpcode(WorldPackets::Battleground::BattlefieldJoin const& packet);
@@ -907,7 +902,6 @@ class WorldSession
         ClientPlatformType m_clientPlatform;
         uint32 m_gameBuild;
         bool m_verifiedEmail;
-        std::shared_ptr<PlayerBotEntry> m_bot;
         std::unique_ptr<SniffFile> m_sniffFile;
 
         Warden* m_warden;

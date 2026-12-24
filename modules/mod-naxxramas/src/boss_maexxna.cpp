@@ -28,6 +28,7 @@ EndScriptData */
 #include <array>
 #include "Geometry.h"
 #include <cmath>
+#include "ModuleCpp.h"
 
 namespace mod_naxxramas
 {
@@ -536,15 +537,18 @@ void AddSC_boss_maexxna()
 {
     Script* NewScript;
 
-    NewScript = new Script;
-    NewScript->Name = "boss_maexxna";
-    NewScript->GetAI = &GetAI_boss_maexxna;
-    NewScript->RegisterSelf();
+    if (ModuleCppEnabled("mod-naxxramas"))
+    {
+        NewScript = new Script;
+        NewScript->Name = "boss_maexxna";
+        NewScript->GetAI = &GetAI_boss_maexxna;
+        NewScript->RegisterSelf();
 
-    NewScript = new Script;
-    NewScript->Name = "mob_webwrap";
-    NewScript->GetAI = &GetAI_mob_webwrap;
-    NewScript->RegisterSelf();
+        NewScript = new Script;
+        NewScript->Name = "mob_webwrap";
+        NewScript->GetAI = &GetAI_mob_webwrap;
+        NewScript->RegisterSelf();
+    }
 
     RegisterSpellScript("spell_maexxna_web_spray", &GetSpellScript<spell_maexxna_web_spray>);
     RegisterSpellScript("spell_maexxna_spider_web", &GetSpellScript<spell_maexxna_spider_web>);

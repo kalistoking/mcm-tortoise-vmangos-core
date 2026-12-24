@@ -12,8 +12,9 @@
 # One is a god on a held melee (no GM hits: no bots, he is the only target). After the first Berserk the card takes it
 # off Vek'lor alone with `.unaura 26662`; the timer of a Twin still Berserk when its repeat runs out wraps
 # (EnrageTimer -= diff below zero, boss_twinemperors.cpp:529-532), which the evade's Reset clears (:244).
-# RESTORE: the lab operator sets the knob back to 1.0 and reloads the config; the card aq-twins-berserk-final reads the final
-# value live; then `trt scaled-restore <run-dir> --seen "Twins Berserk clock scale=1.0"`. Verdict flag: tested-scaled.
+# RESTORE: the lab operator sets the knob back to 1.0 and reloads the config; the card aq-twins-berserk-final reads
+# the final value live; then `trt scaled-restore <run-dir> --seen "Twins Berserk clock scale=1.0"`. Verdict flag:
+# tested-scaled.
 # lab = "any": the Twins' aiinfo line reads "Twins berserk scale", not "timer scale" (the judge's lab line), so lab =
 # true would never be met; the scaled premise is the lab proof here.
 # UNVERIFIED (never run): that the triggered self-cast writes an `aura+ 15276 26662` wire line (the wait and the

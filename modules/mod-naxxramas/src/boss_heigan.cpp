@@ -31,6 +31,7 @@ the default, static, callForHelp radius.
 #include "scriptPCH.h"
 #include "naxxramas.h"
 #include <algorithm>
+#include "ModuleCpp.h"
 
 namespace mod_naxxramas
 {
@@ -524,10 +525,13 @@ struct spell_heigan_mana_burn : public SpellScript
 void AddSC_boss_heigan()
 {
     Script* NewScript;
-    NewScript = new Script;
-    NewScript->Name = "boss_heigan";
-    NewScript->GetAI = &GetAI_boss_heigan;
-    NewScript->RegisterSelf();
+    if (ModuleCppEnabled("mod-naxxramas"))
+    {
+        NewScript = new Script;
+        NewScript->Name = "boss_heigan";
+        NewScript->GetAI = &GetAI_boss_heigan;
+        NewScript->RegisterSelf();
+    }
 
     RegisterSpellScript("spell_heigan_mana_burn", &GetSpellScript<spell_heigan_mana_burn>);
 }

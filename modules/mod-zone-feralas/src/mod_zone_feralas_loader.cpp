@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_feralas
 {
@@ -18,6 +19,9 @@ void Addmod_zone_feralasScripts()
         sLog.outString("[mod-zone-feralas] disabled by mod-zone-feralas.Enable -- no script registered");
         return;
     }
-    mod_zone_feralas::AddSC_feralas();
+    if (ModuleCppEnabled("mod-zone-feralas"))
+    {
+        mod_zone_feralas::AddSC_feralas();
+    }
     sLog.outString("[mod-zone-feralas] Feralas's scripts registered from the module");
 }

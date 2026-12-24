@@ -15,6 +15,8 @@
 #include "Totem.h"
 #include <algorithm>
 #include <cstdlib>
+#include "ScriptObjects.h"
+#include "Mcm/McmHooks.h"
 
 namespace mod_spells_shaman
 {
@@ -1790,6 +1792,112 @@ struct spell_spirit_armor : public AuraScript
 
 } // namespace mod_spells_shaman
 
+namespace
+{
+class ShamanSeams : public WorldScript
+{
+public:
+    ShamanSeams() : WorldScript("mod-spells-shaman_ShamanSeams") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args)
+            return false;
+        switch (id)
+        {
+            case MCM_HOOK_SHAPESHIFT_DISPLAY:
+            {
+                if (args->size < sizeof(McmHookShapeshiftDisplay))
+                    return false;
+                auto* h = static_cast<McmHookShapeshiftDisplay*>(const_cast<McmHookArgs*>(args));
+                Unit* unit = static_cast<Unit*>(h->unit);
+                // Glyph of the Ghostwolf
+                if (ShapeshiftForm(h->form) == FORM_GHOSTWOLF && unit->HasAura(53029))
+                    h->display_id = Player::TeamForRace(unit->GetRace()) == ALLIANCE ? 3123 : 4613;
+                return true;
+            }
+        }
+        return false;
+    }
+};
+}
+
+namespace
+{
+class ShamanArmor : public WorldScript
+{
+public:
+    ShamanArmor() : WorldScript("mod-spells-shaman_ShamanArmor") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args)
+            return false;
+        switch (id)
+        {
+            case MCM_HOOK_PLAYER_ARMOR:
+            {
+                if (args->size < sizeof(McmHookPlayerArmor))
+                    return false;
+                auto* h = static_cast<McmHookPlayerArmor*>(const_cast<McmHookArgs*>(args));
+                Player* player = static_cast<Player*>(h->player);
+                if (player->GetClass() != CLASS_SHAMAN)
+                    return true;
+
+                // Spirit Armor: the equipped shield gives more armor
+                for (auto const& aura : player->GetAurasByType(SPELL_AURA_DUMMY))
+                {
+                    float percent = 0.0f;
+                    switch (aura->GetId())
+                    {
+                        case 45951: percent = 10.0f; break;
+                        case 45952: percent = 20.0f; break;
+                        case 45953: percent = 30.0f; break;
+                        default: continue;
+                    }
+
+                    Item const* shield = player->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND);
+                    if (shield && shield->GetProto()->Class == ITEM_CLASS_ARMOR &&
+                            (shield->GetProto()->SubClass == ITEM_SUBCLASS_ARMOR_SHIELD || shield->GetProto()->SubClass == ITEM_SUBCLASS_ARMOR_BUCKLER))
+                        h->bonus += ceilf(shield->GetProto()->Armor / 100.0f * percent);
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+};
+}
+
+namespace
+{
+class ShamanResurrect : public WorldScript
+{
+public:
+    ShamanResurrect() : WorldScript("mod-spells-shaman_ShamanResurrect") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args)
+            return false;
+        switch (id)
+        {
+            case MCM_HOOK_SELF_RESURRECT_MANA:
+            {
+                if (args->size < sizeof(McmHookSelfResurrectMana))
+                    return false;
+                auto* h = static_cast<McmHookSelfResurrectMana*>(const_cast<McmHookArgs*>(args));
+                if (Aura const* manaBonus = static_cast<Unit*>(h->unit)->GetAura(51893, EFFECT_INDEX_0))
+                    if (manaBonus->GetModifier()->m_amount > 0)
+                        h->mana += h->mana * manaBonus->GetModifier()->m_amount / 100.0f;
+                return true;
+            }
+        }
+        return false;
+    }
+};
+}
+
 // Tortoise spell_shaman.cpp:1698 (AddSC_shaman_spell_scripts)
 void Addmod_spells_shamanScripts()
 {
@@ -1834,5 +1942,11 @@ void Addmod_spells_shamanScripts()
     RegisterAuraScript("spell_shaman_calming_river", &GetAuraScript<spell_shaman_calming_river>);
     RegisterSpellScript("spell_shaman_totemic_recall", &GetSpellScript<spell_shaman_totemic_recall>);
     RegisterAuraScript("spell_spirit_armor", &GetAuraScript<spell_spirit_armor>);
+    McmWantHook(MCM_HOOK_SHAPESHIFT_DISPLAY);
+    new ShamanSeams();
+    McmWantHook(MCM_HOOK_PLAYER_ARMOR);
+    new ShamanArmor();
+    McmWantHook(MCM_HOOK_SELF_RESURRECT_MANA);
+    new ShamanResurrect();
     sLog.outString("[mod-spells-shaman] Tortoise shaman spell scripts registered from the module");
 }

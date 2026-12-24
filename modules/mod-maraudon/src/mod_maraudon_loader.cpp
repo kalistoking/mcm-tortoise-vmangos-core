@@ -3,6 +3,7 @@
 // The legacy Script + RegisterSelf registers each under the script_name the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_maraudon
 {
@@ -22,11 +23,14 @@ void Addmod_maraudonScripts()
         sLog.outString("[mod-maraudon] disabled by mod-maraudon.Enable -- no script registered");
         return;
     }
-    mod_maraudon::AddSC_boss_celebras_the_cursed();
-    mod_maraudon::AddSC_boss_landslide();
-    mod_maraudon::AddSC_boss_noxxion();
-    mod_maraudon::AddSC_boss_ptheradras();
-    mod_maraudon::AddSC_instance_maraudon();
-    mod_maraudon::AddSC_celebras_spirit();
+    if (ModuleCppEnabled("mod-maraudon"))
+    {
+        mod_maraudon::AddSC_boss_celebras_the_cursed();
+        mod_maraudon::AddSC_boss_landslide();
+        mod_maraudon::AddSC_boss_noxxion();
+        mod_maraudon::AddSC_boss_ptheradras();
+        mod_maraudon::AddSC_instance_maraudon();
+        mod_maraudon::AddSC_celebras_spirit();
+    }
     sLog.outString("[mod-maraudon] Maraudon's scripts registered from the module");
 }

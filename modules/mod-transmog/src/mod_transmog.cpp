@@ -16,6 +16,7 @@
 #include <set>
 #include <unordered_map>
 #include <vector>
+#include "Mail.h"
 
 namespace
 {
@@ -419,10 +420,52 @@ namespace
     };
 }
 
+namespace
+{
+class TransmogTransferSeams : public WorldScript
+{
+public:
+    TransmogTransferSeams() : WorldScript("mod-transmog_TransmogTransferSeams") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args)
+            return false;
+        switch (id)
+        {
+            case MCM_HOOK_TRANSFER_EXPORT:
+            {
+                if (args->size < sizeof(McmHookTransferExport))
+                    return false;
+                auto* h = static_cast<McmHookTransferExport*>(const_cast<McmHookArgs*>(args));
+                // transmogrification is lost in the transfer, fashion coins (51217) make up for it
+                if (auto transmogs = CharacterDatabase.PQuery("SELECT COUNT(*) FROM `mod_transmog_item` WHERE `owner_guid` = %u", h->guid_low))
+                {
+                    if (uint32 const count = transmogs->Fetch()[0].GetUInt32())
+                    {
+                        MailDraft draft(std::string("Fashion coins"), std::string("Fashion coins"));
+                        if (Item* item = Item::CreateItem(51217, count))
+                        {
+                            item->SaveToDB();
+                            draft.AddItem(item);
+                        }
+                        draft.SendMailTo(MailReceiver(ObjectGuid(HIGHGUID_PLAYER, h->guid_low)), MailSender(MAIL_NORMAL, uint32(0), MAIL_STATIONERY_GM));
+                    }
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+};
+}
+
 void Addmod_transmogScripts()
 {
     new TransmogPlayer();
     new TransmogWorld();
     new TransmogCommands();
     McmRegisterVisibleItemEntry(&VisibleEntry);
+    McmWantHook(MCM_HOOK_TRANSFER_EXPORT);
+    new TransmogTransferSeams();
 }

@@ -5,7 +5,7 @@ This folder contains the testlab installer deliverables:
 - `selection.contract.md` — authoritative selection/config contract.
 - `testlab.config.example.json` — example config file.
 - `Install-Testlab.ps1` — Windows installer (PowerShell 5.1 compatible; the tested path).
-- `setup-testlab.sh` — Linux parity twin (first real run PASS on lab-dev 2026-12-16: mcm and rows).
+- `setup-testlab.sh` — Linux parity twin (first real run PASS on lab-dev 2026-12-16: mcm and rows; `mcm` is not supported any more).
 - `dbtool_shim.py` — runs a database-repo tool (`tools/db/*.py`) against the configured DB
   server (the tools default to the lab server); the password goes only into `MYSQL_PWD`.
 - `account_srp6.py` — pure Python 3 stdlib helper for the core's SRP6 `v`/`s` account-row formula.
@@ -39,16 +39,16 @@ Key config sections (full schema in `selection.contract.md`):
 | `client_dir` | Client root containing `Data/` (required when `extract.enabled` is true and `-NoExtract` is not set). |
 | `data_dir`, `build_dir`, `server_dir` | Data set folder, CMake build directory, and staged server directory. `data_dir` is optional and defaults to `<server_dir>/data` (inside the server folder, as in the original pipeline); a configured value still wins. |
 | `data_source`, `data_source_mode` | Optional path to an existing complete data set (`dbc`, `maps`, `vmaps`, `mmaps`; counts 158/2805/6940/2029). With it, extraction is not run: `copy` (default) copies it into `data_dir` (robocopy per top-level folder / `cp -r`, one progress line per folder), `link` makes `data_dir` a junction (Windows) / symlink (Linux) to it. Link safety: a rerun, `-ForceDb` or cleanup removes only the link itself (`Directory.Delete(path, false)` / `rm` of the symlink), never through it; a real non-empty `data_dir` is refused, never replaced; copy never writes through a link. In link mode the `5875/` layout folder is created inside the source. Skip logic stays by counts. `data_source` and `data_dir` must not be nested. |
-| `selection` | `all` (default: every module under `modules/`), or legacy `mcm`, `rows`, `cpp`, `both`. |
-| `modules` | `{ "off": [ ... ] }` — module folder names switched off; only with `selection: all`; an unknown name is an error. |
+| `selection` | `all` (default: every module under `modules/`), or legacy `mcm` (not supported), `rows`, `cpp`, `both`. |
+| `modules` | `{ "off": [ ... ] }` — module folder names switched off; with `selection` `all`, `both` or `cpp`; an unknown name is an error. |
 | `bots` | `off` (default), `static`, or `dynamic`. When not `off`, the bots are built from `bots_dir`, a TortoiseBots checkout containing `src/` that the installer uses as it is. With `bots_dir` empty the installer clones `bots_repo` into `<testlab_root>/TortoiseBots` itself and fast forwards it on every re-run. | Optional install step `bots-sql` (default off, with `bots`): the module's own `data/sql/world/*_world.sql` and `data/sql/character/*_char.sql` from `bots_dir` are imported into the world and characters DBs, tolerating exactly the 7 files listed in `bots_sql_tolerated.tsv` (each with its reason; the recruiter NPCs 95000..95067 stay excluded); both confs are placed (`etc/modules/tortoise_bots.conf`, `etc/aiplayerbot.conf`, an edited `aiplayerbot.conf` is kept) and a missing `tortoise_bots.conf` stops the install with a clear line. No bot data lives in this repo. Gate: `bots_sql_tolerated_test.py` (live part with `BOTS_DIR`, `BOTS_SCRATCH_*`). The DLL is rebuilt per core API.
 | `bots_repo` | `{ "repo_url", "ref" }`, used only with bots on and an empty `bots_dir`; default `https://gitlab.com/kalistoking/TortoiseBots.git`, branch `main`. Local changes in that checkout stop a re-run instead of being overwritten. |
 | `extract` | `{ "enabled", "threads", "flags", "extractor_dir" }`; when enabled the installer configures `-DBUILD_EXTRACTORS=ON` and builds the extractor targets. |
 | `database` | MySQL connection (`host`, `port`, `user`, `password`, `prefix`; an empty `password` falls back to the environment variable `MCM_DB_PASSWORD`) and optional `mysql`/`mysqldump` paths. |
 | `database.world` | World content: `source` = `repo` (default; the complete converted world of the database repository), `stock` (a database repository with the vmangos world base: base + rows package), `dump` world is in rows format and needs
 `mod-tortoise-db-scripts`: the installer refuses it in preflight (and with `-CheckOnly` /
-`--check-only`) with selection `cpp` or `mcm`, or with the module in `modules.off`. The
-supported worlds are selection `all`, `rows` and `both` (`both` proven on Windows: a real install, 35/35 modules, boot gate 0 unexplained); `cpp` and `mcm` stay rejected. A world on stock data with C++ modules (data
+`--check-only`) with selection `mcm`, or with the module in `modules.off`. The
+supported worlds are selections `all`, `cpp` and `both` (the same build, every C++ module) and `rows`; `mcm` stays rejected. A world on stock data with C++ modules (data
 source stock) is unsupported: the raid modules depend on the Tortoise data. No C++ module needs
 the rows module to build; `mod-blackwing-lair`, `mod-ruins-of-ahnqiraj` and `mod-zone-ironforge`
 read some rows at runtime. The boot gate FAILs when the unexplained ERROR count is above
@@ -119,8 +119,28 @@ server's bare "can not bind". Stop the running server by PID (`Stop-Process -Id 
 `Stop-Testlab` is for an installer that is still running. An old launcher the installer wrote is refreshed on the next run; a hand-edited one is kept.
 
 A run (not `-CheckOnly`) keeps a transcript in `<testlab root>\install_console.log` and a lock file
-`<testlab root>\install_running.lock` (plus a named mutex on Windows, `flock` on Linux): a second install on the same
-machine stops with a clear message.
+`<testlab root>\install_running.lock`. Two installs may run at the same time when they share no testlab root, database
+prefix or folder they write; a second one that does stops with a message that names what is shared (one named mutex per
+item on Windows; on Linux one `flock` per item in `/tmp/tortoise-mcm-install-*.lock`). Locked: the testlab root, the four
+databases of the prefix, `server_dir`, `build_dir` (not with `-NoBuild`), `source.dir` and `db_repo.dir` when the run
+clones or updates them (`repo_url` set), and `data_dir` when the run extracts or fills it.
+
+Not locked, so give parallel installs their own values:
+
+- `ports` (world, realm, soap): checked free only just before the servers start, so two installs with the same ports
+  both work through the build and the import and the later one fails at the start step.
+- (Not a collision: the Windows installer builds into `<build_dir>\bin`, so two builds of one checkout keep their own
+  binaries. A CMake run without `-DMCM_BIN_DIR` still writes `<source>\bin`.)
+- `source.dir` without `repo_url`: both CMake configures write the generated `src/shared/Progression.h` into it (the same
+  content for the same checkout); do not switch its branch while an install runs.
+- A shared `data_source` in link mode: `5875/` lies inside it and is used by every installation that links to it. Its
+  links name the source folders themselves, so a run rewrites them only when one is missing, dangling or names another
+  path; two such runs at the same moment may still collide on creating them. An installer older than this rule points
+  them into its own server folder again.
+- `backup.dir`, and a `runtime_dll_dir` or `client_dir` that something else changes during a run (the installer only
+  reads the last two).
+- One database server: the installers create no users or grants and set no global variable; each touches only the four
+  databases of its prefix. Two imports at once need memory, disk and connections for both.
 
 `Run-Testlab.bat` is the original-style wrapper (forwards its arguments, keeps the window open on failure, never
 overrides the execution policy):
@@ -291,8 +311,6 @@ Windows installer flow:
 - Existing target databases are backed up before any rebuild (when `backup.enabled` is
   true), and the installer refuses to touch/drop/rebuild a prefix when any existing target
   database is non-empty (contains at least one table) unless `-ForceDb` is given.
-- The C++ compatibility list is currently empty (`modules/COMPILES.txt`), so `cpp` and `both`
-  do not require a C++ module target; module targets are built only when listed.
 - A bots checkout is linked into `<source>/modules/TortoiseBots` without modifying the
   external repository (junction on Windows, symlink on Linux). When `bots=off`, a stale
   junction/symlink there is removed, but a real directory is never deleted.
@@ -330,7 +348,7 @@ ports world 8095 / realm 3735 / SOAP 7890, data copied from the Windows extracti
 (`p5-extract-20261216-script`: dbc, maps, vmaps, mmaps; Linux extraction itself was NOT run
 because `extract_all.ps1` is Windows-only):
 
-- `selection: mcm` — configure/build, fresh database setup, first account, start: **PASS**;
+- `selection: mcm` (historical result; `mcm` is not supported now) — configure/build, fresh database setup, first account, start: **PASS**;
   boot log reached `World initialized.` (after the core migration sync fix below).
 - `selection: rows` — fresh `--force-db` run: **PASS**; rows package `PACKAGE PASS`
   (conditions 6704, generic_scripts 99588, mcm_condition_map 267); boot log shows

@@ -5,6 +5,7 @@
 // registers each under the script_name the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_scholomance
 {
@@ -31,18 +32,21 @@ void Addmod_scholomanceScripts()
         sLog.outString("[mod-scholomance] disabled by mod-scholomance.Enable -- no script registered");
         return;
     }
-    mod_scholomance::AddSC_boss_darkmaster_gandling();
-    mod_scholomance::AddSC_boss_theolenkrastinov();
-    mod_scholomance::AddSC_boss_illuciabarov();
-    mod_scholomance::AddSC_boss_instructormalicia();
-    mod_scholomance::AddSC_boss_lordalexeibarov();
-    mod_scholomance::AddSC_boss_lorekeeperpolkelt();
-    mod_scholomance::AddSC_boss_rasfrost();
-    mod_scholomance::AddSC_boss_theravenian();
-    mod_scholomance::AddSC_scholo_trash();
-    mod_scholomance::AddSC_boss_jandicebarov();
-    mod_scholomance::AddSC_scholomance_herald_blackwood_door();
-    mod_scholomance::AddSC_boss_vectus();
-    mod_scholomance::AddSC_instance_scholomance();
+    if (ModuleCppEnabled("mod-scholomance"))
+    {
+        mod_scholomance::AddSC_boss_darkmaster_gandling();
+        mod_scholomance::AddSC_boss_theolenkrastinov();
+        mod_scholomance::AddSC_boss_illuciabarov();
+        mod_scholomance::AddSC_boss_instructormalicia();
+        mod_scholomance::AddSC_boss_lordalexeibarov();
+        mod_scholomance::AddSC_boss_lorekeeperpolkelt();
+        mod_scholomance::AddSC_boss_rasfrost();
+        mod_scholomance::AddSC_boss_theravenian();
+        mod_scholomance::AddSC_scholo_trash();
+        mod_scholomance::AddSC_boss_jandicebarov();
+        mod_scholomance::AddSC_scholomance_herald_blackwood_door();
+        mod_scholomance::AddSC_boss_vectus();
+        mod_scholomance::AddSC_instance_scholomance();
+    }
     sLog.outString("[mod-scholomance] Scholomance's scripts registered from the module");
 }

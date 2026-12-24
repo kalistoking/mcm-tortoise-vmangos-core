@@ -23,6 +23,7 @@
 #include "LabScale.h"
 #include <algorithm>
 #include <cmath>
+#include "ModuleCpp.h"
 
 namespace mod_naxxramas
 {
@@ -828,15 +829,18 @@ struct spell_sapphiron_ice_block : public SpellScript
 void AddSC_boss_sapphiron()
 {
     Script* NewScript;
-    NewScript = new Script;
-    NewScript->Name = "boss_sapphiron";
-    NewScript->GetAI = &GetAI_boss_sapphiron;
-    NewScript->RegisterSelf();
+    if (ModuleCppEnabled("mod-naxxramas"))
+    {
+        NewScript = new Script;
+        NewScript->Name = "boss_sapphiron";
+        NewScript->GetAI = &GetAI_boss_sapphiron;
+        NewScript->RegisterSelf();
 
-    NewScript = new Script;
-    NewScript->Name = "npc_sapphiron_blizzard";
-    NewScript->GetAI = &GetAI_npc_sapphironBlizzard;
-    NewScript->RegisterSelf();
+        NewScript = new Script;
+        NewScript->Name = "npc_sapphiron_blizzard";
+        NewScript->GetAI = &GetAI_npc_sapphironBlizzard;
+        NewScript->RegisterSelf();
+    }
 
     RegisterSpellScript("spell_sapphiron_life_drain", &GetSpellScript<spell_sapphiron_life_drain>);
     RegisterSpellScript("spell_sapphiron_ice_block", &GetSpellScript<spell_sapphiron_ice_block>);

@@ -12,6 +12,9 @@ CHECK_ONLY = "--check" in sys.argv
 DIRTY = []
 
 
+# Card -> code it exercises outside the zone's own module.
+SHARED_PATHS_BY_CARD = {"ep-smokey": ["modules/mod-miscellaneous/src/gameobject_scripts.cpp"]}
+
 ROWS_UPDATES_BY_CARD = {"ep-caravan": ["rows:20261118460000"], "ep-smokey": ["rows:20261118630000"]}
 
 
@@ -1133,10 +1136,12 @@ def render(c):
     L.append("duration = %s" % jstr(duration_of(c.est)))
     L.append("covers = [")
     L.append('  "modules/mod-zone-eastern-plaguelands/",')
+    for path in SHARED_PATHS_BY_CARD.get(c.cid, []):
+        L.append("  %s," % jstr(path))
     L.append("]")
     L.append('dungeon = "Eastern Plaguelands"')
     L.append("depends = [")
-    for d in ["core:modules/mod-zone-eastern-plaguelands/", "trt:crates/trt/", "rows:20261118210000"] + ROWS_UPDATES_BY_CARD.get(c.cid, []):
+    for d in ["core:modules/mod-zone-eastern-plaguelands/", "trt:crates/trt/", "rows:20261118210000"] + ["core:" + p for p in SHARED_PATHS_BY_CARD.get(c.cid, [])] + ROWS_UPDATES_BY_CARD.get(c.cid, []):
         L.append("  %s," % jstr(d))
     L.append("]")
     L.append("")

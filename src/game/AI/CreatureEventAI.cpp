@@ -28,7 +28,6 @@
 #include "Chat.h"
 #include "Language.h"
 #include <algorithm>
-#include "GuardMgr.h"
 #include "Conditions.h"
 #include "Map.h"
 #include "Utilities/Random.h"

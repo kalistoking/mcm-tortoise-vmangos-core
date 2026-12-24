@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_gilneas_city
 {
@@ -20,8 +21,11 @@ void Addmod_gilneas_cityScripts()
         sLog.outString("[mod-gilneas-city] disabled by mod-gilneas-city.Enable -- no script registered");
         return;
     }
-    mod_gilneas_city::AddSC_boss_celia();
-    mod_gilneas_city::AddSC_boss_lord_mortimer();
-    mod_gilneas_city::AddSC_instance_gilneas_city();
+    if (ModuleCppEnabled("mod-gilneas-city"))
+    {
+        mod_gilneas_city::AddSC_boss_celia();
+        mod_gilneas_city::AddSC_boss_lord_mortimer();
+        mod_gilneas_city::AddSC_instance_gilneas_city();
+    }
     sLog.outString("[mod-gilneas-city] Gilneas City's scripts registered from the module");
 }

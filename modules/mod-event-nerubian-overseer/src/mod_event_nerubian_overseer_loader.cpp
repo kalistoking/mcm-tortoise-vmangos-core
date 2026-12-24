@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_event_nerubian_overseer
 {
@@ -18,6 +19,9 @@ void Addmod_event_nerubian_overseerScripts()
         sLog.outString("[mod-event-nerubian-overseer] disabled by mod-event-nerubian-overseer.Enable -- no script registered");
         return;
     }
-    mod_event_nerubian_overseer::AddSC_boss_nerubian_overseer();
+    if (ModuleCppEnabled("mod-event-nerubian-overseer"))
+    {
+        mod_event_nerubian_overseer::AddSC_boss_nerubian_overseer();
+    }
     sLog.outString("[mod-event-nerubian-overseer] Nerubian Overseer's scripts registered from the module");
 }

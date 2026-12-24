@@ -24,7 +24,6 @@
 #include "Util.h"
 #include "Creature.h"
 #include "CreatureGroups.h"
-#include "LootHelperAI.h"
 #include "TemporarySummon.h"
 #include "Totem.h"
 #include "Mcm/McmLab.h"
@@ -37,6 +36,7 @@
 #include "MoveSpline.h"
 
 #include <fstream>
+#include "Mcm/McmHookCall.h"
 
 bool ChatHandler::HandleNpcSpawnInfoCommand(char* /*args*/)
 {
@@ -1040,13 +1040,19 @@ bool ChatHandler::HandleNpcAddCommand(char* args)
     if (!ExtractUint32KeyFromLink(&args, "Hcreature_entry", id))
         return false;
 
-    // Forbid manually spawning creatures that break scripts when duplicated.
-    switch (id)
+    // a module may forbid manually spawning a creature that breaks its scripts when duplicated
+    if (McmHookWanted(MCM_HOOK_CREATURE_ADD_COMMAND))
     {
-        case 1842: // Highlord Taelan Fordring
+        McmHookCreatureAddCommand hook;
+        McmHookInit(hook, MCM_HOOK_CREATURE_ADD_COMMAND);
+        hook.entry = id;
+        McmFireHook(hook);
+        if (hook.refuse)
+        {
             SendSysMessage("You are not allowed to manually spawn that creature. Talk to a developer.");
             SetSentErrorMessage(true);
             return false;
+        }
     }
 
     CreatureInfo const* cinfo = sObjectMgr.GetCreatureTemplate(id);
@@ -1145,6 +1151,21 @@ bool ChatHandler::HandleNpcDeleteCommand(char* args)
         SendSysMessage("You cannot delete this spawn because its guid is referenced in a script.");
         SetSentErrorMessage(true);
         return false;
+    }
+
+    // a module may forbid removing a creature its scripts depend on
+    if (McmHookWanted(MCM_HOOK_CREATURE_DELETE_COMMAND))
+    {
+        McmHookCreatureDeleteCommand hook;
+        McmHookInit(hook, MCM_HOOK_CREATURE_DELETE_COMMAND);
+        hook.entry = unit->GetEntry();
+        McmFireHook(hook);
+        if (hook.refuse)
+        {
+            SendSysMessage("You are not allowed to manually delete that creature. Talk to a developer.");
+            SetSentErrorMessage(true);
+            return false;
+        }
     }
 
     switch (unit->GetSubtype())
@@ -2857,33 +2878,5 @@ bool ChatHandler::HandleEscortClearWpCommand(char *args)
     }
     WorldDatabase.PExecute("DELETE FROM script_waypoint WHERE creature_id=%u", creatureEntry);
     PSendSysMessage("All script_waypoint entries for creature %u have been removed.", creatureEntry);
-    return true;
-}
-
-bool ChatHandler::HandleLootHelperCommand(char* args)
-{
-    Player* activePlayer = m_session->GetPlayer();
-    if (!activePlayer)
-        return false;
-
-    uint32 entry;
-    if (Creature* target = GetSelectedCreature())
-        entry = target->GetEntry();
-    else if (!ExtractUInt32(&args, entry))
-    {
-        PSendSysMessage("Error: no creature selected and no entry provided");
-        return false;
-    }
-
-    Creature* lootHelper = activePlayer->SummonCreature(1001000, activePlayer->GetPositionX(), activePlayer->GetPositionY(),
-        activePlayer->GetPositionZ(), activePlayer->GetOrientation(), TEMPSUMMON_CORPSE_TIMED_DESPAWN, 1000 * 60 * 5);
-    npc_loothelperAI* loothelperAi = lootHelper ? dynamic_cast<npc_loothelperAI*>(lootHelper->AI()) : nullptr;
-    if (!loothelperAi)
-    {
-        PSendSysMessage("System Error: failed to create loot helper");
-        return true;
-    }
-
-    loothelperAi->SetCreatureEntry(entry);
     return true;
 }

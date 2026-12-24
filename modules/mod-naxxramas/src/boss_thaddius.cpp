@@ -19,6 +19,7 @@
 #include "LabScale.h"
 #include <random>
 #include <algorithm>
+#include "ModuleCpp.h"
 
 namespace mod_naxxramas
 {
@@ -1214,25 +1215,28 @@ void AddSC_boss_thaddius()
 {
     Script* pNewScript;
 
-    pNewScript = new Script;
-    pNewScript->Name = "boss_thaddius";
-    pNewScript->GetAI = &GetAI_boss_thaddius;
-    pNewScript->RegisterSelf();
+    if (ModuleCppEnabled("mod-naxxramas"))
+    {
+        pNewScript = new Script;
+        pNewScript->Name = "boss_thaddius";
+        pNewScript->GetAI = &GetAI_boss_thaddius;
+        pNewScript->RegisterSelf();
 
-    pNewScript = new Script;
-    pNewScript->Name = "boss_stalagg";
-    pNewScript->GetAI = &GetAI_boss_stalagg;
-    pNewScript->RegisterSelf();
+        pNewScript = new Script;
+        pNewScript->Name = "boss_stalagg";
+        pNewScript->GetAI = &GetAI_boss_stalagg;
+        pNewScript->RegisterSelf();
 
-    pNewScript = new Script;
-    pNewScript->Name = "boss_feugen";
-    pNewScript->GetAI = &GetAI_boss_feugen;
-    pNewScript->RegisterSelf();
+        pNewScript = new Script;
+        pNewScript->Name = "boss_feugen";
+        pNewScript->GetAI = &GetAI_boss_feugen;
+        pNewScript->RegisterSelf();
 
-    pNewScript = new Script;
-    pNewScript->Name = "npc_tesla_coil";
-    pNewScript->GetAI = &GetAI_npc_tesla_coil;
-    pNewScript->RegisterSelf();
+        pNewScript = new Script;
+        pNewScript->Name = "npc_tesla_coil";
+        pNewScript->GetAI = &GetAI_npc_tesla_coil;
+        pNewScript->RegisterSelf();
+    }
 
     RegisterSpellScript("spell_thaddius_positive_charge", &GetSpellScript<spell_thaddius_positive_charge>);
     RegisterSpellScript("spell_thaddius_negative_charge", &GetSpellScript<spell_thaddius_negative_charge>);

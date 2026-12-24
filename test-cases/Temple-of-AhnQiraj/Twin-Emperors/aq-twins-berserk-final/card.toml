@@ -2,9 +2,9 @@
 # Spec: test-cases/Temple-of-AhnQiraj/SHEET.md (the rows cited in the quotes). C++ run: w2. Rows run: w1.
 # TC release: the release named on the day of the run (the TC line is written then)
 # Lead faction: One: Temple of Ahn'Qiraj is neutral raid content, One leads.
-# SHEET row TE-U1, the restore read of the tested-scaled card aq-twins-berserk: run it on w2 after the lab operator set
-# `mod-temple-of-ahnqiraj.Twins.BerserkScale` back to 1.0 and reloaded the config. A red here with "scale 0.03" in the
-# chat means the test value is still live.
+# SHEET row TE-U1, the restore read of the tested-scaled card aq-twins-berserk: run it on w2 after the lab operator
+# set `mod-temple-of-ahnqiraj.Twins.BerserkScale` back to 1.0 and reloaded the config. A red here with "scale 0.03" in
+# the chat means the test value is still live.
 # QUEUE ON w2 ONLY, on the TW_LAB_TESTS build of the module package (the line is a lab line:
 # boss_twinemperors.cpp:191-198). It reads the restored value back (`verifies_restore`), so the judge runs it while
 # the scaled card's restore is pending and leaves the entry for `trt scaled-restore`.

@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_wetlands
 {
@@ -18,6 +19,9 @@ void Addmod_zone_wetlandsScripts()
         sLog.outString("[mod-zone-wetlands] disabled by mod-zone-wetlands.Enable -- no script registered");
         return;
     }
-    mod_zone_wetlands::AddSC_wetlands();
+    if (ModuleCppEnabled("mod-zone-wetlands"))
+    {
+        mod_zone_wetlands::AddSC_wetlands();
+    }
     sLog.outString("[mod-zone-wetlands] Wetlands's scripts registered from the module");
 }

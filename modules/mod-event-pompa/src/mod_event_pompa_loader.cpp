@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_event_pompa
 {
@@ -18,6 +19,9 @@ void Addmod_event_pompaScripts()
         sLog.outString("[mod-event-pompa] disabled by mod-event-pompa.Enable -- no script registered");
         return;
     }
-    mod_event_pompa::AddSC_boss_avatar_of_pompa();
+    if (ModuleCppEnabled("mod-event-pompa"))
+    {
+        mod_event_pompa::AddSC_boss_avatar_of_pompa();
+    }
     sLog.outString("[mod-event-pompa] Pompa's scripts registered from the module");
 }

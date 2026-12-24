@@ -28,6 +28,7 @@
 #include "Opcodes.h"
 #include "Utilities/Random.h"
 #include "ScriptObjects.h"
+#include "Mcm/McmHookCall.h"
 
 Unit* SpellCaster::SelectMagnetTarget(Unit* victim, Spell* spell, SpellEffectIndex eff)
 {
@@ -1907,12 +1908,6 @@ float SpellCaster::SpellDamageBonusDone(Unit const* pVictim, SpellEntry const* s
                     DoneTotalMod += i->GetModifier()->m_amount / 100.0f;
                     break;
                 }
-                case 5066: // Planning Ahead
-                {
-                    if (!owner->HasAura(51578))
-                        DoneTotalMod += i->GetModifier()->m_amount / 100.0f;
-                    break;
-                }
                 case 5067: // Trap Mastery
                 {
                     DoneTotalMod += i->GetModifier()->m_amount / 100.0f;
@@ -1939,6 +1934,21 @@ float SpellCaster::SpellDamageBonusDone(Unit const* pVictim, SpellEntry const* s
                             else if (effectIndex == EFFECT_INDEX_1)
                                 DoneTotalNoCoeff += int32(attackPower / 30.0f);
                             break;
+                    }
+                    break;
+                }
+                default:
+                {
+                    if (McmHookWanted(MCM_HOOK_CLASS_SCRIPT_DAMAGE))
+                    {
+                        McmHookClassScriptDamage hook;
+                        McmHookInit(hook, MCM_HOOK_CLASS_SCRIPT_DAMAGE);
+                        hook.owner = owner;
+                        hook.script = i->GetModifier()->m_miscvalue;
+                        hook.amount = i->GetModifier()->m_amount;
+                        hook.total_mod = DoneTotalMod;
+                        McmFireHook(hook);
+                        DoneTotalMod = hook.total_mod;
                     }
                     break;
                 }
@@ -2990,4 +3000,19 @@ void SpellCaster::PrintCooldownList(ChatHandler& chat) const
 
     chat.PSendSysMessage("Found %u cooldown%s.", cdCount, (cdCount > 1) ? "s" : "");
     chat.PSendSysMessage("Found %u permanent cooldown%s.", permCDCount, (permCDCount > 1) ? "s" : "");
+}
+
+optional<int32> SpellCaster::BpOf(int32 const* bp)
+{
+    return bp ? optional<int32>(*bp) : optional<int32>();
+}
+
+void SpellCaster::CastCustomSpell(Unit* pTarget, uint32 spellId, int32 const* bp0, int32 const* bp1, int32 const* bp2, bool triggered, Item* castItem, Aura* triggeredByAura, ObjectGuid originalCaster, SpellEntry const* triggeredBy)
+{
+    CastCustomSpell(pTarget, spellId, BpOf(bp0), BpOf(bp1), BpOf(bp2), triggered, castItem, triggeredByAura, originalCaster, triggeredBy);
+}
+
+void SpellCaster::CastCustomSpell(Unit* pTarget, SpellEntry const* spellInfo, int32 const* bp0, int32 const* bp1, int32 const* bp2, bool triggered, Item* castItem, Aura* triggeredByAura, ObjectGuid originalCaster, SpellEntry const* triggeredBy)
+{
+    CastCustomSpell(pTarget, spellInfo, BpOf(bp0), BpOf(bp1), BpOf(bp2), triggered, castItem, triggeredByAura, originalCaster, triggeredBy);
 }

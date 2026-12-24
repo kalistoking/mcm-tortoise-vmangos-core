@@ -56,7 +56,6 @@
 #include "Anticheat.h"
 #include "CreatureLinkingMgr.h"
 #include "TemporarySummon.h"
-#include "GuardMgr.h"
 #include "Utilities/Random.h"
 #include "Mcm/McmLab.h"
 #include "Mcm/McmStore.h"
@@ -1707,20 +1706,9 @@ bool Creature::CanInteractWithBattleMaster(Player* pPlayer, bool msg) const
     if (!pPlayer->GetBGAccessByLevel(bgTypeId))
     {
         pPlayer->PlayerTalkClass->ClearMenus();
-        switch (bgTypeId)
-        {
-            case BATTLEGROUND_AV:
-                pPlayer->PlayerTalkClass->SendGossipMenu(7616, GetObjectGuid());
-                break;
-            case BATTLEGROUND_WS:
-                pPlayer->PlayerTalkClass->SendGossipMenu(7599, GetObjectGuid());
-                break;
-            case BATTLEGROUND_AB:
-                pPlayer->PlayerTalkClass->SendGossipMenu(7642, GetObjectGuid());
-                break;
-            default:
-                break;
-        }
+        if (BattleGround const* bg = sBattleGroundMgr.GetBattleGroundTemplate(bgTypeId))
+            if (uint32 const textId = bg->GetBattlemasterRefusalTextId())
+                pPlayer->PlayerTalkClass->SendGossipMenu(textId, GetObjectGuid());
         return false;
     }
     return true;
@@ -2714,14 +2702,13 @@ bool Creature::IsImmuneToSpell(SpellEntry const* spellInfo, bool castOnSelf) con
     // debuffs that never land on world bosses
     if (IsWorldBoss())
     {
-        if (spellInfo->IsFitToFamily<SPELLFAMILY_HUNTER, CF_HUNTER_SCORPID_STING>())
-            return true;
-
-        switch (spellInfo->Id)
+        if (McmHookWanted(MCM_HOOK_WORLD_BOSS_IMMUNE))
         {
-            case 67:                                        // Vindication
-            case 26017:
-            case 26018:
+            McmHookWorldBossImmune hook;
+            McmHookInit(hook, MCM_HOOK_WORLD_BOSS_IMMUNE);
+            hook.spell = spellInfo;
+            McmFireHook(hook);
+            if (hook.immune)
                 return true;
         }
     }
@@ -3992,7 +3979,7 @@ void Creature::OnEnterCombat(Unit* pWho, bool notInCombat)
         }
 
         if (pWho->IsPlayer() && CanSummonGuards())
-            sGuardMgr.SummonGuard(this, pWho);
+            CallGuards(pWho);
 
         if (Creature* pOwner = GetOwnerCreature())
             SetLastLeashExtensionTimePtr(pOwner->GetLastLeashExtensionTimePtr());
@@ -4256,6 +4243,34 @@ Creature* Creature::FindNearestFriendlyGuard(float range) const
     Cell::VisitGridObjects(this, searcher, range);
 
     return pGuard;
+}
+
+bool Creature::CallGuards(Unit* pEnemy)
+{
+    if (!pEnemy)
+        return false;
+
+    if (McmHookWanted(MCM_HOOK_CREATURE_CAN_AGGRO))
+    {
+        McmHookCreatureCanAggro mcmHook;
+        McmHookInit(mcmHook, MCM_HOOK_CREATURE_CAN_AGGRO);
+        mcmHook.creature = this;
+        mcmHook.target = pEnemy;
+        mcmHook.stage = 3;
+        McmFireHook(mcmHook);
+        if (mcmHook.result)
+            return false;
+    }
+
+    bool called = false;
+    if (ScriptRegistry<AllCreatureScript>::ForEachWithReturn([&](AllCreatureScript* script)
+        {
+            return script->OnCallGuards(this, pEnemy, called);
+        }))
+        return called;
+
+    CallNearestGuard(pEnemy);
+    return true;
 }
 
 void Creature::CallNearestGuard(Unit* pEnemy) const

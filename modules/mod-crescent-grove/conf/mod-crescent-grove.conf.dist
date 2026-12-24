@@ -5,8 +5,16 @@
 [ModuleConf]
 
 # mod-crescent-grove.Enable
-#     Register Crescent Grove's scripts -- the instance script -- every creature pulling the zone into its fight, the four bosses' aggro and death yells. When 0 the module registers nothing: the
-#     world database still names the scripts, and Crescent Grove runs as with no module at all --
-#     no instance script: the rows alone pull the zone and yell.
+#     Register Crescent Grove's scripts -- the instance script -- every creature pulling the zone into its fight, the four bosses' aggro and death yells.
+#     1: the module is on. 0: the module is disabled, its content is gone.
+#     On an installed server change it with tools/testlab_pipeline/module_state.py
+#     (--set mod-crescent-grove=disabled|on|rows), which also changes the world data,
+#     and restart the server once.
 #     Default: 1
 mod-crescent-grove.Enable = 1
+
+# mod-crescent-grove.Cpp
+#     1: the module's creature, instance, gossip and object scripts run in C++.
+#     0: its C++ is off and the module's database rows run them; the content stays.
+#     Change it with module_state.py (--set mod-crescent-grove=rows|on), then restart once.
+mod-crescent-grove.Cpp = 1

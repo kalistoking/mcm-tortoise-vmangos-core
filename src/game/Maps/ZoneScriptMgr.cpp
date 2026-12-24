@@ -21,8 +21,6 @@
 
 INSTANTIATE_SINGLETON_1(ZoneScriptMgr);
 
-void RegisterZoneScripts();
-
 ZoneScriptMgr::ZoneScriptMgr()
 {
     m_UpdateTimer = 0;
@@ -34,11 +32,6 @@ ZoneScriptMgr::~ZoneScriptMgr()
         delete itr;
     for (const auto& itr : m_ZoneScripts_Scripts)
         delete itr;
-}
-
-void ZoneScriptMgr::InitZoneScripts()
-{
-    RegisterZoneScripts();
 }
 
 void ZoneScriptMgr::InitMapZoneScripts(uint32 mapId, Map* pMap)

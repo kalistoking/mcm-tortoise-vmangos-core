@@ -414,6 +414,8 @@ class ScriptMgr
         // names the module whose scripts register until EndModuleScope; the host brackets AddModulesScripts with these
         void BeginModuleScope(char const* moduleName);
         void EndModuleScope();
+        // the module whose scope is open (lower case); empty outside BeginModuleScope/EndModuleScope
+        std::string const& GetRegisteringModule() const { return m_registeringModule; }
         // false: not loaded (the log says why). replacedScripts = scripts that took the id of a script that was there.
         bool LoadModuleWhileRunning(char const* moduleName, uint32& replacedScripts, uint32& newCreatureAIs);
         // false: the module has no script registered (not loaded, or unloaded already) or cannot be unloaded
@@ -526,6 +528,7 @@ class ScriptMgr
         std::atomic<int> m_scheduledScripts;
         ScriptLoaderCallbackType m_scriptLoaderCallback = nullptr;
         ModulesLoaderCallbackType m_modulesLoaderCallback = nullptr;
+        std::string m_registeringModule;
 };
 
 #define sScriptMgr MaNGOS::Singleton<ScriptMgr>::Instance()

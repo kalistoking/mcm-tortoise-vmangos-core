@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_event_lord_kazzak
 {
@@ -18,6 +19,9 @@ void Addmod_event_lord_kazzakScripts()
         sLog.outString("[mod-event-lord-kazzak] disabled by mod-event-lord-kazzak.Enable -- no script registered");
         return;
     }
-    mod_event_lord_kazzak::AddSC_boss_lord_kazzak();
+    if (ModuleCppEnabled("mod-event-lord-kazzak"))
+    {
+        mod_event_lord_kazzak::AddSC_boss_lord_kazzak();
+    }
     sLog.outString("[mod-event-lord-kazzak] Lord Kazzak's scripts registered from the module");
 }

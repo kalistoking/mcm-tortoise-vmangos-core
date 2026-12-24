@@ -9,6 +9,10 @@
 #include <cmath>
 #include <utility>
 #include <vector>
+#include "ScriptObjects.h"
+#undef RegisterGameObjectAI    // this file has a function of that name for its game object script
+#include "Mcm/McmHooks.h"
+#include "Pet.h"
 
 namespace mod_spells_warlock
 {
@@ -1793,6 +1797,62 @@ struct spell_warlock_power_overwhelming : public SpellScript
 
 } // namespace mod_spells_warlock
 
+namespace
+{
+class WarlockSeams : public WorldScript
+{
+public:
+    WarlockSeams() : WorldScript("mod-spells-warlock_WarlockSeams") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args)
+            return false;
+        switch (id)
+        {
+            case MCM_HOOK_UNIT_DAMAGE_ENTRY:
+            {
+                if (args->size < sizeof(McmHookUnitDamageEntry))
+                    return false;
+                auto* h = static_cast<McmHookUnitDamageEntry*>(const_cast<McmHookArgs*>(args));
+                // Pet Avoidance: area damage dealt by a unit that knows it is halved
+                SpellEntry const* spell = static_cast<SpellEntry const*>(h->spell_info);
+                if (spell && static_cast<Unit*>(h->attacker)->HasSpell(46024) && (spell->IsAreaOfEffectSpell() || spell->HasAreaAuraEffect()))
+                    h->damage *= 0.5f;
+                return true;
+            }
+            case MCM_HOOK_PET_PASSIVES:
+            {
+                if (args->size < sizeof(McmHookPetPassives))
+                    return false;
+                auto* h = static_cast<McmHookPetPassives*>(const_cast<McmHookArgs*>(args));
+                Pet* pet = static_cast<Pet*>(h->pet);
+                Player* owner = static_cast<Player*>(h->owner);
+                // Pet Avoidance passive
+                if (owner->GetClass() == CLASS_WARLOCK && pet->getPetType() == SUMMON_PET && pet->GetLevel() >= 50)
+                    pet->AddSpell(46024);
+                return true;
+            }
+            case MCM_HOOK_PET_AURA_CAST:
+            {
+                if (args->size < sizeof(McmHookPetAuraCast))
+                    return false;
+                auto* h = static_cast<McmHookPetAuraCast*>(const_cast<McmHookArgs*>(args));
+                if (h->aura_id == 35696)                                    // Demonic Knowledge
+                {
+                    Unit* target = static_cast<Unit*>(h->target);
+                    int32 basePoints = int32(h->damage * (target->GetStat(STAT_STAMINA) + target->GetStat(STAT_INTELLECT)) / 100);
+                    target->CastCustomSpell(target, h->aura_id, &basePoints, nullptr, nullptr, true);
+                    h->handled = 1;
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+};
+}
+
 void Addmod_spells_warlockScripts()
 {
     using namespace mod_spells_warlock;
@@ -1839,5 +1899,9 @@ void Addmod_spells_warlockScripts()
     RegisterGameObjectAI("go_warlock_demon_gate", &GetAI_go_warlock_demon_gate);
     RegisterSpellScript("spell_warlock_ritual_of_doom", &GetSpellScript<spell_warlock_ritual_of_doom>);
     RegisterSpellScript("spell_warlock_power_overwhelming", &GetSpellScript<spell_warlock_power_overwhelming>);
+    McmWantHook(MCM_HOOK_UNIT_DAMAGE_ENTRY);
+    McmWantHook(MCM_HOOK_PET_PASSIVES);
+    McmWantHook(MCM_HOOK_PET_AURA_CAST);
+    new WarlockSeams();
     sLog.outString("[mod-spells-warlock] Tortoise warlock spell scripts registered from the module");
 }

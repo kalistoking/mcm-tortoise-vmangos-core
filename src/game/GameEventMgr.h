@@ -129,9 +129,46 @@ class GameEventMgr
 
         GameEventCreatureData const* GetCreatureUpdateDataForActiveEvent(uint32 lowguid) const;
         HardcodedEventList mGameEventHardcodedList;
-        void LoadHardcodedEvents(HardcodedEventList& eventList);
+
+        // Registers a world event. Its owner is the dynamic module whose loader is
+        // running (ScriptMgr::GetRegisteringModule), else "<core>": a statically
+        // linked module and a registration outside a module loader count as core and
+        // are never dropped. Every id in alsoDriven is an event this WorldEvent starts
+        // and stops itself; the window loop leaves those ids alone too.
+        // Returns false (and logs) for a null event, an id without a game_event row, or
+        // an id already driven by another owner. The same dynamic module registering
+        // again (a `module load` of a newer build without an unload) replaces its entry.
         bool AddHardcodedEvent(WorldEvent* event, std::vector<uint16> const& alsoDriven = {});
+
+        // Drops every world event registered by moduleName and restores the rows'
+        // own hardcoded flags. The objects are not deleted: an unloaded module's
+        // library stays in memory. Returns the count dropped.
+        uint32 RemoveHardcodedEventsOfModule(std::string const& moduleName);
+
+        // Who drives the event: the owner's name ("<core>" or a module) when the id is
+        // among some owner's driven ids, else an empty string (the window or schedule).
+        std::string const& GetEventOwner(uint16 eventId) const;
+
+        // The calendar rule of an event that no world event drives: a condition tree evaluated at every events pass
+        // (game_event_schedule). While the hold condition is true the event is left as it is.
+        struct GameEventSchedule
+        {
+            uint32 condition = 0;                           // game_event_schedule.condition_id; 0 = no schedule row
+            uint32 holdCondition = 0;                       // game_event_schedule.hold_condition_id; 0 = no hold
+        };
+        void LoadScheduleConditions();                      // after the conditions are loaded
+        GameEventSchedule const* GetEventSchedule(uint16 eventId) const;   // nullptr when the event has no schedule row
     private:
+        struct HardcodedEventOwner
+        {
+            WorldEvent* event;
+            std::string module;                             // "<core>" or the dynamic module's name; never empty
+            std::vector<uint16> driven;                     // m_eventId first, then alsoDriven
+            std::vector<uint8> savedHardcoded;              // the rows' flags before the registration, same order
+        };
+        std::vector<HardcodedEventOwner> m_hardcodedEventOwners;
+        std::vector<GameEventSchedule> m_eventSchedule;     // indexed by event id
+        void WakeEventsPass();
         bool m_IsSilithusEventCompleted;
         void ApplyNewEvent(uint16 event_id, bool resume);
         void UnApplyEvent(uint16 event_id);

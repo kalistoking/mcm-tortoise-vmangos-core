@@ -2,9 +2,9 @@
 # Spec: test-cases/MoltenCore/SHEET.md (the rows cited in the quotes). C++ run: w2. Rows run: w1.
 # TC release: the release named on the day of the run (the TC line is written then)
 # Lead faction: One: Molten Core is neutral raid content, One leads.
-# SHEET rows MJ-M3, MJ-M4, MJ-M11, MJ-M12, MJ-M16. Majordomo is called by `.lab instance done 23` (the lab’s aid, proven
-# by mc-lab-aid-proof): a fresh instance, One hops to the lair spot 758.089,-1176.71 and says it; the bosses before
-# him are not touched (their rooms are far away and One is a god).
+# SHEET rows MJ-M3, MJ-M4, MJ-M11, MJ-M12, MJ-M16. Majordomo is called by `.lab instance done 23` (the lab’s aid,
+# proven by mc-lab-aid-proof): a fresh instance, One hops to the lair spot 758.089,-1176.71 and says it; the bosses
+# before him are not touched (their rooms are far away and One is a god).
 # Friendly (faction 35) is not read here: a cleared target has no reaction. mc-majordomo-gossip proves it, One clicks
 # him and gets his gossip.
 # Not judged (U, no wire or chat line): the add damage ramp per death (MJ-M9, command 109 in the rows), the immunities

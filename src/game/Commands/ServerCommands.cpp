@@ -41,7 +41,6 @@
 #include "SpellModMgr.h"
 #include "MapManager.h"
 #include "CreatureGroups.h"
-#include "HardcodedEvents.h"
 
 bool ChatHandler::HandleAnnounceCommand(char* args)
 {
@@ -716,6 +715,12 @@ bool ChatHandler::HandleEventInfoCommand(char* args)
     PSendSysMessage(LANG_EVENT_INFO, event_id, eventData.description.c_str(), activeStr,
         startTimeStr.c_str(), endTimeStr.c_str(), occurenceStr.c_str(), lengthStr.c_str(),
         nextStr.c_str());
+
+    std::string const& owner = sGameEventMgr.GetEventOwner(event_id);
+    if (GameEventMgr::GameEventSchedule const* schedule = sGameEventMgr.GetEventSchedule(event_id))
+        PSendSysMessage("Driven by: %s; hardcoded %u; schedule %u/%u", owner.empty() ? "window/schedule" : owner.c_str(), uint32(eventData.hardcoded), schedule->condition, schedule->holdCondition);
+    else
+        PSendSysMessage("Driven by: %s; hardcoded %u", owner.empty() ? "window/schedule" : owner.c_str(), uint32(eventData.hardcoded));
     return true;
 }
 

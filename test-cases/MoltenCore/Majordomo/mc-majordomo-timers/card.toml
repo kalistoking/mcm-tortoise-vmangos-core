@@ -2,9 +2,9 @@
 # Spec: test-cases/MoltenCore/SHEET.md (the rows cited in the quotes). C++ run: w2. Rows run: w1.
 # TC release: the release named on the day of the run (the TC line is written then)
 # Lead faction: One: Molten Core is neutral raid content, One leads.
-# SHEET rows MJ-M6, MJ-M7, MJ-M8 (first casts). Majordomo is called by `.lab instance done 23` (the lab’s aid, proven by
-# mc-lab-aid-proof): a fresh instance, One hops to the lair spot 758.089,-1176.71 and says it; the bosses before him
-# are not touched (their rooms are far away and One is a god).
+# SHEET rows MJ-M6, MJ-M7, MJ-M8 (first casts). Majordomo is called by `.lab instance done 23` (the lab’s aid, proven
+# by mc-lab-aid-proof): a fresh instance, One hops to the lair spot 758.089,-1176.71 and says it; the bosses before
+# him are not touched (their rooms are far away and One is a god).
 # One is a god and the keep hold hits Majordomo a little every second; the eight adds join the pull and are not read
 # here. The second Teleport timer (a random target, MJ-U1) needs two players: U.
 

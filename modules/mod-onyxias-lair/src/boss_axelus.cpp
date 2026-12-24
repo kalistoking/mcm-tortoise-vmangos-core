@@ -26,6 +26,7 @@ EndScriptData
 
 #include <list>
 #include <vector>
+#include "ModuleCpp.h"
 
 namespace mod_onyxias_lair
 {
@@ -510,10 +511,13 @@ CreatureAI* GetAI_broodcommander_axelus(Creature* pCreature)
 void AddSC_boss_axelus()
 {
     Script* newscript;
-    newscript = new Script;
-    newscript->Name = "broodcommander_axelus";
-    newscript->GetAI = &GetAI_broodcommander_axelus;
-    newscript->RegisterSelf();
+    if (ModuleCppEnabled("mod-onyxias-lair"))
+    {
+        newscript = new Script;
+        newscript->Name = "broodcommander_axelus";
+        newscript->GetAI = &GetAI_broodcommander_axelus;
+        newscript->RegisterSelf();
+    }
 
     newscript = new Script;
     newscript->Name = "spell_axelus_searing_chains";

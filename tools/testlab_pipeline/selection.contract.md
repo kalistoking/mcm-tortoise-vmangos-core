@@ -11,16 +11,28 @@ lab worlds, ports, or databases.
 
 ## Selections
 
+`mcm` is **not supported** at present; the installers still accept the value.
+
 `selection` is optional and must be exactly one of `all` (default), `mcm`, `rows`, `cpp`,
 `both`. Anything else is a clear error before any write.
 
 | selection | CMake configure flags | what is built and loaded |
 |---|---|---|
-| `all` (default) | `-DMODULES=dynamic -DMCM_CPP_COMPILES=OFF` plus `-DMODULE_<NAME>=dynamic` for every module and `=disabled` for each `modules.off` entry | core + every module under `modules/` (a folder with `src/`, `TortoiseBots` excluded) except `modules.off` |
+| `all` (default), `both`, `cpp` | `-DMODULES=dynamic` plus `-DMODULE_<NAME>=dynamic` for every module and `=disabled` for each `modules.off` entry | core + every module under `modules/` (a folder with `src/`, `TortoiseBots` excluded) except `modules.off` |
 | `mcm` | `-DMODULES=disabled` | core only (`mangosd`, `realmd`), no content module |
-| `rows` | `-DMODULES=disabled -DMODULE_MOD_TORTOISE_DB_SCRIPTS=dynamic -DMODULE_MOD_WORLD_SAFE_LOCS=dynamic -DMODULE_MOD_SPELLS_<CLASS>=dynamic` | core + rows DLL (`mod-tortoise-db-scripts`) + the WorldSafeLocs adapter (`mod-world-safe-locs`: no script names, no content; the Tortoise dbc numbers differ from 1.12) + the `mod-spells-*` modules (spells have no rows; without them the core's own spell scripts would run) |
-| `cpp` | `-DMODULES=disabled -DMCM_CPP_COMPILES=ON` | core + only the modules listed in `<source>/modules/COMPILES.txt` |
-| `both` | `-DMODULES=disabled -DMCM_CPP_COMPILES=ON -DMODULE_MOD_TORTOISE_DB_SCRIPTS=dynamic` | rows DLL + the `COMPILES.txt` list |
+| `rows` | the same as `all` | the same as `all`: core + every module under `modules/`; the content modules run with their C++ off (`<module>.Cpp = 0`) |
+
+The binaries do not depend on the selection: one `mangosd` and one set of module DLLs serve `rows` and `all`; only the
+module configs and the world database differ. Spell, game-system and infrastructure modules
+(`$script:RowsSpellModules`, `$script:RowsSystemModules`, `$script:InfrastructureModules` and their `ROWS_*` /
+`INFRASTRUCTURE_MODULES` twins) are no content: they run the same in both.
+
+### A rows install from a cpp build (`-NoBuild` / `--no-build`)
+
+The second install takes the same `source_dir` (same commit), `build_dir`, `bots`, `bots_dir` and `vcpkg_prefix`, and its
+own `server_dir`, database names and ports. It needs an empty `modules.off` (`rows` takes none), so the first build must
+not have switched off a spell, game-system or infrastructure module: its DLL would be missing. With extraction on, the
+first build must have built the extractors.
 
 `<NAME>` is the folder name upper-cased with every non-alphanumeric character turned
 into `_` (`mod-world-safe-locs` -> `MODULE_MOD_WORLD_SAFE_LOCS`), the core CMake rule.
@@ -29,22 +41,34 @@ keeps a stale per-module cache value.
 
 ### modules.off
 
-`"modules": { "off": ["mod-lab", "mod-probe"] }` switches single modules off. It applies
-only to `selection` = `all`; a non-empty list with any other selection is an error.
+`"modules": { "off": ["mod-deadmines", "mod-lab"] }` switches single modules off. It applies
+to `selection` = `all`, `both` and `cpp`; a non-empty list with `mcm` or `rows` is an error.
 Names are folder names under `modules/`, matched case-sensitively; an unknown name is an
-error (a typo must not leave a module on). An off module is not built, its DLL is removed
-from `<server_dir>/bin/modules` if an earlier install put it there, its config is not
-copied, and its `data/sql` is not applied.
+error (a typo must not leave a module on).
 
-### COMPILES.txt
+- A content module (dungeon, raid, zone, event, battleground) is built with its C++ off
+  (`<module>.Cpp = 0` in its config): its database rows run. The script names of its C++ AI are
+  cleared and its `*.rows.sql` is applied.
+- Any other module has no rows form: it is not built, its DLL is removed from
+  `<server_dir>/bin/modules` if an earlier install put it there, its config is not copied, and
+  its `data/sql` is not applied.
 
-`modules/COMPILES.txt` is the legacy allow-list read only by `-DMCM_CPP_COMPILES=ON`
-(selections `cpp` and `both`). An empty list there means "no C++ module". Selection
-`all` ignores the file: "every module" is the default and the off list is the only way
-to exclude one.
+### Module states on an installed server
 
-The module target of a folder `mod-foo` is `mod_mod-foo` (`mod_` + folder name) and its
-Windows output is `<source>/bin/modules/Release/mod-foo.dll`.
+A content module is in one of three states: `on` (C++), `rows` (C++ off, its rows run) or
+`disabled` (its content is gone). `module_state.py` switches them without a compile or a reinstall,
+then the world server is restarted once:
+
+    MYSQL_PWD=... python tools/testlab_pipeline/module_state.py --db-repo <db_repo> --world <prefix>_world \
+        --conf-dir <server_dir>/etc/modules --port <port> --set mod-deadmines=rows
+
+It writes `<module>.Enable` and `<module>.Cpp` into the config. Editing those two by hand does not
+change the world data. `--dry-run` lists the tables that would change.
+
+### Combined installation: C++ first, rows for the rest
+
+`all`, `cpp` and `both` build the same modules; C++ runs everywhere it is not switched off. With selection `both` the rows no
+module carries (engine fixes) are applied too. With nothing off, `all` and `cpp` add nothing to the converted world.
 
 ## Bots flag
 
@@ -191,7 +215,7 @@ module DLLs under `<source>/bin/modules/Release/`.
   of 1000 and above, target ids 128 and above and script commands that only
   `mod-tortoise-db-scripts` registers, and the rows package is applied with it. The
   installer therefore refuses the run in preflight (and in `-CheckOnly` / `--check-only`)
-  when the module is not selected: selection `cpp` or `mcm`, or `mod-tortoise-db-scripts` in
+  when the module is not selected: selection `mcm`, or `mod-tortoise-db-scripts` in
   `modules.off`. Message: `The rows package needs mod-tortoise-db-scripts (it registers the
   condition types, target types and script commands the package uses). Use selection all,
   rows or both without modules.off for it, or world source stock for a world without the
@@ -199,12 +223,13 @@ module DLLs under `<source>/bin/modules/Release/`.
 
   | selection | `modules.off` | `repo` / `dump` | `stock` |
   |---|---|---|---|
-  | `all` | without the rows module | supported | accepted, rows package imported |
-  | `all` | with `mod-tortoise-db-scripts` | refused | accepted, rows package not imported |
-  | `rows`, `both` | (not allowed) | supported | accepted, rows package imported |
-  | `cpp`, `mcm` | (not allowed) | refused | accepted, rows package not imported |
+  | `all`, `cpp`, `both` | without the rows module | supported | accepted, rows package imported |
+  | `all`, `cpp`, `both` | with `mod-tortoise-db-scripts` | refused | accepted, rows package not imported |
+  | `rows` | (not allowed) | supported | accepted, rows package imported |
+  | `mcm` | (not allowed) | refused | accepted, rows package not imported |
 
-  The supported worlds are selection `all`, `rows` and `both` with the rows module (`both` proven on Windows by a real install: 35/35 modules, boot gate 0 unexplained errors and warnings); `cpp` and `mcm` stay rejected with a converted world. A world on stock
+  Stand-in rows for switched-off modules are applied on the `repo` route only; on a `dump` or `stock` world they are not.
+  A world on stock
   data with C++ modules (data source stock) is unsupported: the raid modules depend on the
   Tortoise data.
   No C++ module has a build or link dependency on `mod-tortoise-db-scripts`. Three use rows
@@ -228,7 +253,7 @@ gates and the summary says the install is unchecked.
 | `carry_src` | `carry_src.py check` and `origin` | dump with `gates.carry_source_db` |
 | `bots_rows_excluded` | no `creature_template`/`creature` rows 95000-95067 | bots off (always) |
 | `bg_safe_locs` | `bg_safe_locs.py check --dbc <data_dir>/dbc/WorldSafeLocs.dbc` | after the module SQL |
-| `areatrigger_scripts_bound` | `areatrigger_scripts_bound.py --source-roots <source>/src/scripts <source>/modules`; FAIL when a registered area-trigger script name with a `scripted_areatrigger` row is not in `areatrigger_template.script_name` | after the module SQL |
+| `areatrigger_scripts_bound` | `areatrigger_scripts_bound.py --source-roots <source>/src/scripts <source>/modules`; FAIL when a registered area-trigger script name with a `scripted_areatrigger` row is not in `areatrigger_template.script_name`; with `--cpp-off` (modules run by rows) such a name of a C++-off module passes when an `areatrigger_generic_script` row or template `script_id` covers the trigger, and fails when none does | after the module SQL |
 | `conf_lab_keys` | `conf_lab_keys.py <etc/mangosd.conf>` (beside the installer, reads only the conf; also usable on any lab conf); FAIL names each key with expected and actual; prints a `GATE_JSON` line | after the server layout |
 | `boot_gate` | `boot_gate.py` with the generated `etc/mangosd.conf`, the staged `mangosd.exe`, the world port | after the server layout; PASS needs `World initialized.` and a `Loaded dynamic module` line per selected module; `boot_max_errors` (default 0, a negative value is refused; the gate FAILs when the unexplained ERROR count is above it, and the detail also prints `unexplained warnings N`, a plain number that does not fail the gate yet) |
 
@@ -236,7 +261,7 @@ gates and the summary says the install is unchecked.
 
 A gate that reads tables a content module creates runs only when that module is in the selection
 (`selected_modules`: `rows` = `mod-tortoise-db-scripts`; `all` = every module not in `modules.off`;
-`mcm` = none; `cpp`/`both` as built). Otherwise it is `SKIP` with the detail
+`mcm` = none; `cpp`/`both` = `all`). Otherwise it is `SKIP` with the detail
 `module <folder> not in the selection`, never a FAIL for tables nobody created. Both installers carry the same
 table (`Get-GateModuleNeeds` / `gate_module_needs`); a gate not listed reads the base world or the source
 tree and always runs (`carry_src`, `generic_spell_ai`, `health_exact`,
@@ -364,19 +389,17 @@ host with selection `all`. It requires `pwsh` for the PowerShell companion scrip
 build outputs live under `<build_dir>`, not `<source>/bin/Release`. It must never include
 secrets in logs and must not run destructive commands outside the configured paths/prefix.
 
-## Raid script names
+## Stand-in rows
 
-The rows package files `53_raid_script_name_shadow.sql` and `54_raid_script_name_shadow_module_scripts.sql` clear the script names that
-`49`-`52` set on raid creatures, so that a rows-only world (selection `rows`) runs the rows and no name points to a script nobody registered.
-With selection `all` the raid modules are built and register those names: both installers skip 53 and 54 and the names stay set. A raid module
-listed in `modules.off` of selection `all` leaves its names without a script; `tools/testlab_pipeline/module_script_names.py` clears them.
-
-Over the converted world the installers also apply the rows of Tortoise's row packages: selection `rows` the package files 63 and 64,
-selection `both` file 63 only (file 64 holds the dungeons and zones its C++ modules run), selection `all` neither. A module added to or
-removed from `modules/COMPILES.txt` moves its rows between the two files.
+The converted world is a C++ world. The rows that run a content module without its C++ are the module's own
+`data/sql/world/*.rows.sql`, applied only where the module's C++ is off (selection `rows`: every content module; `all`, `cpp`,
+`both`: the content modules in `modules.off`). Selection `rows` also applies package files 65, 53, 54, 63, 66 and 64, and `both`
+applies the rows no module carries (`<db_repo>/tools/db/standin_rows.py --no-module`). To change a state after the installation
+use `module_state.py` (above).
 
 ### Names of modules that are not built
 
 The world data names the script of every Tortoise module. Step 05a (`unbuilt_script_names.py`) clears, in the tables the core reads, the names that
 only a module not built into this install registers (names the legacy tree under `src/` or a built module registers stay). Selection `all` builds
-every module, so there it clears only what `modules.off` removes. The legacy tree itself is always compiled (`USE_SCRIPTS=OFF` does not link).
+every module, so there it clears only what `modules.off` removes. A name of a switched-off module is cleared even where the legacy
+tree under `src/` also carries it, so that the rows run. The legacy tree itself is always compiled (`USE_SCRIPTS=OFF` does not link).

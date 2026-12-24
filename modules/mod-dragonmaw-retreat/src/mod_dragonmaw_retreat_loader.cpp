@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_dragonmaw_retreat
 {
@@ -23,11 +24,14 @@ void Addmod_dragonmaw_retreatScripts()
         sLog.outString("[mod-dragonmaw-retreat] disabled by mod-dragonmaw-retreat.Enable -- no script registered");
         return;
     }
-    mod_dragonmaw_retreat::AddSC_boss_bogpaw_truthsay();
-    mod_dragonmaw_retreat::AddSC_boss_gowlfang();
-    mod_dragonmaw_retreat::AddSC_boss_halgan_redbrand();
-    mod_dragonmaw_retreat::AddSC_boss_searistrasz();
-    mod_dragonmaw_retreat::AddSC_boss_zuluhed_the_whacked();
-    mod_dragonmaw_retreat::AddSC_instance_dragonmaw_retreat();
+    if (ModuleCppEnabled("mod-dragonmaw-retreat"))
+    {
+        mod_dragonmaw_retreat::AddSC_boss_bogpaw_truthsay();
+        mod_dragonmaw_retreat::AddSC_boss_gowlfang();
+        mod_dragonmaw_retreat::AddSC_boss_halgan_redbrand();
+        mod_dragonmaw_retreat::AddSC_boss_searistrasz();
+        mod_dragonmaw_retreat::AddSC_boss_zuluhed_the_whacked();
+        mod_dragonmaw_retreat::AddSC_instance_dragonmaw_retreat();
+    }
     sLog.outString("[mod-dragonmaw-retreat] Dragonmaw Retreat's scripts registered from the module");
 }

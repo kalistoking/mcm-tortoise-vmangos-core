@@ -348,6 +348,8 @@ void instance_blackrock_spire::OnCreatureCreate(Creature* pCreature)
             break;
         case NPC_LORD_VICTOR_NEFARIUS:
             m_uiNefariusGUID = pCreature->GetGUID();
+            // Here he only talks and walks: nobody selects him and he fights nobody.
+            pCreature->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_IMMUNE_TO_PLAYER);
             break;
         case NPC_REND_BLACKHAND:
             if (!m_uiRendGUID) // only save the original Rend

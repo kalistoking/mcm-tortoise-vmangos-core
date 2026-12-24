@@ -54,7 +54,6 @@
 #include "GridSearchers.h"
 #include "ThreadPool.h"
 #include "AuraRemovalMgr.h"
-#include "world/world_event_wareffort.h"
 #include "CreatureGroups.h"
 #include "CreatureEventAI.h"
 #include "Geometry.h"
@@ -64,6 +63,8 @@
 #include "Mcm/McmHookCall.h"
 #include "Mcm/McmStore.h"
 #include "ServerTraceTest.h"
+#include "Util.h"
+#include "Utilities/Random.h"
 
 Map::~Map()
 {
@@ -2011,10 +2012,7 @@ void Map::RemoveAllObjectsInRemoveList()
 
 bool Map::HaveRealPlayers() const
 {
-    for (const auto& itr : m_mapRefManager)
-        if (!itr.getSource()->IsBot())
-            return true;
-    return false;
+    return !m_mapRefManager.isEmpty();
 }
 
 uint32 Map::GetPlayersCountExceptGMs() const

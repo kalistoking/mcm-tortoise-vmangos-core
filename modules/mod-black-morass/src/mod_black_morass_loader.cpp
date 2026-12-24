@@ -3,6 +3,7 @@
 // The legacy Script + RegisterSelf registers each under the script_name the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_black_morass
 {
@@ -21,10 +22,13 @@ void Addmod_black_morassScripts()
         sLog.outString("[mod-black-morass] disabled by mod-black-morass.Enable -- no script registered");
         return;
     }
-    mod_black_morass::AddSC_black_morass_trash();
-    mod_black_morass::AddSC_boss_chronormu();
-    mod_black_morass::AddSC_boss_gerastrasz();
-    mod_black_morass::AddSC_instance_black_morass();
-    mod_black_morass::AddSC_black_morass_neto();
+    if (ModuleCppEnabled("mod-black-morass"))
+    {
+        mod_black_morass::AddSC_black_morass_trash();
+        mod_black_morass::AddSC_boss_chronormu();
+        mod_black_morass::AddSC_boss_gerastrasz();
+        mod_black_morass::AddSC_instance_black_morass();
+        mod_black_morass::AddSC_black_morass_neto();
+    }
     sLog.outString("[mod-black-morass] Black Morass's scripts registered from the module");
 }

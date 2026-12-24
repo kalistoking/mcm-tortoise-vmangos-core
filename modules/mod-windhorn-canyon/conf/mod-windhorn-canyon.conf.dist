@@ -5,8 +5,16 @@
 [ModuleConf]
 
 # mod-windhorn-canyon.Enable
-#     Register Windhorn Canyon's scripts -- Narlgom and Champion Rotag, Chieftain Shalk Blackwind, the Storm Guardian. When 0 the module registers nothing: the
-#     world database still names the scripts, and Windhorn Canyon runs as with no module at all --
-#     Narlgom, Rotag and Shalk on their rows alone; the Storm Guardian has no rows yet (its residues are not carried yet) and dies with no residue.
+#     Register Windhorn Canyon's scripts -- Narlgom and Champion Rotag, Chieftain Shalk Blackwind, the Storm Guardian.
+#     1: the module is on. 0: the module is disabled, its content is gone.
+#     On an installed server change it with tools/testlab_pipeline/module_state.py
+#     (--set mod-windhorn-canyon=disabled|on|rows), which also changes the world data,
+#     and restart the server once.
 #     Default: 1
 mod-windhorn-canyon.Enable = 1
+
+# mod-windhorn-canyon.Cpp
+#     1: the module's creature, instance, gossip and object scripts run in C++.
+#     0: its C++ is off and the module's database rows run them; the content stays.
+#     Change it with module_state.py (--set mod-windhorn-canyon=rows|on), then restart once.
+mod-windhorn-canyon.Cpp = 1

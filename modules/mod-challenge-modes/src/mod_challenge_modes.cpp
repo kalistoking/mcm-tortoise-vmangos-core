@@ -13,6 +13,8 @@
 #include <sstream>
 #include "Config/Config.h"
 #include <cstdlib>
+#include "ScriptObjects.h"
+#include "Mcm/McmHooks.h"
 
 namespace mod_challenge_modes
 {
@@ -338,6 +340,35 @@ namespace mod_challenge_modes
     };
 }
 
+namespace
+{
+class LunaticSeams : public WorldScript
+{
+public:
+    LunaticSeams() : WorldScript("mod-challenge-modes_LunaticSeams") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args)
+            return false;
+        switch (id)
+        {
+            case MCM_HOOK_AREATRIGGER_LEVEL:
+            {
+                if (args->size < sizeof(McmHookAreaTriggerLevel))
+                    return false;
+                auto* h = static_cast<McmHookAreaTriggerLevel*>(const_cast<McmHookArgs*>(args));
+                // characters in the Lunatic challenge (spell 57736) may enter the low dungeons at any level
+                if ((h->map_id == 36 || h->map_id == 43 || h->map_id == 389 || h->map_id == 822) && static_cast<Player*>(h->player)->HasSpell(57736))
+                    h->waive = 1;
+                return true;
+            }
+        }
+        return false;
+    }
+};
+}
+
 void Addmod_challenge_modesScripts()
 {
     if (!sConfig.GetBoolDefault("mod-challenge-modes.Enable", true))
@@ -354,5 +385,7 @@ void Addmod_challenge_modesScripts()
     McmWantHook(MCM_HOOK_UNIT_KILLED);
     new mod_challenge_modes::ChallengePlayer();
     new mod_challenge_modes::ChallengeWorld();
+    McmWantHook(MCM_HOOK_AREATRIGGER_LEVEL);
+    new LunaticSeams();
     sLog.outString("[mod-challenge-modes] create-screen challenges, XP rules, War mode PvP and equip rules registered");
 }

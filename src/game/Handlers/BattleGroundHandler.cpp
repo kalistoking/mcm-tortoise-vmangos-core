@@ -30,7 +30,6 @@
 #include "Object.h"
 #include "Chat.h"
 #include "BattleGroundMgr.h"
-#include "BattleGroundWS.h"
 #include "BattleGround.h"
 #include "Language.h"
 #include "ScriptMgr.h"
@@ -103,9 +102,10 @@ void WorldSession::RequestBgJoinQueue(ObjectGuid battlemaster, uint32 instanceId
         ProcessAnticheatAction("PassiveAnticheat", "Attempt to queue for invalid BG type", CHEAT_ACTION_LOG | CHEAT_ACTION_REPORT_GMS);
         return;
     }
-    if (bgTypeId == BATTLEGROUND_AV && joinAsGroup)
+    BattleGround const* bgTemplateOfType = sBattleGroundMgr.GetBattleGroundTemplate(bgTypeId);
+    if (joinAsGroup && bgTemplateOfType && !bgTemplateOfType->AllowsGroupJoin())
     {
-        ProcessAnticheatAction("PassiveAnticheat", "Attempt to queue for AV as group", CHEAT_ACTION_LOG | CHEAT_ACTION_REPORT_GMS);
+        ProcessAnticheatAction("PassiveAnticheat", "Attempt to queue as group for a battleground without group join", CHEAT_ACTION_LOG | CHEAT_ACTION_REPORT_GMS);
         return;
     }
 
@@ -293,32 +293,18 @@ void WorldSession::HandleBattleGroundPlayerPositionsOpcode(NullClientPacket cons
     }
     data.put<uint32>(countPos, count);
 
-    switch (bg->GetTypeID())
+    Player* pFlagCarrier = nullptr;
+    ObjectGuid const flagCarrierGuid = bg->GetFlagCarrierGuid(_player->GetTeam());
+    if (!flagCarrierGuid.IsEmpty())
+        pFlagCarrier = sObjectMgr.GetPlayer(flagCarrierGuid);
+
+    data << uint8(pFlagCarrier ? 1 : 0);
+
+    if (pFlagCarrier)
     {
-        case BATTLEGROUND_WS:
-        {
-            Player* pFlagCarrier;
-            if (_player->GetTeam() == ALLIANCE)
-                pFlagCarrier = sObjectMgr.GetPlayer(((BattleGroundWS*)bg)->GetHordeFlagPickerGuid());
-            else
-                pFlagCarrier = sObjectMgr.GetPlayer(((BattleGroundWS*)bg)->GetAllianceFlagPickerGuid());
-
-            data << uint8(pFlagCarrier ? 1 : 0);
-
-            if (pFlagCarrier)
-            {
-                data << ObjectGuid(pFlagCarrier->GetObjectGuid());
-                data << float(pFlagCarrier->GetPositionX());
-                data << float(pFlagCarrier->GetPositionY());
-            }
-            break;
-        }
-        default:
-        {
-            // other battlegrounds don't have flag carriers
-            data << uint8(0);
-            break;
-        }
+        data << ObjectGuid(pFlagCarrier->GetObjectGuid());
+        data << float(pFlagCarrier->GetPositionX());
+        data << float(pFlagCarrier->GetPositionY());
     }
 
     SendPacket(&data);

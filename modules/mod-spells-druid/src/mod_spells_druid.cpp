@@ -12,6 +12,8 @@
 #include "SpellModifier.h"
 #include <algorithm>
 #include <cstdlib>
+#include "ScriptObjects.h"
+#include "Mcm/McmHooks.h"
 
 namespace mod_spells_druid
 {
@@ -1172,6 +1174,108 @@ struct spell_druid_cenarion_blessing : public AuraScript
 
 } // namespace mod_spells_druid
 
+namespace
+{
+class DruidSeams : public WorldScript
+{
+public:
+    DruidSeams() : WorldScript("mod-spells-druid_DruidSeams") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args)
+            return false;
+        switch (id)
+        {
+            case MCM_HOOK_SHAPESHIFT_DISPLAY:
+            {
+                if (args->size < sizeof(McmHookShapeshiftDisplay))
+                    return false;
+                auto* h = static_cast<McmHookShapeshiftDisplay*>(const_cast<McmHookArgs*>(args));
+                Unit* unit = static_cast<Unit*>(h->unit);
+                struct GlyphDisplay { ShapeshiftForm form; uint32 glyph; uint32 alliance; uint32 horde; };
+                static GlyphDisplay const glyphs[] =
+                {
+                    { FORM_CAT,       53002, 11444, 10054 },        // Frostsaber
+                    { FORM_TRAVEL,    53005,  1992,  2161 },        // Forest Stag
+                    { FORM_AQUA,      53026,  4591,  4591 },        // Orca
+                    { FORM_BEAR,      53008, 19168, 19169 },        // Ice Bear
+                    { FORM_DIREBEAR,  53008, 19168, 19169 },
+                    { FORM_MOONKIN,   53020, 12237, 12237 },        // Frostkin
+                    { FORM_BEAR,      53011, 20405, 20406 },        // Emerald Bear
+                    { FORM_DIREBEAR,  53011, 20405, 20406 },
+                    { FORM_MOONKIN,   53014, 20408, 20409 },        // Dreamkin
+                    { FORM_CAT,       53017, 20410, 20410 },        // Panther
+                    { FORM_TRAVEL,    36521, 20611, 20611 },        // White Stag
+                    { FORM_NEW_TREE,  57571, 18031, 18031 },        // Arcane Treant
+                    { FORM_NEW_TREE,  50923, 18030, 18030 },        // Autumn Treant
+                    { FORM_NEW_TREE,  50926, 18029, 18029 },        // Golden Treant
+                    { FORM_NEW_TREE,  50929,  6351,  6351 },        // Withered Treant
+                    { FORM_MOONKIN,   53023,     0,     0 },        // Moon: the own model
+                };
+
+                for (auto const& glyph : glyphs)
+                {
+                    if (glyph.form != ShapeshiftForm(h->form) || !unit->HasAura(glyph.glyph))
+                        continue;
+
+                    h->display_id = Player::TeamForRace(unit->GetRace()) == ALLIANCE ? glyph.alliance : glyph.horde;
+                    if (!h->display_id)
+                        h->display_id = unit->GetNativeDisplayId();
+                    break;
+                }
+                return true;
+            }
+            case MCM_HOOK_SHAPESHIFT_SPELLS:
+            {
+                if (args->size < sizeof(McmHookShapeshiftSpells))
+                    return false;
+                auto* h = static_cast<McmHookShapeshiftSpells*>(const_cast<McmHookArgs*>(args));
+                // Tree of Life Form: its aura and its passive
+                if (ShapeshiftForm(h->form) == FORM_NEW_TREE)
+                {
+                    h->spell1 = 45707;
+                    h->spell2 = 45706;
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+};
+}
+
+namespace
+{
+class DruidCritAuras : public WorldScript
+{
+public:
+    DruidCritAuras() : WorldScript("mod-spells-druid_DruidCritAuras") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args)
+            return false;
+        switch (id)
+        {
+            case MCM_HOOK_AURA_CRIT_BONUS:
+            {
+                if (args->size < sizeof(McmHookAuraCritBonus))
+                    return false;
+                auto* h = static_cast<McmHookAuraCritBonus*>(const_cast<McmHookArgs*>(args));
+                // Leader of the Pack and Moonkin Aura gain 1% from a caster with Moonclaw
+                if (h->spell_id == 24932 || h->spell_id == 24907)
+                    if (Unit* caster = static_cast<Unit*>(h->caster))
+                        if (caster->HasAura(45851))
+                            h->amount += 1;
+                return true;
+            }
+        }
+        return false;
+    }
+};
+}
+
 // Tortoise spell_druid.cpp:1095 (AddSC_druid_spell_scripts)
 void Addmod_spells_druidScripts()
 {
@@ -1207,5 +1311,10 @@ void Addmod_spells_druidScripts()
     RegisterAuraScript("spell_druid_glyph_of_the_moon", &GetAuraScript<spell_druid_glyph_of_the_moon>);
     RegisterAuraScript("spell_druid_primal_fury", &GetAuraScript<spell_druid_primal_fury>);
     RegisterAuraScript("spell_druid_cenarion_blessing", &GetAuraScript<spell_druid_cenarion_blessing>);
+    McmWantHook(MCM_HOOK_SHAPESHIFT_DISPLAY);
+    McmWantHook(MCM_HOOK_SHAPESHIFT_SPELLS);
+    new DruidSeams();
+    McmWantHook(MCM_HOOK_AURA_CRIT_BONUS);
+    new DruidCritAuras();
     sLog.outString("[mod-spells-druid] Tortoise druid spell scripts registered from the module");
 }

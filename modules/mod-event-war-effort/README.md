@@ -15,12 +15,11 @@ Taken from the core:
   (`WarEffortGossipText`) and the supply-pile game object tiers (`GOBars`, `GOCooking`, `GOHerbs`,
   `GOSkins`, `GOBandages`); they are now `src/war_effort_collector.h` here.
 
-What stays in the core, on purpose: `src/scripts/events/war_effort_state.*` -- the event's stages,
-the resource objectives and their world states, the stock lookups, the auto-complete, the gong, the
-`.wareffort`, `.wareffortget` and `.wareffortset` commands and the world-state packet. The core calls
-them from `HardcodedEvents.cpp`, `Player.cpp` and `Commands.cpp` and cannot link to a module; the
-module's scripts read and write the same state through the core's exports (`GetTeamStock`,
-`GetSharedSavedVar`, `GetActiveTransportEvent`, the objective tables).
+Nothing of the event stays in the core. The module also holds the stages and the scheduler, the
+resource objectives and their world states, the stock lookups, the auto-complete, the gong and the
+`.wareffort`, `.wareffortget` and `.wareffortset` commands; its config keys are
+`Rate.WarEffortResourceComplete` and `WarEffortResourceCompletePeriod`. The core only offers the
+generic hooks (commands, player world states, world events).
 
 ## The switch
 
@@ -45,14 +44,7 @@ GuardAI / NullCreatureAI).
 | npc_aqwar_ch_attack | 21010 "AQ War Cenarion Hold Wave Trigger" (1 spawn) | no Cenarion Hold waves: 12 waves of 8 (5/6 Colossal Anubisath 15743, 1/6 Qiraji Destroyer 15744), the first 60 s after spawn, then every 15 min |
 | npc_aqwar_saurfang | 987000 High Overlord Saurfang (1 spawn) | the CH-attack warning (-1780300), the final-battle speech (-1780301..-1780310), the world text -1780311, the 12-point march to the gate, his spells (Execute, Mortal Strike, Cleave, Charge, Thunder Clap, Saurfang's Rage, Battle Shout) |
 
-The event itself with the module off: the stage machine runs unchanged (HardcodedEvents: collection
--> ready -> move 1-5 -> gong wait -> gong rung -> battle -> CH attack -> final battle -> complete),
-the game events start and stop on its timers, the gates open on the gong, the resource counters
-still reach every client (the world-state packet in `Player.cpp`), and `.wareffort`,
-`.wareffortget`, `.wareffortset` work. But the collection stage advances only through the core's
-auto-complete (`CONFIG_FLOAT_RATE_WAR_EFFORT_RESOURCE` per `CONFIG_UINT32_WAR_EFFORT_AUTOCOMPLETE_PERIOD`)
-or a GM `.wareffortset`, never through players' turn-ins; and the battle stages have their events
-but no fight -- no waves, no troop movement, no Saurfang.
+With the module off there is no event: no stages, no world states, no `.wareffort` commands.
 
 ## Source
 

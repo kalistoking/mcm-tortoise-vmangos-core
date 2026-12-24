@@ -1,0 +1,11 @@
+###################################################################################################
+# mod-guards module configuration
+###################################################################################################
+
+[ModuleConf]
+
+# mod-guards.Enable
+#     Guard posts: a civilian attacked in a town yells and a guard of that town comes. When 0 the
+#     civilian only calls a guard that already stands within 50 yards.
+#     Default: 1
+mod-guards.Enable = 1

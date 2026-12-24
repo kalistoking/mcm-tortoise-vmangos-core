@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_northwind
 {
@@ -18,6 +19,9 @@ void Addmod_zone_northwindScripts()
         sLog.outString("[mod-zone-northwind] disabled by mod-zone-northwind.Enable -- no script registered");
         return;
     }
-    mod_zone_northwind::AddSC_northwind();
+    if (ModuleCppEnabled("mod-zone-northwind"))
+    {
+        mod_zone_northwind::AddSC_northwind();
+    }
     sLog.outString("[mod-zone-northwind] Northwind's scripts registered from the module");
 }

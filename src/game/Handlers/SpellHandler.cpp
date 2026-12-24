@@ -31,6 +31,7 @@
 #include "GameObject.h"
 #include "Map.h"
 #include "ScriptMgr.h"
+#include "Mcm/McmHookCall.h"
 
 using namespace Spells;
 
@@ -295,9 +296,14 @@ void WorldSession::HandleCastSpellOpcode(WorldPackets::Spell::CastSpell const& p
             DoLootRelease(lootGuid);
     }
 
-    // Plainsrunning ends when a tauren casts anything that is not castable while mounted
-    if (_player->GetRace() == RACE_TAUREN && !spellInfo->HasAttribute(SPELL_ATTR_ALLOW_WHILE_MOUNTED))
-        _player->RemoveAurasDueToSpell(12566);
+    if (McmHookWanted(MCM_HOOK_PLAYER_CAST_REQUEST))
+    {
+        McmHookPlayerCastRequest hook;
+        McmHookInit(hook, MCM_HOOK_PLAYER_CAST_REQUEST);
+        hook.player = _player;
+        hook.spell_info = spellInfo;
+        McmFireHook(hook);
+    }
 
     Spell* spell = new Spell(_player, spellInfo, false, ObjectGuid(), nullptr, packet.targets.getUnitTarget());
 

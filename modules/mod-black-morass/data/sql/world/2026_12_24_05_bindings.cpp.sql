@@ -1,0 +1,21 @@
+-- Script names of this module's C++ AI: applied only where that C++ is on.
+UPDATE `creature_template` SET `script_name` = 'boss_chronar' WHERE `script_name` = '' AND `entry` IN (65113);
+UPDATE `creature_template` SET `script_name` = 'boss_chronormu' WHERE `script_name` = '' AND `entry` IN (50117);
+UPDATE `creature_template` SET `script_name` = 'boss_epochronos' WHERE `script_name` = '' AND `entry` IN (65116);
+UPDATE `creature_template` SET `script_name` = 'boss_gerastrasz' WHERE `script_name` = '' AND `entry` IN (50080);
+UPDATE `creature_template` SET `script_name` = 'boss_harbringer' WHERE `script_name` = '' AND `entry` IN (65114);
+UPDATE `creature_template` SET `script_name` = 'npc_antnormi' WHERE `script_name` = '' AND `entry` IN (65125);
+UPDATE `creature_template` SET `script_name` = 'npc_aqir_add' WHERE `script_name` = '' AND `entry` IN (65107, 65108, 65109);
+UPDATE `creature_template` SET `script_name` = 'npc_frostbitten_bronze_soldier' WHERE `script_name` = '' AND `entry` IN (50109);
+UPDATE `creature_template` SET `script_name` = 'npc_infinite_dragonspawn' WHERE `script_name` = '' AND `entry` IN (65100, 65127);
+UPDATE `creature_template` SET `script_name` = 'npc_infinite_riftguard' WHERE `script_name` = '' AND `entry` IN (65101);
+UPDATE `creature_template` SET `script_name` = 'npc_infinite_riftlord' WHERE `script_name` = '' AND `entry` IN (65105);
+UPDATE `creature_template` SET `script_name` = 'npc_infinite_riftweaver' WHERE `script_name` = '' AND `entry` IN (65102);
+UPDATE `creature_template` SET `script_name` = 'npc_infinite_timeripper' WHERE `script_name` = '' AND `entry` IN (65104);
+UPDATE `creature_template` SET `script_name` = 'npc_infinite_whelp' WHERE `script_name` = '' AND `entry` IN (65103);
+UPDATE `creature_template` SET `script_name` = 'npc_logistical_officer' WHERE `script_name` = '' AND `entry` IN (65130);
+UPDATE `creature_template` SET `script_name` = 'npc_mossheart' WHERE `script_name` = '' AND `entry` IN (65124);
+UPDATE `creature_template` SET `script_name` = 'npc_rotmaw' WHERE `script_name` = '' AND `entry` IN (65122);
+UPDATE `creature_template` SET `script_name` = 'npc_shade' WHERE `script_name` = '' AND `entry` IN (65117, 65118, 65119);
+UPDATE `creature_template` SET `script_name` = 'npc_swamp_mob' WHERE `script_name` = '' AND `entry` IN (65110, 65111, 65112);
+UPDATE `map_template` SET `script_name` = 'instance_black_morass' WHERE `script_name` = '' AND `entry` IN (269);

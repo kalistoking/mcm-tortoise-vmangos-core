@@ -66,10 +66,17 @@ static bool IsManaUser(Unit const* unit)
     return unit->GetPowerType() == POWER_MANA && unit->GetPowerPercent(POWER_MANA) >= 1.0f;
 }
 
-// Turtle's gnome and goblin race cars: their harmful spells target players, friend or foe
-static bool IsInRaceCar(Unit const* unit)
+// a module may let the unit's harmful spells target players, friend or foe
+static bool TargetsAnyPlayer(Unit* unit)
 {
-    return unit && (unit->GetMountID() == 2490 || unit->GetMountID() == 18320);
+    if (!unit || !McmHookWanted(MCM_HOOK_TARGETS_ANY_PLAYER))
+        return false;
+
+    McmHookTargetsAnyPlayer hook;
+    McmHookInit(hook, MCM_HOOK_TARGETS_ANY_PLAYER);
+    hook.unit = unit;
+    McmFireHook(hook);
+    return hook.any_player != 0;
 }
 
 Spell::Spell(Unit* caster, SpellEntry const* info, bool triggered, ObjectGuid originalCasterGUID, SpellEntry const* triggeredBy, Unit* victim, SpellEntry const* triggeredByParent):
@@ -619,11 +626,13 @@ SpellCastResult Spell::CheckScriptTargeting(SpellEffectIndex effIndex, uint32 ch
         /* For TARGET_GAMEOBJECT_SCRIPT_NEAR_CASTER makes DB targets optional not required for now
         * TODO: Makes more research for this target type
         */
-        if (targetMode != TARGET_GAMEOBJECT_SCRIPT_NEAR_CASTER ||
-            m_spellInfo->Id == 15958 || // Collect Rookery Egg
-            m_spellInfo->Id == 16447 || // Spawn Challenge to Urok
-            m_spellInfo->Id == 24973 // Clean Up Stink Bomb
-            )
+        McmHookSpellScriptGoRequired hook;
+        McmHookInit(hook, MCM_HOOK_SPELL_SCRIPT_GO_REQUIRED);
+        hook.spell_id = m_spellInfo->Id;
+        if (targetMode == TARGET_GAMEOBJECT_SCRIPT_NEAR_CASTER && McmHookWanted(MCM_HOOK_SPELL_SCRIPT_GO_REQUIRED))
+            McmFireHook(hook);
+
+        if (targetMode != TARGET_GAMEOBJECT_SCRIPT_NEAR_CASTER || hook.required)
         {
             // not report target not existence for triggered spells
             if (m_triggeredByAuraSpell || m_IsTriggeredSpell)
@@ -1753,7 +1762,7 @@ void Spell::DoSpellHitOnUnit(Unit* unit, uint32 effectMask)
         else
         {
             // for delayed spells ignore negative spells (after duel end) for friendly targets
-            if (m_delayed && !m_spellInfo->IsPositiveSpell() && !IsInRaceCar(m_casterUnit))
+            if (m_delayed && !m_spellInfo->IsPositiveSpell() && !TargetsAnyPlayer(m_casterUnit))
             {
                 pRealCaster->SendSpellMiss(unit, m_spellInfo->Id, SPELL_MISS_EVADE);
                 ResetEffectDamageAndHeal();
@@ -2383,14 +2392,14 @@ void Spell::SetTargetMap(SpellEffectIndex effIndex, uint32 targetMode, UnitList&
             float minDist = -1;
 
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_8_4
-            switch (m_spellInfo->Id)
+            if (McmHookWanted(MCM_HOOK_SPELL_TARGET_MIN_DISTANCE))
             {
-                // Shadow Storm
-                case 14297:
-                case 26546:
-                case 26555:
-                    minDist = 25.0f;
-                    break;
+                McmHookSpellTargetMinDistance hook;
+                McmHookInit(hook, MCM_HOOK_SPELL_TARGET_MIN_DISTANCE);
+                hook.spell_id = m_spellInfo->Id;
+                McmFireHook(hook);
+                if (hook.min_distance > 0)
+                    minDist = hook.min_distance;
             }
 #endif
 
@@ -2689,75 +2698,23 @@ void Spell::SetTargetMap(SpellEffectIndex effIndex, uint32 targetMode, UnitList&
         }
         case TARGET_ENUM_UNITS_ENEMY_IN_CONE_54:
         {
-            switch (m_spellInfo->Id)
+            McmHookSpellConeArc hook;
+            McmHookInit(hook, MCM_HOOK_SPELL_CONE_ARC);
+            hook.spell_id = m_spellInfo->Id;
+            if (McmHookWanted(MCM_HOOK_SPELL_CONE_ARC))
+                McmFireHook(hook);
+
+            if (hook.use_arc)
             {
-                case 24820:
-                case 24821:
-                case 24822:
-                case 24823:
-                case 24835:
-                case 24836:
-                case 24837:
-                case 24838:
-                {
-                    UnitList tempTargetUnitMap;
-                    FillAreaTargets(tempTargetUnitMap, radius, PUSH_SELF_CENTER, SPELL_TARGETS_AOE_DAMAGE);
+                UnitList tempTargetUnitMap;
+                FillAreaTargets(tempTargetUnitMap, radius, PUSH_SELF_CENTER, SPELL_TARGETS_AOE_DAMAGE);
 
-                    for (const auto itr : tempTargetUnitMap)
-                    {
-                        float angle;
-                        float arc;
-
-                        switch (m_spellInfo->Id)
-                        {
-                            case 24820:
-                                angle = 0.0f * M_PI_F / 4.0f;
-                                arc = 2.0f * M_PI_F / 3.0f;
-                                break;
-                            case 24821:
-                                angle = 1.0f * M_PI_F / 4.0f;
-                                arc = 2.0f * M_PI_F / 3.0f;
-                                break;
-                            case 24822:
-                                angle = 2.0f * M_PI_F / 4.0f;
-                                arc = 2.0f * M_PI_F / 3.0f;
-                                break;
-                            case 24823:
-                                angle = 3.0f * M_PI_F / 4.0f;
-                                arc = 2.0f * M_PI_F / 3.0f;
-                                break;
-                            case 24835:
-                                angle = -4.0f * M_PI_F / 4.0f;
-                                arc = 2.0f * M_PI_F / 3.0f;
-                                break;
-                            case 24836:
-                                angle = -3.0f * M_PI_F / 4.0f;
-                                arc = 2.0f * M_PI_F / 3.0f;
-                                break;
-                            case 24837:
-                                angle = -2.0f * M_PI_F / 4.0f;
-                                arc = 2.0f * M_PI_F / 3.0f;
-                                break;
-                            case 24838:
-                                angle = -1.0f * M_PI_F / 4.0f;
-                                arc = 2.0f * M_PI_F / 3.0f;
-                                break;
-                            default:
-                                angle = 0.0f;
-                                arc = M_PI_F / 2.0f;
-                                break;
-                        }
-
-                        if (m_caster->HasInArc(itr, arc, angle))
-                            targetUnitMap.push_back(itr);
-                    }
-
-                    break;
-                }
-                default:
-                    FillAreaTargets(targetUnitMap, radius, PUSH_IN_CONE, SPELL_TARGETS_AOE_DAMAGE);
-                    break;
+                for (const auto itr : tempTargetUnitMap)
+                    if (m_caster->HasInArc(itr, hook.arc, hook.angle))
+                        targetUnitMap.push_back(itr);
             }
+            else
+                FillAreaTargets(targetUnitMap, radius, PUSH_IN_CONE, SPELL_TARGETS_AOE_DAMAGE);
 
             break;
         }
@@ -2991,10 +2948,7 @@ void Spell::SetTargetMap(SpellEffectIndex effIndex, uint32 targetMode, UnitList&
                 targetUnitMap.push_back(currentTarget);
                 if (m_spellScript && !m_spellScript->OnSetTargetDestination(this, currentTarget))
                     break;                           // the script has set the destination
-                if (m_spellInfo->Id == 28863)        // Void Zone creature often end up below ground
-                    m_targets.setDestination(currentTarget->GetPositionX(), currentTarget->GetPositionY(), currentTarget->GetPositionZ()+0.3f);
-                else if (m_spellInfo->Id != 18392)   // Onyxia's Fireball - without a destination the spell uses its original spell visuals
-                    m_targets.setDestination(currentTarget->GetPositionX(), currentTarget->GetPositionY(), currentTarget->GetPositionZ());
+                m_targets.setDestination(currentTarget->GetPositionX(), currentTarget->GetPositionY(), currentTarget->GetPositionZ());
             }
             break;
         }
@@ -5733,7 +5687,7 @@ SpellCastResult Spell::CheckCast(bool strict)
                     if (!target_friendly_checked)
                     {
                         target_friendly_checked = true;
-                        if (IsInRaceCar(m_casterUnit))
+                        if (TargetsAnyPlayer(m_casterUnit))
                         {
                             if (!target->IsPlayer())
                                 return SPELL_FAILED_BAD_TARGETS;

@@ -22,6 +22,7 @@
 #include "Duration.h"
 
 #include <algorithm>
+#include "ModuleCpp.h"
 
 namespace mod_naxxramas
 {
@@ -493,10 +494,13 @@ struct spell_noth_curse_of_the_plaguebringer : public SpellScript
 void AddSC_boss_noth()
 {
     Script* NewScript;
-    NewScript = new Script;
-    NewScript->Name = "boss_noth";
-    NewScript->GetAI = &GetAI_boss_noth;
-    NewScript->RegisterSelf();
+    if (ModuleCppEnabled("mod-naxxramas"))
+    {
+        NewScript = new Script;
+        NewScript->Name = "boss_noth";
+        NewScript->GetAI = &GetAI_boss_noth;
+        NewScript->RegisterSelf();
+    }
 
     RegisterSpellScript("spell_noth_curse_of_the_plaguebringer", &GetSpellScript<spell_noth_curse_of_the_plaguebringer>);
 }

@@ -3,6 +3,7 @@
 #include "blackwing_lair.h"
 #include "blackwing_lair_test_scale.h"
 #include <cmath>
+#include "ModuleCpp.h"
 
 namespace mod_blackwing_lair
 {
@@ -782,15 +783,18 @@ void AddSC_boss_nefarian()
 {
     Script* p_NewScript;
 
-    p_NewScript = new Script;
-    p_NewScript->Name = "boss_nefarian";
-    p_NewScript->GetAI = &GetAI_boss_nefarian;
-    p_NewScript->RegisterSelf();
+    if (ModuleCppEnabled("mod-blackwing-lair"))
+    {
+        p_NewScript = new Script;
+        p_NewScript->Name = "boss_nefarian";
+        p_NewScript->GetAI = &GetAI_boss_nefarian;
+        p_NewScript->RegisterSelf();
 
-    p_NewScript = new Script;
-    p_NewScript->Name = "npc_corrupted_totem";
-    p_NewScript->GetAI = &GetAI_npc_corrupted_totem;
-    p_NewScript->RegisterSelf();
+        p_NewScript = new Script;
+        p_NewScript->Name = "npc_corrupted_totem";
+        p_NewScript->GetAI = &GetAI_npc_corrupted_totem;
+        p_NewScript->RegisterSelf();
+    }
 
     RegisterSpellScript("spell_nefarian_corrupted_totems", &GetSpellScript<spell_nefarian_corrupted_totems>);
     RegisterSpellScript("spell_shadow_flame_script", &GetSpellScript<spell_shadow_flame_script>);

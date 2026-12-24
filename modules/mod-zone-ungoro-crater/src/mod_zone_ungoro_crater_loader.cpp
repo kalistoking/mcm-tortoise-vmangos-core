@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_ungoro_crater
 {
@@ -18,6 +19,9 @@ void Addmod_zone_ungoro_craterScripts()
         sLog.outString("[mod-zone-ungoro-crater] disabled by mod-zone-ungoro-crater.Enable -- no script registered");
         return;
     }
-    mod_zone_ungoro_crater::AddSC_ungoro_crater();
+    if (ModuleCppEnabled("mod-zone-ungoro-crater"))
+    {
+        mod_zone_ungoro_crater::AddSC_ungoro_crater();
+    }
     sLog.outString("[mod-zone-ungoro-crater] Ungoro Crater's scripts registered from the module");
 }

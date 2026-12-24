@@ -36,8 +36,6 @@
 #include "BattleGroundMgr.h"
 #include "MapManager.h"
 #include "SocialMgr.h"
-#include "PlayerBotMgr.h"
-#include "PlayerBotAI.h"
 #include "Anticheat.h"
 #include "Language.h"
 #include "Chat.h"
@@ -78,7 +76,7 @@ WorldSession::WorldSession(uint32 id, std::shared_ptr<WorldSocket> sock, Account
     m_exhaustionState(0), m_createTime(time(nullptr)), m_previousPlayTime(0), m_logoutTime(0), m_inQueue(false),
     m_playerLoading(false), m_playerLogout(false), m_playerRecentlyLogout(false), m_playerSave(false), m_sessionDbcLocale(sWorld.GetAvailableDbcLocale(locale)),
     m_sessionDbLocaleIndex(sObjectMgr.GetIndexForLocale(locale)), m_latency(0), m_tutorialState(TUTORIALDATA_UNCHANGED), m_warden(nullptr), m_cheatData(nullptr),
-    m_bot(nullptr), m_clientOS(CLIENT_OS_UNKNOWN), m_clientPlatform(CLIENT_PLATFORM_UNKNOWN), m_gameBuild(0), m_verifiedEmail(true),
+    m_clientOS(CLIENT_OS_UNKNOWN), m_clientPlatform(CLIENT_PLATFORM_UNKNOWN), m_gameBuild(0), m_verifiedEmail(true),
     m_charactersCount(std::numeric_limits<uint32>::max()), m_characterMaxLevel(0), m_lastPubChannelMsgTime(0), m_moveRejectTime(0), m_masterPlayer(nullptr), m_receivedPacketType{},
     m_floodPacketsCount{}, m_tutorials{}
 {
@@ -91,7 +89,7 @@ WorldSession::~WorldSession()
 {
     // unload player if not unloaded
     if (_player)
-        LogoutPlayer(!m_bot || sPlayerBotMgr.IsSavingAllowed());
+        LogoutPlayer(true);
 
     // If have unclosed socket, close it
     if (m_socket)
@@ -144,8 +142,6 @@ void WorldSession::SendPacket(std::unique_ptr<ServerPacket const> packet)
 
     if (!m_socket)
     {
-        if (GetBot() && GetBot()->ai)
-            GetBot()->ai->OnPacketReceived(&buffer); // TODO Direct forward `ServerPacket` to bot in next PR
         return;
     }
 
@@ -173,8 +169,6 @@ void WorldSession::SendPacket(WorldPacket const* packet)
 
     if (!m_socket)
     {
-        if (GetBot() && GetBot()->ai)
-            GetBot()->ai->OnPacketReceived(packet);
         return;
     }
 
@@ -251,8 +245,6 @@ void WorldSession::SendMovementPacket(WorldPacket const* packet)
 
     if (!m_socket)
     {
-        if (GetBot() && GetBot()->ai)
-            GetBot()->ai->OnPacketReceived(packet);
         return;
     }
 
@@ -484,11 +476,7 @@ bool WorldSession::ForcePlayerLogoutDelay()
 {
     if (!sWorld.IsStopped() && GetPlayer() && GetPlayer()->FindMap() && GetPlayer()->IsInWorld())
     {
-        if (GetBot())
-        {
-            GetPlayer()->RemoveFromGroup();
-        }
-        else if (sWorld.getConfig(CONFIG_BOOL_FORCE_LOGOUT_DELAY))
+        if (sWorld.getConfig(CONFIG_BOOL_FORCE_LOGOUT_DELAY))
         {
             sLog.Player(this, LOG_CHAR, "LostSocket", LOG_LVL_BASIC, "");
             SetDisconnectedSession();
@@ -536,12 +524,6 @@ bool WorldSession::Update(PacketFilter& updater)
         m_analyser->LoadFromDB();
         m_analyser->Update();
 
-        if (m_bot != nullptr && m_bot->state == PB_STATE_OFFLINE)
-        {
-            LogoutPlayer(sPlayerBotMgr.IsSavingAllowed());
-            return false;
-        }
-
         // Cleanup socket pointer if needed
         if (m_socket && m_socket->IsClosing())
         {
@@ -581,14 +563,12 @@ bool WorldSession::Update(PacketFilter& updater)
             CheckPlayedTimeLimit(currTime);
 
         ///- If necessary, log the player out
-        bool const forceConnection = !sWorld.IsStopped() && sPlayerBotMgr.ForceAccountConnection(this);
+        bool const keptAlive = m_headless && !m_headlessStopped;
 
-        bool const keptAlive = m_bot != nullptr || (m_headless && !m_headlessStopped);
-
-        if ((!m_socket || (ShouldLogOut(currTime) && !m_playerLoading)) && !forceConnection && !keptAlive)
+        if ((!m_socket || (ShouldLogOut(currTime) && !m_playerLoading)) && !keptAlive)
             LogoutPlayer(true);
 
-        if (!m_socket && !forceConnection && !keptAlive)
+        if (!m_socket && !keptAlive)
             return false;                                       //Will remove this session from the world session map
     }
     else // Async map based update
@@ -607,7 +587,7 @@ bool WorldSession::Update(PacketFilter& updater)
 
 bool WorldSession::CanProcessPackets() const
 {
-    return ((m_socket && !m_socket->IsClosing()) || (_player && (m_bot || m_headless || sPlayerBotMgr.IsChatBot(_player->GetGUIDLow()))));
+    return ((m_socket && !m_socket->IsClosing()) || (_player && m_headless));
 }
 
 void WorldSession::ProcessPackets(PacketFilter& updater)
@@ -844,8 +824,12 @@ void WorldSession::LogoutPlayer(bool Save)
         // No SQL injection as AccountID is uint32
         static SqlStatementID id;
 
-        SqlStatement stmt = LoginDatabase.CreateStatement(id, "UPDATE `account` SET `current_realm` = ?, `online` = 0 WHERE `id` = ?");
-        stmt.PExecute(uint32(0), GetAccountId());
+        // the account's online state is the client's
+        if (!IsHeadless())
+        {
+            SqlStatement stmt = LoginDatabase.CreateStatement(id, "UPDATE `account` SET `current_realm` = ?, `online` = 0 WHERE `id` = ?");
+            stmt.PExecute(uint32(0), GetAccountId());
+        }
 
         // If the player is in a guild, update the guild roster and broadcast a logout message to other guild members
         if (Guild* guild = sGuildMgr.GetGuildById(_player->GetGuildId()))
@@ -964,8 +948,6 @@ void WorldSession::KickPlayer()
 {
     if (m_socket)
         m_socket->CloseSocket();
-    else if (m_bot)
-        m_bot->requestRemoval = true;
 }
 
 // Cancel channeling handler

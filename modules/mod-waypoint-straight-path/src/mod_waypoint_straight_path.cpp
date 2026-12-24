@@ -56,7 +56,44 @@ namespace
     };
 }
 
+namespace
+{
+class NoPathSeams : public WorldScript
+{
+public:
+    NoPathSeams() : WorldScript("mod-waypoint-straight-path_NoPathSeams") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args)
+            return false;
+        switch (id)
+        {
+            case MCM_HOOK_PATH_NOT_FOUND:
+            {
+                if (args->size < sizeof(McmHookPathNotFound))
+                    return false;
+                auto* h = static_cast<McmHookPathNotFound*>(const_cast<McmHookArgs*>(args));
+                // in these Tel'Abim areas creatures without a path go straight
+                Unit const* unit = static_cast<Unit*>(h->unit);
+                if (unit->GetMapId() != 1)
+                    return true;
+                uint32 zoneId = 0;
+                uint32 areaId = 0;
+                unit->GetZoneAndAreaId(zoneId, areaId);
+                if (zoneId == 5121 && (areaId == 5122 || areaId == 5128 || areaId == 5129))
+                    h->straight = 1;
+                return true;
+            }
+        }
+        return false;
+    }
+};
+}
+
 void Addmod_waypoint_straight_pathScripts()
 {
     new ModWaypointStraightPathWorld();
+    McmWantHook(MCM_HOOK_PATH_NOT_FOUND);
+    new NoPathSeams();
 }

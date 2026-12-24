@@ -1,7 +1,7 @@
 # mod-spells-special
 
 The Tortoise special, turtle and gameobject scripts (`spell_special.cpp`, `spells_turtle.cpp`, and the two gameobject
-scripts `go_wsg_flag` / `go_av_ryson_eye` of the battleground files) as one module for the MCM core. Needs core API
+battleground gameobject scripts are in the `mod-bg-*` modules) as one module for the MCM core. Needs core API
 minor 30 (spell hooks; OnCanCastNonCombatSpellInCombat of minor 28, Spell::ForceConsumeCastItem of minor 30) plus the
 exports of `sLockStore` and `TerrainInfo::IsOutdoors` (commit "exports: special", minor 27).
 
@@ -33,7 +33,6 @@ data), the Sunnyglade battleground NPCs (need a core battleground) and the boss 
 | `spell_flamethrower` | 25027 (1) | spell_special.cpp:345 | replaces core |
 | `spell_shadowmeld` | 20580 (1) | spell_special.cpp:364 | replaces core |
 | `spell_stoneform` | 20594 (1) | spell_special.cpp:379 | replaces core |
-| `spell_silithyst` | 29519 (1) | spell_special.cpp:389 | replaces core |
 | `spell_controlling_steam_tonk` | 24937 (1) | spell_special.cpp:416 | replaces core |
 | `spell_battleground_banner_open` | 21651 (1) | spell_special.cpp:441 | ported |
 | `spell_decoy_place_loot` | 25720 (1) | spell_special.cpp:498 | ported |
@@ -84,8 +83,6 @@ data), the Sunnyglade battleground NPCs (need a core battleground) and the boss 
 | `spell_turtle_mount_collection` | 46499 (1) | spells_turtle.cpp:1169 | not registered: provided by mod-collection-mount |
 | `spell_turtle_glyph_of_the_beastkeeper` | 57580 (1) | spells_turtle.cpp:1201 | ported (core Spell::ForceConsumeCastItem, API minor 30; inert while the core's MAX_PET_STABLES is 2: the cast is always refused with the Tortoise "unlock the third slot" notice) |
 | `spell_turtle_taming_quest_credit` | 44000,44002,44004,44006,44008,44010,4... (18) | spells_turtle.cpp:1245 | ported |
-| `go_wsg_flag` | GO 179830,179831 | battleground.cpp:212 | ported (GameObjectAI) |
-| `go_av_ryson_eye` | GO 178584 | battleground_alterac.cpp:3986 | ported (GameObjectAI) |
 
 Registered by the module: 51 ported new (spell_cast_in_combat and the three ForceConsumeCastItem scripts with API
 minors 28 and 30; gm_flight_mode and guild_house_teleport without a core change), 15 replace a script of the same name

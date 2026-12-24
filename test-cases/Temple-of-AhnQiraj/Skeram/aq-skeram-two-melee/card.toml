@@ -133,7 +133,7 @@ actions = [
   { wait = 1 },
   { say = ".bot invite Two" },   # FALLBACK: the group again, a new bind
   { wait = 2 },
-  { until = "if GetNumRaidMembers() > 0 then return true end if GetNumPartyMembers() > 0 then ConvertToRaid() end return false", every = 1, max = 20, mark = "rz" },   # FALLBACK: the party becomes a raid, so the bots may enter the raid map; asked again each second until the raid stands, since the bot joins the group a few seconds after .partybot load and a ConvertToRaid before that does nothing (zg-berserker the lab notes run 3: raid asked 5 s after the load, Two's own summons rejected for 28 s)
+  { until = "if GetNumRaidMembers() > 0 then return true end if GetNumPartyMembers() > 0 then ConvertToRaid() end return false", every = 1, max = 20, mark = "rz" },   # FALLBACK: the party becomes a raid, so the bots may enter the raid map; asked again each second until the raid stands, since the bot joins the group a few seconds after .bot add and a ConvertToRaid before that does nothing (zg-berserker the lab notes run 3: raid asked 5 s after the load, Two's own summons rejected for 28 s)
   { wait = 2 },
   { mark = "pt" },
   { say = ".revive Two" },   # FALLBACK

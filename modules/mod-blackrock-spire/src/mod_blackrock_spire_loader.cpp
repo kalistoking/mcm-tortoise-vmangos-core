@@ -4,6 +4,9 @@
 // unregistered Mother Smolderweb). The legacy Script + RegisterSelf registers each under the world database's script_name.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
+#include "ScriptObjects.h"
+#include "Mcm/McmHooks.h"
 
 namespace mod_blackrock_spire
 {
@@ -21,6 +24,31 @@ namespace mod_blackrock_spire
     void AddSC_blackrock_spire_rookery_egg();
 }
 
+namespace
+{
+// Collect Rookery Egg and Spawn Challenge to Urok fail without their gameobject.
+class BlackrockSpireObjectSpells : public WorldScript
+{
+public:
+    BlackrockSpireObjectSpells() : WorldScript("mod-blackrock-spire_BlackrockSpireObjectSpells") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args || id != MCM_HOOK_SPELL_SCRIPT_GO_REQUIRED || args->size < sizeof(McmHookSpellScriptGoRequired))
+            return false;
+        auto* h = static_cast<McmHookSpellScriptGoRequired*>(const_cast<McmHookArgs*>(args));
+        switch (h->spell_id)
+        {
+            case 15958:
+            case 16447:
+                h->required = 1;
+                break;
+        }
+        return true;
+    }
+};
+}
+
 void Addmod_blackrock_spireScripts()
 {
     // conf/mod-blackrock-spire.conf: off, nothing is registered -- the world database's names find no script.
@@ -29,17 +57,22 @@ void Addmod_blackrock_spireScripts()
         sLog.outString("[mod-blackrock-spire] disabled by mod-blackrock-spire.Enable -- no script registered");
         return;
     }
-    mod_blackrock_spire::AddSC_boss_halycon();
-    mod_blackrock_spire::AddSC_boss_highlordomokk();
-    mod_blackrock_spire::AddSC_boss_overlordwyrmthalak();
-    mod_blackrock_spire::AddSC_boss_quatermasterzigris();
-    mod_blackrock_spire::AddSC_boss_shadowvosh();
-    mod_blackrock_spire::AddSC_boss_thebeast();
-    mod_blackrock_spire::AddSC_boss_warmastervoone();
-    mod_blackrock_spire::AddSC_ubrs_trash();
-    mod_blackrock_spire::AddSC_boss_pyroguard_emberseer();
-    mod_blackrock_spire::AddSC_instance_blackrock_spire();
-    mod_blackrock_spire::AddSC_boss_urok();
+    if (ModuleCppEnabled("mod-blackrock-spire"))
+    {
+        mod_blackrock_spire::AddSC_boss_halycon();
+        mod_blackrock_spire::AddSC_boss_highlordomokk();
+        mod_blackrock_spire::AddSC_boss_overlordwyrmthalak();
+        mod_blackrock_spire::AddSC_boss_quatermasterzigris();
+        mod_blackrock_spire::AddSC_boss_shadowvosh();
+        mod_blackrock_spire::AddSC_boss_thebeast();
+        mod_blackrock_spire::AddSC_boss_warmastervoone();
+        mod_blackrock_spire::AddSC_ubrs_trash();
+        mod_blackrock_spire::AddSC_boss_pyroguard_emberseer();
+        mod_blackrock_spire::AddSC_instance_blackrock_spire();
+        mod_blackrock_spire::AddSC_boss_urok();
+    }
     mod_blackrock_spire::AddSC_blackrock_spire_rookery_egg();
+    McmWantHook(MCM_HOOK_SPELL_SCRIPT_GO_REQUIRED);
+    new BlackrockSpireObjectSpells();
     sLog.outString("[mod-blackrock-spire] Blackrock Spire's scripts registered from the module");
 }

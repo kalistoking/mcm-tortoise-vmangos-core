@@ -27,7 +27,6 @@ npc_eris_havenfire_peasant
 npc_darrowshire_trigger
 npc_joseph_redpath
 npc_demetria
-go_mark_of_detonation
 npc_guard_didier
 npc_caravan_mule
 EndContentData */
@@ -35,6 +34,7 @@ EndContentData */
 #include "scriptPCH.h"
 #include <cmath>
 #include <cstdlib>
+#include "ModuleCpp.h"
 
 namespace mod_zone_eastern_plaguelands
 {
@@ -1753,34 +1753,6 @@ bool GossipHello_npc_joseph_redpath(Player* pPlayer, Creature* pCreature)
     return true;
 }
 
-enum MarkOfDetonationData
-{
-    QUEST_WHEN_SMOKEY_SINGS__I_GET_VIOLENT  = 6041,
-    SPELL_PLACING_SMOKEY_S_EXPLOSIVES       = 19250,
-    TRIGGER_SCOURGE_STRUCTURE = 12247
-};
-
-bool EffectDummyGameObj_go_mark_of_detonation(WorldObject* pCaster, uint32 uiSpellId, SpellEffectIndex effIndex, GameObject* pGameObjectTarget)
-{
-    // Always check spellid and effectindex
-    if (uiSpellId == SPELL_PLACING_SMOKEY_S_EXPLOSIVES && effIndex == EFFECT_INDEX_0)
-    {
-        if (Player* pPlayer = pCaster->ToPlayer())
-        {
-            if (Creature* pCreature = pGameObjectTarget->FindNearestCreature(TRIGGER_SCOURGE_STRUCTURE, 8.000000, true))
-            {
-                pPlayer->KilledMonsterCredit(pCreature->GetEntry(), pCreature->GetObjectGuid());
-                pCreature->DealDamage(pCreature, pCreature->GetHealth(), nullptr, DIRECT_DAMAGE, SPELL_SCHOOL_MASK_NORMAL, nullptr, false);
-            }
-            // Always return true when we are handling this spell and effect
-            pGameObjectTarget->SetLootState(GO_JUST_DEACTIVATED);
-            return true;
-        }
-    }
-
-    return false;
-}
-
 /*************************
 *** npc_guard_didier ***
 *************************/
@@ -1976,27 +1948,30 @@ void AddSC_eastern_plaguelands()
 
     // Nostalrius -- Rockette
 
-    newscript = new Script;
-    newscript->Name = "npc_eris_havenfire";
-    newscript->GetAI = &GetAI_npc_eris_havenfire;
-    newscript->pQuestAcceptNPC = &QuestAccept_npc_eris_havenfire;
-    newscript->RegisterSelf();
+    if (ModuleCppEnabled("mod-zone-eastern-plaguelands"))
+    {
+        newscript = new Script;
+        newscript->Name = "npc_eris_havenfire";
+        newscript->GetAI = &GetAI_npc_eris_havenfire;
+        newscript->pQuestAcceptNPC = &QuestAccept_npc_eris_havenfire;
+        newscript->RegisterSelf();
 
-    newscript = new Script;
-    newscript->Name = "npc_eris_havenfire_peasant";
-    newscript->GetAI = &GetAI_npc_eris_havenfire_peasant;
-    newscript->RegisterSelf();
+        newscript = new Script;
+        newscript->Name = "npc_eris_havenfire_peasant";
+        newscript->GetAI = &GetAI_npc_eris_havenfire_peasant;
+        newscript->RegisterSelf();
 
-    newscript = new Script;
-    newscript->Name = "npc_darrowshire_trigger";
-    newscript->GetAI = &GetAI_npc_darrowshire_trigger;
-    newscript->RegisterSelf();
+        newscript = new Script;
+        newscript->Name = "npc_darrowshire_trigger";
+        newscript->GetAI = &GetAI_npc_darrowshire_trigger;
+        newscript->RegisterSelf();
 
-    newscript = new Script;
-    newscript->Name = "npc_joseph_redpath";
-    newscript->GetAI = &GetAI_npc_joseph_redpath;
-    newscript->pGossipHello = &GossipHello_npc_joseph_redpath;
-    newscript->RegisterSelf();
+        newscript = new Script;
+        newscript->Name = "npc_joseph_redpath";
+        newscript->GetAI = &GetAI_npc_joseph_redpath;
+        newscript->pGossipHello = &GossipHello_npc_joseph_redpath;
+        newscript->RegisterSelf();
+    }
 
     //Alita
     newscript = new Script;
@@ -2004,20 +1979,18 @@ void AddSC_eastern_plaguelands()
     newscript->GetAI = &GetAI_npc_demetria;
     newscript->RegisterSelf();
 
-    newscript = new Script;
-    newscript->Name = "go_mark_of_detonation";
-    newscript->pEffectDummyGameObj = &EffectDummyGameObj_go_mark_of_detonation;
-    newscript->RegisterSelf();
+    if (ModuleCppEnabled("mod-zone-eastern-plaguelands"))
+    {
+        newscript = new Script;
+        newscript->Name = "npc_guard_didier";
+        newscript->GetAI = &GetAI_npc_guard_didier;
+        newscript->RegisterSelf();
 
-    newscript = new Script;
-    newscript->Name = "npc_guard_didier";
-    newscript->GetAI = &GetAI_npc_guard_didier;
-    newscript->RegisterSelf();
-
-    newscript = new Script;
-    newscript->Name = "npc_caravan_mule";
-    newscript->GetAI = &GetAI_npc_caravan_mule;
-    newscript->RegisterSelf();
+        newscript = new Script;
+        newscript->Name = "npc_caravan_mule";
+        newscript->GetAI = &GetAI_npc_caravan_mule;
+        newscript->RegisterSelf();
+    }
 }
 
 } // namespace mod_zone_eastern_plaguelands

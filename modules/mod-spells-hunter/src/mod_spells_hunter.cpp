@@ -10,6 +10,8 @@
 #include "Player.h"
 #include "SpellClassMask.h"
 #include <algorithm>
+#include "ScriptObjects.h"
+#include "Mcm/McmHooks.h"
 
 namespace mod_spells_hunter
 {
@@ -1116,6 +1118,109 @@ struct spell_hunter_eyes_of_the_beast : public AuraScript
 
 } // namespace mod_spells_hunter
 
+namespace
+{
+class HunterPetSeams : public WorldScript
+{
+public:
+    HunterPetSeams() : WorldScript("mod-spells-hunter_HunterPetSeams") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args)
+            return false;
+        switch (id)
+        {
+            case MCM_HOOK_UNIT_DAMAGE_ENTRY:
+            {
+                if (args->size < sizeof(McmHookUnitDamageEntry))
+                    return false;
+                auto* h = static_cast<McmHookUnitDamageEntry*>(const_cast<McmHookArgs*>(args));
+                // Pet Avoidance: area damage dealt by a unit that knows it is halved
+                SpellEntry const* spell = static_cast<SpellEntry const*>(h->spell_info);
+                if (spell && static_cast<Unit*>(h->attacker)->HasSpell(46023) && (spell->IsAreaOfEffectSpell() || spell->HasAreaAuraEffect()))
+                    h->damage *= 0.5f;
+                return true;
+            }
+            case MCM_HOOK_PET_PASSIVES:
+            {
+                if (args->size < sizeof(McmHookPetPassives))
+                    return false;
+                auto* h = static_cast<McmHookPetPassives*>(const_cast<McmHookArgs*>(args));
+                Pet* pet = static_cast<Pet*>(h->pet);
+                Player* owner = static_cast<Player*>(h->owner);
+                // Pet Avoidance passive
+                if (owner->GetClass() == CLASS_HUNTER && pet->getPetType() == HUNTER_PET)
+                    pet->AddSpell(46023);
+                return true;
+            }
+        }
+        return false;
+    }
+};
+}
+
+namespace
+{
+class HunterPlanningAhead : public WorldScript
+{
+public:
+    HunterPlanningAhead() : WorldScript("mod-spells-hunter_HunterPlanningAhead") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args)
+            return false;
+        switch (id)
+        {
+            case MCM_HOOK_CLASS_SCRIPT_DAMAGE:
+            {
+                if (args->size < sizeof(McmHookClassScriptDamage))
+                    return false;
+                auto* h = static_cast<McmHookClassScriptDamage*>(const_cast<McmHookArgs*>(args));
+                // 5066 Planning Ahead; its dummy aura 51578 switches the bonus off
+                if (h->script == 5066 && !static_cast<Unit*>(h->owner)->HasAura(51578))
+                    h->total_mod += h->amount / 100.0f;
+                return true;
+            }
+            case MCM_HOOK_SPELL_DURATION:
+            {
+                if (args->size < sizeof(McmHookSpellDuration))
+                    return false;
+                auto* h = static_cast<McmHookSpellDuration*>(const_cast<McmHookArgs*>(args));
+                Player* player = static_cast<Player*>(h->player);
+                SpellEntry const* spell = static_cast<SpellEntry const*>(h->spell_info);
+                for (Aura const* aura : player->GetAurasByType(SPELL_AURA_OVERRIDE_CLASS_SCRIPTS))
+                    if (aura->GetModifier()->m_miscvalue == 5066 && !player->HasAura(51578) && aura->IsAffectedOnSpell(spell))
+                        h->duration += int32(h->base * aura->GetModifier()->m_amount / 100.0f);
+                return true;
+            }
+        }
+        return false;
+    }
+};
+}
+
+namespace
+{
+// Scorpid Sting never lands on world bosses.
+class HunterWorldBossImmunity : public WorldScript
+{
+public:
+    HunterWorldBossImmunity() : WorldScript("mod-spells-hunter_HunterWorldBossImmunity") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args || id != MCM_HOOK_WORLD_BOSS_IMMUNE || args->size < sizeof(McmHookWorldBossImmune))
+            return false;
+        auto* h = static_cast<McmHookWorldBossImmune*>(const_cast<McmHookArgs*>(args));
+        if (static_cast<SpellEntry const*>(h->spell)->IsFitToFamily<SPELLFAMILY_HUNTER, CF_HUNTER_SCORPID_STING>())
+            h->immune = 1;
+        return true;
+    }
+};
+}
+
 // Tortoise spell_hunter.cpp:1066 (AddSC_hunter_spell_scripts)
 void Addmod_spells_hunterScripts()
 {
@@ -1151,5 +1256,13 @@ void Addmod_spells_hunterScripts()
     RegisterAuraScript("spell_hunter_alone_against_the_world", &GetAuraScript<spell_hunter_alone_against_the_world>);
     RegisterAuraScript("spell_hunter_frost_trap_aura", &GetAuraScript<spell_hunter_frost_trap_aura>);
     RegisterAuraScript("spell_hunter_eyes_of_the_beast", &GetAuraScript<spell_hunter_eyes_of_the_beast>);
+    McmWantHook(MCM_HOOK_UNIT_DAMAGE_ENTRY);
+    McmWantHook(MCM_HOOK_PET_PASSIVES);
+    new HunterPetSeams();
+    McmWantHook(MCM_HOOK_CLASS_SCRIPT_DAMAGE);
+    McmWantHook(MCM_HOOK_SPELL_DURATION);
+    new HunterPlanningAhead();
+    McmWantHook(MCM_HOOK_WORLD_BOSS_IMMUNE);
+    new HunterWorldBossImmunity();
     sLog.outString("[mod-spells-hunter] Tortoise hunter spell scripts registered from the module");
 }

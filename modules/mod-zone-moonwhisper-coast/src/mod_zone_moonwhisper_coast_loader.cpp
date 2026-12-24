@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_moonwhisper_coast
 {
@@ -18,6 +19,9 @@ void Addmod_zone_moonwhisper_coastScripts()
         sLog.outString("[mod-zone-moonwhisper-coast] disabled by mod-zone-moonwhisper-coast.Enable -- no script registered");
         return;
     }
-    mod_zone_moonwhisper_coast::AddSC_moonwhisper_coast();
+    if (ModuleCppEnabled("mod-zone-moonwhisper-coast"))
+    {
+        mod_zone_moonwhisper_coast::AddSC_moonwhisper_coast();
+    }
     sLog.outString("[mod-zone-moonwhisper-coast] Moonwhisper Coast's scripts registered from the module");
 }

@@ -585,6 +585,17 @@ struct spell_warrior_sweeping_strikes : public AuraScript
 // Tortoise src/scripts/spells/spell_warrior.cpp:542
 struct spell_warrior_retaliation : public AuraScript
 {
+    // Retaliation also sets off Die by the Sword
+    void OnAfterApply(Aura* aura, bool apply) override
+    {
+        if (!apply || aura->GetEffIndex() != EFFECT_INDEX_0)
+            return;
+
+        Unit* caster = aura->GetCaster();
+        if (caster && caster->HasSpell(45584))
+            caster->CastSpell(caster, 45589, true);
+    }
+
     optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* victim, uint32 /*damage*/, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
     {
         if (!victim || !owner->HasInArc(victim) || owner->HasUnitState(UNIT_STATE_CAN_NOT_REACT))

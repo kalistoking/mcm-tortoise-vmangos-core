@@ -7,8 +7,9 @@
 #include "ScriptedPetAI.h"
 #include "event_dragons_of_nightmare.h"
 #include "ServerTrace.h"
-#include "HardcodedEvents.h"
+#include "dragons_of_nightmare_ids.h"
 #include <algorithm>
+#include "ModuleCpp.h"
 
 namespace mod_event_dragons_of_nightmare
 {
@@ -275,30 +276,33 @@ void AddSC_dragons_of_nightmare()
 {
     Script *pNewScript;
 
-    pNewScript = new Script;
-    pNewScript->Name = "npc_dream_fog";
-    pNewScript->GetAI = &GetAI_npc_dream_fog;
-    pNewScript->RegisterSelf();
+    if (ModuleCppEnabled("mod-event-dragons-of-nightmare"))
+    {
+        pNewScript = new Script;
+        pNewScript->Name = "npc_dream_fog";
+        pNewScript->GetAI = &GetAI_npc_dream_fog;
+        pNewScript->RegisterSelf();
 
-    pNewScript = new Script;
-    pNewScript->Name = "npc_spirit_shade";
-    pNewScript->GetAI = &GetAI_npc_spirit_shade;
-    pNewScript->RegisterSelf();
+        pNewScript = new Script;
+        pNewScript->Name = "npc_spirit_shade";
+        pNewScript->GetAI = &GetAI_npc_spirit_shade;
+        pNewScript->RegisterSelf();
 
-    pNewScript = new Script;
-    pNewScript->Name = "npc_shade_of_taerar";
-    pNewScript->GetAI = &GetAI_npc_shade_of_taerar;
-    pNewScript->RegisterSelf();
+        pNewScript = new Script;
+        pNewScript->Name = "npc_shade_of_taerar";
+        pNewScript->GetAI = &GetAI_npc_shade_of_taerar;
+        pNewScript->RegisterSelf();
 
-    pNewScript = new Script;
-    pNewScript->Name = "npc_demented_druid";
-    pNewScript->GetAI = &GetAI_npc_demented_druid;
-    pNewScript->RegisterSelf();
+        pNewScript = new Script;
+        pNewScript->Name = "npc_demented_druid";
+        pNewScript->GetAI = &GetAI_npc_demented_druid;
+        pNewScript->RegisterSelf();
 
-    pNewScript = new Script;
-    pNewScript->Name = "boss_dragon_of_nightmare";
-    pNewScript->GetAI = &GetAI_boss_dragon_of_nightmare;
-    pNewScript->RegisterSelf();
+        pNewScript = new Script;
+        pNewScript->Name = "boss_dragon_of_nightmare";
+        pNewScript->GetAI = &GetAI_boss_dragon_of_nightmare;
+        pNewScript->RegisterSelf();
+    }
 
     pNewScript = new Script;
     pNewScript->Name = "go_putrid_shroom";

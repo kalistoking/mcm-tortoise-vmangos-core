@@ -16,7 +16,7 @@ It covers the whole module `modules/mod-zone-eastern-plaguelands`: **eight regis
   him into Redpath the Corrupted); his death brings Joseph's spirit, whose gossip completes 5721 and starts a walk to Pamela
   (`ep:982-1748`).
 - `go_mark_of_detonation` (gameobject 177668): the dummy effect of Smokey's Special Compound (spell 19250) kills the nearest
-  Scourge Structure 12247 and gives its kill credit for quest 6041 (`ep:1750-1776`).
+  Scourge Structure 12247 and gives its kill credit for quest 6041 (mod-miscellaneous, `gameobject_scripts.cpp`).
 - `npc_guard_didier` (16226) and `npc_caravan_mule` (16232): the Light's Hope caravan stays passive until struck; a mule's death
   turns the next return home into a sad stop (a line, a gossip, a despawn in 90 s) (`ep:1782-1959`).
 - `npc_demetria` (12339): a Scarlet priestess with nine troopers; **nothing spawns or summons her** on fork/1181dev (`ep:783-974`).

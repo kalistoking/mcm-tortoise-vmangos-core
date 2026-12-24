@@ -29,11 +29,7 @@ HeadlessSessionStartResult HeadlessSessionMgr::Start(uint32 accountId, ObjectGui
     if (m_entries.find(characterGuid) != m_entries.end())
         return HeadlessSessionStartResult::Duplicate;
 
-    for (auto const& entry : m_entries)
-        if (entry.second.accountId == accountId)
-            return HeadlessSessionStartResult::Duplicate;
-
-    if (sWorld.FindSession(accountId) || sObjectAccessor.FindPlayer(characterGuid) || sObjectAccessor.FindPlayerNotInWorld(characterGuid))
+    if (sObjectAccessor.FindPlayer(characterGuid) || sObjectAccessor.FindPlayerNotInWorld(characterGuid))
         return HeadlessSessionStartResult::ConflictingPlayer;
 
     WorldSession* session = new WorldSession(accountId, nullptr, sAccountMgr.GetSecurity(accountId), 0, locale);
@@ -58,12 +54,12 @@ bool HeadlessSessionMgr::Stop(ObjectGuid characterGuid, bool save)
     m_entries.erase(itr);
 
     // The session is deleted by the world's session update once it asks to be removed.
-    if (sWorld.FindSession(entry.accountId) == entry.session)
-    {
-        if (entry.session->GetPlayer() || entry.session->PlayerLoading())
-            entry.session->LogoutPlayer(save);
-        entry.session->MarkHeadlessStopped();
-    }
+    if (sWorld.HasSession(entry.accountId, entry.session) &&
+        (entry.session->GetPlayer() || entry.session->PlayerLoading()))
+        entry.session->LogoutPlayer(save);
+
+    // also a session the world has not taken up yet, or it would stay for good
+    entry.session->MarkHeadlessStopped();
     return true;
 }
 
@@ -87,12 +83,12 @@ void HeadlessSessionMgr::Update()
     for (auto itr = m_entries.begin(); itr != m_entries.end(); )
     {
         Entry& entry = itr->second;
-        WorldSession* inWorld = sWorld.FindSession(entry.accountId);
+        bool const inWorld = sWorld.HasSession(entry.accountId, entry.session);
 
         if (!entry.loginSent)
         {
             // Still queued for the world's session map.
-            if (inWorld != entry.session)
+            if (!inWorld)
             {
                 ++itr;
                 continue;
@@ -108,9 +104,16 @@ void HeadlessSessionMgr::Update()
                 continue;
             }
         }
-        else if (inWorld != entry.session)
+        else if (!inWorld)
         {
-            // the world dropped the session (account kicked or replaced)
+            // the world dropped the session
+            itr = m_entries.erase(itr);
+            continue;
+        }
+        else if (!entry.session->PlayerLoading() && !entry.session->GetPlayer())
+        {
+            // failed login, logout, kick, or the character's own client took it over
+            entry.session->MarkHeadlessStopped();
             itr = m_entries.erase(itr);
             continue;
         }

@@ -91,7 +91,10 @@ class InstallerLook(unittest.TestCase):
             text = read(name)
             self.assertIn("53_raid_script_name_shadow.sql", text, name)
             self.assertIn("54_raid_script_name_shadow_module_scripts.sql", text, name)
-            self.assertIn("nothing to add for selection all", text, name)
+            self.assertIn("every module is built, nothing to add", text, name)
+            # modules.off needs no package rows (a module carries its own *.rows.sql); both adds what no module carries
+            self.assertIn("standin_rows.py", text, name)
+            self.assertIn("--no-module", text, name)
 
     def test_unbuilt_script_names_step_in_both_installers(self):
         # names only an unbuilt module registers are cleared before the module SQL, in both installers
@@ -117,10 +120,9 @@ class InstallerLook(unittest.TestCase):
 
     def test_rows_selection_builds_the_worldsafelocs_adapter_in_both_installers(self):
         # the Tortoise dbc numbers WorldSafeLocs differently: without the adapter the core battlegrounds are not created
-        self.assertIn('"rows" { [void]$selected.Add("mod-tortoise-db-scripts"); [void]$selected.Add("mod-world-safe-locs"); foreach ($moduleName in $script:RowsSpellModules)', read("Install-Testlab.ps1"))
+        # (the CMake flags of the selection are checked in module_selection_test.py)
+        self.assertIn('"rows" { [void]$selected.Add("mod-tortoise-db-scripts"); [void]$selected.Add("mod-world-safe-locs"); foreach ($moduleName in ($script:RowsSpellModules + $script:RowsSystemModules))', read("Install-Testlab.ps1"))
         self.assertIn('SELECTED_MODULES+=("mod-tortoise-db-scripts" "mod-world-safe-locs")', read("setup-testlab.sh"))
-        self.assertIn("-DMODULE_MOD_WORLD_SAFE_LOCS=dynamic", read("Install-Testlab.ps1"))
-        self.assertIn("-DMODULE_MOD_WORLD_SAFE_LOCS=dynamic", read("setup-testlab.sh"))
 
     def test_banner_rule_is_80_equals(self):
         ps1 = read("Install-Testlab.ps1")
@@ -316,6 +318,12 @@ class InstallerLook(unittest.TestCase):
         for token in ("158", "2805", "6940", "2029", "compiling", "file $file_index of"):
             self.assertIn(token, sh)
 
+    def test_windows_output_goes_under_the_build_folder(self):
+        # two builds of one checkout must not share <source>/bin: parallel installs took each other's mangosd.exe
+        self.assertIn('"-DMCM_BIN_DIR=" + (Join-Path $Context.BuildDir "bin")', read("Install-Testlab.ps1"))
+        with open(os.path.join(HERE, "..", "..", "cmake", "platform", "win", "settings.cmake"), encoding="utf-8") as fh:
+            self.assertIn("set( CMAKE_RUNTIME_OUTPUT_DIRECTORY ${MCM_BIN_DIR} )", fh.read())
+
     def test_stop_scripts_exist_and_use_the_lock(self):
         bat = read("Stop-Testlab.bat")
         self.assertIn("Stop-Testlab.ps1", bat)
@@ -385,6 +393,62 @@ class DataFolderTest(unittest.TestCase):
             self.assertFalse(os.path.exists(link), "the junction itself is removed")
             self.assertTrue(os.path.exists(keep), "the target file survived the removal of the link")
             self.assertTrue(os.path.isdir(real), "a real folder is refused, not removed")
+
+    def test_powershell_shared_data_links_name_the_source(self):
+        # two installations link data_dir to one data_source: 5875 inside it must not depend on either of them
+        if os.name != "nt" or not shutil.which("powershell"):
+            self.skipTest("Windows PowerShell only")
+        funcs = "".join(self._function_text("Install-Testlab.ps1", r"function %s \{" % n)
+                        for n in ("Ensure-Junction", "Resolve-LinkedFolder", "Complete-DataLayout"))
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = os.path.realpath(tmp)
+            source = os.path.join(tmp, "source")
+            names = ("dbc", "maps", "vmaps", "mmaps")
+            for name in names:
+                os.makedirs(os.path.join(source, name))
+                with open(os.path.join(source, name, "keep"), "w") as fh:
+                    fh.write("x")
+            one, two = os.path.join(tmp, "one"), os.path.join(tmp, "two")
+            script = "$ErrorActionPreference='Stop'\n" + funcs
+            for data in (one, two):
+                script += "New-Item -ItemType Junction -Path '%s' -Target '%s' | Out-Null\n" % (data, source)
+            script += "Complete-DataLayout @{DataDir='%s'}\nComplete-DataLayout @{DataDir='%s'}\n" % (one, two)
+            # a link left by an older installer names installation one: the next run replaces it
+            old = os.path.join(source, "5875", "dbc")
+            script += "[IO.Directory]::Delete('%s',$false)\nNew-Item -ItemType Junction -Path '%s' -Target '%s' | Out-Null\n" % (old, old, os.path.join(one, "dbc"))
+            script += "Complete-DataLayout @{DataDir='%s'}\n[IO.Directory]::Delete('%s',$false)\n" % (two, one)
+            script += "foreach($n in 'dbc','maps','vmaps','mmaps'){ (Get-Item (Join-Path '%s' $n) -Force).Target }\n" % os.path.join(source, "5875")
+            path = os.path.join(tmp, "run.ps1")
+            with open(path, "w") as fh:
+                fh.write(script)
+            out = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path], capture_output=True, text=True)
+            self.assertEqual(out.returncode, 0, out.stdout + out.stderr)
+            for name in names:
+                self.assertIn(os.path.join(source, name).lower(), out.stdout.lower().split("\n"), out.stdout)
+                self.assertTrue(os.path.exists(os.path.join(source, "5875", name, "keep")), name + " dangles after installation one is gone")
+            for name in names:
+                os.rmdir(os.path.join(source, "5875", name))
+            os.rmdir(two)
+
+    def test_shell_shared_data_links_name_the_source(self):
+        if os.name == "nt" or not shutil.which("bash"):
+            self.skipTest("needs a shell with real symlinks")
+        funcs = "".join(self._function_text("setup-testlab.sh", r"\n%s\(\) \{" % n) for n in ("ensure_data_link", "ensure_data_layout"))
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = os.path.realpath(tmp)
+            source = os.path.join(tmp, "source")
+            for name in ("dbc", "maps", "vmaps", "mmaps"):
+                os.makedirs(os.path.join(source, name))
+            one, two = os.path.join(tmp, "one"), os.path.join(tmp, "two")
+            os.symlink(source, one)
+            os.symlink(source, two)
+            run = "die() { echo \"$*\" >&2; exit 1; }\n" + funcs
+            run += "CFG_DATA_DIR='%s'; ensure_data_layout; CFG_DATA_DIR='%s'; ensure_data_layout\n" % (one, two)
+            run += "ln -sfn '%s/dbc' '%s/5875/dbc'; ensure_data_layout\n" % (one, source)
+            out = subprocess.run(["bash", "-euc", run], capture_output=True, text=True)
+            self.assertEqual(out.returncode, 0, out.stderr)
+            for name in ("dbc", "maps", "vmaps", "mmaps"):
+                self.assertEqual(os.readlink(os.path.join(source, "5875", name)), os.path.join(source, name))
 
     def test_shell_remove_link_only_keeps_the_target(self):
         import shutil

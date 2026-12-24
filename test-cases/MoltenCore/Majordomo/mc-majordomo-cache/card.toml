@@ -2,9 +2,9 @@
 # Spec: test-cases/MoltenCore/SHEET.md (the rows cited in the quotes). C++ run: w2. Rows run: w1.
 # TC release: the release named on the day of the run (the TC line is written then)
 # Lead faction: One: Molten Core is neutral raid content, One leads.
-# SHEET row MJ-M13. Majordomo is called by `.lab instance done 23` (the lab’s aid, proven by mc-lab-aid-proof): a fresh
-# instance, One hops to the lair spot 758.089,-1176.71 and says it; the bosses before him are not touched (their rooms
-# are far away and One is a god).
+# SHEET row MJ-M13. Majordomo is called by `.lab instance done 23` (the lab’s aid, proven by mc-lab-aid-proof): a
+# fresh instance, One hops to the lair spot 758.089,-1176.71 and says it; the bosses before him are not touched (their
+# rooms are far away and One is a god).
 # UNVERIFIED: that `.gobject near 300` reaches the cache from where One stands after the defeat, and that its reply
 # names the entry 179703 (the reply's text was not re-read from the command source); the first lab run is the probe.
 

@@ -72,52 +72,6 @@ def A(d, c=None):
     return (d, c)
 
 
-# The bot backend of the cards that place and steer bots. `tortoisebots`: the TortoiseBots module's `.bot ...` lines go out as
-# written. `partybot`: the vmangos core's party bots, which know no `.bot`: a line is turned into the selection of the bot (a raid or
-# party member by name) and the matching `.partybot` command. A generator sets Z.BOT_BACKEND; the environment variable
-# TRT_BOT_BACKEND overrides it.
-BOT_BACKEND = "tortoisebots"
-
-
-def _select_bot(who):
-    code = ("local f = 0 for i = 1, GetNumRaidMembers() do local n = UnitName('raid' .. i) if n and string.find(n, '^%s') then TargetUnit('raid' .. i) f = 1 end end "
-            "for i = 1, GetNumPartyMembers() do local n = UnitName('party' .. i) if n and string.find(n, '^%s') then TargetUnit('party' .. i) f = 1 end end "
-            "return 'bot sel %s ' .. f") % (who, who, who)
-    return {"lua": code}
-
-
-def expand_bot_actions(actions):
-    backend = os.environ.get("TRT_BOT_BACKEND", BOT_BACKEND)
-    if backend != "partybot":
-        return list(actions)
-    out = []
-    for d, cm in actions:
-        t = d.get("say", "") if isinstance(d, dict) else ""
-        m = re.match(r"^\.bot (summon|stay|strategy \+stay|strategy \+passive|attack|add|invite|remove|role) (\w+)(?: (\w+))?$", t)
-        if not m:
-            out.append((d, cm))
-            continue
-        verb, who, arg = m.groups()
-        why = "party bot: " + t + (" - " + cm if cm else "")
-        if verb == "summon":
-            # the bot is brought to One at once (a walk from where the Party step left it takes 30 s and the pause below froze it half-way, on the wrong side of the gate)
-            out += [({"say": ".namego %s" % who}, why), ({"wait": 1}, None)]
-        elif verb == "attack":
-            out += [({"say": ".partybot unpause all"}, why + " (every party bot attacks One's target)"), ({"wait": 0.3}, None), ({"say": ".partybot attackstart"}, None)]
-        elif verb == "add":
-            out += [({"say": ".partybot load %s" % who}, why + " (the core's party bot joins One's group itself)"), ({"wait": 2}, None)]
-        elif verb == "invite":
-            out += [({"wait": 0.5}, why + " (nothing to do: a loaded party bot is already in the group)")]
-        elif verb == "remove":
-            out += [(_select_bot(who), why), ({"wait": 0.5}, None), ({"say": ".partybot remove"}, None)]
-        elif verb == "role":
-            role = {"tank": "tank", "heal": "healer", "healer": "healer"}.get(arg or "", "dps")
-            out += [(_select_bot(who), why), ({"wait": 0.5}, None), ({"say": ".partybot setrole %s" % role}, None)]
-        else:
-            out += [(_select_bot(who), why), ({"wait": 0.5}, None), ({"say": ".partybot pause 1800000"}, None)]
-    return out
-
-
 def say(t, c=None):
     return A({"say": t}, c)
 
@@ -900,6 +854,11 @@ def near_premise(name, tag=""):
              quote="%s is in the raid and stands beside One after he joined (a raid map takes him only then); otherwise cannot judge" % name)
 
 
+def bot_role_word(role):
+    """The word `.bot role` takes: the module has no `ranged`, a ranged bot is a damage dealer (as the runner's Party step sends it)."""
+    return "dps" if role == "ranged" else role
+
+
 def join_acts(names, role="dps", extra=None, attack=True, tag="", summon=False, summon_mx=6):
     """The bots come in: add, group, revive, role, wait for them beside One, then the player's own attack command. `tag`: a second
     join in one card needs its own marks (`pt`, `gd_<name>`, `nr` would else be set twice)."""
@@ -911,11 +870,11 @@ def join_acts(names, role="dps", extra=None, attack=True, tag="", summon=False, 
     # `.bot invite` makes a party; a raid map takes a non-GM player only in a raid group (MapManager::CanPlayerEnter), else the bot's summon is rejected
     a += [until("if GetNumRaidMembers() > 0 then return true end if GetNumPartyMembers() > 0 then ConvertToRaid() end return false", every=1, mx=20,
                 mk="rz" + tag, c="FALLBACK: the party becomes a raid, so the bots may enter the raid map; asked again each second until the raid stands, "
-                "since the bot joins the group a few seconds after .partybot load and a ConvertToRaid before that does nothing (zg-berserker the lab notes run 3: raid asked 5 s after the load, Two's own summons rejected for 28 s)"), w(2)]
+                "since the bot joins the group a few seconds after .bot add and a ConvertToRaid before that does nothing (zg-berserker the lab notes run 3: raid asked 5 s after the load, Two's own summons rejected for 28 s)"), w(2)]
     a += [mark("pt" + tag)]
     for n in names:
         a += [say(".revive %s" % n, "FALLBACK"), w(0.5),
-              say(".bot role %s %s" % (n, role.get(n, "dps") if isinstance(role, dict) else role), "FALLBACK: the bot's role"), w(0.5)]
+              say(".bot role %s %s" % (n, bot_role_word(role.get(n, "dps") if isinstance(role, dict) else role)), "FALLBACK: the bot's role"), w(0.5)]
         for cmd in (extra or {}).get(n, []):
             a += [say(cmd % n, "FALLBACK: the bot's strategy"), w(0.5)]
     for n in names:
@@ -5373,7 +5332,7 @@ def render(c):
         if st.control:
             L.append("control = true")
         L.append("actions = [")
-        for (d, cm) in expand_bot_actions(st.actions):
+        for (d, cm) in st.actions:
             line = "  %s," % tv(d)
             if cm:
                 line += "   # " + cm

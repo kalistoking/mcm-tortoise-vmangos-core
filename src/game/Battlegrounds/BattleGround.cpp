@@ -252,11 +252,11 @@ BattleGround::BattleGround()
     m_startDelayTimes[BG_STARTING_EVENT_SECOND] = BG_START_DELAY_1M;
     m_startDelayTimes[BG_STARTING_EVENT_THIRD]  = BG_START_DELAY_30S;
     m_startDelayTimes[BG_STARTING_EVENT_FOURTH] = BG_START_DELAY_NONE;
-    //we must set to some default existing values
+    // every type sets its own texts; 0 = none
     m_startMessageIds[BG_STARTING_EVENT_FIRST]  = 0;
-    m_startMessageIds[BG_STARTING_EVENT_SECOND] = BCT_BG_WS_START_ONE_MINUTE;
-    m_startMessageIds[BG_STARTING_EVENT_THIRD]  = BCT_BG_WS_START_HALF_MINUTE;
-    m_startMessageIds[BG_STARTING_EVENT_FOURTH] = BCT_BG_WS_HAS_BEGUN;
+    m_startMessageIds[BG_STARTING_EVENT_SECOND] = 0;
+    m_startMessageIds[BG_STARTING_EVENT_THIRD]  = 0;
+    m_startMessageIds[BG_STARTING_EVENT_FOURTH] = 0;
 }
 
 BattleGround::~BattleGround()
@@ -318,7 +318,7 @@ void BattleGround::Update(uint32 diff)
     /*********************************************************/
 
     // if less then minimum players are in on one side, then start premature finish timer
-    if (GetTypeID() != BATTLEGROUND_AV && !IsArena() && GetStatus() == STATUS_IN_PROGRESS && sBattleGroundMgr.GetPrematureFinishTime() && (GetPlayersCountByTeam(ALLIANCE) < GetMinPlayersPerTeam() || GetPlayersCountByTeam(HORDE) < GetMinPlayersPerTeam()))
+    if (UsesPrematureFinish() && !IsArena() && GetStatus() == STATUS_IN_PROGRESS && sBattleGroundMgr.GetPrematureFinishTime() && (GetPlayersCountByTeam(ALLIANCE) < GetMinPlayersPerTeam() || GetPlayersCountByTeam(HORDE) < GetMinPlayersPerTeam()))
     {
         if (!m_prematureCountDown)
         {
@@ -333,6 +333,7 @@ void BattleGround::Update(uint32 diff)
                 winner = ALLIANCE;
             else if (GetPlayersCountByTeam(HORDE) >= GetMinPlayersPerTeam())
                 winner = HORDE;
+            winner = GetPrematureFinishWinner(winner);
 
             // a module may name another winner (MCM_HOOK_BG_PREMATURE_WINNER, Mcm/McmHooks.h)
             if (McmHookWanted(MCM_HOOK_BG_PREMATURE_WINNER))
@@ -404,20 +405,22 @@ void BattleGround::Update(uint32 diff)
         else if (GetStartDelayTime() <= m_startDelayTimes[BG_STARTING_EVENT_SECOND] && !(m_events & BG_STARTING_EVENT_2))
         {
             m_events |= BG_STARTING_EVENT_2;
+            if (m_startMessageIds[BG_STARTING_EVENT_SECOND])
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_6_1
-            SendStartMessage(m_startMessageIds[BG_STARTING_EVENT_SECOND]);
+                SendStartMessage(m_startMessageIds[BG_STARTING_EVENT_SECOND]);
 #else
-            DoOrSimulateScriptTextForMap(m_startMessageIds[BG_STARTING_EVENT_SECOND], GetHeraldEntry(), GetBgMap());
+                DoOrSimulateScriptTextForMap(m_startMessageIds[BG_STARTING_EVENT_SECOND], GetHeraldEntry(), GetBgMap());
 #endif
         }
         // After 30 or 15 seconds, warning is signalled
         else if (GetStartDelayTime() <= m_startDelayTimes[BG_STARTING_EVENT_THIRD] && !(m_events & BG_STARTING_EVENT_3))
         {
             m_events |= BG_STARTING_EVENT_3;
+            if (m_startMessageIds[BG_STARTING_EVENT_THIRD])
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_6_1
-            SendStartMessage(m_startMessageIds[BG_STARTING_EVENT_THIRD]);
+                SendStartMessage(m_startMessageIds[BG_STARTING_EVENT_THIRD]);
 #else
-            DoOrSimulateScriptTextForMap(m_startMessageIds[BG_STARTING_EVENT_THIRD], GetHeraldEntry(), GetBgMap());
+                DoOrSimulateScriptTextForMap(m_startMessageIds[BG_STARTING_EVENT_THIRD], GetHeraldEntry(), GetBgMap());
 #endif
         }
         // delay expired (atfer 2 or 1 minute)
@@ -432,10 +435,11 @@ void BattleGround::Update(uint32 diff)
 
             ReturnPlayersToHomeGY();
 
+            if (m_startMessageIds[BG_STARTING_EVENT_FOURTH])
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_6_1
-            SendStartMessage(m_startMessageIds[BG_STARTING_EVENT_FOURTH]);
+                SendStartMessage(m_startMessageIds[BG_STARTING_EVENT_FOURTH]);
 #else
-            DoOrSimulateScriptTextForMap(m_startMessageIds[BG_STARTING_EVENT_FOURTH], GetHeraldEntry(), GetBgMap());
+                DoOrSimulateScriptTextForMap(m_startMessageIds[BG_STARTING_EVENT_FOURTH], GetHeraldEntry(), GetBgMap());
 #endif
             SetStatus(STATUS_IN_PROGRESS);
             SetStartDelayTime(m_startDelayTimes[BG_STARTING_EVENT_FOURTH]);
@@ -684,32 +688,6 @@ void BattleGround::UpdateWorldStateForPlayer(uint32 field, uint32 value, Player*
     source->GetSession()->SendPacket(sBattleGroundMgr.BuildUpdateWorldStatePacket(field, value));
 }
 
-int32 BattleGround::GetWinnerText(Team winner) const
-{
-    switch (GetTypeID())
-    {
-        case BATTLEGROUND_AV:
-            return (winner == HORDE ? BCT_BG_AV_H_WINS : BCT_BG_AV_A_WINS);
-        case BATTLEGROUND_WS:
-            return (winner == HORDE ? BCT_BG_WS_H_WINS : BCT_BG_WS_A_WINS);
-        case BATTLEGROUND_AB:
-            return (winner == HORDE ? BCT_BG_AB_H_WINS : BCT_BG_AB_A_WINS);
-    }
-    return 0;
-}
-
-int32 BattleGround::GetHeraldEntry() const
-{
-    switch (GetTypeID())
-    {
-        case BATTLEGROUND_AV:
-            return NPC_AV_HERALD;
-        case BATTLEGROUND_WS:
-            return NPC_WSG_HERALD;
-    }
-    return 0;
-}
-
 void BattleGround::EndBattleGround(Team winner)
 {
     RemoveFromBGFreeSlotQueue();
@@ -868,26 +846,8 @@ float BattleGround::GetHonorModifier() const
     return elapsed < 1.0f ? pow(60, elapsed - 1) : 1.0f;
 }
 
-uint32 BattleGround::GetBattlemasterEntry() const
-{
-    switch (GetTypeID())
-    {
-        case BATTLEGROUND_AV:
-            return 15972;
-        case BATTLEGROUND_WS:
-            return 14623;
-        case BATTLEGROUND_AB:
-            return 14879;
-        default:
-            return 0;
-    }
-}
-
 void BattleGround::RewardMark(Player* pPlayer, bool winner)
 {
-    if (pPlayer->IsBot())
-        return;
-
     if (winner)
         RewardSpellCast(pPlayer, pPlayer->GetTeamId() == TEAM_HORDE ? GetHordeWinSpell() : GetAllianceWinSpell());
     else

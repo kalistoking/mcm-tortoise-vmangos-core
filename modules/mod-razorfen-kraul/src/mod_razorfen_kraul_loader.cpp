@@ -3,6 +3,7 @@
 // The legacy Script + RegisterSelf registers each under the script_name the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_razorfen_kraul
 {
@@ -19,8 +20,11 @@ void Addmod_razorfen_kraulScripts()
         sLog.outString("[mod-razorfen-kraul] disabled by mod-razorfen-kraul.Enable -- no script registered");
         return;
     }
-    mod_razorfen_kraul::AddSC_instance_razorfen_kraul();
-    mod_razorfen_kraul::AddSC_razorfen_kraul();
-    mod_razorfen_kraul::AddSC_razorfen_kraul_quests();
+    if (ModuleCppEnabled("mod-razorfen-kraul"))
+    {
+        mod_razorfen_kraul::AddSC_instance_razorfen_kraul();
+        mod_razorfen_kraul::AddSC_razorfen_kraul();
+        mod_razorfen_kraul::AddSC_razorfen_kraul_quests();
+    }
     sLog.outString("[mod-razorfen-kraul] Razorfen Kraul's scripts registered from the module");
 }

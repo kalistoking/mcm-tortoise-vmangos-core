@@ -29,6 +29,7 @@
 #include "ScriptMgr.h"
 #include "Unit.h"
 #include "BattleGround.h"
+#include "Mcm/McmHookCall.h"
 
 using namespace Spells;
 
@@ -943,6 +944,18 @@ bool SpellMgr::IsNoStackSpellDueToSpell(uint32 spellId_1, uint32 spellId_2) cons
     if ((spellInfo_1->Attributes & SPELL_ATTR_PASSIVE) != (spellInfo_2->Attributes & SPELL_ATTR_PASSIVE))
         return false;
 
+    if (McmHookWanted(MCM_HOOK_SPELL_STACK))
+    {
+        McmHookSpellStack hook;
+        McmHookInit(hook, MCM_HOOK_SPELL_STACK);
+        hook.spell_id1 = spellInfo_1->Id;
+        hook.spell_id2 = spellInfo_2->Id;
+        hook.result = -1;
+        McmFireHook(hook);
+        if (hook.result >= 0)
+            return hook.result != 0;
+    }
+
     // Specific spell family spells
     switch (spellInfo_1->SpellFamilyName)
     {
@@ -951,11 +964,6 @@ bool SpellMgr::IsNoStackSpellDueToSpell(uint32 spellId_1, uint32 spellId_2) cons
             {
                 case SPELLFAMILY_GENERIC:                   // same family case
                 {
-                    // Dream Herald does not stack with Thunderfury
-                    if ((spellInfo_1->Id == 48004 && (spellInfo_2->Id == 21992 || spellInfo_2->Id == 27648)) ||
-                            (spellInfo_2->Id == 48004 && (spellInfo_1->Id == 21992 || spellInfo_1->Id == 27648)))
-                        return true;
-
                     // Lightning Speed stacks with Haste
                     if (spellInfo_1->SpellIconID == 30 && spellInfo_2->SpellIconID == 30 &&
                             spellInfo_1->SpellVisual == 1508 && spellInfo_2->SpellVisual == 1508)
@@ -1285,16 +1293,6 @@ bool SpellMgr::IsNoStackSpellDueToSpell(uint32 spellId_1, uint32 spellId_2) cons
             if (spellInfo_1->Id == 2825 && spellInfo_2->SpellIconID == 38 && spellInfo_2->SpellVisual == 0)
                 return false;
             break;
-        case SPELLFAMILY_POTION:
-        {
-            // Dreamshard Elixir and Greater Arcane Elixir, the nature protection potions and Elixir of Greater Nature Power
-            static uint32 const stackingElixirs[][2] = { {17539, 45427}, {17546, 45988}, {7254, 45988} };
-            for (auto const& pair : stackingElixirs)
-                if ((spellInfo_1->Id == pair[0] && spellInfo_2->Id == pair[1]) ||
-                        (spellInfo_1->Id == pair[1] && spellInfo_2->Id == pair[0]))
-                    return false;
-            break;
-        }
         default:
             break;
     }

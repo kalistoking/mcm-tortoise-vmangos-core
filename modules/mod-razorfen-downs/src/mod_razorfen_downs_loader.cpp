@@ -3,6 +3,7 @@
 // The legacy Script + RegisterSelf registers each under the script_name the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_razorfen_downs
 {
@@ -19,8 +20,11 @@ void Addmod_razorfen_downsScripts()
         sLog.outString("[mod-razorfen-downs] disabled by mod-razorfen-downs.Enable -- no script registered");
         return;
     }
-    mod_razorfen_downs::AddSC_instance_razorfen_downs();
-    mod_razorfen_downs::AddSC_razorfen_downs();
-    mod_razorfen_downs::AddSC_razorfen_downs_escort();
+    if (ModuleCppEnabled("mod-razorfen-downs"))
+    {
+        mod_razorfen_downs::AddSC_instance_razorfen_downs();
+        mod_razorfen_downs::AddSC_razorfen_downs();
+        mod_razorfen_downs::AddSC_razorfen_downs_escort();
+    }
     sLog.outString("[mod-razorfen-downs] Razorfen Downs's scripts registered from the module");
 }

@@ -3,6 +3,9 @@
 // The legacy Script + RegisterSelf registers each under the script_name the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
+#include "ScriptObjects.h"
+#include "Mcm/McmHooks.h"
 
 namespace mod_molten_core
 {
@@ -24,6 +27,59 @@ namespace mod_molten_core
     void AddSC_instance_molten_core();
 }
 
+namespace
+{
+class MoltenCoreChestSeams : public WorldScript
+{
+public:
+    MoltenCoreChestSeams() : WorldScript("mod-molten-core_MoltenCoreChestSeams") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args)
+            return false;
+        switch (id)
+        {
+            case MCM_HOOK_GO_LOOT_SNAPSHOT:
+            {
+                if (args->size < sizeof(McmHookGoLootSnapshot))
+                    return false;
+                auto* h = static_cast<McmHookGoLootSnapshot*>(const_cast<McmHookArgs*>(args));
+                // Cache of the Firelord (Majordomo Executus): only the players in the map at its spawn may loot it
+                if (h->entry == 179703)
+                    h->snapshot = 1;
+                return true;
+            }
+        }
+        return false;
+    }
+};
+}
+
+namespace
+{
+// Periodic damage that rolls its resists like a direct spell (video and log proof), not at a tenth of the chance.
+class MoltenCoreResists : public WorldScript
+{
+public:
+    MoltenCoreResists() : WorldScript("mod-molten-core_MoltenCoreResists") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args || id != MCM_HOOK_DOT_FULL_RESIST || args->size < sizeof(McmHookDotFullResist))
+            return false;
+        auto* h = static_cast<McmHookDotFullResist*>(const_cast<McmHookArgs*>(args));
+        switch (h->spell_id)
+        {
+            case 20564:     // Ragnaros' Elemental Fire
+                h->full_resist = 1;
+                break;
+        }
+        return true;
+    }
+};
+}
+
 void Addmod_molten_coreScripts()
 {
     // conf/mod-molten-core.conf: off, nothing is registered -- the world database's names find no script.
@@ -32,21 +88,33 @@ void Addmod_molten_coreScripts()
         sLog.outString("[mod-molten-core] disabled by mod-molten-core.Enable -- no script registered");
         return;
     }
-    mod_molten_core::AddSC_boss_garr();
-    mod_molten_core::AddSC_boss_gehennas();
-    mod_molten_core::AddSC_boss_golemagg();
-    mod_molten_core::AddSC_boss_lucifron();
-    mod_molten_core::AddSC_boss_magmadar();
-    mod_molten_core::AddSC_boss_shazzrah();
-    mod_molten_core::AddSC_boss_sulfuron();
-    mod_molten_core::AddSC_molten_core();
+    if (ModuleCppEnabled("mod-molten-core"))
+    {
+        mod_molten_core::AddSC_boss_garr();
+        mod_molten_core::AddSC_boss_gehennas();
+        mod_molten_core::AddSC_boss_golemagg();
+        mod_molten_core::AddSC_boss_lucifron();
+        mod_molten_core::AddSC_boss_magmadar();
+        mod_molten_core::AddSC_boss_shazzrah();
+        mod_molten_core::AddSC_boss_sulfuron();
+        mod_molten_core::AddSC_molten_core();
+    }
     mod_molten_core::AddSC_boss_incindis();
-    mod_molten_core::AddSC_molten_core_runes();
-    mod_molten_core::AddSC_boss_majordomo();
-    mod_molten_core::AddSC_boss_baron_geddon();
-    mod_molten_core::AddSC_boss_thane();
-    mod_molten_core::AddSC_boss_twin_golems();
-    mod_molten_core::AddSC_boss_ragnaros();
-    mod_molten_core::AddSC_instance_molten_core();
+    if (ModuleCppEnabled("mod-molten-core"))
+    {
+        mod_molten_core::AddSC_molten_core_runes();
+        mod_molten_core::AddSC_boss_majordomo();
+        mod_molten_core::AddSC_boss_baron_geddon();
+        mod_molten_core::AddSC_boss_thane();
+        mod_molten_core::AddSC_boss_twin_golems();
+        mod_molten_core::AddSC_boss_ragnaros();
+        mod_molten_core::AddSC_instance_molten_core();
+    }
+    // the rows cannot say this, so it does not follow the C++ switch
+    McmWantHook(MCM_HOOK_GO_LOOT_SNAPSHOT);
+    new MoltenCoreChestSeams();
+    // the rows cast these spells too, so this does not follow the C++ switch
+    McmWantHook(MCM_HOOK_DOT_FULL_RESIST);
+    new MoltenCoreResists();
     sLog.outString("[mod-molten-core] Molten Core's scripts registered from the module");
 }

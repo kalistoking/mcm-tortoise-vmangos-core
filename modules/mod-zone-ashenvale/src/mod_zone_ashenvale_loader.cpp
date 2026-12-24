@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_ashenvale
 {
@@ -18,6 +19,9 @@ void Addmod_zone_ashenvaleScripts()
         sLog.outString("[mod-zone-ashenvale] disabled by mod-zone-ashenvale.Enable -- no script registered");
         return;
     }
-    mod_zone_ashenvale::AddSC_ashenvale();
+    if (ModuleCppEnabled("mod-zone-ashenvale"))
+    {
+        mod_zone_ashenvale::AddSC_ashenvale();
+    }
     sLog.outString("[mod-zone-ashenvale] Ashenvale's scripts registered from the module");
 }

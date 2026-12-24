@@ -38,8 +38,8 @@ enum class HeadlessSessionStartResult : uint8
 };
 
 // Owns the sessions that a module drives without a network socket. A headless session is an ordinary
-// session of the world (one per account) that is never dropped for lacking a socket; it ends only when
-// the module stops it.
+// session of the world, any number per account next to the account's client session. It is never dropped
+// for lacking a socket; it ends when the module stops it or when it no longer holds its character.
 class HeadlessSessionMgr
 {
     public:

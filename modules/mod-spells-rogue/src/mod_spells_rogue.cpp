@@ -726,6 +726,56 @@ struct spell_rogue_improved_sap_vanish : public SpellScript
 
 } // namespace mod_spells_rogue
 
+namespace
+{
+class RogueSeams : public WorldScript
+{
+public:
+    RogueSeams() : WorldScript("mod-spells-rogue_RogueSeams") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args)
+            return false;
+        switch (id)
+        {
+            case MCM_HOOK_CHARGE_CONSUME_CHANCE:
+            {
+                if (args->size < sizeof(McmHookChargeConsumeChance))
+                    return false;
+                auto* h = static_cast<McmHookChargeConsumeChance*>(const_cast<McmHookArgs*>(args));
+                // rogue talents can keep a poison charge
+                SpellEntry const* spell = static_cast<SpellEntry const*>(h->spell_info);
+                if (h->chance == 100.0f && spell->IsFitToFamily(SPELLFAMILY_ROGUE, uint64(268558336)))
+                {
+                    for (uint32 auraId : { 52520, 52519, 52518 })
+                    {
+                        if (Aura* aura = static_cast<Player*>(h->player)->GetAura(auraId, EFFECT_INDEX_1))
+                        {
+                            h->chance += aura->GetModifier()->m_amount;
+                            break;
+                        }
+                    }
+                }
+                return true;
+            }
+            case MCM_HOOK_AURA_PROC_VETO:
+            {
+                if (args->size < sizeof(McmHookAuraProcVeto))
+                    return false;
+                auto* h = static_cast<McmHookAuraProcVeto*>(const_cast<McmHookArgs*>(args));
+                // Blind procs nothing but these three
+                uint32 const aura = static_cast<SpellEntry const*>(h->aura_spell)->Id;
+                if (static_cast<SpellEntry const*>(h->proc_spell)->Id == 2094 && aura != 52535 && aura != 52536 && aura != 52537)
+                    h->veto = 1;
+                return true;
+            }
+        }
+        return false;
+    }
+};
+}
+
 // Tortoise spell_rogue.cpp:634 (AddSC_rogue_spell_scripts)
 void Addmod_spells_rogueScripts()
 {
@@ -757,5 +807,8 @@ void Addmod_spells_rogueScripts()
     RegisterAuraScript("spell_rogue_cloaked_in_shadows", &GetAuraScript<spell_rogue_cloaked_in_shadows>);
     RegisterAuraScript("spell_rogue_shadow_of_death", &GetAuraScript<spell_rogue_shadow_of_death>);
     RegisterSpellScript("spell_rogue_improved_sap_vanish", &GetSpellScript<spell_rogue_improved_sap_vanish>);
+    McmWantHook(MCM_HOOK_CHARGE_CONSUME_CHANCE);
+    McmWantHook(MCM_HOOK_AURA_PROC_VETO);
+    new RogueSeams();
     sLog.outString("[mod-spells-rogue] Tortoise rogue spell scripts registered from the module");
 }

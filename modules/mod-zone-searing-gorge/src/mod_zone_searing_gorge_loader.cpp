@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_searing_gorge
 {
@@ -18,6 +19,9 @@ void Addmod_zone_searing_gorgeScripts()
         sLog.outString("[mod-zone-searing-gorge] disabled by mod-zone-searing-gorge.Enable -- no script registered");
         return;
     }
-    mod_zone_searing_gorge::AddSC_searing_gorge();
+    if (ModuleCppEnabled("mod-zone-searing-gorge"))
+    {
+        mod_zone_searing_gorge::AddSC_searing_gorge();
+    }
     sLog.outString("[mod-zone-searing-gorge] Searing Gorge's scripts registered from the module");
 }

@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_hinterlands
 {
@@ -18,6 +19,9 @@ void Addmod_zone_hinterlandsScripts()
         sLog.outString("[mod-zone-hinterlands] disabled by mod-zone-hinterlands.Enable -- no script registered");
         return;
     }
-    mod_zone_hinterlands::AddSC_hinterlands();
+    if (ModuleCppEnabled("mod-zone-hinterlands"))
+    {
+        mod_zone_hinterlands::AddSC_hinterlands();
+    }
     sLog.outString("[mod-zone-hinterlands] Hinterlands's scripts registered from the module");
 }

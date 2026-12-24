@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_upper_karazhan_halls
 {
@@ -25,13 +26,16 @@ void Addmod_upper_karazhan_hallsScripts()
         sLog.outString("[mod-upper-karazhan-halls] disabled by mod-upper-karazhan-halls.Enable -- no script registered");
         return;
     }
-    mod_upper_karazhan_halls::AddSC_boss_anomalus();
-    mod_upper_karazhan_halls::AddSC_boss_echo_of_medivh();
-    mod_upper_karazhan_halls::AddSC_boss_incantagos();
-    mod_upper_karazhan_halls::AddSC_boss_keeper_gnarlmoon();
-    mod_upper_karazhan_halls::AddSC_boss_kings_council();
-    mod_upper_karazhan_halls::AddSC_boss_kruul();
-    mod_upper_karazhan_halls::AddSC_boss_sanv_tasdal();
+    if (ModuleCppEnabled("mod-upper-karazhan-halls"))
+    {
+        mod_upper_karazhan_halls::AddSC_boss_anomalus();
+        mod_upper_karazhan_halls::AddSC_boss_echo_of_medivh();
+        mod_upper_karazhan_halls::AddSC_boss_incantagos();
+        mod_upper_karazhan_halls::AddSC_boss_keeper_gnarlmoon();
+        mod_upper_karazhan_halls::AddSC_boss_kings_council();
+        mod_upper_karazhan_halls::AddSC_boss_kruul();
+        mod_upper_karazhan_halls::AddSC_boss_sanv_tasdal();
+    }
     mod_upper_karazhan_halls::AddSC_upper_karazhan_halls_spells();
     sLog.outString("[mod-upper-karazhan-halls] Upper Karazhan Halls' scripts registered from the module");
 }

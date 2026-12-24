@@ -3,107 +3,9 @@ set(LIBRARY_NAME scripts)
 
 set (SCRIPTS_SRCS
     ScriptLoader.h
-    custom/custom.h
-    eastern_kingdoms/burning_steppes/blackrock_depths/blackrock_depths.h
-    eastern_kingdoms/burning_steppes/blackrock_spire/blackrock_spire.h
-    eastern_kingdoms/burning_steppes/blackwing_lair/blackwing_lair.h
-    eastern_kingdoms/burning_steppes/molten_core/molten_core.h
-    eastern_kingdoms/eastern_plaguelands/naxxramas/naxxramas.h
-    eastern_kingdoms/eastern_plaguelands/stratholme/stratholme.h
-    eastern_kingdoms/stormwind_city/quest_stormwind_rendezvous.h
-    eastern_kingdoms/stranglethorn_vale/zulgurub/zulgurub.h
-    eastern_kingdoms/swamp_of_sorrows/sunken_temple/sunken_temple.h
-    eastern_kingdoms/tirisfal_glades/scarlet_monastery/scarlet_monastery.h
-    eastern_kingdoms/uldaman/uldaman.h
-    eastern_kingdoms/western_plaguelands/scholomance/scholomance.h
-    eastern_kingdoms/westfall/deadmines/deadmines.h
-    kalimdor/desolace/maraudon/maraudon.h
-    kalimdor/dustwallow_marsh/onyxias_lair/instance_onyxia_lair.h
-    kalimdor/feralas/dire_maul/dire_maul.h
-    kalimdor/moonglade/boss_omen.h
-    kalimdor/silithus/ruins_of_ahnqiraj/ruins_of_ahnqiraj.h
-    kalimdor/silithus/temple_of_ahnqiraj/temple_of_ahnqiraj.h
-    kalimdor/tanaris/zulfarrak/zulfarrak.h
-    kalimdor/the_barrens/razorfen_downs/razorfen_downs.h
-    kalimdor/the_barrens/razorfen_kraul/razorfen_kraul.h
     PrecompiledHeaders/scriptPCH.h
-    world/dragons_of_nightmare/boss_dragon_of_nightmare.h
-    world/npc_j_eevee.h
     ScriptLoader.cpp
     ScriptLoader_noscripts.cpp
-    battlegrounds/battleground.cpp
-    battlegrounds/battleground_alterac.cpp
-    custom/custom.cpp
-    custom/custom_creatures.cpp
-    eastern_kingdoms/alterac_mountains/alterac_mountains.cpp
-    eastern_kingdoms/arathi_highlands/arathi_highlands.cpp
-    eastern_kingdoms/burning_steppes/blackrock_depths/blackrock_depths.cpp
-    eastern_kingdoms/burning_steppes/blackrock_spire/instance_blackrock_spire.cpp
-    eastern_kingdoms/burning_steppes/blackwing_lair/boss_nefarian.cpp
-    eastern_kingdoms/burning_steppes/blackwing_lair/instance_blackwing_lair.cpp
-    eastern_kingdoms/burning_steppes/molten_core/boss_golemagg.cpp
-    eastern_kingdoms/burning_steppes/molten_core/boss_shazzrah.cpp
-    eastern_kingdoms/dun_morogh/gnomeregan/spell_gnomeregan.cpp
-    eastern_kingdoms/duskwood/duskwood.cpp
-    eastern_kingdoms/eastern_plaguelands/eastern_plaguelands.cpp
-    eastern_kingdoms/eastern_plaguelands/naxxramas/boss_faerlina.cpp
-    eastern_kingdoms/eastern_plaguelands/naxxramas/boss_gluth.cpp
-    eastern_kingdoms/eastern_plaguelands/naxxramas/boss_gothik.cpp
-    eastern_kingdoms/eastern_plaguelands/naxxramas/boss_grobbulus.cpp
-    eastern_kingdoms/eastern_plaguelands/naxxramas/boss_heigan.cpp
-    eastern_kingdoms/eastern_plaguelands/naxxramas/boss_kelthuzad.cpp
-    eastern_kingdoms/eastern_plaguelands/naxxramas/boss_loatheb.cpp
-    eastern_kingdoms/eastern_plaguelands/naxxramas/boss_maexxna.cpp
-    eastern_kingdoms/eastern_plaguelands/naxxramas/boss_noth.cpp
-    eastern_kingdoms/eastern_plaguelands/naxxramas/boss_sapphiron.cpp
-    eastern_kingdoms/eastern_plaguelands/naxxramas/boss_thaddius.cpp
-    eastern_kingdoms/eastern_plaguelands/naxxramas/instance_naxxramas.cpp
-    eastern_kingdoms/eastern_plaguelands/stratholme/boss_order_of_silver_hand.cpp
-    eastern_kingdoms/eastern_plaguelands/stratholme/stratholme.cpp
-    eastern_kingdoms/hillsbrad_foothills/hillsbrad_foothills.cpp
-    eastern_kingdoms/silverpine_forest/shadowfang_keep/instance_shadowfang_keep.cpp
-    eastern_kingdoms/stormwind_city/quest_stormwind_rendezvous.cpp
-    eastern_kingdoms/stranglethorn_vale/zulgurub/zulgurub_trash.cpp
-    eastern_kingdoms/tirisfal_glades/scarlet_monastery/instance_scarlet_monastery.cpp
-    eastern_kingdoms/uldaman/uldaman.cpp
-    eastern_kingdoms/westfall/deadmines/instance_deadmines.cpp
-    kalimdor/azshara/azshara.cpp
-    kalimdor/dustwallow_marsh/dustwallow_marsh.cpp
-    kalimdor/felwood/felwood.cpp
-    kalimdor/feralas/dire_maul/dreadsteed_ritual.cpp
-    kalimdor/moonglade/boss_omen.cpp
-    kalimdor/silithus/silithus.cpp
-    kalimdor/silithus/ruins_of_ahnqiraj/boss_kurinnaxx.cpp
-    kalimdor/silithus/ruins_of_ahnqiraj/boss_moam.cpp
-    kalimdor/silithus/ruins_of_ahnqiraj/ruins_of_ahnqiraj.cpp
-    kalimdor/silithus/temple_of_ahnqiraj/boss_huhuran.cpp
-    kalimdor/silithus/temple_of_ahnqiraj/boss_ouro.cpp
-    kalimdor/silithus/temple_of_ahnqiraj/boss_twinemperors.cpp
-    kalimdor/tanaris/zulfarrak/zulfarrak.cpp
-    kalimdor/the_barrens/wailing_caverns/instance_wailing_caverns.cpp
-    kalimdor/ungoro_crater/ungoro_crater.cpp
-    spells/spell_druid.cpp
-    spells/spell_hunter.cpp
-    spells/spell_item.cpp
-    spells/spell_mage.cpp
-    spells/spell_paladin.cpp
-    spells/spell_priest.cpp
-    spells/spell_rogue.cpp
-    spells/spell_shaman.cpp
-    spells/spell_special.cpp
-    spells/spell_warlock.cpp
-    spells/spell_warrior.cpp
-    world/areatrigger_scripts.cpp
-    world/easter_egg.cpp
-    world/go_scripts.cpp
-    world/npcs_special.cpp
-    world/totems.cpp
-    world/scourge_invasion.cpp
-    world/scourge_invasion.h
-    world/world_event_wareffort.cpp
-    world/world_event_wareffort.h
-    world/dragons_of_nightmare/boss_dragon_of_nightmare.cpp
-
 )
 
 if((${CMAKE_VERSION} VERSION_LESS "3.16") OR USE_PCH_OLD)
@@ -153,8 +55,6 @@ include_directories(
   ${CMAKE_SOURCE_DIR}/src/game/Movement
   ${CMAKE_SOURCE_DIR}/src/game/Movement/spline
   ${CMAKE_SOURCE_DIR}/src/game/Objects
-  ${CMAKE_SOURCE_DIR}/src/game/OutdoorPvP
-  ${CMAKE_SOURCE_DIR}/src/game/PlayerBots
   ${CMAKE_SOURCE_DIR}/src/game/Server
   ${CMAKE_SOURCE_DIR}/src/game/Server/Protocol
   ${CMAKE_SOURCE_DIR}/src/game/Spells
@@ -176,15 +76,15 @@ mangos_target_flags(${LIBRARY_NAME})
 
 SET_TARGET_PROPERTIES (${LIBRARY_NAME} PROPERTIES FOLDER "Game Libs")
 
-# Fails the build when the core registers a script nobody has compared with Tortoise (tools/mcm/upstream_scripts.tsv).
+# Fails the build on content logic in the core (tools/mcm/core_content_gate.py).
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
-  add_custom_target(upstream_script_gate
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/mcm/upstream_script_gate.py --root ${CMAKE_SOURCE_DIR}
+  add_custom_target(core_content_gate
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/mcm/core_content_gate.py --root ${CMAKE_SOURCE_DIR}
     VERBATIM)
-  add_dependencies(${LIBRARY_NAME} upstream_script_gate)
+  add_dependencies(${LIBRARY_NAME} core_content_gate)
 else()
-  message(WARNING "No Python 3: tools/mcm/upstream_script_gate.py does not run in this build.")
+  message(WARNING "No Python 3: tools/mcm/core_content_gate.py does not run in this build.")
 endif()
 
 target_link_libraries(scripts
@@ -228,7 +128,6 @@ else()
       ../game/Objects/TemporarySummon.h
       ../game/AI/NullCreatureAI.h
       ../game/Chat/Chat.h
-      ../game/Battlegrounds/BattleGroundAV.h
       ../game/World.h
       ../game/Weather.h
       ../game/AI/TotemAI.h

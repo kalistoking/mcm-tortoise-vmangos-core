@@ -5,9 +5,11 @@
 [ModuleConf]
 
 # mod-temple-of-ahnqiraj.Enable
-#     Register Temple Of Ahnqiraj's scripts. When 0 the module registers nothing: the world database
-#     still names the scripts, and their creatures and objects run on what the core gives them
-#     without one -- their ai_name, their rows.
+#     Register Temple Of Ahnqiraj's scripts.
+#     1: the module is on. 0: the module is disabled, its content is gone.
+#     On an installed server change it with tools/testlab_pipeline/module_state.py
+#     (--set mod-temple-of-ahnqiraj=disabled|on|rows), which also changes the world data,
+#     and restart the server once.
 #     Default: 1
 mod-temple-of-ahnqiraj.Enable = 1
 
@@ -35,3 +37,9 @@ mod-temple-of-ahnqiraj.CThun.TimerScale = 1.0
 #     0 or less is 1.0.
 #     Default: 1.0
 mod-temple-of-ahnqiraj.Twins.BerserkScale = 1.0
+
+# mod-temple-of-ahnqiraj.Cpp
+#     1: the module's creature, instance, gossip and object scripts run in C++.
+#     0: its C++ is off and the module's database rows run them; the content stays.
+#     Change it with module_state.py (--set mod-temple-of-ahnqiraj=rows|on), then restart once.
+mod-temple-of-ahnqiraj.Cpp = 1

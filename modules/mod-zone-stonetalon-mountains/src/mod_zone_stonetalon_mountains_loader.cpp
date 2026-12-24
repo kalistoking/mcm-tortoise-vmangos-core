@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_stonetalon_mountains
 {
@@ -18,6 +19,9 @@ void Addmod_zone_stonetalon_mountainsScripts()
         sLog.outString("[mod-zone-stonetalon-mountains] disabled by mod-zone-stonetalon-mountains.Enable -- no script registered");
         return;
     }
-    mod_zone_stonetalon_mountains::AddSC_stonetalon_mountains();
+    if (ModuleCppEnabled("mod-zone-stonetalon-mountains"))
+    {
+        mod_zone_stonetalon_mountains::AddSC_stonetalon_mountains();
+    }
     sLog.outString("[mod-zone-stonetalon-mountains] Stonetalon Mountains's scripts registered from the module");
 }

@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_lower_karazhan_halls
 {
@@ -23,11 +24,14 @@ void Addmod_lower_karazhan_hallsScripts()
         sLog.outString("[mod-lower-karazhan-halls] disabled by mod-lower-karazhan-halls.Enable -- no script registered");
         return;
     }
-    mod_lower_karazhan_halls::AddSC_boss_blackwald_ii();
-    mod_lower_karazhan_halls::AddSC_boss_brood_queen_araxxna();
-    mod_lower_karazhan_halls::AddSC_boss_clawlord_howlfang();
-    mod_lower_karazhan_halls::AddSC_boss_grizikil();
-    mod_lower_karazhan_halls::AddSC_boss_moroes();
-    mod_lower_karazhan_halls::AddSC_instance_lower_karazhan_halls();
+    if (ModuleCppEnabled("mod-lower-karazhan-halls"))
+    {
+        mod_lower_karazhan_halls::AddSC_boss_blackwald_ii();
+        mod_lower_karazhan_halls::AddSC_boss_brood_queen_araxxna();
+        mod_lower_karazhan_halls::AddSC_boss_clawlord_howlfang();
+        mod_lower_karazhan_halls::AddSC_boss_grizikil();
+        mod_lower_karazhan_halls::AddSC_boss_moroes();
+        mod_lower_karazhan_halls::AddSC_instance_lower_karazhan_halls();
+    }
     sLog.outString("[mod-lower-karazhan-halls] Lower Karazhan Halls's scripts registered from the module");
 }

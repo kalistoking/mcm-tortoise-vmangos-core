@@ -3,6 +3,7 @@
 // The legacy Script + RegisterSelf registers each under the script_name the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zulfarrak
 {
@@ -20,9 +21,12 @@ void Addmod_zulfarrakScripts()
         sLog.outString("[mod-zulfarrak] disabled by mod-zulfarrak.Enable -- no script registered");
         return;
     }
-    mod_zulfarrak::AddSC_zulfarrak();
-    mod_zulfarrak::AddSC_instance_zulfarrak();
-    mod_zulfarrak::AddSC_farraki_arena();
-    mod_zulfarrak::AddSC_zulfarrak_tablet_ward();
+    if (ModuleCppEnabled("mod-zulfarrak"))
+    {
+        mod_zulfarrak::AddSC_zulfarrak();
+        mod_zulfarrak::AddSC_instance_zulfarrak();
+        mod_zulfarrak::AddSC_farraki_arena();
+        mod_zulfarrak::AddSC_zulfarrak_tablet_ward();
+    }
     sLog.outString("[mod-zulfarrak] Zulfarrak's scripts registered from the module");
 }

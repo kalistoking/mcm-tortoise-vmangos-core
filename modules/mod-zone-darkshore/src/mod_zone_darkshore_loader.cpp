@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_darkshore
 {
@@ -18,6 +19,9 @@ void Addmod_zone_darkshoreScripts()
         sLog.outString("[mod-zone-darkshore] disabled by mod-zone-darkshore.Enable -- no script registered");
         return;
     }
-    mod_zone_darkshore::AddSC_darkshore();
+    if (ModuleCppEnabled("mod-zone-darkshore"))
+    {
+        mod_zone_darkshore::AddSC_darkshore();
+    }
     sLog.outString("[mod-zone-darkshore] Darkshore's scripts registered from the module");
 }

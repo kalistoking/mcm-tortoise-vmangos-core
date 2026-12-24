@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_redridge_mountains
 {
@@ -18,6 +19,9 @@ void Addmod_zone_redridge_mountainsScripts()
         sLog.outString("[mod-zone-redridge-mountains] disabled by mod-zone-redridge-mountains.Enable -- no script registered");
         return;
     }
-    mod_zone_redridge_mountains::AddSC_redridge_mountains();
+    if (ModuleCppEnabled("mod-zone-redridge-mountains"))
+    {
+        mod_zone_redridge_mountains::AddSC_redridge_mountains();
+    }
     sLog.outString("[mod-zone-redridge-mountains] Redridge Mountains's scripts registered from the module");
 }

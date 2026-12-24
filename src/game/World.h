@@ -129,8 +129,6 @@ enum eConfigUInt32Values
     CONFIG_UINT32_CORPSES_UPDATE_MINUTES,
     CONFIG_UINT32_BONES_EXPIRE_MINUTES,
     CONFIG_UINT32_ASYNC_TASKS_THREADS_COUNT,
-    CONFIG_UINT32_AV_MIN_PLAYERS_IN_QUEUE,
-    CONFIG_UINT32_AV_INITIAL_MAX_PLAYERS,
     CONFIG_UINT32_INACTIVE_PLAYERS_SKIP_UPDATES,
     CONFIG_UINT32_ITEM_INSTANTSAVE_QUALITY,
     CONFIG_UINT32_WHISP_DIFF_ZONE_MIN_LEVEL,
@@ -284,7 +282,6 @@ enum eConfigUInt32Values
     CONFIG_UINT32_RESPEC_MAX_MULTIPLIER,
     CONFIG_UINT32_BATTLEGROUND_GROUP_LIMIT,
     CONFIG_UINT32_CREATURE_SUMMON_LIMIT,
-    CONFIG_UINT32_WAR_EFFORT_AUTOCOMPLETE_PERIOD,
     CONFIG_UINT32_ACCOUNT_CONCURRENT_AUCTION_LIMIT,
     CONFIG_UINT32_BANLIST_RELOAD_TIMER,
     CONFIG_UINT32_AC_MOVEMENT_PACKET_LOG_SIZE,
@@ -375,10 +372,6 @@ enum eConfigUInt32Values
     CONFIG_UINT32_AC_WARDEN_DEFAULT_PENALTY,
     CONFIG_UINT32_AC_WARDEN_CLIENT_BAN_DURATION,
     CONFIG_UINT32_AUTOBROADCAST_INTERVAL,
-    CONFIG_UINT32_PARTY_BOT_MAX_BOTS,
-    CONFIG_UINT32_PARTY_BOT_AUTO_EQUIP,
-    CONFIG_UINT32_BATTLE_BOT_AUTO_EQUIP,
-    CONFIG_UINT32_PARTY_BOT_RANDOM_GEAR_LEVEL_DIFFERENCE,
     CONFIG_UINT32_PVP_POOL_SIZE_PER_FACTION,
     CONFIG_UINT32_LFG_MATCHMAKING_TIMER,
     CONFIG_UINT32_REUSABLE_GUID_POOL_SIZE,
@@ -495,7 +488,6 @@ enum eConfigFloatValues
     CONFIG_FLOAT_THREAT_RADIUS,
     CONFIG_FLOAT_GHOST_RUN_SPEED_WORLD,
     CONFIG_FLOAT_GHOST_RUN_SPEED_BG,
-    CONFIG_FLOAT_RATE_WAR_EFFORT_RESOURCE,
     CONFIG_FLOAT_RATE_XP_PERSONAL_MIN,
     CONFIG_FLOAT_RATE_XP_PERSONAL_MAX,
     CONFIG_FLOAT_AC_MOVEMENT_CHEAT_TELEPORT_DISTANCE,
@@ -530,8 +522,6 @@ enum eConfigBoolValues
     CONFIG_BOOL_TERRAIN_PRELOAD_CONTINENTS,
     CONFIG_BOOL_TERRAIN_PRELOAD_INSTANCES,
     CONFIG_BOOL_CLEANUP_TERRAIN,
-    CONFIG_BOOL_OUTDOORPVP_EP_ENABLE,
-    CONFIG_BOOL_OUTDOORPVP_SI_ENABLE,
     CONFIG_BOOL_MMAP_ENABLED,
     CONFIG_BOOL_SKIP_CINEMATICS,
     CONFIG_BOOL_PLAYER_COMMANDS,
@@ -653,8 +643,6 @@ enum eConfigBoolValues
     CONFIG_BOOL_AC_WARDEN_OSX_ENABLED,
     CONFIG_BOOL_AC_WARDEN_WIN_ENABLED,
     CONFIG_BOOL_VISIBILITY_FORCE_ACTIVE_OBJECTS,
-    CONFIG_BOOL_PLAYER_BOT_SHOW_IN_WHO_LIST,
-    CONFIG_BOOL_PARTY_BOT_SKIP_CHECKS,
     CONFIG_BOOL_WORLD_AVAILABLE,
     CONFIG_BOOL_GM_CHEAT_GOD,
     CONFIG_BOOL_LFG_MATCHMAKING,
@@ -732,10 +720,16 @@ class World
         World();
         ~World();
 
-        typedef std::unordered_map<uint32, WorldSession*> SessionMap;
+        // by account id: one client session at most, any number of headless sessions
+        typedef std::unordered_multimap<uint32, WorldSession*> SessionMap;
         typedef std::set<WorldSession*> SessionSet;
         SessionMap GetAllSessions() { return m_sessions; }
+        // the account's client session, else one of its headless sessions
         WorldSession* FindSession(uint32 accountId) const;
+        // exactly this session: an account with headless sessions has several
+        WorldSession* FindSessionByGuid(uint32 sessionGuid) const;
+        bool HasSession(uint32 accountId, WorldSession const* session) const;
+        void KickAccountSessions(uint32 accountId, std::string const& exceptPlayerName = std::string());
         void AddSession(WorldSession* session);
         bool RemoveSession(uint32 accountId);
         // Sessions a module drives without a network socket
@@ -999,6 +993,7 @@ class World
         IntervalTimer m_timers[WUPDATE_COUNT];
 
         SessionMap m_sessions; // Sessions by accountId
+        void EraseSession(WorldSession const* session);
         HeadlessSessionMgr m_headlessSessionMgr;
         SessionSet m_disconnectedSessions;
         std::map<uint32 /*accountId*/, AccountPlayHistory> m_accountsPlayHistory;

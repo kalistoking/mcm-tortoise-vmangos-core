@@ -1719,7 +1719,7 @@ bool ChatHandler::HandleBGStatusCommand(char *args)
     SendSysMessage(DO_COLOR(COLOR_INFO, "-- Currently running BGs"));
     uint8 i = 0;
     uint8 uiAllianceCount, uiHordeCount;
-    for (int8 bgTypeId = BATTLEGROUND_AB; bgTypeId >= BATTLEGROUND_AV; --bgTypeId)
+    for (int8 bgTypeId = MAX_BATTLEGROUND_TYPE_ID - 1; bgTypeId > BATTLEGROUND_TYPE_NONE; --bgTypeId)
     {
         for (BattleGroundSet::const_iterator it = sBattleGroundMgr.GetBattleGroundsBegin(BattleGroundTypeId(bgTypeId)); it != sBattleGroundMgr.GetBattleGroundsEnd(BattleGroundTypeId(bgTypeId)); ++it)
         {
@@ -1774,8 +1774,10 @@ bool ChatHandler::HandleBGStatusCommand(char *args)
     PSendSysMessage(DO_COLOR(COLOR_INFO, "-- Queues for your bracket"));
     i = 0;
 
-    for (uint8 bgTypeId = BATTLEGROUND_AV; bgTypeId <= BATTLEGROUND_AB; ++bgTypeId)
+    for (uint8 bgTypeId = BATTLEGROUND_TYPE_NONE + 1; bgTypeId < MAX_BATTLEGROUND_TYPE_ID; ++bgTypeId)
     {
+        if (!BattleGroundMgr::IsRegisteredBattleGroundType(BattleGroundTypeId(bgTypeId)))
+            continue;
         ++i;
         uiAllianceCount = 0;
         uiHordeCount    = 0;
@@ -1792,7 +1794,8 @@ bool ChatHandler::HandleBGStatusCommand(char *args)
         }
 
         BattleGround* bgTemplate = sBattleGroundMgr.GetBattleGroundTemplate(BattleGroundTypeId(bgTypeId));
-        ASSERT(bgTemplate);
+        if (!bgTemplate)
+            continue;
 
         PSendSysMessage(DO_COLOR(COLOR_BG, "[%s]" "   " DO_COLOR(COLOR_ALLIANCE, "[Alliance] : %2u") " - " DO_COLOR(COLOR_HORDE, "[Horde] : %2u")),
                         bgTemplate->GetName(), uiAllianceCount, uiHordeCount);

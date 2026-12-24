@@ -678,7 +678,7 @@ public:
     }
     void operator ()()
     {
-        if (WorldSession* sess = sWorld.FindSession(accountId))
+        if (WorldSession* sess = sWorld.FindSessionByGuid(sessionGuid))
         {
             sess->SetReceivedAHListRequest(false);
 
@@ -758,7 +758,7 @@ void WorldSession::HandleAuctionListBidderItems(WorldPackets::AuctionHouse::Auct
 
     AuctionHouseClientQueryTask task(AUCTION_QUERY_LIST_BIDDER);
     task.auctionHouse = sAuctionMgr.GetAuctionsMap(auctionHouseEntry);
-    task.accountId = GetAccountId();
+    task.sessionGuid = GetGUID();
     task.listfrom = packet.pagingElementStartIndex;
     task.outbiddedAuctionIds = packet.bidAuctionIdsToRefresh;
     SetReceivedAHListRequest(true);
@@ -781,7 +781,7 @@ void WorldSession::HandleAuctionListOwnerItems(WorldPackets::AuctionHouse::Aucti
 
     AuctionHouseClientQueryTask task(AUCTION_QUERY_LIST_OWNER);
     task.auctionHouse = sAuctionMgr.GetAuctionsMap(auctionHouseEntry);
-    task.accountId = GetAccountId();
+    task.sessionGuid = GetGUID();
     task.listfrom = packet.listfrom;
     SetReceivedAHListRequest(true);
     sWorld.AddAsyncTask({std::move(task)});
@@ -793,7 +793,7 @@ void WorldSession::HandleAuctionListItems(WorldPackets::AuctionHouse::AuctionLis
         return;
 
     AuctionHouseClientQueryTask task(AUCTION_QUERY_LIST);
-    task.accountId = GetAccountId();
+    task.sessionGuid = GetGUID();
 
     task.listfrom = packet.listfrom;
     task.levelmin = packet.levelmin;

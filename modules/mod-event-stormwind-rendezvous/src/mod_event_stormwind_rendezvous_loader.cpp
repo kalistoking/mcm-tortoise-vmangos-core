@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_event_stormwind_rendezvous
 {
@@ -18,6 +19,9 @@ void Addmod_event_stormwind_rendezvousScripts()
         sLog.outString("[mod-event-stormwind-rendezvous] disabled by mod-event-stormwind-rendezvous.Enable -- no script registered");
         return;
     }
-    mod_event_stormwind_rendezvous::AddSC_quest_stormwind_rendezvous();
+    if (ModuleCppEnabled("mod-event-stormwind-rendezvous"))
+    {
+        mod_event_stormwind_rendezvous::AddSC_quest_stormwind_rendezvous();
+    }
     sLog.outString("[mod-event-stormwind-rendezvous] the Stormwind rendezvous's scripts registered from the module");
 }

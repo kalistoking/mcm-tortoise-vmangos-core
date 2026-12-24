@@ -486,83 +486,6 @@ struct FactionChangeMountData
 };
 typedef std::vector<FactionChangeMountData> FactionChangeMountsData;
 
-enum PermVariables
-{
-    // ITEM ID RANGES ARE USED FOR AQ WAR EFFORT
-
-    // Dragons of Nightmare support
-    VAR_ALIVE_COUNT = 30000,    // unused
-    VAR_REQ_UPDATE  = 30001,    // keep at DEF_STOP_DELAY unless all dragons are dead
-    VAR_RESP_TIME   = 30002,    // next event time; should be set in here once last dragon is killed
-    VAR_REQ_PERM    = 30003,    // unused
-    VAR_PERM_1      = 30004,    // saved permutation result
-    VAR_PERM_2      = 30005,
-    VAR_PERM_3      = 30006,
-    VAR_PERM_4      = 30007,
-
-    DEF_ALIVE_COUNT = 4,        // default alive dragons count for VAR_ALIVE_COUNT
-    DEF_STOP_DELAY  = 20,       // default times event check will not stop the event
-
-    NPC_YSONDRE     = 14887,
-    NPC_LETHON      = 14888,
-    NPC_EMERISS     = 14889,
-    NPC_TAERAR      = 14890,
-
-    GUID_YSONDRE    = 52350,
-    GUID_LETHON     = 52359,
-    GUID_EMERISS    = 52364,
-    GUID_TAERAR     = 52357,
-
-    // Elemental Invasion support
-    VAR_FIRE        = 30008,    // indicates sub events status through server restarts
-    VAR_WATER       = 30009,
-    VAR_EARTH       = 30010,
-    VAR_AIR         = 30011,
-    VAR_FIRE_KILLS  = 30012,    // keeps killed invaders per stage count
-    VAR_WATER_KILLS = 30013,
-    VAR_EARTH_KILLS = 30014,
-    VAR_AIR_KILLS   = 30015,
-    VAR_INVAS_TIMER = 30016,    // next invasion time
-    VAR_DELAY_FIRE  = 30017,    // event update cycles to delay before event stop
-    VAR_DELAY_WATER = 30018,
-    VAR_DELAY_EARTH = 30019,
-    VAR_DELAY_AIR   = 30020,
-
-    STAGE_BOSS      = 5,
-    STAGE_BOSS_DOWN = 6,
-
-    EVENT_IND_FIRE  = 0,
-    EVENT_IND_AIR   = 1,
-    EVENT_IND_EARTH = 2,
-    EVENT_IND_WATER = 3,
-
-    // Stranglethorn Fishing Extravaganza support
-    VAR_STV_FISHING_PREV_WIN_TIME         = 30021, // last master angler quest completion time
-    VAR_STV_FISHING_ANNOUNCE_EVENT_BEGIN  = 30022, // announce tournament start
-    VAR_STV_FISHING_ANNOUNCE_POOLS_DESPAN = 30023, // announce tournament over
-    VAR_STV_FISHING_HAS_WINNER            = 30056, // used for gosssip menu condition
-
-    // War Effort shared contributions
-    VAR_WE_ALLIANCE_COPPER          = 30024,
-    VAR_WE_HORDE_COPPER             = 30025,
-    VAR_WE_ALLIANCE_PURPLELOTUS     = 30026,
-    VAR_WE_HORDE_PURPLELOTUS        = 30027,
-    VAR_WE_ALLIANCE_THICKLEATHER    = 30028,
-    VAR_WE_HORDE_THICKLEATHER       = 30029,
-    VAR_WE_ALLIANCE_SPOTYELLOW      = 30030,
-    VAR_WE_HORDE_SPOTYELLOW         = 30031,
-    VAR_WE_ALLIANCE_RUNEBANDAGE     = 30032,
-    VAR_WE_HORDE_RUNEBANDAGE        = 30033,
-
-    // War Effort stage and event control
-    VAR_WE_STAGE                    = 30050,
-    VAR_WE_STAGE_TRANSITION_TIME    = 30051,    // The time that the stage transitioned
-    VAR_WE_GONG_TIME                = 30052,    // The time at which the gong was rung
-    VAR_WE_GONG_BANG_TIMES          = 30053,    // Track how many times the gong has been rung
-    VAR_WE_AUTOCOMPLETE_TIME        = 30054,    // The last time the progress auto complete was performed
-    VAR_WE_HIVE_REWARD              = 30055,    // A mask of slain colossus events to start
-};
-
 class GameObjectUseRequirement
 {
 public:
@@ -589,7 +512,6 @@ struct PlayerPremadeGearTemplate
     uint32 entry = 0;
     uint8 level = 0;
     uint8 requiredClass = 0;
-    CombatBotRoles role = ROLE_INVALID;
     std::string name;
     std::vector<PlayerPremadeItem> items;
 };
@@ -598,7 +520,6 @@ struct PlayerPremadeSpecTemplate
     uint32 entry = 0;
     uint8 level = 0;
     uint8 requiredClass = 0;
-    CombatBotRoles role = ROLE_INVALID;
     std::string name;
     std::vector<uint32> spells;
 };

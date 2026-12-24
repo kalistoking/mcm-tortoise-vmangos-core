@@ -27,6 +27,7 @@
 #include "ScriptMgr.h"
 #include "World.h"
 #include "Platform/CompilerDefs.h"
+#include "Mcm/McmHookCall.h"
 
 /*#######################################
 ########                         ########
@@ -140,25 +141,13 @@ void Player::UpdateArmor()
         }
     }
 
-    // Spirit Armor (shaman talent): the equipped shield gives more armor
-    if (GetClass() == CLASS_SHAMAN)
+    if (McmHookWanted(MCM_HOOK_PLAYER_ARMOR))
     {
-        for (auto const& aura : GetAurasByType(SPELL_AURA_DUMMY))
-        {
-            float percent = 0.0f;
-            switch (aura->GetId())
-            {
-                case 45951: percent = 10.0f; break;
-                case 45952: percent = 20.0f; break;
-                case 45953: percent = 30.0f; break;
-                default: continue;
-            }
-
-            Item const* shield = GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_OFFHAND);
-            if (shield && shield->GetProto()->Class == ITEM_CLASS_ARMOR &&
-                    (shield->GetProto()->SubClass == ITEM_SUBCLASS_ARMOR_SHIELD || shield->GetProto()->SubClass == ITEM_SUBCLASS_ARMOR_BUCKLER))
-                dynamic += ceilf(shield->GetProto()->Armor / 100.0f * percent);
-        }
+        McmHookPlayerArmor hook;
+        McmHookInit(hook, MCM_HOOK_PLAYER_ARMOR);
+        hook.player = this;
+        McmFireHook(hook);
+        dynamic += hook.bonus;
     }
 
     m_auraModifiersGroup[UNIT_MOD_ARMOR][TOTAL_VALUE] += dynamic;

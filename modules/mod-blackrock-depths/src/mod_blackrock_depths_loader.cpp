@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_blackrock_depths
 {
@@ -29,17 +30,20 @@ void Addmod_blackrock_depthsScripts()
         sLog.outString("[mod-blackrock-depths] disabled by mod-blackrock-depths.Enable -- no script registered");
         return;
     }
-    mod_blackrock_depths::AddSC_blackrock_depths_arena_challenge();
-    mod_blackrock_depths::AddSC_blackrock_depths_objects();
-    mod_blackrock_depths::AddSC_boss_anubshiah();
-    mod_blackrock_depths::AddSC_boss_draganthaurissan();
-    mod_blackrock_depths::AddSC_boss_general_angerforge();
-    mod_blackrock_depths::AddSC_boss_gorosh_the_dervish();
-    mod_blackrock_depths::AddSC_boss_grizzle();
-    mod_blackrock_depths::AddSC_boss_high_interrogator_gerstahn();
-    mod_blackrock_depths::AddSC_boss_magmus();
-    mod_blackrock_depths::AddSC_boss_tomb_of_seven();
-    mod_blackrock_depths::AddSC_blackrock_depths();
-    mod_blackrock_depths::AddSC_instance_blackrock_depths();
+    if (ModuleCppEnabled("mod-blackrock-depths"))
+    {
+        mod_blackrock_depths::AddSC_blackrock_depths_arena_challenge();
+        mod_blackrock_depths::AddSC_blackrock_depths_objects();
+        mod_blackrock_depths::AddSC_boss_anubshiah();
+        mod_blackrock_depths::AddSC_boss_draganthaurissan();
+        mod_blackrock_depths::AddSC_boss_general_angerforge();
+        mod_blackrock_depths::AddSC_boss_gorosh_the_dervish();
+        mod_blackrock_depths::AddSC_boss_grizzle();
+        mod_blackrock_depths::AddSC_boss_high_interrogator_gerstahn();
+        mod_blackrock_depths::AddSC_boss_magmus();
+        mod_blackrock_depths::AddSC_boss_tomb_of_seven();
+        mod_blackrock_depths::AddSC_blackrock_depths();
+        mod_blackrock_depths::AddSC_instance_blackrock_depths();
+    }
     sLog.outString("[mod-blackrock-depths] Blackrock Depths's scripts registered from the module");
 }

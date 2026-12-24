@@ -62,9 +62,7 @@ actions = [
   { wait = 0.5 },
   { lua = "UninviteByName('Mago') return 'mago kicked'" },   # FALLBACK, setup: Mago leaves the group first (the group's instance bind outlives `.instance unbind`)
   { wait = 2 },
-  { lua = "local f = 0 for i = 1, GetNumRaidMembers() do local n = UnitName('raid' .. i) if n and string.find(n, '^Mago') then TargetUnit('raid' .. i) f = 1 end end for i = 1, GetNumPartyMembers() do local n = UnitName('party' .. i) if n and string.find(n, '^Mago') then TargetUnit('party' .. i) f = 1 end end return 'bot sel Mago ' .. f" },   # party bot: .bot remove Mago - FALLBACK, setup: the bot logs out
-  { wait = 0.5 },
-  { say = ".partybot remove" },
+  { say = ".bot remove Mago" },   # FALLBACK, setup: the bot logs out
   { wait = 4 },
   { say = ".go xyz 2282 -5320 89.8 0" },   # FALLBACK, setup: outside Light's Hope Chapel, leaves any instance
   { wait = 5 },
@@ -119,21 +117,18 @@ actions = [
   { mark = "s2" },
   { say = ".gm on" },   # FALLBACK: GM for the join
   { wait = 1 },
-  { say = ".partybot load Mago" },   # party bot: .bot add Mago - FALLBACK: the bot logs in and follows One (the core's party bot joins One's group itself)
-  { wait = 2 },
+  { say = ".bot add Mago" },   # FALLBACK: the bot logs in and follows One
   { wait = 1 },
-  { wait = 0.5 },   # party bot: .bot invite Mago - FALLBACK: the group again, a new bind (nothing to do: a loaded party bot is already in the group)
+  { say = ".bot invite Mago" },   # FALLBACK: the group again, a new bind
   { wait = 2 },
   { mark = "mxs" },   # the pull is anchored on the raid forming: Mago enters the boss's sight and she takes him
-  { until = "if GetNumRaidMembers() > 0 then return true end if GetNumPartyMembers() > 0 then ConvertToRaid() end return false", every = 1, max = 20, mark = "rz" },   # FALLBACK: the party becomes a raid, so the bots may enter the raid map; asked again each second until the raid stands, since the bot joins the group a few seconds after .partybot load and a ConvertToRaid before that does nothing (zg-berserker the lab notes run 3: raid asked 5 s after the load, Two's own summons rejected for 28 s)
+  { until = "if GetNumRaidMembers() > 0 then return true end if GetNumPartyMembers() > 0 then ConvertToRaid() end return false", every = 1, max = 20, mark = "rz" },   # FALLBACK: the party becomes a raid, so the bots may enter the raid map; asked again each second until the raid stands, since the bot joins the group a few seconds after .bot add and a ConvertToRaid before that does nothing (zg-berserker the lab notes run 3: raid asked 5 s after the load, Two's own summons rejected for 28 s)
   { lua = "trtA = GetTime() + 0.7 return 'raid stands'" },   # the card's clock is the pull, 0.7 s after the raid stands
   { wait = 2 },
   { mark = "pt" },
   { say = ".revive Mago" },   # FALLBACK
   { wait = 0.5 },
-  { lua = "local f = 0 for i = 1, GetNumRaidMembers() do local n = UnitName('raid' .. i) if n and string.find(n, '^Mago') then TargetUnit('raid' .. i) f = 1 end end for i = 1, GetNumPartyMembers() do local n = UnitName('party' .. i) if n and string.find(n, '^Mago') then TargetUnit('party' .. i) f = 1 end end return 'bot sel Mago ' .. f" },   # party bot: .bot role Mago tank - FALLBACK: the bot's role
-  { wait = 0.5 },
-  { say = ".partybot setrole tank" },
+  { say = ".bot role Mago tank" },   # FALLBACK: the bot's role
   { wait = 0.5 },
   { until = "local u = trtpm('Mago') return u ~= nil and CheckInteractDistance(u, 4) ~= nil", every = 1, max = 20 },   # the wait for Mago beside One (the bot follows One once in the world)
   { lua = "ClearTarget() TargetByName('Mago', true) return 'god pick Mago'" },   # FALLBACK: Mago is selected (a GM line's target)
@@ -178,18 +173,13 @@ actions = [
   { wait = 1 },
   { say = ".god on" },   # FALLBACK: the selected Mago is god, so the room does not kill him again
   { wait = 1 },
-  { say = ".namego Mago" },   # party bot: .bot summon Mago - the last probe (q306: "could not execute attack"): Mago is summoned to One, who stands beside her, so he is in range and sight
-  { wait = 1 },
+  { say = ".bot summon Mago" },   # the last probe (q306: "could not execute attack"): Mago is summoned to One, who stands beside her, so he is in range and sight
   { wait = 5 },
   { until = "if UnitName('target') ~= 'Maexxna' then TargetByName('Maexxna', true) return false end return true", every = 0.5, max = 12 },
-  { say = ".partybot unpause all" },   # party bot: .bot attack Mago - the player's own bot command, with Maexxna selected and on his list: Mago attacks her (q302: the reply was "could not execute attack" with the ranged role) (every party bot attacks One's target)
-  { wait = 0.3 },
-  { say = ".partybot attackstart" },
+  { say = ".bot attack Mago" },   # the player's own bot command, with Maexxna selected and on his list: Mago attacks her (q302: the reply was "could not execute attack" with the ranged role)
   { wait = 2 },
   { until = "if UnitName('target') ~= 'Maexxna' then TargetByName('Maexxna', true) return false end return true", every = 0.5, max = 12 },
-  { say = ".partybot unpause all" },   # party bot: .bot attack Mago - the same order again, with her selected (every party bot attacks One's target)
-  { wait = 0.3 },
-  { say = ".partybot attackstart" },
+  { say = ".bot attack Mago" },   # the same order again, with her selected
   { wait = 3 },
   { mark = "zt" },
   { lua = "trtord = {} TRTV = {} return 'th reset zt'" },   # the threat capture is cleared before the read

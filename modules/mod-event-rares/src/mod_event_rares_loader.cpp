@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_event_rares
 {
@@ -18,6 +19,9 @@ void Addmod_event_raresScripts()
         sLog.outString("[mod-event-rares] disabled by mod-event-rares.Enable -- no script registered");
         return;
     }
-    mod_event_rares::AddSC_boss_rares();
+    if (ModuleCppEnabled("mod-event-rares"))
+    {
+        mod_event_rares::AddSC_boss_rares();
+    }
     sLog.outString("[mod-event-rares] Rares's scripts registered from the module");
 }

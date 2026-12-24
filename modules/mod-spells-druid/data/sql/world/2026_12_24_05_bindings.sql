@@ -1,0 +1,23 @@
+-- Script bindings of this module that every installation needs.
+UPDATE `spell_template` SET `script_name` = 'spell_druid_aessinas_bloom' WHERE `script_name` = '' AND `entry` IN (46788, 46789, 51446, 51447);
+UPDATE `spell_template` SET `script_name` = 'spell_druid_balance_of_all_things' WHERE `script_name` = '' AND `entry` IN (51433, 51434, 51435);
+UPDATE `spell_template` SET `script_name` = 'spell_druid_berserk' WHERE `script_name` = '' AND `entry` IN (45708);
+UPDATE `spell_template` SET `script_name` = 'spell_druid_berserk_form_swap' WHERE `script_name` = '' AND `entry` IN (45709, 45710);
+UPDATE `spell_template` SET `script_name` = 'spell_druid_carnage' WHERE `script_name` = '' AND `entry` IN (16998, 16999);
+UPDATE `spell_template` SET `script_name` = 'spell_druid_cenarion_blessing' WHERE `script_name` = '' AND `entry` IN (52325);
+UPDATE `spell_template` SET `script_name` = 'spell_druid_eclipse' WHERE `script_name` = '' AND `entry` IN (51444, 51445);
+UPDATE `spell_template` SET `script_name` = 'spell_druid_efflorescence' WHERE `script_name` = '' AND `entry` IN (774, 1058, 1430, 2090, 2091, 3627, 8910, 8936, 8938, 8939, 8940, 8941, 9750, 9839, 9840, 9841, 9856, 9857, 9858, 25299);
+UPDATE `spell_template` SET `script_name` = 'spell_druid_frenzied_regeneration' WHERE `script_name` = '' AND `entry` IN (22842, 22895, 22896);
+UPDATE `spell_template` SET `script_name` = 'spell_druid_glyph_of_the_moon' WHERE `script_name` = '' AND `entry` IN (53023);
+UPDATE `spell_template` SET `script_name` = 'spell_druid_healing_touch' WHERE `script_name` = '' AND `entry` IN (5185, 5186, 5187, 5188, 5189, 6778, 8903, 9758, 9888, 9889, 25297);
+UPDATE `spell_template` SET `script_name` = 'spell_druid_idol_of_equilibrium' WHERE `script_name` = '' AND `entry` IN (52924, 52925);
+UPDATE `spell_template` SET `script_name` = 'spell_druid_moonclaw' WHERE `script_name` = '' AND `entry` IN (45851);
+UPDATE `spell_template` SET `script_name` = 'spell_druid_open_wounds' WHERE `script_name` = '' AND `entry` IN (1082, 3029, 5201, 9849, 9850, 24187);
+UPDATE `spell_template` SET `script_name` = 'spell_druid_preservation' WHERE `script_name` = '' AND `entry` IN (51448, 51449, 51450);
+UPDATE `spell_template` SET `script_name` = 'spell_druid_primal_fury' WHERE `script_name` = '' AND `entry` IN (45719, 45720);
+UPDATE `spell_template` SET `script_name` = 'spell_druid_reshift' WHERE `script_name` = '' AND `entry` IN (47379);
+UPDATE `spell_template` SET `script_name` = 'spell_druid_rip' WHERE `script_name` = '' AND `entry` IN (1079, 9492, 9493, 9752, 9894, 9896);
+UPDATE `spell_template` SET `script_name` = 'spell_druid_shapeshift_root_snare_removal' WHERE `script_name` = '' AND `entry` IN (9033);
+UPDATE `spell_template` SET `script_name` = 'spell_druid_starfire' WHERE `script_name` = '' AND `entry` IN (2912, 8949, 8950, 8951, 9875, 9876, 25298);
+UPDATE `spell_template` SET `script_name` = 'spell_druid_thorns_explosion' WHERE `script_name` = '' AND `entry` IN (21972);
+UPDATE `spell_template` SET `script_name` = 'spell_druid_tree_of_life_aura' WHERE `script_name` = '' AND `entry` IN (45707);

@@ -53,6 +53,9 @@ class BattleGroundScore
         {}
         virtual ~BattleGroundScore() {}                     //virtual destructor is used when deleting score from scores map
 
+        // the type's own columns of the final scoreboard, in the order the client expects
+        virtual void AddPvpLogFields(std::vector<uint32>& /*fields*/) const {}
+
         uint32 killingBlows;
         uint32 deaths;
         uint32 honorableKills;
@@ -146,7 +149,7 @@ class BattleGround
 
         int32 GetStartDelayTime() const     { return m_startDelayTime; }
         BattleGroundWinner GetWinner() const { return m_winner; }
-        uint32 GetBattlemasterEntry() const;
+        virtual uint32 GetBattlemasterEntry() const { return 0; }
         uint32 GetBonusHonorFromKill(uint32 kills) const;
         float GetHonorModifier() const;
 
@@ -244,8 +247,35 @@ class BattleGround
         static void UpdateWorldStateForPlayer(uint32 field, uint32 value, Player* source);
         virtual void EndBattleGround(Team winner);
         static void BlockMovement(Player* player);
-        int32 GetWinnerText(Team winner) const;
-        int32 GetHeraldEntry() const;
+
+        /* What a battleground type says about itself; the defaults fit a type that has none of it. */
+        virtual int32 GetWinnerText(Team /*winner*/) const { return 0; }
+        virtual int32 GetHeraldEntry() const { return 0; }
+        // gossip text a battlemaster shows to a player below the level
+        virtual uint32 GetBattlemasterRefusalTextId() const { return 0; }
+        virtual bool AllowsGroupJoin() const { return true; }
+        virtual bool UsesPrematureFinish() const { return true; }
+        // who wins when the premature finish timer runs out; byPlayerCount is the team that still has enough players
+        virtual Team GetPrematureFinishWinner(Team byPlayerCount) const { return byPlayerCount; }
+        // 0 = the queue starts as soon as the teams are full enough
+        virtual uint32 GetMinPlayersInQueue() const { return 0; }
+        // 0 = max_players_per_team of the template
+        virtual uint32 GetInitialMaxPlayersPerTeam() const { return 0; }
+        // is this the item-creating mark spell of this type
+        virtual bool IsRewardMarkSpell(uint32 spellId) const
+        {
+            return spellId == m_allianceWinSpell || spellId == m_allianceLoseSpell ||
+                   spellId == m_hordeWinSpell || spellId == m_hordeLoseSpell;
+        }
+        // is a click on a button game object reported to EventPlayerClickedOnFlag
+        virtual bool UsesButtonClick() const { return true; }
+        // the carrier a player of this team sees on the battleground map
+        virtual ObjectGuid GetFlagCarrierGuid(Team /*viewer*/) const { return ObjectGuid(); }
+        // an alive group member was rewarded for a kill
+        virtual void RewardGroupKill(Player* /*member*/, Unit* /*victim*/) {}
+        virtual void HandleQuestComplete(Unit* /*questEnder*/, uint32 /*questId*/, Player* /*player*/) {}
+        // a player's spell dropped a flag on the battleground map while it runs
+        virtual void OnFlagDropSummoned(Player* /*caster*/, GameObject* /*flag*/) {}
 
         void SendMessageToAll(int32 entry, ChatMsg type, Player const* source = nullptr);
         void SendYellToAll(int32 entry, uint32 language, ObjectGuid guid);

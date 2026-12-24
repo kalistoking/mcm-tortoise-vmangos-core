@@ -25,9 +25,6 @@
 #include "Player.h"
 #include "Group.h"
 #include "BattleGroundMgr.h"
-#include "BattleGroundAV.h"
-#include "BattleGroundAB.h"
-#include "BattleGroundWS.h"
 #include "MapManager.h"
 #include "Map.h"
 #include "ObjectMgr.h"
@@ -782,12 +779,10 @@ bool BattleGroundQueue::CheckCreateNewBg(BattleGroundTypeId bgTypeId, BattleGrou
         minPlayersPerTeam = 1;
     }
 
-    // Alterac Valley specific handling
-    if (bgTypeId == BATTLEGROUND_AV &&
-        sWorld.getConfig(CONFIG_UINT32_AV_MIN_PLAYERS_IN_QUEUE) &&
-        !sBattleGroundMgr.isTesting())
+    // a type may wait for a number of players in both queues, taken in random order
+    if (bgTemplate->GetMinPlayersInQueue() && !sBattleGroundMgr.isTesting())
     {
-        int minPlayersInQueue = sWorld.getConfig(CONFIG_UINT32_AV_MIN_PLAYERS_IN_QUEUE);
+        int minPlayersInQueue = bgTemplate->GetMinPlayersInQueue();
         int playersInQueuePerTeam[BG_TEAMS_COUNT] = {0};
 
         for (uint32 i = 0; i < BG_TEAMS_COUNT; ++i)
@@ -796,7 +791,7 @@ bool BattleGroundQueue::CheckCreateNewBg(BattleGroundTypeId bgTypeId, BattleGrou
                 itr != m_queuedGroups[bracketId][BG_QUEUE_NORMAL_ALLIANCE + i].end(); ++itr)
             {
                 if (!(*itr)->isInvitedToBgInstanceGuid)
-                    playersInQueuePerTeam[i]++; // Only one player, because premades are not allowed in AV.
+                    playersInQueuePerTeam[i]++; // one per queued group: these types do not take premades
             }
         }
 
@@ -815,14 +810,14 @@ bool BattleGroundQueue::CheckCreateNewBg(BattleGroundTypeId bgTypeId, BattleGrou
         std::shuffle(m_queuedGroups[bracketId][BG_QUEUE_NORMAL_HORDE].begin(),
             m_queuedGroups[bracketId][BG_QUEUE_NORMAL_HORDE].end(),
             std::default_random_engine(seed));
-        sLog.Out(LOG_BG, LOG_LVL_DETAIL, "Alterac queue randomized (%zu alliance vs %zu horde)",
+        sLog.Out(LOG_BG, LOG_LVL_DETAIL, "Battleground %u queue randomized (%zu alliance vs %zu horde)", uint32(bgTypeId),
             m_queuedGroups[bracketId][BG_QUEUE_NORMAL_ALLIANCE].size(),
             m_queuedGroups[bracketId][BG_QUEUE_NORMAL_HORDE].size());
     }
 
-    if (bgTypeId == BATTLEGROUND_AV && sWorld.getConfig(CONFIG_UINT32_AV_INITIAL_MAX_PLAYERS) && !sBattleGroundMgr.isTesting())
+    if (bgTemplate->GetInitialMaxPlayersPerTeam() && !sBattleGroundMgr.isTesting())
     {
-        uint32 configuredMax = sWorld.getConfig(CONFIG_UINT32_AV_INITIAL_MAX_PLAYERS);
+        uint32 configuredMax = bgTemplate->GetInitialMaxPlayersPerTeam();
         if (configuredMax > minPlayersPerTeam && configuredMax < maxPlayersPerTeam)
             maxPlayersPerTeam = configuredMax;
     }
@@ -1112,40 +1107,7 @@ std::unique_ptr<ServerPacket> BattleGroundMgr::BuildPvpLogDataPacket(BattleGroun
         entry.deaths = score->deaths;
         entry.bonusHonor = score->bonusHonor;
 
-        switch (bg->GetTypeID()) // battleground-specific player stats
-        {
-            case BATTLEGROUND_AV:
-            {
-                auto avScore = static_cast<BattleGroundAVScore const*>(score);
-                entry.extraFields.push_back(avScore->graveyardsAssaulted);
-                entry.extraFields.push_back(avScore->graveyardsDefended);
-                entry.extraFields.push_back(avScore->towersAssaulted);
-                entry.extraFields.push_back(avScore->towersDefended);
-                entry.extraFields.push_back(avScore->secondaryObjectives);
-                entry.extraFields.push_back(avScore->lieutnantCount);
-                entry.extraFields.push_back(avScore->secondaryNPC);
-                break;
-            }
-            case BATTLEGROUND_WS:
-            {
-                auto wsScore = static_cast<BattleGroundWGScore const*>(score);
-                entry.extraFields.push_back(wsScore->flagCaptures);
-                entry.extraFields.push_back(wsScore->flagReturns);
-                break;
-            }
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_6_1
-            case BATTLEGROUND_AB:
-            {
-                auto abScore = static_cast<BattleGroundABScore const*>(score);
-                entry.extraFields.push_back(abScore->basesAssaulted);
-                entry.extraFields.push_back(abScore->basesDefended);
-                break;
-            }
-#endif
-            default:
-                sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "Unhandled MSG_PVP_LOG_DATA for BG id %u", bg->GetTypeID());
-                break;
-        }
+        score->AddPvpLogFields(entry.extraFields);            // the type's own columns
 
         packet->playerScores.push_back(std::move(entry));
     }
@@ -1220,7 +1182,7 @@ BattleGround* BattleGroundMgr::GetBattleGround(uint32 instanceId, BattleGroundTy
     BattleGroundSet::iterator itr;
     if (bgTypeId == BATTLEGROUND_TYPE_NONE)
     {
-        for (uint32 i = BATTLEGROUND_AV; i < MAX_BATTLEGROUND_TYPE_ID; i++)
+        for (uint32 i = BATTLEGROUND_TYPE_NONE + 1; i < MAX_BATTLEGROUND_TYPE_ID; i++)
         {
             itr = m_battleGrounds[i].find(instanceId);
             if (itr != m_battleGrounds[i].end())
@@ -1271,37 +1233,17 @@ BattleGround* BattleGroundMgr::CreateNewBattleGround(BattleGroundTypeId bgTypeId
     }
 
     BattleGround *bg = nullptr;
-    // create a copy of the BG template
-    switch (bgTypeId)
+    // the type's script makes the object; the template is there now, so the script returns a copy of it
+    if (IsRegisteredBattleGroundType(bgTypeId))
     {
-        case BATTLEGROUND_AV:
-            bg = new BattleGroundAV(*(BattleGroundAV*)bgTemplate);
-            break;
-        case BATTLEGROUND_WS:
-            bg = new BattleGroundWS(*(BattleGroundWS*)bgTemplate);
-            break;
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_6_1
-        case BATTLEGROUND_AB:
-            bg = new BattleGroundAB(*(BattleGroundAB*)bgTemplate);
-            break;
-#endif
-        default:
+        ScriptRegistry<BattlegroundScript>::ForEachWithReturn([&](BattlegroundScript* script)
         {
-            // a registered type: its script makes the object; GetBattleGroundTemplate(bgTypeId) is there now, so
-            // the script returns a copy of it (the way the cases above copy theirs)
-            if (IsRegisteredBattleGroundType(bgTypeId))
-            {
-                ScriptRegistry<BattlegroundScript>::ForEachWithReturn([&](BattlegroundScript* script)
-                {
-                    bg = script->CreateBattleground(bgTypeId);
-                    return bg != nullptr;
-                });
-            }
-            if (!bg)
-                return nullptr;
-            break;
-        }
+            bg = script->CreateBattleground(bgTypeId);
+            return bg != nullptr;
+        });
     }
+    if (!bg)
+        return nullptr;
 
     bg->Reset();
     bg->SetClientInstanceID(CreateClientVisibleInstanceId(bgTypeId, bracketId));
@@ -1320,32 +1262,16 @@ uint32 BattleGroundMgr::CreateBattleGround(BattleGroundTypeId bgTypeId, uint32 m
 {
     // Create the BG
     BattleGround *bg = nullptr;
-    switch (bgTypeId)
+    if (IsRegisteredBattleGroundType(bgTypeId))
     {
-        case BATTLEGROUND_AV:
-            bg = new BattleGroundAV;
-            break;
-        case BATTLEGROUND_WS:
-            bg = new BattleGroundWS;
-            break;
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_6_1
-        case BATTLEGROUND_AB:
-            bg = new BattleGroundAB;
-            break;
-#endif
-        default:
-            if (IsRegisteredBattleGroundType(bgTypeId))
-            {
-                ScriptRegistry<BattlegroundScript>::ForEachWithReturn([&](BattlegroundScript* script)
-                {
-                    bg = script->CreateBattleground(bgTypeId);
-                    return bg != nullptr;
-                });
-            }
-            if (!bg)
-                bg = new BattleGround;
-            break;                           // placeholder for non implemented BG
+        ScriptRegistry<BattlegroundScript>::ForEachWithReturn([&](BattlegroundScript* script)
+        {
+            bg = script->CreateBattleground(bgTypeId);
+            return bg != nullptr;
+        });
     }
+    if (!bg)
+        bg = new BattleGround;                              // placeholder for non implemented BG
 
     bg->SetMapId(mapID);
     bg->SetTypeID(bgTypeId);
@@ -1399,10 +1325,10 @@ void BattleGroundMgr::CreateInitialBattleGrounds()
 
         BattleGroundTypeId bgTypeID = BattleGroundTypeId(bgTypeID_);
 
-        // ids above the built-in ones exist only when a module registered them
-        if (bgTypeID_ >= MAX_BUILTIN_BATTLEGROUND_TYPE_ID && !IsRegisteredBattleGroundType(bgTypeID))
+        // a type exists only when a module registered it (its module may be switched off)
+        if (!IsRegisteredBattleGroundType(bgTypeID))
         {
-            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `battleground_template` for id %u: no battleground type %u is registered. BG not created.", bgTypeID_, bgTypeID_);
+            sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Table `battleground_template` for id %u: no battleground type %u is registered. BG not created.", bgTypeID_, bgTypeID_);
             continue;
         }
 
@@ -1539,37 +1465,17 @@ void BattleGroundMgr::SendToBattleGround(Player* player, uint32 instanceId, Batt
 
 BattleGroundQueueTypeId BattleGroundMgr::BgQueueTypeId(BattleGroundTypeId bgTypeId)
 {
-    switch (bgTypeId)
-    {
-        case BATTLEGROUND_WS:
-            return BATTLEGROUND_QUEUE_WS;
-        case BATTLEGROUND_AB:
-            return BATTLEGROUND_QUEUE_AB;
-        case BATTLEGROUND_AV:
-            return BATTLEGROUND_QUEUE_AV;
-        default:
-            if (bgTypeId < MAX_BATTLEGROUND_TYPE_ID)
-                return s_registeredBattleGroundTypes[bgTypeId].queueTypeId;
-            return BATTLEGROUND_QUEUE_NONE;
-    }
+    if (bgTypeId < MAX_BATTLEGROUND_TYPE_ID)
+        return s_registeredBattleGroundTypes[bgTypeId].queueTypeId;
+    return BATTLEGROUND_QUEUE_NONE;
 }
 
 BattleGroundTypeId BattleGroundMgr::BgTemplateId(BattleGroundQueueTypeId bgQueueTypeId)
 {
-    switch (bgQueueTypeId)
-    {
-        case BATTLEGROUND_QUEUE_WS:
-            return BATTLEGROUND_WS;
-        case BATTLEGROUND_QUEUE_AB:
-            return BATTLEGROUND_AB;
-        case BATTLEGROUND_QUEUE_AV:
-            return BATTLEGROUND_AV;
-        default:
-            for (uint32 i = MAX_BUILTIN_BATTLEGROUND_TYPE_ID; i < MAX_BATTLEGROUND_TYPE_ID; ++i)
-                if (s_registeredBattleGroundTypes[i].mapId && s_registeredBattleGroundTypes[i].queueTypeId == bgQueueTypeId)
-                    return BattleGroundTypeId(i);
-            return BattleGroundTypeId(0);                   // used for unknown template (it exist and do nothing)
-    }
+    for (uint32 i = BATTLEGROUND_TYPE_NONE + 1; i < MAX_BATTLEGROUND_TYPE_ID; ++i)
+        if (s_registeredBattleGroundTypes[i].mapId && s_registeredBattleGroundTypes[i].queueTypeId == bgQueueTypeId)
+            return BattleGroundTypeId(i);
+    return BattleGroundTypeId(0);                           // used for unknown template (it exist and do nothing)
 }
 
 void BattleGroundMgr::ToggleTesting()
@@ -1698,7 +1604,7 @@ void BattleGroundMgr::RemoveBattleMastersWithoutTemplate(bool onlyAfterTemplates
 
     for (auto itr = m_battleMastersMap.begin(); itr != m_battleMastersMap.end();)
     {
-        if (itr->second >= MAX_BUILTIN_BATTLEGROUND_TYPE_ID && !GetBattleGroundTemplate(itr->second))
+        if (!GetBattleGroundTemplate(itr->second))
         {
             sLog.Out(LOG_DBERROR, LOG_LVL_ERROR, "Table `battlemaster_entry` contain entry %u for nonexistent battleground type %u, ignored.", itr->first, itr->second);
             itr = m_battleMastersMap.erase(itr);
@@ -1710,8 +1616,8 @@ void BattleGroundMgr::RemoveBattleMastersWithoutTemplate(bool onlyAfterTemplates
 
 bool BattleGroundMgr::RegisterBattleGroundType(BattleGroundTypeId bgTypeId, uint32 mapId, BattleGroundQueueTypeId bgQueueTypeId, HolidayIds weekendHoliday)
 {
-    if (bgTypeId < MAX_BUILTIN_BATTLEGROUND_TYPE_ID || bgTypeId >= MAX_BATTLEGROUND_TYPE_ID ||
-        bgQueueTypeId < MAX_BUILTIN_BATTLEGROUND_QUEUE_TYPES || bgQueueTypeId >= MAX_BATTLEGROUND_QUEUE_TYPES || !mapId)
+    if (bgTypeId <= BATTLEGROUND_TYPE_NONE || bgTypeId >= MAX_BATTLEGROUND_TYPE_ID ||
+        bgQueueTypeId <= BATTLEGROUND_QUEUE_NONE || bgQueueTypeId >= MAX_BATTLEGROUND_QUEUE_TYPES || !mapId)
     {
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "RegisterBattleGroundType: type %u / queue %u / map %u out of range, not registered.", bgTypeId, bgQueueTypeId, mapId);
         return false;
@@ -1723,7 +1629,7 @@ bool BattleGroundMgr::RegisterBattleGroundType(BattleGroundTypeId bgTypeId, uint
         return false;
     }
 
-    for (uint32 i = MAX_BUILTIN_BATTLEGROUND_TYPE_ID; i < MAX_BATTLEGROUND_TYPE_ID; ++i)
+    for (uint32 i = BATTLEGROUND_TYPE_NONE + 1; i < MAX_BATTLEGROUND_TYPE_ID; ++i)
     {
         RegisteredBattleGroundType const& other = s_registeredBattleGroundTypes[i];
         if (other.mapId && (i == uint32(bgTypeId) || other.queueTypeId == bgQueueTypeId))
@@ -1745,15 +1651,14 @@ bool BattleGroundMgr::IsRegisteredBattleGroundType(BattleGroundTypeId bgTypeId)
     return bgTypeId < MAX_BATTLEGROUND_TYPE_ID && s_registeredBattleGroundTypes[bgTypeId].mapId != 0;
 }
 
-BattleGroundTypeId BattleGroundMgr::GetRegisteredBattleGroundTypeByMarkSpell(uint32 spellId)
+BattleGroundTypeId BattleGroundMgr::GetBattleGroundTypeByMarkSpell(uint32 spellId)
 {
-    for (uint32 i = MAX_BUILTIN_BATTLEGROUND_TYPE_ID; i < MAX_BATTLEGROUND_TYPE_ID; ++i)
+    for (uint32 i = BATTLEGROUND_TYPE_NONE + 1; i < MAX_BATTLEGROUND_TYPE_ID; ++i)
     {
         if (!s_registeredBattleGroundTypes[i].mapId)
             continue;
         if (BattleGround const* bg = GetBattleGroundTemplate(BattleGroundTypeId(i)))
-            if (spellId == bg->GetAllianceWinSpell() || spellId == bg->GetAllianceLoseSpell() ||
-                spellId == bg->GetHordeWinSpell() || spellId == bg->GetHordeLoseSpell())
+            if (bg->IsRewardMarkSpell(spellId))
                 return BattleGroundTypeId(i);
     }
     return BATTLEGROUND_TYPE_NONE;
@@ -1772,7 +1677,7 @@ void BattleGroundMgr::QueueBattleFieldPort(Player* player, BattleGroundTypeId bg
 BattleGroundTypeId GetRegisteredBattleGroundTypeIdByMapId(uint32 mapId)
 {
     if (mapId)
-        for (uint32 i = MAX_BUILTIN_BATTLEGROUND_TYPE_ID; i < MAX_BATTLEGROUND_TYPE_ID; ++i)
+        for (uint32 i = BATTLEGROUND_TYPE_NONE + 1; i < MAX_BATTLEGROUND_TYPE_ID; ++i)
             if (s_registeredBattleGroundTypes[i].mapId == mapId)
                 return BattleGroundTypeId(i);
     return BATTLEGROUND_TYPE_NONE;
@@ -1785,38 +1690,18 @@ uint32 GetRegisteredBattleGroundMapIdByTypeId(BattleGroundTypeId bgTypeId)
 
 HolidayIds BattleGroundMgr::BgTypeToWeekendHolidayId(BattleGroundTypeId bgTypeId)
 {
-    switch (bgTypeId)
-    {
-        case BATTLEGROUND_AV:
-            return HOLIDAY_CALL_TO_ARMS_AV;
-        case BATTLEGROUND_WS:
-            return HOLIDAY_CALL_TO_ARMS_WS;
-        case BATTLEGROUND_AB:
-            return HOLIDAY_CALL_TO_ARMS_AB;
-        default:
-            if (bgTypeId < MAX_BATTLEGROUND_TYPE_ID)
-                return s_registeredBattleGroundTypes[bgTypeId].weekendHoliday;
-            return HOLIDAY_NONE;
-    }
+    if (bgTypeId < MAX_BATTLEGROUND_TYPE_ID)
+        return s_registeredBattleGroundTypes[bgTypeId].weekendHoliday;
+    return HOLIDAY_NONE;
 }
 
 BattleGroundTypeId BattleGroundMgr::WeekendHolidayIdToBgType(HolidayIds holiday)
 {
-    switch (holiday)
-    {
-        case HOLIDAY_CALL_TO_ARMS_AV:
-            return BATTLEGROUND_AV;
-        case HOLIDAY_CALL_TO_ARMS_WS:
-            return BATTLEGROUND_WS;
-        case HOLIDAY_CALL_TO_ARMS_AB:
-            return BATTLEGROUND_AB;
-        default:
-            if (holiday != HOLIDAY_NONE)
-                for (uint32 i = MAX_BUILTIN_BATTLEGROUND_TYPE_ID; i < MAX_BATTLEGROUND_TYPE_ID; ++i)
-                    if (s_registeredBattleGroundTypes[i].mapId && s_registeredBattleGroundTypes[i].weekendHoliday == holiday)
-                        return BattleGroundTypeId(i);
-            return BATTLEGROUND_TYPE_NONE;
-    }
+    if (holiday != HOLIDAY_NONE)
+        for (uint32 i = BATTLEGROUND_TYPE_NONE + 1; i < MAX_BATTLEGROUND_TYPE_ID; ++i)
+            if (s_registeredBattleGroundTypes[i].mapId && s_registeredBattleGroundTypes[i].weekendHoliday == holiday)
+                return BattleGroundTypeId(i);
+    return BATTLEGROUND_TYPE_NONE;
 }
 
 bool BattleGroundMgr::IsBgWeekend(BattleGroundTypeId bgTypeId)

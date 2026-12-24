@@ -4,10 +4,12 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_event_elemental_invasions
 {
     void AddSC_elemental_invasions();
+    void AddElementalInvasionsScheduler();
 }
 
 void Addmod_event_elemental_invasionsScripts()
@@ -18,6 +20,11 @@ void Addmod_event_elemental_invasionsScripts()
         sLog.outString("[mod-event-elemental-invasions] disabled by mod-event-elemental-invasions.Enable -- no script registered");
         return;
     }
-    mod_event_elemental_invasions::AddSC_elemental_invasions();
+    if (ModuleCppEnabled("mod-event-elemental-invasions"))
+    {
+        mod_event_elemental_invasions::AddSC_elemental_invasions();
+    }
+    // The scheduler has no rows form, so it runs with the C++ switch off too.
+    mod_event_elemental_invasions::AddElementalInvasionsScheduler();
     sLog.outString("[mod-event-elemental-invasions] Elemental Invasions's scripts registered from the module");
 }

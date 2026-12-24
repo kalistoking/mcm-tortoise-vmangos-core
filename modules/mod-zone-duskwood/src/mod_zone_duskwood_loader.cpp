@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_duskwood
 {
@@ -18,6 +19,9 @@ void Addmod_zone_duskwoodScripts()
         sLog.outString("[mod-zone-duskwood] disabled by mod-zone-duskwood.Enable -- no script registered");
         return;
     }
-    mod_zone_duskwood::AddSC_duskwood();
+    if (ModuleCppEnabled("mod-zone-duskwood"))
+    {
+        mod_zone_duskwood::AddSC_duskwood();
+    }
     sLog.outString("[mod-zone-duskwood] Duskwood's scripts registered from the module");
 }

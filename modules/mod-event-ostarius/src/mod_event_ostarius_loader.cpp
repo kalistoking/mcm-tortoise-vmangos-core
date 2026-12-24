@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_event_ostarius
 {
@@ -18,6 +19,9 @@ void Addmod_event_ostariusScripts()
         sLog.outString("[mod-event-ostarius] disabled by mod-event-ostarius.Enable -- no script registered");
         return;
     }
-    mod_event_ostarius::AddSC_boss_ostarius();
+    if (ModuleCppEnabled("mod-event-ostarius"))
+    {
+        mod_event_ostarius::AddSC_boss_ostarius();
+    }
     sLog.outString("[mod-event-ostarius] Ostarius's scripts registered from the module");
 }

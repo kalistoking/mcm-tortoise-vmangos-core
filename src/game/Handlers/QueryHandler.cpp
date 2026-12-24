@@ -60,12 +60,12 @@ void WorldSession::SendNameQueryOpcodeFromDB(ObjectGuid guid)
     }
 }
 
-void WorldSession::SendNameQueryOpcodeFromDBCallBack(QueryResult* result, uint32 accountId)
+void WorldSession::SendNameQueryOpcodeFromDBCallBack(QueryResult* result, uint32 sessionGuid)
 {
     if (!result)
         return;
 
-    WorldSession* session = sWorld.FindSession(accountId);
+    WorldSession* session = sWorld.FindSessionByGuid(sessionGuid);
     if (!session)
     {
         delete result;

@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_tirisfal_glades
 {
@@ -18,6 +19,9 @@ void Addmod_zone_tirisfal_gladesScripts()
         sLog.outString("[mod-zone-tirisfal-glades] disabled by mod-zone-tirisfal-glades.Enable -- no script registered");
         return;
     }
-    mod_zone_tirisfal_glades::AddSC_tirisfal_glades();
+    if (ModuleCppEnabled("mod-zone-tirisfal-glades"))
+    {
+        mod_zone_tirisfal_glades::AddSC_tirisfal_glades();
+    }
     sLog.outString("[mod-zone-tirisfal-glades] Tirisfal Glades's scripts registered from the module");
 }

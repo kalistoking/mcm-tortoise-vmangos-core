@@ -494,6 +494,11 @@ def near_premise(name, tag=""):
              quote="%s is in the raid and stands beside One after he joined (a raid map takes him only then); otherwise cannot judge" % name)
 
 
+def bot_role_word(role):
+    """The word `.bot role` takes: the module has no `ranged`, a ranged bot is a damage dealer (as the runner's Party step sends it)."""
+    return "dps" if role == "ranged" else role
+
+
 def join_acts(names, role="dps", extra=None, attack=True, tag=""):
     """The bots come in: add, group, revive, role, wait for them beside One, then the player's own attack command. `tag`: a second
     join in one card needs its own marks (`pt`, `gd_<name>`, `nr` would else be set twice)."""
@@ -507,7 +512,7 @@ def join_acts(names, role="dps", extra=None, attack=True, tag=""):
     a += [mark("pt" + tag)]
     for n in names:
         a += [say(".revive %s" % n, "FALLBACK"), w(0.5),
-              say(".bot role %s %s" % (n, role.get(n, "dps") if isinstance(role, dict) else role), "FALLBACK: the bot's role"), w(0.5)]
+              say(".bot role %s %s" % (n, bot_role_word(role.get(n, "dps") if isinstance(role, dict) else role)), "FALLBACK: the bot's role"), w(0.5)]
         for cmd in (extra or {}).get(n, []):
             a += [say(cmd % n, "FALLBACK: the bot's strategy"), w(0.5)]
     for n in names:

@@ -28,6 +28,7 @@ EndScriptData */
 #include "Geometry.h"
 #include <cstring>
 #include <sstream>
+#include "ModuleCpp.h"
 
 namespace mod_naxxramas
 {
@@ -1519,18 +1520,24 @@ public:
 
 void AddSC_instance_naxxramas()
 {
-    new NaxxramasLabEncounterWorld();
+    if (ModuleCppEnabled("mod-naxxramas"))
+    {
+        new NaxxramasLabEncounterWorld();
+    }
     Script* pNewScript;
 
-    pNewScript = new Script;
-    pNewScript->Name = "instance_naxxramas";
-    pNewScript->GetInstanceData = &GetInstanceData_instance_naxxramas;
-    pNewScript->RegisterSelf();
+    if (ModuleCppEnabled("mod-naxxramas"))
+    {
+        pNewScript = new Script;
+        pNewScript->Name = "instance_naxxramas";
+        pNewScript->GetInstanceData = &GetInstanceData_instance_naxxramas;
+        pNewScript->RegisterSelf();
 
-    pNewScript = new Script;
-    pNewScript->Name = "at_naxxramas";
-    pNewScript->pAreaTrigger = &AreaTrigger_at_naxxramas;
-    pNewScript->RegisterSelf();
+        pNewScript = new Script;
+        pNewScript->Name = "at_naxxramas";
+        pNewScript->pAreaTrigger = &AreaTrigger_at_naxxramas;
+        pNewScript->RegisterSelf();
+    }
 
 
     pNewScript = new Script;

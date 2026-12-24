@@ -5,8 +5,16 @@
 [ModuleConf]
 
 # mod-zone-thunder-bluff.Enable
-#     Register Thunder Bluff's scripts. When 0 the module registers nothing: the world database
-#     still names the scripts, and their creatures and objects run on what the core gives them
-#     without one -- their ai_name, their rows.
+#     Register Thunder Bluff's scripts.
+#     1: the module is on. 0: the module is disabled, its content is gone.
+#     On an installed server change it with tools/testlab_pipeline/module_state.py
+#     (--set mod-zone-thunder-bluff=disabled|on|rows), which also changes the world data,
+#     and restart the server once.
 #     Default: 1
 mod-zone-thunder-bluff.Enable = 1
+
+# mod-zone-thunder-bluff.Cpp
+#     1: the module's creature, instance, gossip and object scripts run in C++.
+#     0: its C++ is off and the module's database rows run them; the content stays.
+#     Change it with module_state.py (--set mod-zone-thunder-bluff=rows|on), then restart once.
+mod-zone-thunder-bluff.Cpp = 1

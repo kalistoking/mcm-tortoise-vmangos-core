@@ -1,0 +1,19 @@
+###################################################################################################
+# mod-event-darkmoon-faire module configuration
+###################################################################################################
+
+[ModuleConf]
+
+# mod-event-darkmoon-faire.Enable
+#     Register Darkmoon Faire's scripts (the faire music object, the Steam Tonk creatures, Sayge)
+#     and its scheduler (the game events 4, 5, 23 and 24).
+#     When 0 the module registers nothing: the world database still names the scripts, and their
+#     creatures and objects run on what the core gives them without one -- their ai_name, their rows.
+#     Nothing then drives the four game events except the rows' own schedule.
+#     Default: 1
+mod-event-darkmoon-faire.Enable = 1
+
+# mod-event-darkmoon-faire.Cpp
+#     The C++ switch every content module has. Nothing in this module has a rows form yet, so its scripts and
+#     scheduler run in C++ with either value.
+mod-event-darkmoon-faire.Cpp = 1

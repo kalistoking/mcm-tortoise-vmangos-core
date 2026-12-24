@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_dun_morogh
 {
@@ -18,6 +19,9 @@ void Addmod_zone_dun_moroghScripts()
         sLog.outString("[mod-zone-dun-morogh] disabled by mod-zone-dun-morogh.Enable -- no script registered");
         return;
     }
-    mod_zone_dun_morogh::AddSC_dun_morogh();
+    if (ModuleCppEnabled("mod-zone-dun-morogh"))
+    {
+        mod_zone_dun_morogh::AddSC_dun_morogh();
+    }
     sLog.outString("[mod-zone-dun-morogh] Dun Morogh's scripts registered from the module");
 }

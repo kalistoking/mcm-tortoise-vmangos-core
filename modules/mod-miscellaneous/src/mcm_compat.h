@@ -2,6 +2,7 @@
 #pragma once
 
 #include "scriptPCH.h"
+#include "miscellaneous_ids.h"
 #include "Maps/GridNotifiers.h"
 #include "Config/Config.h"
 #include <ctime>

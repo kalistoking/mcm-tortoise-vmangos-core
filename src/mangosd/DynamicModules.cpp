@@ -145,6 +145,24 @@ namespace
 #endif
     }
 
+    // The folder the running mangosd is in, or "" if the system does not say.
+    std::string ExecutableDirectory()
+    {
+        char path[4096];
+#if defined(_WIN32)
+        DWORD const length = GetModuleFileNameA(nullptr, path, sizeof(path));
+        if (length == 0 || length >= sizeof(path))
+            return "";
+#else
+        ssize_t const length = readlink("/proc/self/exe", path, sizeof(path));
+        if (length <= 0 || std::size_t(length) >= sizeof(path))
+            return "";
+#endif
+        std::string const file(path, std::size_t(length));
+        std::string::size_type const slash = file.find_last_of("/\\");
+        return slash == std::string::npos ? "" : file.substr(0, slash);
+    }
+
     std::vector<std::string> GetModuleSearchDirectories()
     {
         std::vector<std::string> directories;
@@ -155,6 +173,11 @@ namespace
         directories.push_back("modules");
         directories.push_back("lib/modules");
         directories.push_back("../lib/modules");
+
+        // a server started from another folder still finds the modules installed beside it
+        std::string const exe = ExecutableDirectory();
+        if (!exe.empty())
+            directories.push_back(exe + "/modules");
 
         return directories;
     }

@@ -28,6 +28,7 @@ EndContentData */
 
 #include "scriptPCH.h"
 #include "uldaman.h"
+#include "ModuleCpp.h"
 
 namespace mod_uldaman
 {
@@ -94,15 +95,18 @@ void AddSC_uldaman()
 {
     Script *newscript;
 
-    newscript = new Script;
-    newscript->Name = "go_keystone_chamber";
-    newscript->pGOHello = &GOHello_go_keystone_chamber;
-    newscript->RegisterSelf();
+    if (ModuleCppEnabled("mod-uldaman"))
+    {
+        newscript = new Script;
+        newscript->Name = "go_keystone_chamber";
+        newscript->pGOHello = &GOHello_go_keystone_chamber;
+        newscript->RegisterSelf();
 
-    newscript = new Script;
-    newscript->Name = "event_awaken_stone_keeper";
-    newscript->pProcessEventId = &ProcessEventId_event_awaken_stone_keeper;
-    newscript->RegisterSelf();
+        newscript = new Script;
+        newscript->Name = "event_awaken_stone_keeper";
+        newscript->pProcessEventId = &ProcessEventId_event_awaken_stone_keeper;
+        newscript->RegisterSelf();
+    }
 
     newscript = new Script;
     newscript->Name = "spell_uldaman_awaken_vault_warder";

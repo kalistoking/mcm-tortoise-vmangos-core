@@ -2,6 +2,41 @@
 // Tortoise item spell scripts as a module for the MCM core: registration entry.
 // The script bodies are in mod_spells_item_*.cpp, one file per item group.
 #include "mod_spells_item.h"
+#include "ScriptObjects.h"
+#include "Mcm/McmHooks.h"
+
+namespace
+{
+class ItemStackSeams : public WorldScript
+{
+public:
+    ItemStackSeams() : WorldScript("mod-spells-item_ItemStackSeams") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args)
+            return false;
+        switch (id)
+        {
+            case MCM_HOOK_SPELL_STACK:
+            {
+                if (args->size < sizeof(McmHookSpellStack))
+                    return false;
+                auto* h = static_cast<McmHookSpellStack*>(const_cast<McmHookArgs*>(args));
+                auto const is = [h](uint32 a, uint32 b) { return (h->spell_id1 == a && h->spell_id2 == b) || (h->spell_id1 == b && h->spell_id2 == a); };
+                // Dream Herald does not stack with Thunderfury
+                if (is(48004, 21992) || is(48004, 27648))
+                    h->result = 1;
+                // Dreamshard Elixir and Greater Arcane Elixir, the nature protection potions and Elixir of Greater Nature Power
+                else if (is(17539, 45427) || is(17546, 45988) || is(7254, 45988))
+                    h->result = 0;
+                return true;
+            }
+        }
+        return false;
+    }
+};
+}
 
 // Tortoise spell_item.cpp:1505 (AddSC_item_spell_scripts)
 void Addmod_spells_itemScripts()
@@ -19,5 +54,7 @@ void Addmod_spells_itemScripts()
     RegisterItemQuest();
     RegisterItemSummons();
     RegisterItemMisc();
+    McmWantHook(MCM_HOOK_SPELL_STACK);
+    new ItemStackSeams();
     sLog.outString("[mod-spells-item] Tortoise item spell scripts registered from the module");
 }

@@ -20,7 +20,7 @@
 */
 
 /**
-    The War Effort's state and data: the generic support the core keeps.
+    The War Effort's state and data.
     The NPC scripts are in the War Effort module (modules/).
 */
 
@@ -29,8 +29,9 @@
 #include "Platform/Define.h"
 #include "SharedDefines.h"
 #include <array>
+#include <utility>
+#include <vector>
 
-class WorldPacket;
 struct ItemPrototype;
 
 #define NUM_FACTION_OBJECTIVES 10
@@ -207,7 +208,7 @@ static const std::array<WarEffortData, NUM_FACTION_OBJECTIVES> HordeObjectives =
     { 8544,  250000 / 6, 8544,   WORLDSTATE_HORDE_MAGEBANDAGE_CURRENT, WORLDSTATE_HORDE_MAGEBANDAGE_REQUIRE, WAREFFORT_BANDAGES }
 }};
 
-uint32 BuildWarEffortWorldStates(WorldPacket &data);
+void BuildWarEffortWorldStates(std::vector<std::pair<uint32, int32>>& states);
 
 void AutoCompleteWarEffortProgress();
 void AutoCompleteWarEffortResource(uint32 resourceId, uint32 required, uint32 savedVar, float rate, TeamId team);

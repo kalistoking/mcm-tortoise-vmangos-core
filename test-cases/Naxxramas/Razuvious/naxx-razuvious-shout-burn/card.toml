@@ -125,56 +125,41 @@ actions = [
   { wait = 2 },
   { say = ".go xyz 3005.87 -3435.01 293.88 533" },   # FALLBACK: Two's spot
   { wait = 1 },
-  { say = ".namego Two" },   # party bot: .bot summon Two - FALLBACK
-  { wait = 1 },
+  { say = ".bot summon Two" },   # FALLBACK
   { wait = 6 },
   { lua = "TargetByName('Two', true) return 'sel ' .. tostring(UnitName('target'))" },   # select the bot
   { wait = 1 },
   { say = ".god on" },   # FALLBACK: the bot's own state
   { wait = 1 },
-  { lua = "local f = 0 for i = 1, GetNumRaidMembers() do local n = UnitName('raid' .. i) if n and string.find(n, '^Two') then TargetUnit('raid' .. i) f = 1 end end for i = 1, GetNumPartyMembers() do local n = UnitName('party' .. i) if n and string.find(n, '^Two') then TargetUnit('party' .. i) f = 1 end end return 'bot sel Two ' .. f" },   # party bot: .bot strategy +stay Two - FALLBACK
-  { wait = 0.5 },
-  { say = ".partybot pause 1800000" },
+  { say = ".bot strategy +stay Two" },   # FALLBACK
   { wait = 1 },
-  { lua = "local f = 0 for i = 1, GetNumRaidMembers() do local n = UnitName('raid' .. i) if n and string.find(n, '^Two') then TargetUnit('raid' .. i) f = 1 end end for i = 1, GetNumPartyMembers() do local n = UnitName('party' .. i) if n and string.find(n, '^Two') then TargetUnit('party' .. i) f = 1 end end return 'bot sel Two ' .. f" },   # party bot: .bot strategy +passive Two - FALLBACK
-  { wait = 0.5 },
-  { say = ".partybot pause 1800000" },
+  { say = ".bot strategy +passive Two" },   # FALLBACK
   { wait = 1 },
   { say = ".go xyz 2719.0 -3084.0 267.7 533" },   # FALLBACK: Mago's spot
   { wait = 1 },
-  { say = ".namego Mago" },   # party bot: .bot summon Mago - FALLBACK
-  { wait = 1 },
+  { say = ".bot summon Mago" },   # FALLBACK
   { wait = 6 },
   { lua = "TargetByName('Mago', true) return 'sel ' .. tostring(UnitName('target'))" },   # select the bot
   { wait = 1 },
   { say = ".modify hp 3000000" },   # FALLBACK: the bot's own state
   { say = ".modify mana 20000" },   # FALLBACK: the bot's own state
   { wait = 1 },
-  { lua = "local f = 0 for i = 1, GetNumRaidMembers() do local n = UnitName('raid' .. i) if n and string.find(n, '^Mago') then TargetUnit('raid' .. i) f = 1 end end for i = 1, GetNumPartyMembers() do local n = UnitName('party' .. i) if n and string.find(n, '^Mago') then TargetUnit('party' .. i) f = 1 end end return 'bot sel Mago ' .. f" },   # party bot: .bot strategy +stay Mago - FALLBACK
-  { wait = 0.5 },
-  { say = ".partybot pause 1800000" },
+  { say = ".bot strategy +stay Mago" },   # FALLBACK
   { wait = 1 },
-  { lua = "local f = 0 for i = 1, GetNumRaidMembers() do local n = UnitName('raid' .. i) if n and string.find(n, '^Mago') then TargetUnit('raid' .. i) f = 1 end end for i = 1, GetNumPartyMembers() do local n = UnitName('party' .. i) if n and string.find(n, '^Mago') then TargetUnit('party' .. i) f = 1 end end return 'bot sel Mago ' .. f" },   # party bot: .bot strategy +passive Mago - FALLBACK
-  { wait = 0.5 },
-  { say = ".partybot pause 1800000" },
+  { say = ".bot strategy +passive Mago" },   # FALLBACK
   { wait = 1 },
   { say = ".go xyz 2719.0 -3096.5 267.7 533" },   # FALLBACK: Kleri's spot
   { wait = 1 },
-  { say = ".namego Kleri" },   # party bot: .bot summon Kleri - FALLBACK
-  { wait = 1 },
+  { say = ".bot summon Kleri" },   # FALLBACK
   { wait = 6 },
   { lua = "TargetByName('Kleri', true) return 'sel ' .. tostring(UnitName('target'))" },   # select the bot
   { wait = 1 },
   { say = ".modify hp 3000000" },   # FALLBACK: the bot's own state
   { say = ".modify mana 20000" },   # FALLBACK: the bot's own state
   { wait = 1 },
-  { lua = "local f = 0 for i = 1, GetNumRaidMembers() do local n = UnitName('raid' .. i) if n and string.find(n, '^Kleri') then TargetUnit('raid' .. i) f = 1 end end for i = 1, GetNumPartyMembers() do local n = UnitName('party' .. i) if n and string.find(n, '^Kleri') then TargetUnit('party' .. i) f = 1 end end return 'bot sel Kleri ' .. f" },   # party bot: .bot strategy +stay Kleri - FALLBACK
-  { wait = 0.5 },
-  { say = ".partybot pause 1800000" },
+  { say = ".bot strategy +stay Kleri" },   # FALLBACK
   { wait = 1 },
-  { lua = "local f = 0 for i = 1, GetNumRaidMembers() do local n = UnitName('raid' .. i) if n and string.find(n, '^Kleri') then TargetUnit('raid' .. i) f = 1 end end for i = 1, GetNumPartyMembers() do local n = UnitName('party' .. i) if n and string.find(n, '^Kleri') then TargetUnit('party' .. i) f = 1 end end return 'bot sel Kleri ' .. f" },   # party bot: .bot strategy +passive Kleri - FALLBACK
-  { wait = 0.5 },
-  { say = ".partybot pause 1800000" },
+  { say = ".bot strategy +passive Kleri" },   # FALLBACK
   { wait = 1 },
   { mark = "su" },
 ]
@@ -192,8 +177,7 @@ actions = [
   { wait = 2 },
   { mark = "k2" },
   { wait_for = { log = "wire", text = "emote 5 by 16061", within = 45, after = "k2", mark = "p0" } },   # he stands at point 7 (the stop)
-  { say = ".namego Two" },   # party bot: .bot summon Two - FALLBACK: Two lands on S3 25 yd from him: the pull by sight
-  { wait = 1 },
+  { say = ".bot summon Two" },   # FALLBACK: Two lands on S3 25 yd from him: the pull by sight
   { wait_for = { log = "wire", text = "attack start by 16061 on player-", within = 20, after = "p0", mark = "pa0" } },   # his pull by sight (q755: it came 4.2 s after the summon, so every timer reads from here, not from p0)
   { lua = "ZPT = GetTime() return 'pull clock'" },
   { until = "return GetTime() - ZPT >= 2.5", every = 0.5, max = 10 },

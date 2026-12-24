@@ -6,6 +6,7 @@
 // registers each under the script_name the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_karazhan_crypt
 {
@@ -21,7 +22,10 @@ void Addmod_karazhan_cryptScripts()
         sLog.outString("[mod-karazhan-crypt] disabled by mod-karazhan-crypt.Enable -- no script registered");
         return;
     }
-    mod_karazhan_crypt::AddSC_instance_karazhan_crypt();
-    mod_karazhan_crypt::AddSC_karazhan_crypt_triggers();
+    if (ModuleCppEnabled("mod-karazhan-crypt"))
+    {
+        mod_karazhan_crypt::AddSC_instance_karazhan_crypt();
+        mod_karazhan_crypt::AddSC_karazhan_crypt_triggers();
+    }
     sLog.outString("[mod-karazhan-crypt] Karazhan Crypt's scripts registered from the module");
 }

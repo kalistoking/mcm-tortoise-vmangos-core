@@ -1,0 +1,20 @@
+###################################################################################################
+# mod-event-easter module configuration
+###################################################################################################
+
+[ModuleConf]
+
+# mod-event-easter.Enable
+#     Register the easter eggs' scripts.
+#     1: the module is on. 0: the module is disabled, its content is gone.
+#     On an installed server change it with tools/testlab_pipeline/module_state.py
+#     (--set mod-event-easter=disabled|on|rows), which also changes the world data,
+#     and restart the server once.
+#     Default: 1
+mod-event-easter.Enable = 1
+
+# mod-event-easter.Cpp
+#     1: C++. 0: what a rows selection writes; the module's database rows run its scripts where they have a rows form.
+#     Neither script of this module has one (rows_cpp_names.txt), so both run in C++ with 0 as well.
+#     Change it with module_state.py (--set mod-event-easter=rows|on), then restart once.
+mod-event-easter.Cpp = 1

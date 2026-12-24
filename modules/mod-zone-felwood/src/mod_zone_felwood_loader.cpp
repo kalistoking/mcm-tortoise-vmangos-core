@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_felwood
 {
@@ -18,6 +19,9 @@ void Addmod_zone_felwoodScripts()
         sLog.outString("[mod-zone-felwood] disabled by mod-zone-felwood.Enable -- no script registered");
         return;
     }
-    mod_zone_felwood::AddSC_felwood();
+    if (ModuleCppEnabled("mod-zone-felwood"))
+    {
+        mod_zone_felwood::AddSC_felwood();
+    }
     sLog.outString("[mod-zone-felwood] Felwood's scripts registered from the module");
 }

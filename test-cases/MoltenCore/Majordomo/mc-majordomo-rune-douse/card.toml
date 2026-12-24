@@ -2,8 +2,8 @@
 # Spec: test-cases/MoltenCore/SHEET.md (the rows cited in the quotes). C++ run: w2. Rows run: w1.
 # TC release: the release named on the day of the run (the TC line is written then)
 # Lead faction: One: Molten Core is neutral raid content, One leads.
-# SHEET row MJ-M1 as a player plays it: Sulfuron is killed by `.die` (his death writes slot 0), One drops GM,
-# holds the Aqual Quintessence (`.additem 17333`), uses the Rune of Koro: the circle seen before is gone after.
+# SHEET row MJ-M1 as a player plays it: Sulfuron is killed by `.die` (his death writes slot 0), One drops GM, holds
+# the Aqual Quintessence (`.additem 17333`), uses the Rune of Koro: the circle seen before is gone after.
 # NOT PROVABLE with the `use` verb: that nothing happens WITHOUT the essence. q335 (both worlds): the straight
 # CMSG_GAMEOBJ_USE douses the rune with no essence (the lock is not checked on a button's use); the essence is a
 # client/Opening-spell lock. The half stays unjudged.

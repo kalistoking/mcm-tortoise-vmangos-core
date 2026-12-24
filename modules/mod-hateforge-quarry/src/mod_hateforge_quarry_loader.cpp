@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_hateforge_quarry
 {
@@ -22,10 +23,13 @@ void Addmod_hateforge_quarryScripts()
         sLog.outString("[mod-hateforge-quarry] disabled by mod-hateforge-quarry.Enable -- no script registered");
         return;
     }
-    mod_hateforge_quarry::AddSC_boss_bargul_blackhammer();
-    mod_hateforge_quarry::AddSC_boss_engineer_figgles();
-    mod_hateforge_quarry::AddSC_boss_hargesh_doomcaller();
-    mod_hateforge_quarry::AddSC_boss_hatereaver_annhilator();
-    mod_hateforge_quarry::AddSC_trash_mobs_hateforge_quarry();
+    if (ModuleCppEnabled("mod-hateforge-quarry"))
+    {
+        mod_hateforge_quarry::AddSC_boss_bargul_blackhammer();
+        mod_hateforge_quarry::AddSC_boss_engineer_figgles();
+        mod_hateforge_quarry::AddSC_boss_hargesh_doomcaller();
+        mod_hateforge_quarry::AddSC_boss_hatereaver_annhilator();
+        mod_hateforge_quarry::AddSC_trash_mobs_hateforge_quarry();
+    }
     sLog.outString("[mod-hateforge-quarry] Hateforge Quarry's scripts registered from the module");
 }

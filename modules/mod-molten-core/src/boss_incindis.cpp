@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "scriptPCH.h"
+#include "ModuleCpp.h"
 
 namespace mod_molten_core
 {
@@ -186,15 +187,18 @@ CreatureAI* GetAI_npc_incendic_egg(Creature* pCreature)
 
 void AddSC_boss_incindis()
 {
-    Script* pNewScript = new Script;
-    pNewScript->Name = "boss_incindis";
-    pNewScript->GetAI = &GetAI_boss_incindis;
-    pNewScript->RegisterSelf();
+    if (ModuleCppEnabled("mod-molten-core"))
+    {
+        Script* pNewScript = new Script;
+        pNewScript->Name = "boss_incindis";
+        pNewScript->GetAI = &GetAI_boss_incindis;
+        pNewScript->RegisterSelf();
 
-    pNewScript = new Script;
-    pNewScript->Name = "npc_incendic_egg";
-    pNewScript->GetAI = &GetAI_npc_incendic_egg;
-    pNewScript->RegisterSelf();
+        pNewScript = new Script;
+        pNewScript->Name = "npc_incendic_egg";
+        pNewScript->GetAI = &GetAI_npc_incendic_egg;
+        pNewScript->RegisterSelf();
+    }
 
     RegisterSpellScript("spell_incindis_quaking_stomp", &GetSpellScript<spell_incindis_quaking_stomp>);
 }

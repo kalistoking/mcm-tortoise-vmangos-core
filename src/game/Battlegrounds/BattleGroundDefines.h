@@ -45,74 +45,6 @@ enum BattleGroundSounds
     SOUND_BG_START                  = 3439
 };
 
-enum BattleGroundTexts
-{
-    BCT_BG_AV_A_WINS                   = 7335,
-    BCT_BG_AV_H_WINS                   = 7336,
-
-    BCT_BG_AV_START_ONE_MINUTE         = 10638,
-    BCT_BG_AV_START_HALF_MINUTE        = 10639,
-    BCT_BG_AV_HAS_BEGUN                = 10640,
-
-    BCT_BG_WS_A_WINS                   = 9843,
-    BCT_BG_WS_H_WINS                   = 9842,
-
-    BCT_BG_WS_START_ONE_MINUTE         = 10015,
-    BCT_BG_WS_START_HALF_MINUTE        = 10016,
-    BCT_BG_WS_HAS_BEGUN                = 10014,
-
-    BCT_BG_WS_CAPTURED_HF              = 9801,
-    BCT_BG_WS_CAPTURED_AF              = 9802,
-    BCT_BG_WS_DROPPED_HF               = 9806,
-    BCT_BG_WS_DROPPED_AF               = 9805,
-    BCT_BG_WS_RETURNED_AF              = 9808,
-    BCT_BG_WS_RETURNED_HF              = 9809,
-    BCT_BG_WS_PICKEDUP_HF              = 9807,
-    BCT_BG_WS_PICKEDUP_AF              = 9804,
-    BCT_BG_WS_F_PLACED                 = 9803,
-    BCT_BG_WS_ALLIANCE_FLAG_RESPAWNED  = 10022,
-    BCT_BG_WS_HORDE_FLAG_RESPAWNED     = 10023,
-
-    BCT_BG_AB_A_WINS                   = 10633,
-    BCT_BG_AB_H_WINS                   = 10634,
-
-    BCT_BG_AB_START_ONE_MINUTE         = 10477,
-    BCT_BG_AB_START_HALF_MINUTE        = 10478,
-    BCT_BG_AB_HAS_BEGUN                = 10479,
-    BCT_BG_AB_A_NEAR_VICTORY           = 10598,
-    BCT_BG_AB_H_NEAR_VICTORY           = 10599,
-};
-
-enum BattleGroundCreatures
-{
-    NPC_AV_HERALD = 14848,
-    NPC_WSG_HERALD = 14645
-};
-
-enum BattleGroundQuests
-{
-//    SPELL_WS_QUEST_REWARD           = 43483,
-//    SPELL_AB_QUEST_REWARD           = 43484,
-//    SPELL_AV_QUEST_REWARD           = 43475,
-    SPELL_AV_QUEST_KILLED_BOSS      = 23658,
-    SPELL_AB_QUEST_REWARD_4_BASES   = 24061,
-    SPELL_AB_QUEST_REWARD_5_BASES   = 24064
-};
-
-enum BattleGroundMarks
-{
-    SPELL_WS_ALLY_WINNER            = 23661,
-    SPELL_WS_HORDE_WINNER           = 23702,
-    SPELL_AB_OLD_WINNER             = 24017,
-    SPELL_WS_OLD_LOSER              = 24637,
-    SPELL_WS_MARK_LOSER             = 24950,
-    SPELL_WS_MARK_WINNER            = 24951,
-    SPELL_AB_MARK_LOSER             = 24952,
-    SPELL_AB_MARK_WINNER            = 24953,
-    SPELL_AV_MARK_LOSER             = 24954,
-    SPELL_AV_MARK_WINNER            = 24955,
-};
-
 enum BattleGroundTimeIntervals
 {
     RESURRECTION_INTERVAL           = 30000,                // ms
@@ -166,8 +98,6 @@ enum BattleGroundQueueTypeId
     BATTLEGROUND_QUEUE_WS       = 2,
     BATTLEGROUND_QUEUE_AB       = 3,
 };
-#define MAX_BUILTIN_BATTLEGROUND_QUEUE_TYPES 4
-// Queue ids from MAX_BUILTIN_BATTLEGROUND_QUEUE_TYPES on belong to registered battleground types.
 #define MAX_BATTLEGROUND_QUEUE_TYPES 8
 
 enum BattleGroundBracketId                                  // bracketId for level ranges

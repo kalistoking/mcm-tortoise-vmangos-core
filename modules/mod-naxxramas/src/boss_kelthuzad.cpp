@@ -19,6 +19,7 @@
 #include "LabScale.h"
 #include <algorithm>
 #include <cmath>
+#include "ModuleCpp.h"
 
 namespace mod_naxxramas
 {
@@ -1303,30 +1304,33 @@ void AddSC_boss_kelthuzad()
 {
     Script* NewScript;
 
-    NewScript = new Script;
-    NewScript->Name = "boss_kelthuzad";
-    NewScript->GetAI = &GetAI_boss_kelthuzad;
-    NewScript->RegisterSelf();
+    if (ModuleCppEnabled("mod-naxxramas"))
+    {
+        NewScript = new Script;
+        NewScript->Name = "boss_kelthuzad";
+        NewScript->GetAI = &GetAI_boss_kelthuzad;
+        NewScript->RegisterSelf();
 
-    NewScript = new Script;
-    NewScript->Name = "unstoppable_abomination_ai";
-    NewScript->GetAI = &GetAI_mob_abom;
-    NewScript->RegisterSelf();
+        NewScript = new Script;
+        NewScript->Name = "unstoppable_abomination_ai";
+        NewScript->GetAI = &GetAI_mob_abom;
+        NewScript->RegisterSelf();
 
-    NewScript = new Script;
-    NewScript->Name = "soldier_frozen_wastes_ai";
-    NewScript->GetAI = &GetAI_mob_soldier;
-    NewScript->RegisterSelf();
+        NewScript = new Script;
+        NewScript->Name = "soldier_frozen_wastes_ai";
+        NewScript->GetAI = &GetAI_mob_soldier;
+        NewScript->RegisterSelf();
 
-    NewScript = new Script;
-    NewScript->Name = "soul_weaver_ai";
-    NewScript->GetAI = &GetAI_mob_soulweaver;
-    NewScript->RegisterSelf();
+        NewScript = new Script;
+        NewScript->Name = "soul_weaver_ai";
+        NewScript->GetAI = &GetAI_mob_soulweaver;
+        NewScript->RegisterSelf();
 
-    NewScript = new Script;
-    NewScript->Name = "mob_guardian_icecrownAI";
-    NewScript->GetAI = &GetAI_mob_guardian_icecrown;
-    NewScript->RegisterSelf();
+        NewScript = new Script;
+        NewScript->Name = "mob_guardian_icecrownAI";
+        NewScript->GetAI = &GetAI_mob_guardian_icecrown;
+        NewScript->RegisterSelf();
+    }
 
     RegisterSpellScript("spell_kelthuzad_void_blast", &GetSpellScript<spell_kelthuzad_void_blast>);
 }

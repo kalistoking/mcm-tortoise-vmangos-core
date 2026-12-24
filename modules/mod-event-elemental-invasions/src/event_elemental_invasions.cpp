@@ -5,6 +5,7 @@
 
 #include "scriptPCH.h"
 #include "MoveMapSharedDefines.h"
+#include "elemental_invasions_ids.h"
 
 namespace mod_event_elemental_invasions
 {

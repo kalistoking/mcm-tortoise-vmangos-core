@@ -863,18 +863,6 @@ CREATE TABLE IF NOT EXISTS `pet_spell_cooldown` (
 -- Data exporting was unselected.
 
 
--- Dumping structure for table characters.playerbot
-CREATE TABLE IF NOT EXISTS `playerbot` (
-  `char_guid` bigint(20) unsigned NOT NULL,
-  `chance` int(10) unsigned NOT NULL DEFAULT '10',
-  `comment` varchar(255) DEFAULT NULL,
-  `ai` varchar(50) DEFAULT NULL,
-  PRIMARY KEY (`char_guid`)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
-
--- Data exporting was unselected.
-
-
 -- Dumping structure for table characters.saved_variables
 CREATE TABLE IF NOT EXISTS `saved_variables` (
   `key` tinyint(1) unsigned NOT NULL DEFAULT '0',

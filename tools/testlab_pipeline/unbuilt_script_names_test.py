@@ -29,11 +29,23 @@ class UnbuiltScriptNames(unittest.TestCase):
     def test_built_module_keeps_its_names(self):
         self.assertEqual(u.unbuilt_names(self.core, {"mod-a", "mod-b"}), [])
 
+    def test_a_name_the_lab_module_only_mentions_is_cleared(self):
+        write(os.path.join(self.core, "modules", "mod-lab", "src", "lab.cpp"), 'strstr(type, "boss_a");')
+        self.assertIn("boss_a", u.cpp_off_names(self.core, {"mod-a", "mod-b", "mod-lab"}, {"mod-a"}))
+
     def test_legacy_and_core_names_are_never_cleared(self):
         names = u.unbuilt_names(self.core, set())
         self.assertNotIn("boss_legacy", names)
         self.assertNotIn("npc_core_literal", names)
         self.assertEqual(names, ["boss_a", "npc_b", "spell_a"])
+
+    def test_a_switched_off_module_is_unbound_even_from_a_core_copy(self):
+        names = u.unbuilt_names(self.core, {"mod-b"}, {"mod-a"})
+        self.assertEqual(names, ["boss_a", "boss_legacy", "spell_a"])
+
+    def test_a_built_module_keeps_a_name_a_switched_off_one_also_registers(self):
+        write(os.path.join(self.core, "modules", "mod-c", "src", "c.cpp"), 'x->Name = "boss_a";')
+        self.assertNotIn("boss_a", u.unbuilt_names(self.core, {"mod-b", "mod-c"}, {"mod-a"}))
 
     def test_a_name_in_a_comment_is_not_a_registration_and_a_script_constructor_is(self):
         write(os.path.join(self.core, "src", "scripts", "c.cpp"), '/* UPDATE x SET script_name="boss_a" */ // "npc_b"\n')

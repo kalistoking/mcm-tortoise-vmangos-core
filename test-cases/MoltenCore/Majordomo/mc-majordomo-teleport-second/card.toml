@@ -4,8 +4,8 @@
 # Lead faction: One: Molten Core is neutral raid content, One leads.
 # SHEET row MJ-U1 (the unforced branch; the forced one is mc-majordomo-teleport, the first Teleport
 # mc-majordomo-timers).
-# No lab aid: with two attackers the random pick that excludes the top can only be the bot. Window item (the lab operator: bot
-# hiring on, both worlds idle).
+# No lab aid: with two attackers the random pick that excludes the top can only be the bot. Window item (the lab
+# operator: bot hiring on, both worlds idle).
 # UNVERIFIED: the wire's wording of the hit line (`hit on player-<n>` for a bot, `hit on player [` for One) is the
 # other cards' reading; the force may be spent on another pick of his first.
 companion = [{ name = "Mago", role = "ranged" }]   # the bots of the party, brought in by the Party step of the card
@@ -122,12 +122,12 @@ actions = [
   { wait = 1 },
   { say = ".bot invite Mago" },   # FALLBACK: the group again, a new bind
   { wait = 2 },
-  { until = "if GetNumRaidMembers() > 0 then return true end if GetNumPartyMembers() > 0 then ConvertToRaid() end return false", every = 1, max = 20, mark = "rz" },   # FALLBACK: the party becomes a raid, so the bots may enter the raid map; asked again each second until the raid stands, since the bot joins the group a few seconds after .partybot load and a ConvertToRaid before that does nothing (zg-berserker the lab notes run 3: raid asked 5 s after the load, Two's own summons rejected for 28 s)
+  { until = "if GetNumRaidMembers() > 0 then return true end if GetNumPartyMembers() > 0 then ConvertToRaid() end return false", every = 1, max = 20, mark = "rz" },   # FALLBACK: the party becomes a raid, so the bots may enter the raid map; asked again each second until the raid stands, since the bot joins the group a few seconds after .bot add and a ConvertToRaid before that does nothing (zg-berserker the lab notes run 3: raid asked 5 s after the load, Two's own summons rejected for 28 s)
   { wait = 2 },
   { mark = "pt" },
   { say = ".revive Mago" },   # FALLBACK
   { wait = 0.5 },
-  { say = ".bot role Mago ranged" },   # FALLBACK: the bot's role
+  { say = ".bot role Mago dps" },   # FALLBACK: the bot's role
   { wait = 0.5 },
   { until = "local u = trtpm('Mago') return u ~= nil and CheckInteractDistance(u, 4) ~= nil", every = 1, max = 20 },   # the wait for Mago beside One (the bot follows One once in the world)
   { lua = "ClearTarget() TargetByName('Mago', true) return 'god pick Mago'" },   # FALLBACK: Mago is selected (a GM line's target)

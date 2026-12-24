@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_undercity
 {
@@ -18,6 +19,9 @@ void Addmod_zone_undercityScripts()
         sLog.outString("[mod-zone-undercity] disabled by mod-zone-undercity.Enable -- no script registered");
         return;
     }
-    mod_zone_undercity::AddSC_undercity();
+    if (ModuleCppEnabled("mod-zone-undercity"))
+    {
+        mod_zone_undercity::AddSC_undercity();
+    }
     sLog.outString("[mod-zone-undercity] Undercity's scripts registered from the module");
 }

@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_azshara
 {
@@ -18,6 +19,9 @@ void Addmod_zone_azsharaScripts()
         sLog.outString("[mod-zone-azshara] disabled by mod-zone-azshara.Enable -- no script registered");
         return;
     }
-    mod_zone_azshara::AddSC_azshara();
+    if (ModuleCppEnabled("mod-zone-azshara"))
+    {
+        mod_zone_azshara::AddSC_azshara();
+    }
     sLog.outString("[mod-zone-azshara] Azshara's scripts registered from the module");
 }

@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_orgrimmar
 {
@@ -18,6 +19,9 @@ void Addmod_zone_orgrimmarScripts()
         sLog.outString("[mod-zone-orgrimmar] disabled by mod-zone-orgrimmar.Enable -- no script registered");
         return;
     }
-    mod_zone_orgrimmar::AddSC_orgrimmar();
+    if (ModuleCppEnabled("mod-zone-orgrimmar"))
+    {
+        mod_zone_orgrimmar::AddSC_orgrimmar();
+    }
     sLog.outString("[mod-zone-orgrimmar] Orgrimmar's scripts registered from the module");
 }

@@ -87,7 +87,7 @@ $script:CurrentStepName      = $null
 $script:CurrentStepStopwatch = $null
 $script:LockFile       = $null
 $script:LockOwned      = $false
-$script:SingletonMutex = $null
+$script:SingletonMutexes = @()
 $script:TranscriptOn   = $false
 $script:TranscriptPath = ""
 
@@ -437,11 +437,11 @@ function Write-Skip {
 }
 
 function Remove-PipelineSingleton {
-    if ($script:SingletonMutex) {
-        try { [void]$script:SingletonMutex.ReleaseMutex() } catch { }
-        $script:SingletonMutex.Dispose()
-        $script:SingletonMutex = $null
+    foreach ($Mutex in @($script:SingletonMutexes)) {
+        try { [void]$Mutex.ReleaseMutex() } catch { }
+        $Mutex.Dispose()
     }
+    $script:SingletonMutexes = @()
 }
 
 function Remove-PipelineLock {
@@ -473,32 +473,56 @@ function Test-NamedMutexExists {
     }
 }
 
-# One install per machine: a named mutex (authoritative) plus a lock file with who and since when.
+# What a run writes, and so must have to itself: its testlab root, its four databases (the DB prefix) and the folders it
+# builds, installs or updates. Two runs that share none of these may run at the same time. Ports are not locked: they are
+# checked free before the servers start.
+function Get-InstallLockKeys {
+    param($Context)
+    $dirs = @($Context.TestlabRoot, $Context.ServerDir)
+    if (-not $Context.NoBuild) { $dirs += $Context.BuildDir }
+    if (-not [string]::IsNullOrWhiteSpace($Context.SourceRepoUrl)) { $dirs += $Context.SourceDir }
+    if (-not [string]::IsNullOrWhiteSpace($Context.DbRepoUrl)) { $dirs += $Context.DbRepoDir }
+    if ($Context.ExtractEnabled -or -not [string]::IsNullOrWhiteSpace($Context.DataSource)) { $dirs += $Context.DataDir }
+    $keys = @()
+    foreach ($dir in $dirs) {
+        if ([string]::IsNullOrWhiteSpace($dir)) { continue }
+        $keys += "folder " + [System.IO.Path]::GetFullPath($dir).TrimEnd('\', '/').ToLowerInvariant()
+    }
+    foreach ($name in $Context.DbNames) { $keys += "database " + $name.ToLowerInvariant() }
+    return @($keys | Select-Object -Unique)
+}
+
+# A named mutex per lock key (authoritative); the lock file in the testlab root says who runs and since when.
 function Assert-SingleInstance {
-    $CreatedNew = $false
-    foreach ($MutexName in @("Global\TortoiseMCM-Testlab-Install", "Local\TortoiseMCM-Testlab-Install")) {
-        try {
-            $script:SingletonMutex = New-Object System.Threading.Mutex($true, $MutexName, [ref]$CreatedNew)
-            break
-        } catch [System.UnauthorizedAccessException] {
-            if (Test-NamedMutexExists -Name $MutexName) {
-                $script:SingletonMutex = $null
-                throw ("Another install already holds '$MutexName', and this session may not open it - it was most likely started elevated, " +
-                       "or by another user. Wait for it to finish, or start this run the same way.")
+    param([Parameter(Mandatory = $true)][string[]]$Keys)
+    $Sha = [System.Security.Cryptography.SHA1]::Create()
+    foreach ($Key in $Keys) {
+        $Hash = -join ($Sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($Key)) | ForEach-Object { $_.ToString("x2") })
+        $Mutex = $null
+        $CreatedNew = $false
+        foreach ($MutexName in @("Global\TortoiseMCM-Testlab-Install-$Hash", "Local\TortoiseMCM-Testlab-Install-$Hash")) {
+            try {
+                $Mutex = New-Object System.Threading.Mutex($true, $MutexName, [ref]$CreatedNew)
+                break
+            } catch [System.UnauthorizedAccessException] {
+                if (Test-NamedMutexExists -Name $MutexName) {
+                    throw ("Another install already holds the $Key, and this session may not open its lock - it was most likely " +
+                           "started elevated, or by another user. Wait for it to finish, or start this run the same way.")
+                }
+                $Mutex = $null
+            } catch {
+                $Mutex = $null
             }
-            $script:SingletonMutex = $null
-        } catch {
-            $script:SingletonMutex = $null
         }
-    }
-    if (-not $script:SingletonMutex) {
-        throw "Could not create the singleton mutex - refusing to run rather than risk a second concurrent install."
-    }
-    if (-not $CreatedNew) {
-        $script:SingletonMutex.Dispose()
-        $script:SingletonMutex = $null
-        throw ("Another install is already in progress on this machine. Only one run may execute at a time - it drops databases " +
-               "and rewrites the server directory. Wait for it to finish, then start again.")
+        if (-not $Mutex) {
+            throw "Could not create the lock of the $Key - refusing to run rather than risk a second concurrent install."
+        }
+        if (-not $CreatedNew) {
+            $Mutex.Dispose()
+            throw ("Another install is already in progress on this machine and uses the $Key. Two runs may only run at the same " +
+                   "time with their own testlab root, database prefix and folders. Wait for it to finish, then start again.")
+        }
+        $script:SingletonMutexes = @($script:SingletonMutexes) + $Mutex
     }
 }
 
@@ -1513,6 +1537,21 @@ function Get-DataLayoutIssues {
     return $issues.ToArray()
 }
 
+function Resolve-LinkedFolder {
+    # the folder that holds the files: junctions and symlinks are followed to the end
+    param([string]$Path)
+    $full = [System.IO.Path]::GetFullPath($Path)
+    for ($hop = 0; $hop -lt 16; $hop++) {
+        $item = Get-Item -LiteralPath $full -Force -ErrorAction Stop
+        if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -eq 0) { return $full }
+        $target = [string]@($item.Target)[0]
+        if (-not $target) { return $full }
+        if (-not [System.IO.Path]::IsPathRooted($target)) { $target = Join-Path (Split-Path -Parent $full) $target }
+        $full = [System.IO.Path]::GetFullPath($target)
+    }
+    throw ("Too many links to follow from '{0}'." -f $Path)
+}
+
 function Complete-DataLayout {
     param($Context)
     if (-not (Test-Path -LiteralPath $Context.DataDir -PathType Container)) {
@@ -1522,30 +1561,25 @@ function Complete-DataLayout {
     if (-not (Test-Path -LiteralPath $buildFolder -PathType Container)) {
         New-Item -ItemType Directory -Force -Path $buildFolder | Out-Null
     }
+    # data_dir may be a link to a data_source that several installations share, and 5875 then lies inside that source:
+    # its links must name the source itself, never one installation's path to it
+    $dataRoot = Resolve-LinkedFolder -Path $Context.DataDir
     foreach ($name in @("dbc", "maps", "vmaps", "mmaps")) {
-        $targetPath = Join-Path $Context.DataDir $name
+        $targetPath = Join-Path $dataRoot $name
         if (-not (Test-Path -LiteralPath $targetPath -PathType Container)) {
             throw ("Required data folder missing while ensuring 5875 data layout: {0}" -f $targetPath)
         }
         $linkPath = Join-Path $buildFolder $name
         Ensure-Junction -LinkPath $linkPath -TargetPath $targetPath
     }
-    Write-Host ("Data layout ready: 5875/{{dbc,maps,vmaps,mmaps}} -> top-level folders under {0}" -f $Context.DataDir)
+    Write-Host ("Data layout ready: 5875/{{dbc,maps,vmaps,mmaps}} -> top-level folders under {0}" -f $dataRoot)
 }
 
-function Get-CppModules {
-    param([string]$SourceDir)
-    $modules = New-Object System.Collections.ArrayList
-    $compilesPath = Join-Path $SourceDir "modules\COMPILES.txt"
-    if (Test-Path -LiteralPath $compilesPath -PathType Leaf) {
-        foreach ($line in [System.IO.File]::ReadAllLines($compilesPath)) {
-            $trimmed = $line.Trim()
-            if ($trimmed.Length -eq 0) { continue }
-            if ($trimmed.StartsWith("#")) { continue }
-            [void]$modules.Add($trimmed)
-        }
-    }
-    return $modules.ToArray()
+function Get-SelectionKind {
+    # all, cpp and both build the same thing, every C++ module; only mcm and rows differ.
+    param([string]$Selection)
+    if (@("all", "cpp", "both") -ccontains $Selection) { return "all" }
+    return $Selection
 }
 
 function Get-ModuleTargetName {
@@ -1602,13 +1636,31 @@ function Get-DiscoveredModules {
 
 # Spells have no database rows: the rows selection builds their modules too, or the core's own spell scripts would run.
 $script:RowsSpellModules = @("mod-spells-druid", "mod-spells-hunter", "mod-spells-item", "mod-spells-mage", "mod-spells-paladin", "mod-spells-priest", "mod-spells-rogue", "mod-spells-shaman", "mod-spells-special", "mod-spells-warlock", "mod-spells-warrior")
+# Game systems are no dungeon or zone content and have no rows form: rows builds their modules as well.
+$script:RowsSystemModules = @("mod-arena", "mod-bg-common", "mod-bg-queue", "mod-cartographer", "mod-challenge-modes", "mod-chat-channels", "mod-collection-mount", "mod-collection-pet", "mod-collection-toy", "mod-custom-character-skins", "mod-custom-merchant", "mod-daily-quest-timer", "mod-dynamic-visibility", "mod-generic-spell-ai", "mod-guards", "mod-gm-ticket-template", "mod-hardcore", "mod-honor-rules", "mod-miscellaneous", "mod-object-scaling", "mod-phase-quest", "mod-player-state", "mod-quest-cast-objective", "mod-shell-coin", "mod-shop", "mod-skill-race-class-mod", "mod-spell-tw-tables", "mod-sunnyglade", "mod-threat-meter", "mod-titles", "mod-transmog", "mod-waypoint-straight-path", "mod-xp-rules")
+
+# Modules that carry no dungeon, zone or event content. Every other module under modules/ is content:
+# every selection builds it, and rows switches its C++ off in the module config (<module>.Cpp = 0).
+$script:InfrastructureModules = @("mod-tortoise-db-scripts", "mod-world-safe-locs", "mod-instance-data-slot", "mod-lab", "mod-probe", "mod-real", "mod-trttemplate")
+
+function Get-ContentModules {
+    param([string[]]$Discovered)
+    $other = $script:InfrastructureModules + $script:RowsSpellModules + $script:RowsSystemModules
+    return @($Discovered | Where-Object { -not ($other -ccontains $_) })
+}
 
 function Resolve-ModuleSelection {
     # Fills Context.DiscoveredModules / SelectedModules / OffModules / CmakeArgs once the source tree exists.
     param($Context)
     $selected = New-Object System.Collections.ArrayList
     $Context.DiscoveredModules = @()
-    switch -CaseSensitive ($Context.Selection) {
+    # A content module in modules.off is built with its C++ off, so its rows run; the split below is redone on every call.
+    $Context.OffModules = @($Context.ConfiguredOffModules)
+    $contentOff = @()
+    if ((Get-SelectionKind $Context.Selection) -ceq "all") {
+        $contentOff = @(Get-ContentModules -Discovered @(Get-DiscoveredModules -SourceDir $Context.SourceDir) | Where-Object { @($Context.OffModules) -ccontains $_ })
+    }
+    switch -CaseSensitive (Get-SelectionKind $Context.Selection) {
         "all" {
             $discovered = @(Get-DiscoveredModules -SourceDir $Context.SourceDir)
             $Context.ModulesDeferred = $false
@@ -1632,27 +1684,39 @@ function Resolve-ModuleSelection {
                 if (-not (@($Context.OffModules) -ccontains $moduleName)) { [void]$selected.Add($moduleName) }
             }
         }
-        "rows" { [void]$selected.Add("mod-tortoise-db-scripts"); [void]$selected.Add("mod-world-safe-locs"); foreach ($moduleName in $script:RowsSpellModules) { [void]$selected.Add($moduleName) } }
-        "cpp" {
-            foreach ($moduleName in @($Context.CppModules)) { [void]$selected.Add($moduleName) }
-        }
-        "both" {
-            [void]$selected.Add("mod-tortoise-db-scripts")
-            foreach ($moduleName in @($Context.CppModules)) {
+        "rows" { [void]$selected.Add("mod-tortoise-db-scripts"); [void]$selected.Add("mod-world-safe-locs"); foreach ($moduleName in ($script:RowsSpellModules + $script:RowsSystemModules)) { [void]$selected.Add($moduleName) } }
+    }
+    $content = @()
+    $Context.CppOffModules = @()
+    if ((Get-SelectionKind $Context.Selection) -cne "all") {
+        $Context.ModulesDeferred = (-not (Test-Path -LiteralPath (Join-Path $Context.SourceDir "modules") -PathType Container)) -and (-not [string]::IsNullOrWhiteSpace($Context.SourceRepoUrl))
+        $content = @(Get-ContentModules -Discovered @(Get-DiscoveredModules -SourceDir $Context.SourceDir))
+        foreach ($moduleName in $content) { [void]$selected.Add($moduleName) }
+        if ($Context.Selection -ceq "rows") {
+            $Context.CppOffModules = $content
+            # rows loads every module all loads, so one build serves a rows and a cpp install (-NoBuild): mangosd does
+            # not start without the config of every module it was built with.
+            $Context.DiscoveredModules = @(Get-DiscoveredModules -SourceDir $Context.SourceDir)
+            foreach ($moduleName in @($Context.DiscoveredModules)) {
                 if (-not $selected.Contains($moduleName)) { [void]$selected.Add($moduleName) }
             }
         }
+    } elseif ($contentOff.Count -gt 0) {
+        foreach ($moduleName in $contentOff) { [void]$selected.Add($moduleName) }
+        $Context.CppOffModules = $contentOff
+        $Context.OffModules = @($Context.OffModules | Where-Object { -not ($contentOff -ccontains $_) })
     }
     $Context.SelectedModules = $selected.ToArray()
 
     $cmakeArgs = New-Object System.Collections.ArrayList
     [void]$cmakeArgs.Add("-DCMAKE_BUILD_TYPE=Release")
-    switch -CaseSensitive ($Context.Selection) {
-        "all" {
-            # Every discovered module gets an explicit mode, so a reused build folder never keeps a stale
-            # per-module cache value; MCM_CPP_COMPILES is switched off because it forces its own list.
+    [void]$cmakeArgs.Add("-DMCM_BIN_DIR=" + (Join-Path $Context.BuildDir "bin").Replace("\", "/"))
+    switch -CaseSensitive (Get-SelectionKind $Context.Selection) {
+        { @("all", "rows") -ccontains $_ } {
+            # rows configures the build exactly as all does: the same binaries serve both, only the module configs and
+            # the world database differ. Every discovered module gets an explicit mode, so a reused build folder never
+            # keeps a stale per-module cache value.
             [void]$cmakeArgs.Add("-DMODULES=dynamic")
-            [void]$cmakeArgs.Add("-DMCM_CPP_COMPILES=OFF")
             foreach ($moduleName in @($Context.DiscoveredModules)) {
                 $mode = "dynamic"
                 if (@($Context.OffModules) -ccontains $moduleName) { $mode = "disabled" }
@@ -1661,23 +1725,9 @@ function Resolve-ModuleSelection {
         }
         "mcm" {
             [void]$cmakeArgs.Add("-DMODULES=disabled")
-        }
-        "rows" {
-            [void]$cmakeArgs.Add("-DMODULES=disabled")
-            [void]$cmakeArgs.Add("-DMODULE_MOD_TORTOISE_DB_SCRIPTS=dynamic")
-            [void]$cmakeArgs.Add("-DMODULE_MOD_WORLD_SAFE_LOCS=dynamic")
-            foreach ($moduleName in $script:RowsSpellModules) {
+            foreach ($moduleName in $content) {
                 [void]$cmakeArgs.Add("-D" + (Get-ModuleCacheVariable -ModuleName $moduleName) + "=dynamic")
             }
-        }
-        "cpp" {
-            [void]$cmakeArgs.Add("-DMODULES=disabled")
-            [void]$cmakeArgs.Add("-DMCM_CPP_COMPILES=ON")
-        }
-        "both" {
-            [void]$cmakeArgs.Add("-DMODULES=disabled")
-            [void]$cmakeArgs.Add("-DMCM_CPP_COMPILES=ON")
-            [void]$cmakeArgs.Add("-DMODULE_MOD_TORTOISE_DB_SCRIPTS=dynamic")
         }
     }
     if ($Context.Bots -cne "off") {
@@ -1728,12 +1778,23 @@ function Get-BuildTargets {
     return $targets.ToArray()
 }
 
+# The folder the build writes to: <build_dir>\bin. With -NoBuild a build made without MCM_BIN_DIR is still found in
+# <source>\bin.
+function Get-BinDir {
+    param($Context)
+    $own = Join-Path $Context.BuildDir "bin"
+    if ($Context.NoBuild -and -not (Test-Path -LiteralPath (Join-Path $own "Release\mangosd.exe") -PathType Leaf)) {
+        return (Join-Path $Context.SourceDir "bin")
+    }
+    return $own
+}
+
 function Get-EffectiveExtractorDir {
     param($Context)
     if (-not [string]::IsNullOrWhiteSpace($Context.ExtractorDir)) {
         return $Context.ExtractorDir
     }
-    return (Join-Path $Context.SourceDir "bin\Release")
+    return (Join-Path (Get-BinDir -Context $Context) "Release")
 }
 
 function Show-PreflightSummary {
@@ -1790,6 +1851,9 @@ function Show-InstallPlan {
     }
     if (@($Context.OffModules).Count -gt 0) {
         Write-WrappedList -Title ("Modules off ({0}):" -f @($Context.OffModules).Count) -Items $Context.OffModules
+    }
+    if (@($Context.CppOffModules).Count -gt 0) {
+        Write-WrappedList -Title ("Modules with C++ off, run by rows ({0}):" -f @($Context.CppOffModules).Count) -Items $Context.CppOffModules
     }
     $step = 0
     $lines = New-Object System.Collections.ArrayList
@@ -1890,8 +1954,8 @@ function Invoke-Preflight {
             if (-not $offModules.Contains($offName)) { [void]$offModules.Add($offName) }
         }
     }
-    if ($offModules.Count -gt 0 -and $selection -cne "all") {
-        throw ("modules.off is used only by selection 'all' (selection is '{0}'); empty it or use selection 'all'." -f $selection)
+    if ($offModules.Count -gt 0 -and (Get-SelectionKind $selection) -cne "all") {
+        throw ("modules.off is used only by selections 'all', 'cpp' and 'both' (selection is '{0}'); empty it or use one of those." -f $selection)
     }
 
     $bots = [string](Get-JsonValue $config "bots" "off")
@@ -2178,11 +2242,12 @@ function Invoke-Preflight {
         GitExe                = ""
         MysqlExe              = ""
         MysqldumpExe          = ""
-        CppModules            = @()
         OffModules            = $offModules.ToArray()
+        ConfiguredOffModules  = $offModules.ToArray()
         DiscoveredModules     = @()
         SelectedModules       = @()
         ModulesDeferred       = $false
+        CppOffModules         = @()
         WorldSource           = $worldSource
         ModuleSql             = $moduleSql
         RunDir                = (Resolve-ConfigPath -Path $runDirRaw -Root $root)
@@ -2309,7 +2374,7 @@ function Invoke-Preflight {
     if (-not $ctx.NoDb) {
         $ctx.MysqlExe = Resolve-ExePath -ConfiguredPath $mysqlCfgResolved -CommandName "mysql" -Label "MySQL client (database.mysql)"
         $ctx.MysqldumpExe = Resolve-ExePath -ConfiguredPath $mysqldumpCfgResolved -CommandName "mysqldump" -Label "mysqldump (database.mysqldump)"
-        $needPython = ($ctx.Selection -ceq "rows" -or $ctx.Selection -ceq "both" -or $ctx.Selection -ceq "all") -or (-not [string]::IsNullOrEmpty($ctx.AccountUsername)) -or ($ctx.WorldSource -cne "stock") -or $ctx.GatesEnabled
+        $needPython = ($ctx.Selection -cne "mcm") -or (-not [string]::IsNullOrEmpty($ctx.AccountUsername)) -or ($ctx.WorldSource -cne "stock") -or $ctx.GatesEnabled
         if ($needPython) {
             $ctx.PythonExe = Resolve-ExePath -ConfiguredPath "" -CommandName "python" -Label "Python 3 (python)"
         }
@@ -2340,11 +2405,6 @@ function Invoke-Preflight {
     $ctx.CmakeArch = $generatorInfo.Arch
 
     $sourceReady = Test-Path -LiteralPath $ctx.SourceDir -PathType Container
-    if (($ctx.Selection -ceq "cpp" -or $ctx.Selection -ceq "both") -and $sourceReady) {
-        $ctx.CppModules = @(Get-CppModules -SourceDir $ctx.SourceDir)
-    } else {
-        $ctx.CppModules = @()
-    }
     # On a fresh checkout the module list (and the per-module CMake flags) is resolved again after the clone.
     Resolve-ModuleSelection -Context $ctx
 
@@ -2426,14 +2486,6 @@ function Invoke-RepoPrep {
         $Context.RuntimeDlls = @($runtime.All)
     }
 
-    if ($Context.Selection -ceq "cpp" -or $Context.Selection -ceq "both") {
-        $Context.CppModules = @(Get-CppModules -SourceDir $Context.SourceDir)
-        if (@($Context.CppModules).Count -eq 0) {
-            Write-Sub "C++ module list (modules/COMPILES.txt) is empty; only core targets will be built."
-        }
-    } else {
-        $Context.CppModules = @()
-    }
     Resolve-ModuleSelection -Context $Context
     if ($Context.ModulesDeferred) {
         throw ("Selection 'all' could not discover modules after the repository step under {0}." -f (Join-Path $Context.SourceDir "modules"))
@@ -2524,7 +2576,7 @@ function Invoke-Build {
     Write-Ok "CMake configure completed."
 
     $targets = @(Get-BuildTargets -Context $Context)
-    if ($Context.Selection -ceq "all") {
+    if (@("all", "rows") -ccontains (Get-SelectionKind $Context.Selection)) {
         # The whole configured tree (every enabled module, extractors when on); the per-target list is
         # still used below to verify the outputs.
         if ($Context.CmakeGenerator -like "Visual Studio*") {
@@ -2565,14 +2617,14 @@ function Invoke-Build {
     }
     Write-Ok "CMake build completed."
 
-    $releaseDir = Join-Path $Context.SourceDir "bin\Release"
+    $releaseDir = Join-Path (Get-BinDir -Context $Context) "Release"
     foreach ($exeName in @("mangosd.exe", "realmd.exe")) {
         $exePath = Join-Path $releaseDir $exeName
         if (-not (Test-Path -LiteralPath $exePath -PathType Leaf)) {
             throw ("Build did not produce required core executable: {0}" -f $exePath)
         }
     }
-    $modulesRelease = Join-Path $Context.SourceDir "bin\modules\Release"
+    $modulesRelease = Join-Path (Get-BinDir -Context $Context) "modules\Release"
     $missingDlls = New-Object System.Collections.ArrayList
     foreach ($moduleName in @($Context.SelectedModules)) {
         if (-not (Test-Path -LiteralPath (Join-Path $modulesRelease ($moduleName + ".dll")) -PathType Leaf)) {
@@ -2802,7 +2854,7 @@ function Test-WorldPreflight {
         return
     }
     # A converted world is in rows format: only mod-tortoise-db-scripts registers its condition types, target types and script commands.
-    $rowsModuleOff = (@("cpp", "mcm") -ccontains $Context.Selection) -or ($Context.Selection -ceq "all" -and (@($Context.OffModules) -ccontains "mod-tortoise-db-scripts"))
+    $rowsModuleOff = ($Context.Selection -ceq "mcm") -or (@($Context.OffModules) -ccontains "mod-tortoise-db-scripts")
     if (@("repo", "dump") -ccontains $Context.WorldSource -and $rowsModuleOff) {
         throw "The rows package needs mod-tortoise-db-scripts (it registers the condition types, target types and script commands the package uses). Use selection all, rows or both without modules.off for it, or world source stock (a database repository without the converted world)."
     }
@@ -3079,30 +3131,41 @@ function Invoke-WorldDump {
 }
 
 function Invoke-WorldRepo {
-    # setup_databases.ps1 has loaded the complete converted world (converted with selection all). The other rows
-    # selections build no raid modules: they get the rows that stand in for the raid scripts (package file 65) and the two files that clear the raid script names.
-    # Selections rows and both also get the rows of Tortoise's row packages (package file 63). Selection rows gets file 64
-    # too: the dungeons and zones that selection both runs with C++ modules. Selection all gets neither.
+    # setup_databases.ps1 has loaded the complete converted world, a C++ world. Rows stand in for what is not built:
+    #   selection rows builds no script modules and applies the package files whole (65, the two files that clear the raid
+    #   script names, 63, 66, 64);
+    #   the rows of a content module with C++ off are its own *.rows.sql (step 05b); selection both also applies the rows
+    #   no module carries, with the database repository's standin_rows.py.
     param($Context)
     Write-PipelineHeader -StepName "05a: World Content - converted world of the database repository"
-    $names = @()
-    if ($Context.Selection -cne "all") {
-        $names += @("65_rows_out_of_base.sql", "53_raid_script_name_shadow.sql", "54_raid_script_name_shadow_module_scripts.sql")
-    }
-    if ($Context.Selection -ceq "rows" -or $Context.Selection -ceq "both") {
-        $names += @("63_tortoise_d6_rows.sql", "66_rows_absolute_stats.sql")
-    }
-    if ($Context.Selection -ceq "rows") {
-        $names += "64_tortoise_d6_rows_cpp_covered.sql"
-    }
-    if ($names.Count -eq 0) {
-        Write-Ok "The converted world is loaded; nothing to add for selection all."
+    if ((Get-SelectionKind $Context.Selection) -cne "all") {
+        $names = @("65_rows_out_of_base.sql", "53_raid_script_name_shadow.sql", "54_raid_script_name_shadow_module_scripts.sql",
+            "63_tortoise_d6_rows.sql", "66_rows_absolute_stats.sql", "64_tortoise_d6_rows_cpp_covered.sql")
+        $packageFiles = @(Get-RowsPackageFiles -Context $Context)
+        foreach ($name in $names) {
+            Invoke-MySql -Context $Context -Database $Context.DbNames[0] -InputFile (Get-RowsPackageFilePath -Files $packageFiles -Name $name) | Out-Null
+            Write-Host ("  applied {0}" -f $name)
+        }
         return
     }
-    $packageFiles = @(Get-RowsPackageFiles -Context $Context)
-    foreach ($name in $names) {
-        Invoke-MySql -Context $Context -Database $Context.DbNames[0] -InputFile (Get-RowsPackageFilePath -Files $packageFiles -Name $name) | Out-Null
-        Write-Host ("  applied {0}" -f $name)
+    if ($Context.Selection -cne "both") {
+        Write-Ok "The converted world is loaded; every module is built, nothing to add."
+        return
+    }
+    $tool = Join-Path $Context.DbRepoDir "tools\db\standin_rows.py"
+    if (-not (Test-Path -LiteralPath $tool -PathType Leaf)) {
+        throw ("The database repository has no tools\db\standin_rows.py; it cuts out the rows of switched-off modules: {0}" -f $tool)
+    }
+    $sqlFile = [System.IO.Path]::GetTempFileName()
+    try {
+        $toolArgs = @($tool, "--db-repo", $Context.DbRepoDir, "--core-dir", $Context.SourceDir, "--out", $sqlFile)
+        $toolArgs += "--no-module"
+        $result = Invoke-CommandChecked -FilePath $Context.PythonExe -ArgumentItems $toolArgs -Label "stand-in rows" -SuppressOutput
+        Write-Host ($result.StdOut.Trim())
+        Invoke-MySql -Context $Context -Database $Context.DbNames[0] -InputFile $sqlFile | Out-Null
+        Write-Ok "Stand-in rows applied."
+    } finally {
+        Remove-Item -LiteralPath $sqlFile -Force -ErrorAction SilentlyContinue
     }
 }
 
@@ -3161,7 +3224,10 @@ function Invoke-UnbuiltScriptNames {
     $sqlFile = [System.IO.Path]::GetTempFileName()
     try {
         $built = (@($Context.SelectedModules) -join ",")
-        Invoke-CommandChecked -FilePath $Context.PythonExe -ArgumentItems @((Join-Path $PSScriptRoot "unbuilt_script_names.py"), "--core-dir", $Context.SourceDir, "--built", $built, "--out", $sqlFile) -Label "unbuilt script names" | Out-Null
+        $nameArgs = @((Join-Path $PSScriptRoot "unbuilt_script_names.py"), "--core-dir", $Context.SourceDir, "--built", $built, "--out", $sqlFile)
+        if (@($Context.OffModules).Count -gt 0) { $nameArgs += @("--off", (@($Context.OffModules) -join ",")) }
+        if (@($Context.CppOffModules).Count -gt 0) { $nameArgs += @("--cpp-off", (@($Context.CppOffModules) -join ",")) }
+        Invoke-CommandChecked -FilePath $Context.PythonExe -ArgumentItems $nameArgs -Label "unbuilt script names" | Out-Null
         Invoke-MySql -Context $Context -Database $Context.DbNames[0] -InputFile $sqlFile | Out-Null
         Write-Ok "Script names of modules that are not built are cleared."
     } finally {
@@ -3196,6 +3262,10 @@ function Invoke-ModuleSql {
             $kindDir = Join-Path $sqlRoot $kind
             if (-not (Test-Path -LiteralPath $kindDir -PathType Container)) { continue }
             foreach ($file in @(Get-ChildItem -LiteralPath $kindDir -Filter "*.sql" -File)) {
+                # *.cpp.sql binds names of the module's C++ AI: only where that C++ is built.
+                if ($file.Name.EndsWith(".cpp.sql") -and (@($Context.CppOffModules) -ccontains $moduleName)) { continue }
+                # *.rows.sql is what stands in for that C++: only where it is off.
+                if ($file.Name.EndsWith(".rows.sql") -and -not (@($Context.CppOffModules) -ccontains $moduleName)) { continue }
                 $entry = [pscustomobject]@{ Module = $moduleName; Kind = $kind; Path = $file.FullName }
                 if ($kind -eq "world") { [void]$worldFiles.Add($entry) } else { [void]$otherFiles.Add($entry) }
             }
@@ -3277,7 +3347,10 @@ function Invoke-ServerGates {
         if ($atRoots.Count -eq 0) {
             Add-GateResult -Context $Context -Name "areatrigger_scripts_bound" -Status "SKIP" -Detail ("no C++ source folder under " + $Context.SourceDir)
         } else {
-            Invoke-GateTool -Context $Context -Name "areatrigger_scripts_bound" -Tool "areatrigger_scripts_bound.py" -ToolArgs (@("--db", $world, "--source-roots") + $atRoots) -LogName "gate-areatrigger-scripts-bound.log"
+            # A module with its C++ off had its names cleared too; the gate then asks for rows that give the trigger a behaviour.
+            $atArgs = @("--db", $world, "--source-roots") + $atRoots
+            if (@($Context.CppOffModules).Count -gt 0) { $atArgs += @("--cpp-off", (@($Context.CppOffModules) -join ",")) }
+            Invoke-GateTool -Context $Context -Name "areatrigger_scripts_bound" -Tool "areatrigger_scripts_bound.py" -ToolArgs $atArgs -LogName "gate-areatrigger-scripts-bound.log"
         }
     }
 
@@ -3621,8 +3694,8 @@ function Get-DbInfoValue {
 }
 
 function Find-BotsDll {
-    param([string]$SourceDir)
-    $releaseModulesDir = Join-Path $SourceDir "bin\modules\Release"
+    param($Context)
+    $releaseModulesDir = Join-Path (Get-BinDir -Context $Context) "modules\Release"
     $candidateNames = @(
         "TortoiseBots.dll",
         "tortoisebots.dll",
@@ -3666,7 +3739,13 @@ function Copy-ModuleConfigs {
             if ($destName.EndsWith(".dist")) {
                 $destName = $destName.Substring(0, $destName.Length - 5)
             }
-            Copy-Item -LiteralPath $confFile.FullName -Destination (Join-Path $serverEtcModules $destName) -Force
+            $destPath = Join-Path $serverEtcModules $destName
+            Copy-Item -LiteralPath $confFile.FullName -Destination $destPath -Force
+            $moduleName = Split-Path -Leaf $moduleDir
+            if (@($Context.CppOffModules) -ccontains $moduleName) {
+                $lines = @(Set-ConfigLines -Lines @(Get-Content -LiteralPath $destPath -Encoding UTF8) -Key ($moduleName + ".Cpp") -Value "0")
+                [System.IO.File]::WriteAllLines($destPath, [string[]]$lines)
+            }
             $copied++
             Write-Ok ("Copied module config: {0} -> etc/modules/{1}" -f $confFile.Name, $destName)
         }
@@ -3760,7 +3839,7 @@ function Invoke-ServerLayout {
     }
     $botsDll = ""
     if ($Context.Bots -ceq "dynamic") {
-        $botsDll = Find-BotsDll -SourceDir $Context.SourceDir
+        $botsDll = Find-BotsDll -Context $Context
         [void]$moduleDlls.Add($botsDll)
     }
     # mangosd loads every DLL in bin/modules: a module switched off since the last install must not stay there.
@@ -3927,9 +4006,9 @@ function Invoke-ServerLayout {
         cmake_arch       = $Context.CmakeArch
         cmake_flags      = @($Context.CmakeArgs)
         build_targets    = @(Get-BuildTargets -Context $Context)
-        cpp_modules      = @($Context.CppModules)
         selected_modules = @($Context.SelectedModules)
         off_modules      = @($Context.OffModules)
+        cpp_off_modules  = @($Context.CppOffModules)
         world_source     = $Context.WorldSource
         module_sql       = $Context.ModuleSql
         gates_enabled    = $Context.GatesEnabled
@@ -4477,9 +4556,9 @@ try {
     Show-PreflightSummary -Context $ctx
     Write-Ok "Variables were set up."
     if (-not $CheckOnly) {
-        # Singleton first (the authoritative machine-wide guard), then the descriptive lock file.
+        # Mutexes first (the authoritative guard), then the descriptive lock file.
         try {
-            Assert-SingleInstance
+            Assert-SingleInstance -Keys (Get-InstallLockKeys -Context $ctx)
             $script:LockFile = Join-Path $ctx.TestlabRoot "install_running.lock"
             Assert-NoConcurrentRun
             New-PipelineLock

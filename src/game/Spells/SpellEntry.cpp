@@ -10,6 +10,7 @@
 #include "ItemPrototype.h"
 #include "Player.h"
 #include "SpellAuras.h"
+#include "Mcm/McmHookCall.h"
 
 using namespace Spells;
 
@@ -751,13 +752,16 @@ int32 SpellEntry::CalculateDuration(WorldObject const* caster, Unit const* targe
                 int32 const durationBeforeSpellMods = duration;
                 modOwner->ApplySpellMod(Id, SPELLMOD_DURATION, duration);
 
-                // Planning Ahead; its dummy aura switches the bonus off
-                for (Aura const* aura : modOwner->GetAurasByType(SPELL_AURA_OVERRIDE_CLASS_SCRIPTS))
+                if (McmHookWanted(MCM_HOOK_SPELL_DURATION))
                 {
-                    if (aura->GetModifier()->m_miscvalue != 5066 || modOwner->HasAura(51578) || !aura->IsAffectedOnSpell(this))
-                        continue;
-
-                    duration += int32(durationBeforeSpellMods * aura->GetModifier()->m_amount / 100.0f);
+                    McmHookSpellDuration hook;
+                    McmHookInit(hook, MCM_HOOK_SPELL_DURATION);
+                    hook.player = modOwner;
+                    hook.spell_info = this;
+                    hook.base = durationBeforeSpellMods;
+                    hook.duration = duration;
+                    McmFireHook(hook);
+                    duration = hook.duration;
                 }
 
                 if (duration < 0)

@@ -44,7 +44,6 @@
 #include "Chat.h"
 #include "BattleGroundMgr.h"
 #include "BattleGround.h"
-#include "BattleGroundWS.h"
 #include "VMapFactory.h"
 #include "Util.h"
 #include "MoveMapSharedDefines.h"
@@ -54,6 +53,7 @@
 #include "ScriptMgr.h"
 #include "SocialMgr.h"
 #include "ScriptObjects.h"
+#include "Mcm/McmHookCall.h"
 
 using namespace Spells;
 using ExecuteLogInfo = WorldPackets::Spell::SpellLogExecute::ExecuteLogInfo;
@@ -362,36 +362,6 @@ void Spell::EffectDummy(SpellEffectIndex effIdx)
                         if (Creature* pCreature = ToCreature(unitTarget))
                             pPlayer->KilledMonsterCredit(pCreature->GetEntry(), 0);
 
-                    return;
-                }
-                case 23383: // Alliance Flag Click
-                case 23384: // Horde Flag Click
-                {
-                    if (!m_casterGo)
-                        return;
-
-                    Player* pPlayer = ToPlayer(unitTarget);
-                    if (!pPlayer || !pPlayer->CanUseBattleGroundObject())
-                        return;
-
-                    BattleGround* bg = pPlayer->GetBattleGround();
-                    if (!bg)
-                        return;
-
-                    switch (m_casterGo->GetEntry())
-                    {
-                        case 179785:    // Silverwing Flag (dropped)
-                        case 179786:    // Warsong Flag (dropped)
-                            if (bg->GetTypeID() == BATTLEGROUND_WS)
-                                bg->EventPlayerClickedOnFlag(pPlayer, m_casterGo);
-                            break;
-                        default:
-                            return;
-                    }
-
-                    pPlayer->RemoveSpellsCausingAura(SPELL_AURA_MOD_STEALTH);
-                    pPlayer->RemoveSpellsCausingAura(SPELL_AURA_MOD_INVISIBILITY);
-                    m_casterGo->Delete();
                     return;
                 }
                 case 6700: // Dimensional Portal (Used by Arugal)
@@ -1631,49 +1601,17 @@ void Spell::EffectApplyAura(SpellEffectIndex effIdx)
 
     DEBUG_FILTER_LOG(LOG_FILTER_SPELL_CAST, "Spell: Aura is: %u [Spell%u:DiminishingGroup%u]", m_spellInfo->EffectApplyAuraName[effIdx], m_spellInfo->Id, m_diminishGroup);
 
-    // Plainsrunning (tauren): 12566 triggers 12567, which triggers 12568, each a faster
-    // stage that holds only while the tauren keeps moving and depends on the riding skill.
-    if (m_spellInfo->Id >= 12566 && m_spellInfo->Id <= 12568)
+    if (McmHookWanted(MCM_HOOK_SPELL_APPLY_AURA_EFFECT))
     {
-        Player* player = unitTarget->ToPlayer();
-        if (!player)
+        McmHookSpellApplyAuraEffect hook;
+        McmHookInit(hook, MCM_HOOK_SPELL_APPLY_AURA_EFFECT);
+        hook.target = unitTarget;
+        hook.spell_info = m_spellInfo;
+        hook.effect = effIdx;
+        hook.base_points = &m_currentBasePoints[effIdx];
+        McmFireHook(hook);
+        if (hook.cancel)
             return;
-
-        bool const expert = player->GetSkillValue(SKILL_RIDING) == 150;
-        if (m_spellInfo->Id == 12566)
-        {
-            if (player->GetRace() != RACE_TAUREN)
-            {
-                player->RemoveSpell(12566, false, false);
-                return;
-            }
-            if (player->InBattleGround())
-            {
-                player->RemoveAurasDueToSpell(12566);
-                ChatHandler(player).SendSysMessage("|cffff8040Plainsrunning is disabled on Battlegrounds.|r");
-                return;
-            }
-            if (!player->HasSkill(SKILL_RIDING))
-            {
-                if (effIdx == EFFECT_INDEX_0)
-                    ChatHandler(player).SendSysMessage("|cffff8040You are afraid of high speeds, better learn to ride first.|r");
-                return;
-            }
-            if (effIdx == EFFECT_INDEX_1)
-                m_currentBasePoints[effIdx] = expert ? 40 : 20;
-        }
-        else
-        {
-            if (!player->IsMoving())
-            {
-                player->RemoveAura(m_spellInfo->Id, effIdx);
-                return;
-            }
-            if (m_spellInfo->Id == 12567 && effIdx == EFFECT_INDEX_1)
-                m_currentBasePoints[effIdx] = expert ? 60 : 40;
-            else if (m_spellInfo->Id == 12568 && effIdx == EFFECT_INDEX_0)
-                m_currentBasePoints[effIdx] = expert ? 100 : 60;
-        }
     }
 
     Aura* aur = CreateAura(m_spellInfo, effIdx, &m_currentBasePoints[effIdx], m_spellAuraHolder, unitTarget, caster, m_CastItem);
@@ -1892,29 +1830,7 @@ void Spell::DoCreateItem(SpellEffectIndex effIdx, uint32 itemtype)
     }
 
     // bg reward have some special in code work
-    uint32 bgType = 0;
-    switch (m_spellInfo->Id)
-    {
-        case SPELL_AV_MARK_WINNER:
-        case SPELL_AV_MARK_LOSER:
-            bgType = BATTLEGROUND_AV;
-            break;
-        case SPELL_WS_ALLY_WINNER:
-        case SPELL_WS_HORDE_WINNER:
-        case SPELL_WS_OLD_LOSER:
-        case SPELL_WS_MARK_WINNER:
-        case SPELL_WS_MARK_LOSER:
-            bgType = BATTLEGROUND_WS;
-            break;
-        case SPELL_AB_OLD_WINNER:
-        case SPELL_AB_MARK_WINNER:
-        case SPELL_AB_MARK_LOSER:
-            bgType = BATTLEGROUND_AB;
-            break;
-        default:
-            bgType = sBattleGroundMgr.GetRegisteredBattleGroundTypeByMarkSpell(m_spellInfo->Id);
-            break;
-    }
+    uint32 bgType = sBattleGroundMgr.GetBattleGroundTypeByMarkSpell(m_spellInfo->Id);
 
     uint32 numToAdd = damage;
 
@@ -2129,9 +2045,8 @@ void Spell::EffectOpenLock(SpellEffectIndex effIdx)
             // in battleground check
             if (BattleGround *bg = player->GetBattleGround())
             {
-                // check if it's correct bg (a module battleground type gets the click too)
-                if (bg->GetTypeID() == BATTLEGROUND_AB || bg->GetTypeID() == BATTLEGROUND_AV ||
-                    BattleGroundMgr::IsRegisteredBattleGroundType(bg->GetTypeID()))
+                // check if it's correct bg
+                if (bg->UsesButtonClick())
                     bg->EventPlayerClickedOnFlag(player, gameObjTarget);
                 return;
             }
@@ -3709,27 +3624,13 @@ void Spell::EffectSummonObjectWild(SpellEffectIndex effIdx)
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_7_1
     if (pGameObj->GetGoType() == GAMEOBJECT_TYPE_FLAGDROP && m_caster->IsPlayer())
 #else
-    if ((pGameObj->GetEntry() == 179785 || pGameObj->GetEntry() == 179786) && m_caster->IsPlayer())
+    if (m_caster->IsPlayer())
 #endif
     {
         Player* pl = (Player*)m_caster;
-        BattleGround* bg = ((Player*)m_caster)->GetBattleGround();
-
-        switch (pGameObj->GetMapId())
-        {
-            case MAP_WARSONG_GULCH: //WS
-            {
-                if (bg && bg->GetTypeID() == BATTLEGROUND_WS && bg->GetStatus() == STATUS_IN_PROGRESS)
-                {
-                    Team team = ALLIANCE;
-                    if (pl->GetTeam() == team)
-                        team = HORDE;
-
-                    ((BattleGroundWS*)bg)->SetDroppedFlagGuid(pGameObj->GetObjectGuid(), team);
-                }
-                break;
-            }
-        }
+        BattleGround* bg = pl->GetBattleGround();
+        if (bg && bg->GetStatus() == STATUS_IN_PROGRESS && bg->GetMapId() == pGameObj->GetMapId())
+            bg->OnFlagDropSummoned(pl, pGameObj);
     }
 
     pGameObj->SetWorldMask(m_caster->GetWorldMask());
@@ -5468,9 +5369,15 @@ void Spell::EffectSelfResurrect(SpellEffectIndex effIdx)
         mana += mana * recoveryMod / 100.0f;
     }
 
-    if (Aura const* manaBonus = unitTarget->GetAura(51893, EFFECT_INDEX_0))
-        if (manaBonus->GetModifier()->m_amount > 0)
-            mana += mana * manaBonus->GetModifier()->m_amount / 100.0f;
+    if (McmHookWanted(MCM_HOOK_SELF_RESURRECT_MANA))
+    {
+        McmHookSelfResurrectMana hook;
+        McmHookInit(hook, MCM_HOOK_SELF_RESURRECT_MANA);
+        hook.unit = unitTarget;
+        hook.mana = mana;
+        McmFireHook(hook);
+        mana = hook.mana;
+    }
 
     health = std::min(health, float(unitTarget->GetMaxHealth()));
     mana = std::min(mana, float(unitTarget->GetMaxPower(POWER_MANA)));

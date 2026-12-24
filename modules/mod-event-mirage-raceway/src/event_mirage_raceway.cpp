@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "scriptPCH.h"
-#include "HardcodedEvents.h"
+#include "GameEventMgr.h"
+#include "ObjectMgr.h"
 #include <array>
 #include <algorithm>
 #include <cstdio>

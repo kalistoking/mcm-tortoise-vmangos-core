@@ -500,6 +500,8 @@ class AllCreatureScript : public ScriptObject
         virtual void OnCreatureRemoveWorld(Creature* /*creature*/) {}
         virtual bool CanCreatureGossipHello(Player* /*player*/, Creature* /*creature*/) { return false; }
         virtual CreatureAI* GetCreatureAI(Creature* /*creature*/) const { return nullptr; }
+        // a civilian calls for help: true when this script answered, with called set when the civilian is done calling
+        virtual bool OnCallGuards(Creature* /*civilian*/, Unit* /*enemy*/, bool& /*called*/) { return false; }
 };
 
 class AllGameObjectScript : public ScriptObject

@@ -8,6 +8,7 @@
 #include "Config/Config.h"
 #include <algorithm>
 #include <ctime>
+#include "Mcm/McmHooks.h"
 
 namespace mod_shell_coin
 {
@@ -78,6 +79,39 @@ namespace mod_shell_coin
     };
 }
 
+namespace
+{
+class ShellCoinTransferSeams : public WorldScript
+{
+public:
+    ShellCoinTransferSeams() : WorldScript("mod-shell-coin_ShellCoinTransferSeams") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args)
+            return false;
+        switch (id)
+        {
+            case MCM_HOOK_TRANSFER_EXPORT:
+            {
+                if (args->size < sizeof(McmHookTransferExport))
+                    return false;
+                auto* h = static_cast<McmHookTransferExport*>(const_cast<McmHookArgs*>(args));
+                // shell coins do not travel, they are paid out in money
+                if (auto coins = CharacterDatabase.PQuery("SELECT SUM(`count`) FROM `item_instance` WHERE `item_id` = %u AND `owner_guid` = %u GROUP BY `owner_guid`", uint32(ITEM_SHELL_COIN), h->guid_low))
+                {
+                    uint32 const money = GetShellCoinSellPrice() * coins->Fetch()[0].GetUInt32();
+                    CharacterDatabase.DirectPExecute("UPDATE `characters` SET `money` = `money` + %u WHERE `guid` = %u", money, h->guid_low);
+                    CharacterDatabase.DirectPExecute("DELETE FROM `item_instance` WHERE `item_id` = %u AND `owner_guid` = %u", uint32(ITEM_SHELL_COIN), h->guid_low);
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+};
+}
+
 void Addmod_shell_coinScripts()
 {
     if (!sConfig.GetBoolDefault("mod-shell-coin.Enable", true))
@@ -90,5 +124,7 @@ void Addmod_shell_coinScripts()
     mod_shell_coin::g_intervalMs = minutes * 60 * 1000;
     new mod_shell_coin::ShellCoinWorld();
     new mod_shell_coin::ShellCoinCommands();
+    McmWantHook(MCM_HOOK_TRANSFER_EXPORT);
+    new ShellCoinTransferSeams();
     sLog.outString("[mod-shell-coin] registered, announce every %u minutes", minutes);
 }

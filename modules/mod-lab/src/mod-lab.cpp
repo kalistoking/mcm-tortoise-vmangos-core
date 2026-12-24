@@ -714,8 +714,6 @@ bool LabCommandAccess::HandleLabWalkCommand(ChatHandler& ch, char* args)
         ch.PSendSysMessage("lab walk %s to %g %g %g (back every %g s)", p->GetName(), x, y, z, backS);
     else
         ch.PSendSysMessage("lab walk %s to %g %g %g (no return)", p->GetName(), x, y, z);
-    if (p->IsBot())
-        ch.SendSysMessage("lab walk: a bot's own movement is not paused; keep it on .bot stay");
     return true;
 }
 

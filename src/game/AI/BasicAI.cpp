@@ -17,7 +17,6 @@
 #include "BasicAI.h"
 #include "Creature.h"
 #include "Map.h"
-#include "GuardMgr.h"
 #include "Mcm/McmHookCall.h"
 
 BasicAI::BasicAI(Creature* c) : CreatureAI(c), m_bCanSummonGuards(c->CanSummonGuards())
@@ -111,5 +110,5 @@ void BasicAI::UpdateAI(uint32 const uiDiff)
 
 void BasicAI::SummonGuard(Unit* pEnemy)
 {
-    m_bCanSummonGuards = !sGuardMgr.SummonGuard(m_creature, pEnemy);
+    m_bCanSummonGuards = !m_creature->CallGuards(pEnemy);
 }

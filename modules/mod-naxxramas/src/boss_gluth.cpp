@@ -18,6 +18,7 @@
 #include "naxxramas.h"
 #include "LabScale.h"
 #include <algorithm>
+#include "ModuleCpp.h"
 
 namespace mod_naxxramas
 {
@@ -368,10 +369,13 @@ struct spell_gluth_decimate : public SpellScript
 void AddSC_boss_gluth()
 {
     Script* NewScript;
-    NewScript = new Script;
-    NewScript->Name = "boss_gluth";
-    NewScript->GetAI = &GetAI_boss_gluth;
-    NewScript->RegisterSelf();
+    if (ModuleCppEnabled("mod-naxxramas"))
+    {
+        NewScript = new Script;
+        NewScript->Name = "boss_gluth";
+        NewScript->GetAI = &GetAI_boss_gluth;
+        NewScript->RegisterSelf();
+    }
 
     RegisterSpellScript("spell_gluth_decimate", &GetSpellScript<spell_gluth_decimate>);
 }

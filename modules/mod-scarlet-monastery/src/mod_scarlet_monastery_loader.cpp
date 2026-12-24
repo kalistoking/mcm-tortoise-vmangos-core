@@ -6,6 +6,7 @@
 // under the script_name the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_scarlet_monastery
 {
@@ -27,13 +28,16 @@ void Addmod_scarlet_monasteryScripts()
         sLog.outString("[mod-scarlet-monastery] disabled by mod-scarlet-monastery.Enable -- no script registered");
         return;
     }
-    mod_scarlet_monastery::AddSC_boss_arcanist_doan();
-    mod_scarlet_monastery::AddSC_boss_bloodmage_thalnos();
-    mod_scarlet_monastery::AddSC_boss_herod();
-    mod_scarlet_monastery::AddSC_boss_high_inquisitor_fairbanks();
-    mod_scarlet_monastery::AddSC_boss_houndmaster_loksey();
-    mod_scarlet_monastery::AddSC_boss_interrogator_vishas();
-    mod_scarlet_monastery::AddSC_boss_scorn();
-    mod_scarlet_monastery::AddSC_instance_scarlet_monastery();
+    if (ModuleCppEnabled("mod-scarlet-monastery"))
+    {
+        mod_scarlet_monastery::AddSC_boss_arcanist_doan();
+        mod_scarlet_monastery::AddSC_boss_bloodmage_thalnos();
+        mod_scarlet_monastery::AddSC_boss_herod();
+        mod_scarlet_monastery::AddSC_boss_high_inquisitor_fairbanks();
+        mod_scarlet_monastery::AddSC_boss_houndmaster_loksey();
+        mod_scarlet_monastery::AddSC_boss_interrogator_vishas();
+        mod_scarlet_monastery::AddSC_boss_scorn();
+        mod_scarlet_monastery::AddSC_instance_scarlet_monastery();
+    }
     sLog.outString("[mod-scarlet-monastery] Scarlet Monastery's scripts registered from the module");
 }

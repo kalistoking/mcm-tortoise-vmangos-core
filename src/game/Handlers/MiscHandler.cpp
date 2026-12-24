@@ -45,6 +45,7 @@
 #include "Conditions.h"
 #include "Anticheat.h"
 #include "MasterPlayer.h"
+#include "Mcm/McmHookCall.h"
 
 void WorldSession::HandleRepopRequestOpcode(NullClientPacket const& /*packet*/)
 {
@@ -71,14 +72,14 @@ void WorldSession::HandleRepopRequestOpcode(NullClientPacket const& /*packet*/)
 class WhoListClientQueryTask
 {
 public:
-    uint32 accountId;
+    uint32 sessionGuid;
     uint32 levelMin, levelMax, raceMask, classMask, zonesCount, strCount;
     uint32 zoneIds[10];                                     // 10 is client limit
     std::wstring str[4];                                    // 4 is client limit
     std::wstring wplayerName, wguildName;
     void operator()()
     {
-        WorldSession* sess = sWorld.FindSession(accountId);
+        WorldSession* sess = sWorld.FindSessionByGuid(sessionGuid);
         if (!sess)
             return;
         sess->SetReceivedWhoRequest(false);
@@ -89,7 +90,6 @@ public:
         Team const team = sess->GetPlayer()->GetTeam();
         AccountTypes const security = sess->GetSecurity();
         bool const allowTwoSideWhoList = sWorld.getConfig(CONFIG_BOOL_ALLOW_TWO_SIDE_WHO_LIST);
-        bool const showBotsInWhoList = sWorld.getConfig(CONFIG_BOOL_PLAYER_BOT_SHOW_IN_WHO_LIST);
         AccountTypes const gmLevelInWhoList = (AccountTypes)sWorld.getConfig(CONFIG_UINT32_GM_LEVEL_IN_WHO_LIST);
         uint32 const zone = sess->GetPlayer()->GetCachedZoneId();
         bool const notInBattleground = !((zone == 2597) || (zone == 3277) || (zone == 3358));
@@ -114,10 +114,6 @@ public:
                 if (pPlayer->GetSession()->GetSecurity() > gmLevelInWhoList)
                     continue;
             }
-
-            // skip bots
-            if (!showBotsInWhoList && pPlayer->IsBot())
-                continue;
 
             // do not process players which are not in world
             if (!pPlayer->IsInWorld())
@@ -235,7 +231,7 @@ void WorldSession::HandleWhoOpcode(WorldPackets::Misc::Who const& packet)
         return;                                                // can't be received from real client or broken packet
 
     WhoListClientQueryTask task;
-    task.accountId = GetAccountId();
+    task.sessionGuid = GetGUID();
     task.levelMin = packet.levelMin;
     task.levelMax = packet.levelMax;
     task.raceMask = packet.raceMask;
@@ -771,10 +767,17 @@ void WorldSession::HandleAreaTriggerOpcode(WorldPackets::Misc::AreaTrigger const
         // - Added minimum level requirements to all instances to prevent
         //   exploitive behavior.The minimum levels are very generous and should
         //   not affect the normal course of gameplay.
-        // characters in the Lunatic challenge (spell 57736) may enter the low dungeons at any level
-        uint32 const targetMap = pTargetMap->id;
-        bool const bLunaticOverride = (targetMap == 36 || targetMap == 43 || targetMap == 389 || targetMap == 822) && pPlayer->HasSpell(57736);
-        bool const bLevelCheck = pPlayer->GetLevel() < pTeleTrigger->requiredLevel && !sWorld.getConfig(CONFIG_BOOL_INSTANCE_IGNORE_LEVEL) && sWorld.GetWowPatch() >= WOW_PATCH_104 && !bLunaticOverride;
+        bool bLevelWaived = false;
+        if (McmHookWanted(MCM_HOOK_AREATRIGGER_LEVEL))
+        {
+            McmHookAreaTriggerLevel hook;
+            McmHookInit(hook, MCM_HOOK_AREATRIGGER_LEVEL);
+            hook.player = pPlayer;
+            hook.map_id = pTargetMap->id;
+            McmFireHook(hook);
+            bLevelWaived = hook.waive != 0;
+        }
+        bool const bLevelCheck = pPlayer->GetLevel() < pTeleTrigger->requiredLevel && !sWorld.getConfig(CONFIG_BOOL_INSTANCE_IGNORE_LEVEL) && sWorld.GetWowPatch() >= WOW_PATCH_104 && !bLevelWaived;
         bool const bConditionCheck = pTeleTrigger->requiredCondition && !IsConditionSatisfied(pTeleTrigger->requiredCondition, pPlayer, pPlayer->GetMap(), pPlayer, CONDITION_FROM_AREATRIGGER);
 
         if (bLevelCheck || bConditionCheck)

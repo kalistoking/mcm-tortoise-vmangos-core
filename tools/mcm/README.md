@@ -30,3 +30,9 @@ Check that the committed list covers what the built modules need. Run this after
         --out src/mangosd/mcm_exports.def --build-dir <build> --check
 
 `--check` reads the undefined externals of every `modules/mod_*.dir/<config>/*.obj`. It fails, naming the module, when the core defines one of them and the `.def` lacks it. It works from object files, so it catches the gap even when the module's link already failed. It also lists the entries a regeneration would add.
+
+## Parity gate
+
+`python tools/mcm/parity_gate.py --reference <Tortoise checkout> [--listing] [--commits]` reports every Tortoise module,
+module file, script and removal from the core that has no counterpart here, and fails on anything not reviewed into
+`parity_gate_accept.tsv`. `module_drift.py` only compares the modules we already have. Run both at every Tortoise sync.

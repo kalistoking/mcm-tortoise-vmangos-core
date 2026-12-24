@@ -1,0 +1,22 @@
+###################################################################################################
+# mod-bg-alterac-valley module configuration
+###################################################################################################
+
+[ModuleConf]
+
+# mod-bg-alterac-valley.Enable
+#     Register Alterac Valley (battleground type 1, map 30). When 0 the battleground does not exist
+#     on the server: its battleground_template row is skipped and nobody can queue.
+#     Default: 1
+mod-bg-alterac-valley.Enable = 1
+
+# Alterac.MinPlayersInQueue
+#     Minimum players in queue per faction before a match starts. 0 = the database value.
+#     Default: 0
+Alterac.MinPlayersInQueue = 0
+
+# Alterac.InitMaxPlayers
+#     Maximum players per faction when the match is created; keep InitMaxPlayers * 2 above
+#     MinPlayersInQueue. 0 = the database value.
+#     Default: 0
+Alterac.InitMaxPlayers = 0

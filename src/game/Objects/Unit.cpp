@@ -702,11 +702,16 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
         });
     }
 
-    // Pet Avoidance passives: area damage dealt by a unit that knows one is halved.
-    if (spellProto && (HasSpell(46023) || HasSpell(46024)))
+    if (McmHookWanted(MCM_HOOK_UNIT_DAMAGE_ENTRY))
     {
-        if (spellProto->IsAreaOfEffectSpell() || spellProto->HasAreaAuraEffect())
-            damage *= 0.5f;
+        McmHookUnitDamageEntry hook;
+        McmHookInit(hook, MCM_HOOK_UNIT_DAMAGE_ENTRY);
+        hook.attacker = this;
+        hook.victim = pVictim;
+        hook.spell_info = spellProto;
+        hook.damage = damage;
+        McmFireHook(hook);
+        damage = hook.damage;
     }
 
     // World of Warcraft Client Patch 1.7.0 (2005-09-13)
@@ -1047,17 +1052,13 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
         }
     }
 
-    // Tauren Plainsrunning (12566-12568) drops on damage taken, the highest stage first
-    if (pVictim->GetRace() == RACE_TAUREN)
+    if (McmHookWanted(MCM_HOOK_UNIT_DAMAGE_TAKEN))
     {
-        for (uint32 spellId : { 12568u, 12567u, 12566u })
-        {
-            if (pVictim->HasAura(spellId))
-            {
-                pVictim->RemoveAurasDueToSpell(spellId);
-                break;
-            }
-        }
+        McmHookUnitDamageTaken hook;
+        McmHookInit(hook, MCM_HOOK_UNIT_DAMAGE_TAKEN);
+        hook.attacker = this;
+        hook.victim = pVictim;
+        McmFireHook(hook);
     }
 
     return damage;
@@ -2649,21 +2650,18 @@ float Unit::RollMagicResistanceMultiplierOutcomeAgainst(float resistanceChance, 
     // http://web.archive.org/web/20080601184008/http://forums.worldofwarcraft.com/thread.html?topicId=65457765&pageNo=18&sid=1#348
     if (damagetype == DOT && spellProto)
     {
-        switch (spellProto->Id)
+        // NOSTALRIUS: Some DoTs follow normal resist rules. The modules of their casters name them.
+        bool fullResist = false;
+        if (McmHookWanted(MCM_HOOK_DOT_FULL_RESIST))
         {
-            // NOSTALRIUS: Some DoTs follow normal resist rules. Need to find which ones, why and how.
-            // We have a video proof for the following ones.
-            case 20564:     // Ragnaros' Elemental Fire
-            case 22442:     // Death Talon Hatcher's Growing Flames
-            case 28882:     // Mograine's Righteous Fire
-            case 23461:     // Vaelastrasz's Flame Breath
-            case 24818:     // Nightmare Dragon's Noxious Breath
-            case 25812:     // Lord Kri's Toxic Volley
-            case 28531:     // Sapphiron's Frost Aura
-                break;
-            default:
-                resistanceChance *= 0.1f;
+            McmHookDotFullResist hook;
+            McmHookInit(hook, MCM_HOOK_DOT_FULL_RESIST);
+            hook.spell_id = spellProto->Id;
+            McmFireHook(hook);
+            fullResist = hook.full_resist != 0;
         }
+        if (!fullResist)
+            resistanceChance *= 0.1f;
     }
 
     ResistanceValues* prev = nullptr;
@@ -6186,20 +6184,19 @@ UnitMountResult Unit::Mount(uint32 mount, uint32 spellId)
         return MOUNTRESULT_NOTMOUNTABLE;
     }
 
-    if (IsPlayer() && HasAura(29519))
-    {
-        if (GetZoneId() == 1377)
-        {
-            // OutdoorPVP Silithus : Loss of silithyst buff
-            if (ZoneScript* pScript = ((Player*)this)->GetZoneScript())
-                pScript->HandleDropFlag(((Player*)this), 29519);
-        }
-    }
+    if (IsPlayer())
+        if (ZoneScript* pScript = ((Player*)this)->GetZoneScript())
+            pScript->OnPlayerMountOrStealth((Player*)this);
 
     InterruptSpellsWithChannelFlags(AURA_INTERRUPT_MOUNT_CANCELS);
     RemoveAurasWithInterruptFlags(AURA_INTERRUPT_MOUNT_CANCELS);
-    if (GetRace() == RACE_TAUREN)
-        RemoveAurasDueToSpell(12566); // Plainsrunning
+    if (McmHookWanted(MCM_HOOK_UNIT_MOUNT))
+    {
+        McmHookUnitMount hook;
+        McmHookInit(hook, MCM_HOOK_UNIT_MOUNT);
+        hook.unit = this;
+        McmFireHook(hook);
+    }
     SetUInt32Value(UNIT_FIELD_MOUNTDISPLAYID, mount);
 
     if (IsCreature())
@@ -7425,8 +7422,7 @@ bool Unit::IsMovedByPlayer() const
             return true;
 
     return IsPlayer() &&
-           static_cast<Player const*>(this)->IsControlledByOwnClient() &&
-           !static_cast<Player const*>(this)->IsBot();
+           static_cast<Player const*>(this)->IsControlledByOwnClient();
 }
 
 PlayerMovementPendingChange::PlayerMovementPendingChange()
@@ -10430,13 +10426,18 @@ void Unit::CastPetAuraOnUnit(PetAura const* petAura, Unit* target)
     if (!auraId)
         return;
 
-    if (auraId == 35696)                                    // Demonic Knowledge
+    if (McmHookWanted(MCM_HOOK_PET_AURA_CAST))
     {
-        int32 basePoints = int32(petAura->GetDamage() * (target->GetStat(STAT_STAMINA) + target->GetStat(STAT_INTELLECT)) / 100);
-        target->CastCustomSpell(target, auraId, &basePoints, nullptr, nullptr, true);
+        McmHookPetAuraCast hook;
+        McmHookInit(hook, MCM_HOOK_PET_AURA_CAST);
+        hook.target = target;
+        hook.aura_id = auraId;
+        hook.damage = petAura->GetDamage();
+        McmFireHook(hook);
+        if (hook.handled)
+            return;
     }
-    else
-        target->CastSpell(target, auraId, true);
+    target->CastSpell(target, auraId, true);
 }
 
 void Unit::CastEnslavedDemonPetAuras()

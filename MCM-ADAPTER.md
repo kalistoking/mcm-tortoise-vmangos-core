@@ -76,6 +76,14 @@ Bot repop entrance (minor 78): `MCM_HOOK_BOT_REPOP_ENTRANCE` (62, `McmHookBotRep
 
 Managed bots in the LFG queue (minor 79): `PlayerScript::IsManagedBot` and `GetBotRoles` (declared since minor 67, hooks `PLAYERHOOK_IS_MANAGED_BOT` / `PLAYERHOOK_GET_BOT_ROLES`) are now called by `LFGMgr::GetManagedBotRoles`: when a module answers that a player is a managed bot and gives a non-zero role mask (`PLAYER_ROLE_TANK|HEALER|DAMAGE`), that mask replaces the class/talent roles of the queued player (`LFGMgr::AddToQueue`) and of a group member (`Group::CalculateLFGRoles`). Without a module, or when it answers 0, nothing changes. The queue's own re-calculation after `Lfg.Matchmaking.Timer` has no Player and keeps using the class roles, as for every player.
 
+Core content seams (minor 82): guarded hooks 63..85 (`Mcm/McmHooks.h`, each with its `McmHook*` args struct) replace spell, creature, zone and transfer ids that core code carried: form models and form passives, bonus armor, crit aura amounts, damage dealt and taken, mounting, cast requests, aura base points, pet auras and pet passives, enchant charges, aura proc vetoes, area trigger level, self resurrection mana, unknown override class scripts, aura duration, spell stacking, any-player targeting, pathfinding with no path, chest looter snapshots, character transfer and `.npc add`. Each is called only when a module wants it; without one nothing happens.
+
+Command refusals (minor 83): hooks 86 and 87 let a module refuse `.npc delete` of an entry and `.dismount`.
+
+Spell cases (minor 86): hooks 90-94 let a module give a cone spell an arc around the caster, require a script gameobject target, set a minimal target distance, keep a debuff off world bosses, and mark an aura as secondary focus.
+
+Periodic resists (minor 85): hook 89 lets a module name a damage over time spell that rolls its resists like a direct one.
+
 ## Extension registries
 Script commands and conditions use ids from 1000 up (`McmRegisterScriptCommand`, `McmRegisterCondition`, `McmRegisterScriptLoader`). Command id 9999 is reserved: the core marks a script row it disabled at load with it (`SCRIPT_COMMAND_DISABLED`), so `McmRegisterScriptCommand(9999, ...)` is refused with a log line. A duplicate id is refused, the first registration stands. The registries are sealed after the first world start hook; later registrations are refused with a log line.
 

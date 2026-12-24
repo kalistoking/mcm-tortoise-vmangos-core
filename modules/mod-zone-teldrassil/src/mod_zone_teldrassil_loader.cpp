@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_teldrassil
 {
@@ -18,6 +19,9 @@ void Addmod_zone_teldrassilScripts()
         sLog.outString("[mod-zone-teldrassil] disabled by mod-zone-teldrassil.Enable -- no script registered");
         return;
     }
-    mod_zone_teldrassil::AddSC_teldrassil();
+    if (ModuleCppEnabled("mod-zone-teldrassil"))
+    {
+        mod_zone_teldrassil::AddSC_teldrassil();
+    }
     sLog.outString("[mod-zone-teldrassil] Teldrassil's scripts registered from the module");
 }

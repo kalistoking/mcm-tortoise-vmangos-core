@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_desolace
 {
@@ -18,6 +19,9 @@ void Addmod_zone_desolaceScripts()
         sLog.outString("[mod-zone-desolace] disabled by mod-zone-desolace.Enable -- no script registered");
         return;
     }
-    mod_zone_desolace::AddSC_desolace();
+    if (ModuleCppEnabled("mod-zone-desolace"))
+    {
+        mod_zone_desolace::AddSC_desolace();
+    }
     sLog.outString("[mod-zone-desolace] Desolace's scripts registered from the module");
 }

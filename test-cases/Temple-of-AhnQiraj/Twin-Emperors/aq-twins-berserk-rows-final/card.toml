@@ -3,8 +3,8 @@
 # TC release: the release named on the day of the run (the TC line is written then)
 # Lead faction: One: Temple of Ahn'Qiraj is neutral raid content, One leads.
 # SHEET row TE-U1, rows side, the restore read of aq-twins-berserk-rows: run it on w1 after the restore AND a `reload
-# creature_ai_events`. The proof of the restore is the lab operator' readback of the events 1527541 / 1527641 (3600000 3600000
-# 300000 300000 each); this card only plays a fresh fight at them.
+# creature_ai_events`. The proof of the restore is the lab operator' readback of the events 1527541 / 1527641 (3600000
+# 3600000 300000 300000 each); this card only plays a fresh fight at them.
 # While the scaled card's restore is pending on the world the judge refuses other cards: this one is the restore read,
 # so it is played with `--ignore-pending-restore` (UNVERIFIED that the ledger takes it so).
 

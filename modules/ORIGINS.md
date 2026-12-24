@@ -40,6 +40,7 @@ Origin classes:
 - `mod-event-dark-reaver` — Tortoise WoW, copied.
 - `mod-event-dragons-of-nightmare` — Tortoise WoW, copied.
 - `mod-event-elemental-invasions` — Tortoise WoW, copied.
+- `mod-event-darkmoon-faire` — Tortoise WoW, adapted.
 - `mod-event-fireworks-show` — Tortoise WoW, copied.
 - `mod-event-lord-kazzak` — Tortoise WoW, copied.
 - `mod-event-mirage-raceway` — Tortoise WoW, copied.

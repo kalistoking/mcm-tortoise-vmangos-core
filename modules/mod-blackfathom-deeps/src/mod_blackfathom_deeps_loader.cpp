@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_blackfathom_deeps
 {
@@ -19,7 +20,10 @@ void Addmod_blackfathom_deepsScripts()
         sLog.outString("[mod-blackfathom-deeps] disabled by mod-blackfathom-deeps.Enable -- no script registered");
         return;
     }
-    mod_blackfathom_deeps::AddSC_boss_velthelaxx_the_defiler();
-    mod_blackfathom_deeps::AddSC_instance_blackfathom_deeps();
+    if (ModuleCppEnabled("mod-blackfathom-deeps"))
+    {
+        mod_blackfathom_deeps::AddSC_boss_velthelaxx_the_defiler();
+        mod_blackfathom_deeps::AddSC_instance_blackfathom_deeps();
+    }
     sLog.outString("[mod-blackfathom-deeps] Blackfathom Deeps's scripts registered from the module");
 }

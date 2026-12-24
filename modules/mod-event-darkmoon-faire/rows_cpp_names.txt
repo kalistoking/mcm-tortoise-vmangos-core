@@ -1,0 +1,6 @@
+# No rows form: registered with the C++ switch off too.
+go_darkmoon_faire_music
+npc_tonk_mine
+npc_tonk_mortar
+npc_steam_tonk
+npc_sayge

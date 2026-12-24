@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_silverpine_forest
 {
@@ -18,6 +19,9 @@ void Addmod_zone_silverpine_forestScripts()
         sLog.outString("[mod-zone-silverpine-forest] disabled by mod-zone-silverpine-forest.Enable -- no script registered");
         return;
     }
-    mod_zone_silverpine_forest::AddSC_silverpine_forest();
+    if (ModuleCppEnabled("mod-zone-silverpine-forest"))
+    {
+        mod_zone_silverpine_forest::AddSC_silverpine_forest();
+    }
     sLog.outString("[mod-zone-silverpine-forest] Silverpine Forest's scripts registered from the module");
 }

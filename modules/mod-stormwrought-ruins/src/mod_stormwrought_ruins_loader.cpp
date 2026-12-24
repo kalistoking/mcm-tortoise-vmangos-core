@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_stormwrought_ruins
 {
@@ -30,18 +31,21 @@ void Addmod_stormwrought_ruinsScripts()
         sLog.outString("[mod-stormwrought-ruins] disabled by mod-stormwrought-ruins.Enable -- no script registered");
         return;
     }
-    mod_stormwrought_ruins::AddSC_boss_chieftain_stormsong();
-    mod_stormwrought_ruins::AddSC_boss_dagar_the_glutton();
-    mod_stormwrought_ruins::AddSC_boss_deathlord_tidebane();
-    mod_stormwrought_ruins::AddSC_boss_duke_balor_iv();
-    mod_stormwrought_ruins::AddSC_boss_eldermaw_the_primordial();
-    mod_stormwrought_ruins::AddSC_boss_ighalfor();
-    mod_stormwrought_ruins::AddSC_boss_lady_drazare();
-    mod_stormwrought_ruins::AddSC_boss_librarian_theodorus();
-    mod_stormwrought_ruins::AddSC_boss_mycellakos();
-    mod_stormwrought_ruins::AddSC_boss_oronok_torn_heart();
-    mod_stormwrought_ruins::AddSC_boss_subjugator_halthas_shadecrest();
-    mod_stormwrought_ruins::AddSC_instance_stormwrought_ruins();
+    if (ModuleCppEnabled("mod-stormwrought-ruins"))
+    {
+        mod_stormwrought_ruins::AddSC_boss_chieftain_stormsong();
+        mod_stormwrought_ruins::AddSC_boss_dagar_the_glutton();
+        mod_stormwrought_ruins::AddSC_boss_deathlord_tidebane();
+        mod_stormwrought_ruins::AddSC_boss_duke_balor_iv();
+        mod_stormwrought_ruins::AddSC_boss_eldermaw_the_primordial();
+        mod_stormwrought_ruins::AddSC_boss_ighalfor();
+        mod_stormwrought_ruins::AddSC_boss_lady_drazare();
+        mod_stormwrought_ruins::AddSC_boss_librarian_theodorus();
+        mod_stormwrought_ruins::AddSC_boss_mycellakos();
+        mod_stormwrought_ruins::AddSC_boss_oronok_torn_heart();
+        mod_stormwrought_ruins::AddSC_boss_subjugator_halthas_shadecrest();
+        mod_stormwrought_ruins::AddSC_instance_stormwrought_ruins();
+    }
     mod_stormwrought_ruins::AddSC_stormwrought_ruins_spells();
     sLog.outString("[mod-stormwrought-ruins] Stormwrought Ruins's scripts registered from the module");
 }

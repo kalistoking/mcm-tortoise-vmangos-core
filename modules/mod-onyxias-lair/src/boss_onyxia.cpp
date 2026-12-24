@@ -31,6 +31,7 @@ EndScriptData
 
 #include "scriptPCH.h"
 #include "instance_onyxia_lair.h"
+#include "ModuleCpp.h"
 
 namespace mod_onyxias_lair
 {
@@ -1084,20 +1085,26 @@ struct spell_onyxia_fireball : public SpellScript
 void AddSC_boss_onyxia()
 {
     Script *newscript;
-    newscript = new Script;
-    newscript->Name = "boss_onyxia";
-    newscript->GetAI = &GetAI_boss_onyxiaAI;
-    newscript->RegisterSelf();
+    if (ModuleCppEnabled("mod-onyxias-lair"))
+    {
+        newscript = new Script;
+        newscript->Name = "boss_onyxia";
+        newscript->GetAI = &GetAI_boss_onyxiaAI;
+        newscript->RegisterSelf();
+    }
 
     newscript = new Script;
     newscript->Name = "spell_onyxia_fireball";
     newscript->GetSpellScript = &GetSpellScript<spell_onyxia_fireball>;
     newscript->RegisterSelf();
 
-    newscript = new Script;
-    newscript->Name = "boss_cindarion";
-    newscript->GetAI = &GetAI_boss_cindarion;
-    newscript->RegisterSelf();
+    if (ModuleCppEnabled("mod-onyxias-lair"))
+    {
+        newscript = new Script;
+        newscript->Name = "boss_cindarion";
+        newscript->GetAI = &GetAI_boss_cindarion;
+        newscript->RegisterSelf();
+    }
 }
 
 /*

@@ -41,7 +41,6 @@
 #include "Anticheat.h"
 #include "MasterPlayer.h"
 #include "PlayerBroadcaster.h"
-#include "PlayerBotMgr.h"
 #include "MapManager.h"
 #include "AccountMgr.h"
 #include "ScriptObjects.h"
@@ -54,10 +53,11 @@ class LoginQueryHolder : public SqlQueryHolder
 {
 private:
     uint32 m_accountId;
+    uint32 m_sessionGuid;
     ObjectGuid m_guid;
 public:
-    LoginQueryHolder(uint32 accountId, ObjectGuid guid)
-        : SqlQueryHolder(guid.GetCounter()), m_accountId(accountId), m_guid(guid) { }
+    LoginQueryHolder(uint32 accountId, uint32 sessionGuid, ObjectGuid guid)
+        : SqlQueryHolder(guid.GetCounter()), m_accountId(accountId), m_sessionGuid(sessionGuid), m_guid(guid) { }
     ~LoginQueryHolder()
     {
         // Queries should NOT be deleted by user
@@ -70,6 +70,10 @@ public:
     uint32 GetAccountId() const
     {
         return m_accountId;
+    }
+    uint32 GetSessionGuid() const
+    {
+        return m_sessionGuid;
     }
     bool Initialize();
 };
@@ -114,13 +118,13 @@ bool LoginQueryHolder::Initialize()
 
 // don't call WorldSession directly
 // it may get deleted before the query callbacks get executed
-// instead pass an account id to this handler
+// instead pass the session's guid to this handler (an account can have several sessions)
 class CharacterHandler
 {
 public:
-    void HandleCharEnumCallback(std::unique_ptr<QueryResult> result, uint32 account)
+    void HandleCharEnumCallback(std::unique_ptr<QueryResult> result, uint32 sessionGuid)
     {
-        WorldSession* session = sWorld.FindSession(account);
+        WorldSession* session = sWorld.FindSessionByGuid(sessionGuid);
         if (!session)
         {
             return;
@@ -132,7 +136,7 @@ public:
         if (!holder)
             return;
 
-        WorldSession* session = sWorld.FindSession(((LoginQueryHolder*)holder)->GetAccountId());
+        WorldSession* session = sWorld.FindSessionByGuid(((LoginQueryHolder*)holder)->GetSessionGuid());
         if (!session)
         {
             delete holder;
@@ -180,7 +184,7 @@ void WorldSession::HandleCharEnum(std::unique_ptr<QueryResult> result)
 void WorldSession::HandleCharEnumOpcode(NullClientPacket const& /*packet*/)
 {
     // get all the data necessary for loading all characters (along with their pets) on the account
-    CharacterDatabase.AsyncPQuery(&chrHandler, &CharacterHandler::HandleCharEnumCallback, GetAccountId(),
+    CharacterDatabase.AsyncPQuery(&chrHandler, &CharacterHandler::HandleCharEnumCallback, GetGUID(),
                                   //           0                    1                    2                    3                     4                      5                    6                    7                          8                          9                           10
                                   "SELECT `characters`.`guid`, `characters`.`name`, `characters`.`race`, `characters`.`class`, `characters`.`gender`, `characters`.`skin`, `characters`.`face`, `characters`.`hair_style`, `characters`.`hair_color`, `characters`.`facial_hair`, `characters`.`level`, "
                                   //    11                   12                  13                         14                         15                         16                         17
@@ -322,7 +326,7 @@ void WorldSession::HandlePlayerLoginOpcode(WorldPackets::Character::PlayerLogin 
         return;
     }
 
-    LoginQueryHolder* holder = new LoginQueryHolder(GetAccountId(), packet.guid);
+    LoginQueryHolder* holder = new LoginQueryHolder(GetAccountId(), GetGUID(), packet.guid);
     if (!holder->Initialize())
     {
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "LoginQueryHolder::Initialize failed for character guid %u", packet.guid.GetCounter());
@@ -340,7 +344,7 @@ void WorldSession::HandlePlayerLoginOpcode(WorldPackets::Character::PlayerLogin 
 void WorldSession::LoginPlayer(ObjectGuid loginPlayerGuid)
 {
     ASSERT(loginPlayerGuid.IsPlayer());
-    LoginQueryHolder* holder = new LoginQueryHolder(GetAccountId(), loginPlayerGuid);
+    LoginQueryHolder* holder = new LoginQueryHolder(GetAccountId(), GetGUID(), loginPlayerGuid);
     if (!holder->Initialize())
     {
         delete holder;                                      // delete all unprocessed queries
@@ -414,6 +418,14 @@ void WorldSession::HandlePlayerLogin(LoginQueryHolder *holder)
     Player* pCurrChar = sObjectAccessor.FindPlayer(playerGuid);
     MasterPlayer* pCurrMasterPlayer = sObjectAccessor.FindMasterPlayer(playerGuid);
     bool alreadyOnline = false;
+    if (pCurrChar && IsHeadless())
+    {
+        // the account's client took the character while this login was queued
+        delete holder;
+        m_playerLoading = false;
+        return;
+    }
+
     if (pCurrChar)
     {
         // Hacking attempt
@@ -466,9 +478,6 @@ void WorldSession::HandlePlayerLogin(LoginQueryHolder *holder)
         }
         pCurrChar = new Player(this);
         pCurrChar->GetMotionMaster()->Initialize();
-
-        if (GetBot() && !sPlayerBotMgr.IsSavingAllowed())
-            pCurrChar->m_saveDisabled = true;
     }
 
     // "GetAccountId()==db stored account id" checked in LoadFromDB (prevent login not own character using cheating tools)
@@ -609,8 +618,12 @@ void WorldSession::HandlePlayerLogin(LoginQueryHolder *holder)
     SqlStatement stmt = CharacterDatabase.CreateStatement(updChars, "UPDATE `characters` SET `online` = 1 WHERE `guid` = ?");
     stmt.PExecute(pCurrChar->GetGUIDLow());
 
-    stmt = LoginDatabase.CreateStatement(updAccount, "UPDATE `account` SET current_realm = ?, online = 1 WHERE id = ?");
-    stmt.PExecute(realmID, GetAccountId());
+    // the account's online state is the client's
+    if (!IsHeadless())
+    {
+        stmt = LoginDatabase.CreateStatement(updAccount, "UPDATE `account` SET current_realm = ?, online = 1 WHERE id = ?");
+        stmt.PExecute(realmID, GetAccountId());
+    }
 
     pCurrChar->SetInGameTime(WorldTimer::getMSTime());
 
@@ -797,15 +810,15 @@ void WorldSession::HandleCharRenameOpcode(WorldPackets::Character::CharRename co
     // make sure that the character belongs to the current account, that rename at login is enabled
     // and that there is no character with the desired new name
     CharacterDatabase.AsyncPQuery(&WorldSession::HandleChangePlayerNameOpcodeCallBack,
-                                  GetAccountId(), packet.newname,
+                                  GetGUID(), packet.newname,
                                   "SELECT `guid`, `name` FROM `characters` WHERE `guid` = %u AND `account` = %u AND (`character_flags` & %u) = %u AND NOT EXISTS (SELECT NULL FROM `characters` WHERE `name` = '%s')",
                                   packet.guid.GetCounter(), GetAccountId(), CHARACTER_FLAG_RENAME, CHARACTER_FLAG_RENAME, escaped_newname.c_str()
                                  );
 }
 
-void WorldSession::HandleChangePlayerNameOpcodeCallBack(std::unique_ptr<QueryResult> result, uint32 accountId, std::string newname)
+void WorldSession::HandleChangePlayerNameOpcodeCallBack(std::unique_ptr<QueryResult> result, uint32 sessionGuid, std::string newname)
 {
-    WorldSession* session = sWorld.FindSession(accountId);
+    WorldSession* session = sWorld.FindSessionByGuid(sessionGuid);
     if (!session)
     {
         return;

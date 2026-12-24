@@ -88,14 +88,14 @@ class MakeConfigTest(unittest.TestCase):
         self.assertEqual(["mod-tortoise-db-scripts"], cfg["modules"]["off"])
 
     def test_refuses_rows_world_without_rows_module(self):
-        for extra in (["--selection", "mcm", "--world-source", "repo"], ["--selection", "cpp", "--world-source", "dump", "--world-dump", "w.sql"],
-                      ["--modules-off", "mod-tortoise-db-scripts", "--world-source", "dump", "--world-dump", "w.sql"],
-                      ["--selection", "cpp", "--world-source", "repo"]):
+        for extra in (["--selection", "mcm", "--world-source", "repo"],
+                      ["--selection", "cpp", "--modules-off", "mod-tortoise-db-scripts", "--world-source", "dump", "--world-dump", "w.sql"],
+                      ["--modules-off", "mod-tortoise-db-scripts", "--world-source", "dump", "--world-dump", "w.sql"]):
             r = self.run_tool("--os", "windows", *BASE, *extra)
             self.assertEqual(2, r.returncode, extra)
             self.assertIn("The rows package needs mod-tortoise-db-scripts", r.stderr, extra)
             self.assertFalse(os.path.exists(self.out), extra)
-        for extra in (["--selection", "both"], ["--selection", "rows"], ["--selection", "cpp", "--world-source", "stock"]):
+        for extra in (["--selection", "both", "--modules-off", "mod-a"], ["--selection", "rows"], ["--selection", "cpp"]):
             r = self.run_tool("--os", "windows", *BASE, *extra)
             self.assertEqual(0, r.returncode, (extra, r.stderr))
             os.remove(self.out)

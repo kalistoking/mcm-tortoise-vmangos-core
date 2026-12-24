@@ -41,7 +41,6 @@
 #include "MapManager.h"
 #include "MapPersistentStateMgr.h"
 #include "BattleGround.h"
-#include "BattleGroundAV.h"
 #include "Util.h"
 #include "GameObjectAI.h"
 #include "CreatureAI.h"
@@ -55,6 +54,7 @@
 #include <G3D/Quat.h>
 #include "Geometry.h"
 #include "Utilities/Random.h"
+#include "Mcm/McmHookCall.h"
 
 bool QuaternionData::isUnit() const
 {
@@ -143,20 +143,20 @@ void GameObject::AddToWorld()
     if (!m_AI)
         AIM_Initialize();
 
-    switch (GetEntry())
+    if (McmHookWanted(MCM_HOOK_GO_LOOT_SNAPSHOT))
     {
-        case 2020042:                                       // Favor of Erennius (Solnius, Emerald Sanctum)
-        case 181366:                                        // Four Horsemen Chest (Naxxramas)
-        case 179703:                                        // Cache of the Firelord (Majordomo Executus, Molten Core)
+        McmHookGoLootSnapshot hook;
+        McmHookInit(hook, MCM_HOOK_GO_LOOT_SNAPSHOT);
+        hook.go = this;
+        hook.entry = GetEntry();
+        McmFireHook(hook);
+        if (hook.snapshot)
         {
             m_allowedLooters.clear();
             for (auto const& ref : GetMap()->GetPlayers())
                 if (Player* player = ref.getSource())
                     m_allowedLooters.insert(player->GetObjectGuid());
-            break;
         }
-        default:
-            break;
     }
 
     if (sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY))

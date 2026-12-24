@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_crescent_grove
 {
@@ -18,6 +19,9 @@ void Addmod_crescent_groveScripts()
         sLog.outString("[mod-crescent-grove] disabled by mod-crescent-grove.Enable -- no script registered");
         return;
     }
-    mod_crescent_grove::AddSC_instance_crescent_grove();
+    if (ModuleCppEnabled("mod-crescent-grove"))
+    {
+        mod_crescent_grove::AddSC_instance_crescent_grove();
+    }
     sLog.outString("[mod-crescent-grove] Crescent Grove's scripts registered from the module");
 }

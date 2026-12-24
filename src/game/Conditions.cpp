@@ -23,7 +23,6 @@
 #include "GameEventMgr.h"
 #include "SpellAuras.h"
 #include "InstanceData.h"
-#include "HardcodedEvents.h"
 #include "World.h"
 #include "CreatureGroups.h"
 #include "ScriptObjects.h"
@@ -44,6 +43,13 @@ char const* conditionSourceToStr[] =
     "script action",
     "areatrigger",
     "quest template",
+    "reserved",
+    "reserved",
+    "spell_target_condition",
+    "reserved",
+    "reserved",
+    "quest_relation_condition",
+    "game_event_schedule",
 };
 
 // Stores what params need to be provided to each condition type.
@@ -1129,11 +1135,6 @@ bool ConditionEntry::IsValid()
         }
         case CONDITION_SAVED_VARIABLE:
         {
-            if (m_value1 == VAR_WE_STAGE && (m_value2 < 0 || m_value2 > WAR_EFFORT_STAGE_COMPLETE))
-            {
-                sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "War Effort stage condition (entry %u, type %i) has invalid stage %i", m_entry, m_condition, m_value2);
-                return false;
-            }
             if (m_value3 < 0 || m_value3 > 2)
             {
                 sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Saved variable condition (entry %u, type %i) has invalid equality %i", m_entry, m_condition, m_value3);
@@ -1370,6 +1371,26 @@ bool ConditionEntry::CanBeUsedWithoutPlayer(uint32 entry)
                 return true;
     }
     return false;
+}
+
+bool ConditionEntry::CanBeUsedWithNoParams(uint32 entry)
+{
+    ConditionEntry const* condition = sConditionStorage.LookupEntry<ConditionEntry>(entry);
+    if (!condition)
+        return false;
+
+    switch (condition->m_condition)
+    {
+        case CONDITION_NOT:
+            return CanBeUsedWithNoParams(condition->m_value1);
+        case CONDITION_AND:
+        case CONDITION_OR:
+            return CanBeUsedWithNoParams(condition->m_value1) && CanBeUsedWithNoParams(condition->m_value2) &&
+                   (!condition->m_value3 || CanBeUsedWithNoParams(condition->m_value3)) &&
+                   (!condition->m_value4 || CanBeUsedWithNoParams(condition->m_value4));
+        default:
+            return (condition->m_condition >= MCM_CONDITION_BASE ? McmConditionTargetRequirement(condition->m_condition) : ConditionTargets[condition->m_condition]) == CONDITION_REQ_NONE;
+    }
 }
 
 bool ConditionEntry::CanBeUsedWithUnitCandidate(uint32 entry, char const** reason /*= nullptr*/)

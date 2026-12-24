@@ -2902,14 +2902,6 @@ Visibility.ForceActiveObjects = 1
 #         Modifies the speed of player ghosts, removed upon reviving, not permanent/saved, in non-BG and BG maps
 #         Default: 1.0 (normal speed)
 #
-#    Rate.WarEffortResourceComplete
-#        Auto-complete rate for Ahn'Qiraj War Effort resource turn-ins.
-#        Default:     0.0
-#
-#    WarEffortResourceCompletePeriod
-#        Period (seconds) used with Rate.WarEffortResourceComplete auto-completion.
-#        Default:     86400 - (24 hours)
-#
 #    PvP.PoolSizePerFaction
 #         Defines the size of the active PvP pools of players per faction that's used to calculate standing on each
 #         honor maintenance restart. It's mathematically impossible to reach Rank 14 in low population servers, hence
@@ -2985,8 +2977,6 @@ Corpses.UpdateMinutes = 20
 Bones.ExpireMinutes = 60
 Death.Ghost.RunSpeed.World = 1.0
 Death.Ghost.RunSpeed.Battleground = 1.0
-Rate.WarEffortResourceComplete = 0.0
-WarEffortResourceCompletePeriod = 86400
 PvP.PoolSizePerFaction = 0
 
 ###################################################################################################################
@@ -3045,15 +3035,6 @@ PvP.PoolSizePerFaction = 0
 #        If the group is bigger than this value, players are queued solo
 #        Default: 40
 #
-#    Alterac.MinPlayersInQueue
-#       Minimum players in queue per faction before starting a match
-#       Default: 0 - use database value
-#
-#    Alterac.InitMaxPlayers
-#       Maximum number of players at AV creation
-#       To be efficient, you should have 'InitMaxPlayers * 2 > MinPlayersInQueue'
-#       Default: 0 - use database value
-#
 ###################################################################################################################
 
 Battleground.CastDeserter = 1
@@ -3067,26 +3048,6 @@ BattleGround.QueuesCount = 0
 BattleGround.TagInBattleGrounds = 1
 BattleGround.RandomizeQueues = 0
 BattleGround.GroupQueueLimit = 40
-Alterac.MinPlayersInQueue = 0
-Alterac.InitMaxPlayers = 0
-
-###################################################################################################################
-# OUTDOOR PVP CONFIG
-#
-#    OutdoorPvP.SI.Enable
-#        Enable Silithus Outdoor PvP
-#        Default: 1 (enable)
-#                 0 (disable)
-#
-#    OutdoorPvP.EP.Enable
-#        Enable Eastern Plaguelands Outdoor PvP
-#        Default: 1 (enable)
-#                 0 (disable)
-#
-###################################################################################################################
-
-OutdoorPvP.SI.Enable = 1
-OutdoorPvP.EP.Enable = 1
 
 ###################################################################################################################
 # MEETING STONE LFG CONFIG
@@ -3279,96 +3240,6 @@ CharDelete.KeepDays = 90
 AHBot.Enable = 0
 AHBot.ah.fid = 120
 AHBot.itemcount = 50
-
-###################################################################################################################
-# PLAYER BOTS
-#
-#    RandomBot.Enable
-#        Enables automatic spawning of random bots. These bots have no AI. You have to code one and assign it.
-#        Default: 0 - off
-#                 1 - on
-#
-#    RandomBot.MinBots
-#        Minimum amount of random bots the server will try to spawn.
-#        Default: 0
-#
-#    RandomBot.MaxBots
-#        Maximum amount of random bots the server will try to spawn.
-#        Default: 0
-#
-#    RandomBot.Refresh
-#        How often the the server will check if there are enough bots spawned.
-#        Default: 60000 (1 minute)
-#
-#    PlayerBot.AllowSaving
-#        Enables saving of character progress when a real character is loaded.
-#        Default: 0 - off
-#                 1 - on
-#
-#    PlayerBot.Debug
-#        Enables additional debugging information about bots that is printed in the console.
-#        Default: 0 - off
-#                 1 - on
-#
-#    PlayerBot.UpdateMs
-#        How often the AI of bots will be updated. A bigger delay will make them less responsive.
-#        Default: 1000 (1 second)
-#
-#    PlayerBot.ShowInWhoList
-#        Enables displaying characters controlled by bots in /who results.
-#        Default: 0 - off
-#                 1 - on
-#
-#    PartyBot.MaxBots
-#        Maximum number of party bots that normal players are allowed to summon.
-#        Default: 0 (no limit)
-#
-#    PartyBot.SkipChecks
-#        Disables the additional restrictions that apply when a normal player tries to summon a party bot.
-#        Default: 0 (restricted)
-#                 1 (no restrictions)
-#
-#    PartyBot.AutoEquip
-#        What gear will new partybots spawn with.
-#        Default: 1 (random items)
-#                 0 (normal starting items)
-#                 2 (premade gear template)
-#
-#    PartyBot.RandomGearLevelDifference
-#        Item level difference for random items that will bots equip. Has only effect if PartyBot.AutoEquip is set to 1.
-#        A lower number equals to gear being more close to the bot level.
-#        Default: 10 (bots will equip gear down to a minimum of 10 item level difference)
-#
-#    BattleBot.AutoEquip
-#        What gear will new battlebots spawn with.
-#        Default: 1 (random items)
-#                 0 (normal starting items)
-#                 2 (premade gear template)
-#
-#    BattleBot.AutoJoin
-#        Adds enough battlebots for battleground to start when a player queues.
-#        Default: 0 - off
-#                 1 - on
-#
-###################################################################################################################
-
-RandomBot.Enable = 0
-RandomBot.MinBots = 0
-RandomBot.MaxBots = 0
-RandomBot.Refresh = 60000
-
-PlayerBot.AllowSaving = 0
-PlayerBot.Debug = 0
-PlayerBot.UpdateMs = 1000
-PlayerBot.ShowInWhoList = 0
-
-PartyBot.MaxBots = 0
-PartyBot.SkipChecks = 0
-PartyBot.AutoEquip = 1
-PartyBot.RandomGearLevelDifference = 10
-
-BattleBot.AutoEquip = 1
-BattleBot.AutoJoin = 0
 
 ###################################################################################################################
 # MAIL FLOODING MITIGATION

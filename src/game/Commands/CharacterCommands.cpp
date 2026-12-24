@@ -1241,6 +1241,20 @@ bool ChatHandler::HandleDismountCommand(char* /*args*/)
 {
     Player* pPlayer = m_session->GetPlayer();
 
+    // a module may forbid dismounting
+    if (McmHookWanted(MCM_HOOK_DISMOUNT_COMMAND))
+    {
+        McmHookDismountCommand hook;
+        McmHookInit(hook, MCM_HOOK_DISMOUNT_COMMAND);
+        hook.player = pPlayer;
+        McmFireHook(hook);
+        if (hook.refuse)
+        {
+            SetSentErrorMessage(true);
+            return false;
+        }
+    }
+
     //If player is not mounted, so go out :)
     if (!pPlayer->IsMounted())
     {

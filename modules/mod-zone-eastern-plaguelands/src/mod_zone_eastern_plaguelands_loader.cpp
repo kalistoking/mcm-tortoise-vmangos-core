@@ -8,6 +8,7 @@
 namespace mod_zone_eastern_plaguelands
 {
     void AddSC_eastern_plaguelands();
+    void RegisterOutdoorPvPEasternPlaguelands();
 }
 
 void Addmod_zone_eastern_plaguelandsScripts()
@@ -19,5 +20,6 @@ void Addmod_zone_eastern_plaguelandsScripts()
         return;
     }
     mod_zone_eastern_plaguelands::AddSC_eastern_plaguelands();
+    mod_zone_eastern_plaguelands::RegisterOutdoorPvPEasternPlaguelands();
     sLog.outString("[mod-zone-eastern-plaguelands] Eastern Plaguelands's scripts registered from the module");
 }

@@ -5,8 +5,8 @@
 # SHEET row TE-U1, rows side. scaled = what: Twins Berserk clock (rows), final: 3600000 / 300000, test: 108000 / 9000,
 # where: db (creature_ai_events 1527541, 1527641 params 1-4; sql/aq-twins-berserk-rows.sql).
 # QUEUE ON w1 ONLY (the rows world, mod-temple-of-ahnqiraj not loaded). w1 is a shared attached world, so trt refuses
-# an [[env.sql]] here (q1045): the lab operator applies sql/aq-twins-berserk-rows.sql before the run, reads the two events back
-# (the --scaled-proof) and sends `reload creature_ai_events`, and after the run applies
+# an [[env.sql]] here (q1045): the lab operator applies sql/aq-twins-berserk-rows.sql before the run, reads the two
+# events back (the --scaled-proof) and sends `reload creature_ai_events`, and after the run applies
 # sql/aq-twins-berserk-rows.restore.sql and reloads again. The card's Setup sends the reload too. Queue it with
 # --timeout 545 or more.
 # The windows are those of the C++ card aq-twins-berserk (w2, conf knob 0.03), so the two worlds are compared on the

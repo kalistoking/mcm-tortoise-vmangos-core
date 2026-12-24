@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_tanaris
 {
@@ -18,6 +19,9 @@ void Addmod_zone_tanarisScripts()
         sLog.outString("[mod-zone-tanaris] disabled by mod-zone-tanaris.Enable -- no script registered");
         return;
     }
-    mod_zone_tanaris::AddSC_tanaris();
+    if (ModuleCppEnabled("mod-zone-tanaris"))
+    {
+        mod_zone_tanaris::AddSC_tanaris();
+    }
     sLog.outString("[mod-zone-tanaris] Tanaris's scripts registered from the module");
 }

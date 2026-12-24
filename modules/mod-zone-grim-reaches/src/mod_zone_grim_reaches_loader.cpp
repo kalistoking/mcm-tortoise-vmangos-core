@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_grim_reaches
 {
@@ -18,6 +19,9 @@ void Addmod_zone_grim_reachesScripts()
         sLog.outString("[mod-zone-grim-reaches] disabled by mod-zone-grim-reaches.Enable -- no script registered");
         return;
     }
-    mod_zone_grim_reaches::AddSC_grim_reaches();
+    if (ModuleCppEnabled("mod-zone-grim-reaches"))
+    {
+        mod_zone_grim_reaches::AddSC_grim_reaches();
+    }
     sLog.outString("[mod-zone-grim-reaches] Grim Reaches's scripts registered from the module");
 }

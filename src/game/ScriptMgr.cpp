@@ -477,12 +477,14 @@ void ScriptMgr::SetModuleSwapper(ModuleOpenFunction open, ModuleCloseFunction cl
 void ScriptMgr::BeginModuleScope(char const* moduleName)
 {
     std::string const key = LowerName(moduleName);
+    m_registeringModule = key;
     g_moduleScope = &g_moduleRecords[key];
     mcm_swap::SetExtensionModuleScope(key.c_str());
 }
 
 void ScriptMgr::EndModuleScope()
 {
+    m_registeringModule.clear();
     g_moduleScope = nullptr;
     mcm_swap::SetExtensionModuleScope(nullptr);
 }
@@ -520,6 +522,7 @@ bool ScriptMgr::LoadModuleWhileRunning(char const* moduleName, uint32& replacedS
     {
         // what a half-registered module left is taken out again, and the host retires its library entry so a later load retries from disk
         mcm_swap::UnregisterModuleExtensions(key.c_str());
+        sGameEventMgr.RemoveHardcodedEventsOfModule(key);
         RemoveModuleScripts(record);
         g_moduleRecords.erase(key);
         RebuildIdOwners();
@@ -561,6 +564,7 @@ bool ScriptMgr::UnloadModuleWhileRunning(char const* moduleName, uint32& removed
         McmLabResetHooks();                                 // the roll, pick and instance-gone hooks pointed into it
     g_swapped = true;
     mcm_swap::UnregisterModuleExtensions(itr->first.c_str());
+    sGameEventMgr.RemoveHardcodedEventsOfModule(itr->first);
     for (uint32 id : ModuleScriptIds(itr->second))
         g_moduleIdsEver.insert(id);
     std::set<uint32> const ids = RemoveModuleScripts(itr->second);

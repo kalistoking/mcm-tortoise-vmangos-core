@@ -71,7 +71,6 @@
 #include "AutoBroadCastMgr.h"
 #include "AuctionHouseBotMgr.h"
 #include "Transports/TransportMgr.h"
-#include "PlayerBotMgr.h"
 #include "ZoneScriptMgr.h"
 #include "CharacterDatabaseCache.h"
 #include "CreatureGroups.h"
@@ -84,7 +83,6 @@
 #include "ThreadPool.h"
 #include "AuraRemovalMgr.h"
 #include "InstanceStatistics.h"
-#include "GuardMgr.h"
 #include "TransportMgr.h"
 #include "RealmZone.h"
 #include "IO/Multithreading/CreateThread.h"
@@ -217,7 +215,6 @@ void World::Shutdown()
     });
 
     sTransferApi->Stop();
-    sPlayerBotMgr.DeleteAll();
     KickAll();                                     // save and kick all players
     UpdateSessions(1);                             // real players unload required UpdateSessions call
     sServerTools.Stop();
@@ -237,26 +234,79 @@ void World::Shutdown()
 /// Find a session by its accountId. Might return nullptr if not found.
 WorldSession* World::FindSession(uint32 accountId) const
 {
-    SessionMap::const_iterator itr = m_sessions.find(accountId);
+    WorldSession* headless = nullptr;
+    auto const range = m_sessions.equal_range(accountId);
 
-    if (itr != m_sessions.end())
-        return itr->second;                                 // also can return nullptr for kicked session
+    for (auto itr = range.first; itr != range.second; ++itr)
+    {
+        if (!itr->second->IsHeadless())
+            return itr->second;                             // also can return nullptr for kicked session
+
+        headless = itr->second;
+    }
+
+    return headless;
+}
+
+WorldSession* World::FindSessionByGuid(uint32 sessionGuid) const
+{
+    for (auto const& itr : m_sessions)
+        if (itr.second->GetGUID() == sessionGuid)
+            return itr.second;
 
     return nullptr;
+}
+
+bool World::HasSession(uint32 accountId, WorldSession const* session) const
+{
+    auto const range = m_sessions.equal_range(accountId);
+
+    for (auto itr = range.first; itr != range.second; ++itr)
+        if (itr->second == session)
+            return true;
+
+    return false;
+}
+
+void World::EraseSession(WorldSession const* session)
+{
+    for (auto itr = m_sessions.begin(); itr != m_sessions.end(); ++itr)
+    {
+        if (itr->second == session)
+        {
+            m_sessions.erase(itr);
+            return;
+        }
+    }
+}
+
+void World::KickAccountSessions(uint32 accountId, std::string const& exceptPlayerName)
+{
+    auto const range = m_sessions.equal_range(accountId);
+
+    for (auto itr = range.first; itr != range.second; ++itr)
+    {
+        WorldSession* session = itr->second;
+        if (!exceptPlayerName.empty() && exceptPlayerName == session->GetPlayerName())
+            continue;
+
+        session->LogoutPlayer(true);
+        session->KickPlayer();
+    }
 }
 
 /// Remove a given session by its accountId
 bool World::RemoveSession(uint32 accountId)
 {
     // Find the session, kick the user, but we can't delete session at this moment to prevent iterator invalidation
-    SessionMap::const_iterator itr = m_sessions.find(accountId);
+    WorldSession* session = FindSession(accountId);
 
-    if (itr != m_sessions.end() && itr->second)
+    if (session && !session->IsHeadless())
     {
-        if (itr->second->PlayerLoading())
+        if (session->PlayerLoading())
             return false;
 
-        itr->second->KickPlayer();
+        session->KickPlayer();
     }
 
     return true;
@@ -269,7 +319,7 @@ void World::AddSession(WorldSession* s)
 
 void World::AddSessionToSessionsMap(WorldSession* sess)
 {
-    m_sessions[sess->GetAccountId()] = sess;
+    m_sessions.emplace(sess->GetAccountId(), sess);
 }
 
 void World::AddSession_(WorldSession* s)
@@ -278,9 +328,13 @@ void World::AddSession_(WorldSession* s)
 
     // NOTE - Still there is race condition in WorldSession* being used in the Sockets
 
+    // A client takes the place of its account's client session. Headless sessions
+    // neither replace a session of the account nor are replaced by one.
+    bool const headless = s->IsHeadless();
+
     // kick already loaded player with same account (if any) and remove session
     // if player is in loading and want to load again, return
-    if (!RemoveSession(s->GetAccountId()))
+    if (!headless && !RemoveSession(s->GetAccountId()))
     {
         s->KickPlayer();
         delete s;                                           // session not added yet in session list, so not listed in queue
@@ -292,21 +346,25 @@ void World::AddSession_(WorldSession* s)
 
     // if session already exist, prepare to it deleting at next world update
     // NOTE - KickPlayer() should be called on "old" in RemoveSession()
+    if (!headless)
     {
-        SessionMap::const_iterator old = m_sessions.find(s->GetAccountId());
+        WorldSession* old = FindSession(s->GetAccountId());
 
-        if (old != m_sessions.end())
+        if (old && !old->IsHeadless())
         {
             // prevent decrease sessions count if session queued
-            if (RemoveQueuedSession(old->second))
+            if (RemoveQueuedSession(old))
                 decrease_session = false;
 
             // don't allow resetting consecutive play time on double login to same account
-            s->SetPreviousPlayedTime(old->second->GetConsecutivePlayTime(time(nullptr)));
+            s->SetPreviousPlayedTime(old->GetConsecutivePlayTime(time(nullptr)));
 
             // player is not kept in world so session can be deleted
-            if (!old->second->ForcePlayerLogoutDelay())
-                delete old->second;
+            if (!old->ForcePlayerLogoutDelay())
+            {
+                delete old;
+                EraseSession(old);
+            }
         }
         else
         {
@@ -321,7 +379,7 @@ void World::AddSession_(WorldSession* s)
         }
     }
 
-    m_sessions[s->GetAccountId()] = s;
+    m_sessions.emplace(s->GetAccountId(), s);
 
     uint32 activeSessions = GetActiveSessionCount();
     uint32 playerLimit = GetPlayerAmountLimit();
@@ -565,8 +623,6 @@ void World::LoadConfigSettings(bool reload)
     setConfig(CONFIG_FLOAT_RATE_AUCTION_CUT,                    "Rate.Auction.Cut", 1.0f);
     setConfigPos(CONFIG_UINT32_AUCTION_DEPOSIT_MIN,             "Auction.Deposit.Min", 0);
     setConfig(CONFIG_UINT32_ACCOUNT_CONCURRENT_AUCTION_LIMIT,   "Auction.AccountConcurrentLimit", 0);
-    setConfig(CONFIG_FLOAT_RATE_WAR_EFFORT_RESOURCE,            "Rate.WarEffortResourceComplete", 0.0f);
-    setConfig(CONFIG_UINT32_WAR_EFFORT_AUTOCOMPLETE_PERIOD,     "WarEffortResourceCompletePeriod", 86400);
     setConfigPos(CONFIG_FLOAT_RATE_MINING_AMOUNT,       "Rate.Mining.Amount", 1.0f);
     setConfigPos(CONFIG_FLOAT_RATE_MINING_NEXT,         "Rate.Mining.Next", 1.0f);
     setConfigPos(CONFIG_FLOAT_RATE_INSTANCE_RESET_TIME, "Rate.InstanceResetTime", 1.0f);
@@ -808,8 +864,6 @@ void World::LoadConfigSettings(bool reload)
 
     setConfig(CONFIG_UINT32_PVP_POOL_SIZE_PER_FACTION, "PvP.PoolSizePerFaction", 0);
 
-    setConfig(CONFIG_UINT32_AV_MIN_PLAYERS_IN_QUEUE, "Alterac.MinPlayersInQueue", 0);
-    setConfig(CONFIG_UINT32_AV_INITIAL_MAX_PLAYERS,  "Alterac.InitMaxPlayers", 0);
     setConfig(CONFIG_BOOL_BATTLEGROUND_CAST_DESERTER,                  "Battleground.CastDeserter", true);
     setConfigMinMax(CONFIG_UINT32_BATTLEGROUND_QUEUE_ANNOUNCER_JOIN,   "Battleground.QueueAnnouncer.Join", 0, 0, 2);
     setConfig(CONFIG_BOOL_BATTLEGROUND_QUEUE_ANNOUNCER_START,          "Battleground.QueueAnnouncer.Start", false);
@@ -831,8 +885,6 @@ void World::LoadConfigSettings(bool reload)
             setConfig(CONFIG_UINT32_BATTLEGROUND_QUEUES_COUNT, 1);
     }
 
-    setConfig(CONFIG_BOOL_OUTDOORPVP_EP_ENABLE, "OutdoorPvP.EP.Enable", true);
-    setConfig(CONFIG_BOOL_OUTDOORPVP_SI_ENABLE, "OutdoorPvP.SI.Enable", true);
 
     setConfig(CONFIG_BOOL_PLAYER_COMMANDS, "PlayerCommands", true);
     setConfig(CONFIG_UINT32_INSTANT_LOGOUT, "InstantLogout", SEC_MODERATOR);
@@ -1015,13 +1067,6 @@ void World::LoadConfigSettings(bool reload)
     setConfigMinMax(CONFIG_UINT32_MAX_POINTS_PER_MVT_PACKET, "Movement.MaxPointsPerPacket", 80, 5, 10000);
     setConfigMinMax(CONFIG_UINT32_RELOCATION_VMAP_CHECK_TIMER, "Movement.RelocationVmapsCheckDelay", 0, 0, 2000);
 
-    sPlayerBotMgr.LoadConfig();
-    setConfig(CONFIG_BOOL_PLAYER_BOT_SHOW_IN_WHO_LIST, "PlayerBot.ShowInWhoList", false);
-    setConfig(CONFIG_UINT32_PARTY_BOT_MAX_BOTS, "PartyBot.MaxBots", 0);
-    setConfig(CONFIG_BOOL_PARTY_BOT_SKIP_CHECKS, "PartyBot.SkipChecks", false);
-    setConfigMinMax(CONFIG_UINT32_PARTY_BOT_AUTO_EQUIP, "PartyBot.AutoEquip", PLAYER_BOT_AUTO_EQUIP_RANDOM_GEAR, PLAYER_BOT_AUTO_EQUIP_STARTING_GEAR, PLAYER_BOT_AUTO_EQUIP_PREMADE_GEAR);
-    setConfigMinMax(CONFIG_UINT32_BATTLE_BOT_AUTO_EQUIP, "BattleBot.AutoEquip", PLAYER_BOT_AUTO_EQUIP_RANDOM_GEAR, PLAYER_BOT_AUTO_EQUIP_STARTING_GEAR, PLAYER_BOT_AUTO_EQUIP_PREMADE_GEAR);
-    setConfig(CONFIG_UINT32_PARTY_BOT_RANDOM_GEAR_LEVEL_DIFFERENCE, "PartyBot.RandomGearLevelDifference", 10);
 
     setConfigMinMax(CONFIG_UINT32_SPELL_EFFECT_DELAY, "Spell.EffectDelay", 0, 0, 1000);
     setConfigMinMax(CONFIG_UINT32_SPELL_PROC_DELAY, "Spell.ProcDelay", 0, 0, 1000);
@@ -1678,6 +1723,7 @@ void World::SetInitialWorldSettings()
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Conditions ...");
     sObjectMgr.LoadConditions();
     sObjectMgr.LoadQuestRelationConditions();               // must be after the relations and the conditions
+    sGameEventMgr.LoadScheduleConditions();                 // after the game events and the conditions
 
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Creature Respawn Data...");     // must be after LoadCreatures()
     sMapPersistentStateMgr.LoadCreatureRespawnTimes();
@@ -1919,9 +1965,6 @@ void World::SetInitialWorldSettings()
     sBattleGroundMgr.CreateInitialBattleGrounds();
     CheckLootTemplates_Reference(ids_set);
 
-    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Starting ZoneScripts");
-    sZoneScriptMgr.InitZoneScripts();
-
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Deleting expired bans...");
     LoginDatabase.Execute("DELETE FROM `ip_banned` WHERE `unbandate`<=UNIX_TIMESTAMP() AND `unbandate`<>`bandate`");
 
@@ -1953,8 +1996,6 @@ void World::SetInitialWorldSettings()
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Caching player pets ...");
     sCharacterDatabaseCache.LoadAll();
 
-    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading PlayerBot ..."); // Requires Players cache
-    sPlayerBotMgr.Load();
 
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "");
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading faction change ...");
@@ -2186,7 +2227,6 @@ void World::Update(uint32 diff)
 
     sMapMgr.Update(diff);
     sBattleGroundMgr.Update(diff);
-    sGuardMgr.Update(diff);
     sZoneScriptMgr.Update(diff);
 
     // Update groups with offline leaders
@@ -2278,8 +2318,6 @@ void World::Update(uint32 diff)
     else
         m_MaintenanceTimeChecker -= diff;
 
-    // Update PlayerBotMgr
-    sPlayerBotMgr.Update(diff);
     // Update AutoBroadcast
     sAutoBroadCastMgr.Update(diff);
     // Update ban list if necessary
@@ -2654,14 +2692,7 @@ void World::BanAccount(uint32 accountId, uint32 duration, std::string reason, st
     else
         sAccountMgr.BanAccount(accountId, 0xFFFFFFFF);
 
-    if (WorldSession* sess = FindSession(accountId))
-    {
-        if (std::string(sess->GetPlayerName()) != author)
-        {
-            sess->LogoutPlayer(true);
-            sess->KickPlayer();
-        }
-    }
+    KickAccountSessions(accountId, author);
 }
 
 class BanQueryHolder : public SqlQueryHolder
@@ -2734,11 +2765,7 @@ public:
             // Don't immediately kick if we're banning ourselves (destroys session, crash)
             if (account != holder->GetAuthorAccountId())
             {
-                if (WorldSession* sess = sWorld.FindSession(account))
-                {
-                    sess->LogoutPlayer(true);
-                    sess->KickPlayer();
-                }
+                sWorld.KickAccountSessions(account);
             }
         } while (result->NextRow());
 
@@ -3021,10 +3048,14 @@ void World::UpdateSessions(uint32 diff)
             if (pSession->PlayerLoading())
                 sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "[CRASH] World::UpdateSession attempt to delete session %u loading a player.", pSession->GetAccountId());
 
-            AccountPlayHistory& history = m_accountsPlayHistory[pSession->GetAccountId()];
-            if (!RemoveQueuedSession(pSession))
-                history.logoutTime = timeNow;
-            history.playedTime += (timeNow - pSession->GetCreateTime());
+            bool const wasQueued = RemoveQueuedSession(pSession);
+            if (!pSession->IsHeadless())
+            {
+                AccountPlayHistory& history = m_accountsPlayHistory[pSession->GetAccountId()];
+                if (!wasQueued)
+                    history.logoutTime = timeNow;
+                history.playedTime += (timeNow - pSession->GetCreateTime());
+            }
 
             m_sessions.erase(itr);
             delete pSession;
@@ -3300,14 +3331,13 @@ void World::InvalidatePlayerDataToAllClient(ObjectGuid guid)
 
 void World::SetSessionDisconnected(WorldSession* sess)
 {
-    SessionMap::iterator itr = m_sessions.find(sess->GetAccountId());
-    ASSERT(itr != m_sessions.end());
+    ASSERT(HasSession(sess->GetAccountId(), sess));
 
     AccountPlayHistory& history = m_accountsPlayHistory[sess->GetAccountId()];
     history.logoutTime = time(nullptr);
     history.playedTime += (history.logoutTime - sess->GetCreateTime());
 
-    m_sessions.erase(itr);
+    EraseSession(sess);
     m_disconnectedSessions.insert(sess);
 }
 

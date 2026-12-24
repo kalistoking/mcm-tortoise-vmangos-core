@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_durotar
 {
@@ -18,6 +19,9 @@ void Addmod_zone_durotarScripts()
         sLog.outString("[mod-zone-durotar] disabled by mod-zone-durotar.Enable -- no script registered");
         return;
     }
-    mod_zone_durotar::AddSC_durotar();
+    if (ModuleCppEnabled("mod-zone-durotar"))
+    {
+        mod_zone_durotar::AddSC_durotar();
+    }
     sLog.outString("[mod-zone-durotar] Durotar's scripts registered from the module");
 }

@@ -12,10 +12,6 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(ROOT, "ZulGurub"))
 import zg_cards as Z  # noqa: E402
 
-# One switch for how the cards place and steer bots: `partybot` (the vmangos core's `.partybot`, the default for this world) or
-# `tortoisebots` (the TortoiseBots module's `.bot` lines as written; for a world that loads those bots). TRT_BOT_BACKEND overrides it.
-Z.BOT_BACKEND = "partybot"
-
 CHECK_ONLY = "--check" in sys.argv
 GENERATED_BY = "core:test-cases/Naxxramas/naxx_cards.py"
 DUNGEON = "Naxxramas"
@@ -4249,7 +4245,7 @@ def render(c):
         if s.control:
             L.append("control = true")
         L.append("actions = [")
-        for (d, cm) in Z.expand_bot_actions(s.actions):
+        for (d, cm) in s.actions:
             L.append("  %s,%s" % (Z.tv(d), ("   # " + cm) if cm else ""))
         L.append("]")
         if s.checks:

@@ -36,6 +36,7 @@
 #include "AuraRemovalMgr.h"
 #include "ScriptObjects.h"
 #include "Utilities/Random.h"
+#include "Mcm/McmHookCall.h"
 
 //numbers represent minutes * 100 while happy (you get 100 loyalty points per min while happy)
 uint32 const Pet::LevelUpLoyalty[6] =
@@ -2098,14 +2099,15 @@ void Pet::InitPetCreateSpells()
         }
     }
 
-    // Pet Avoidance passives.
     if (Player* playerOwner = GetOwner() ? GetOwner()->ToPlayer() : nullptr)
-    {
-        if (playerOwner->GetClass() == CLASS_WARLOCK && getPetType() == SUMMON_PET && GetLevel() >= 50)
-            AddSpell(46024);
-        else if (playerOwner->GetClass() == CLASS_HUNTER && getPetType() == HUNTER_PET)
-            AddSpell(46023);
-    }
+        if (McmHookWanted(MCM_HOOK_PET_PASSIVES))
+        {
+            McmHookPetPassives hook;
+            McmHookInit(hook, MCM_HOOK_PET_PASSIVES);
+            hook.pet = this;
+            hook.owner = playerOwner;
+            McmFireHook(hook);
+        }
 
     LearnPetPassives();
 
@@ -2370,4 +2372,9 @@ void Pet::SynchronizeLevelWithOwner()
         default:
             break;
     }
+}
+
+PetType Pet::getPetType() const
+{
+    return m_petType;
 }

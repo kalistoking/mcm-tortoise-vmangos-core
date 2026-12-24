@@ -468,6 +468,8 @@ class Creature : public Unit
         Unit* SelectNearestHostileUnitInAggroRange(bool useLOS, bool ignoreCivilians = false) const;
         Creature* FindNearestFriendlyGuard(float range) const;
         void CallNearestGuard(Unit* pEnemy) const;
+        // the nearest friendly guard, unless a module answers for this place; false when nobody can be called right now
+        bool CallGuards(Unit* pEnemy);
 
         // Used by Creature Spells system to always know result of cast
         SpellCastResult TryToCast(Unit* pTarget, uint32 uiSpell, uint32 uiCastFlags, uint8 uiChance);

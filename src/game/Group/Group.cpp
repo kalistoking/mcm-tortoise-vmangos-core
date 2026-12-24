@@ -1540,7 +1540,8 @@ void Group::UpdateOfflineLeader(time_t time, uint32 delay)
         return;
     }
 
-    if ((time - m_leaderLastOnline) < delay || (session && session->PlayerLoading()))
+    if ((time - m_leaderLastOnline) < delay || (session && session->PlayerLoading()) ||
+        sWorld.GetHeadlessSessionState(m_leaderGuid) == HeadlessSessionState::Loading)
         return;
 
     _chooseLeader(true);
@@ -2362,27 +2363,8 @@ static void RewardGroupAtKill_helper(Player* pGroupGuy, Unit* pVictim, uint32 co
     {
         pGroupGuy->RewardHonor(pVictim, count);
 
-        // World of Warcraft Client Patch 1.10.0 (2006-03-28)
-        // - Frostwolf and Stormpike faction will now be gained by killing
-        //   players of the opposite faction.
-        if (pGroupGuy->GetBattleGround() && (pGroupGuy->GetBattleGround()->GetTypeID() == BATTLEGROUND_AV) && (sWorld.GetWowPatch() >= WOW_PATCH_110))
-        {
-            if (Player* pPlayerVictim = ToPlayer(pVictim))
-            {
-                if ((pGroupGuy->GetTeam() == ALLIANCE) && (pPlayerVictim->GetTeam() == HORDE))
-                {
-                    FactionEntry const* factionEntry = sObjectMgr.GetFactionEntry(730);
-                    if (factionEntry)
-                        pGroupGuy->GetReputationMgr().ModifyReputation(factionEntry, 1);
-                }
-                if ((pGroupGuy->GetTeam() == HORDE) && (pPlayerVictim->GetTeam() == ALLIANCE))
-                {
-                    FactionEntry const* factionEntry = sObjectMgr.GetFactionEntry(729);
-                    if (factionEntry)
-                        pGroupGuy->GetReputationMgr().ModifyReputation(factionEntry, 1);
-                }
-            }
-        }
+        if (BattleGround* bg = pGroupGuy->GetBattleGround())
+            bg->RewardGroupKill(pGroupGuy, pVictim);
     }
 
     // xp and reputation only in !PvP case

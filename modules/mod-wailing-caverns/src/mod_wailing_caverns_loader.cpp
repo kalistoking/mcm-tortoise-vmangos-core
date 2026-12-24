@@ -3,6 +3,7 @@
 // The legacy Script + RegisterSelf registers each under the script_name the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_wailing_caverns
 {
@@ -19,8 +20,11 @@ void Addmod_wailing_cavernsScripts()
         sLog.outString("[mod-wailing-caverns] disabled by mod-wailing-caverns.Enable -- no script registered");
         return;
     }
-    mod_wailing_caverns::AddSC_instance_wailing_caverns();
-    mod_wailing_caverns::AddSC_wailing_caverns();
-    mod_wailing_caverns::AddSC_wailing_caverns_disciple();
+    if (ModuleCppEnabled("mod-wailing-caverns"))
+    {
+        mod_wailing_caverns::AddSC_instance_wailing_caverns();
+        mod_wailing_caverns::AddSC_wailing_caverns();
+        mod_wailing_caverns::AddSC_wailing_caverns_disciple();
+    }
     sLog.outString("[mod-wailing-caverns] Wailing Caverns's scripts registered from the module");
 }

@@ -80,8 +80,8 @@ bool WorldSession::CheckMailBox(ObjectGuid guid)
 class WorldSession::AsyncMailSendRequest
 {
 public:
-    AsyncMailSendRequest(): accountId(0), money(0), COD(0), receiverPtr(nullptr), rcTeam(TEAM_NONE), mailsCount(0xFF) {}
-    uint32 accountId;
+    AsyncMailSendRequest(): sessionGuid(0), money(0), COD(0), receiverPtr(nullptr), rcTeam(TEAM_NONE), mailsCount(0xFF) {}
+    uint32 sessionGuid;
     ObjectGuid senderGuid;
     ObjectGuid receiver;
     ObjectGuid itemGuid;
@@ -96,7 +96,7 @@ public:
 
     void Callback(std::unique_ptr<QueryResult> result)
     {
-        WorldSession* sess = sWorld.FindSession(accountId);
+        WorldSession* sess = sWorld.FindSessionByGuid(sessionGuid);
         if (!sess || !sess->GetPlayer() || sess->GetPlayer()->GetObjectGuid() != senderGuid || !sess->GetPlayer()->IsInWorld())
         {
             delete this;
@@ -179,7 +179,7 @@ void WorldSession::HandleSendMail(WorldPackets::Mail::SendMail const& packet)
     }
 
     std::unique_ptr<WorldSession::AsyncMailSendRequest> req = std::make_unique<WorldSession::AsyncMailSendRequest>();
-    req->accountId = GetAccountId();
+    req->sessionGuid = GetGUID();
     req->senderGuid = GetMasterPlayer()->GetObjectGuid();
 
     req->receiverName = packet.receiverName;

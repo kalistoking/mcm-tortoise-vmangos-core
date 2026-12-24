@@ -99,15 +99,9 @@ enum class ParseCommandResult
     WasNotHandled,
 };
 
-class PartyBotAI;
-class BattleBotAI;
-
 class ChatHandler
 {
     friend struct LabCommandAccess;   // mod-lab's handlers name the protected members
-    friend class CombatBotBaseAI;
-    friend class PartyBotAI;
-    friend class BattleBotAI;
     public:
         explicit ChatHandler(WorldSession* session);
         explicit ChatHandler(Player* player);
@@ -243,7 +237,6 @@ class ChatHandler
         bool HandleDebugExp(char*);
         bool HandleVideoTurn(char*);
         bool HandleDebugLootTableCommand(char*);
-        bool HandleLootHelperCommand(char* args);
         bool HandleDebugItemEnchantCommand(int lootid, uint32 simCount);
         bool HandleServiceDeleteCharacters(char* args);
 
@@ -282,43 +275,6 @@ class ChatHandler
         bool HandleGoArathiCommand(char *);
         bool HandleGoAlteracCommand(char*);
         // Bots commandes
-        bool HandleBotAddAllCommand(char *);
-        bool HandleBotAddRandomCommand(char *args);
-        bool HandleBotAddCommand(char * args);
-        bool HandleBotDeleteCommand(char * args);
-        bool HandleBotInfoCommand(char * args);
-        bool HandleBotReloadCommand(char * args);
-        bool HandleBotStopCommand(char * args);
-        bool HandleBotStartCommand(char * args);
-        bool PartyBotAddRequirementCheck(Player const* pPlayer, Player const* pTarget);
-        bool HandlePartyBotAddCommand(char * args);
-        bool HandlePartyBotCloneCommand(char * args);
-        bool HandlePartyBotLoadCommand(char * args);
-        bool HandlePartyBotSetRoleCommand(char * args);
-        bool HandlePartyBotAttackStartCommand(char * args);
-        bool HandlePartyBotAttackStopCommand(char * args);
-        bool HandlePartyBotPullCommand(char * args);
-        bool HandlePartyBotAoECommand(char * args);
-        bool HandlePartyBotStartCastingCommand(char * args);
-        bool HandlePartyBotStopCastingCommand(char * args);
-        bool HandlePartyBotToggleCastingCommand(bool allowCasting);
-        bool HandlePartyBotControlMarkCommand(char * args);
-        bool HandlePartyBotFocusMarkCommand(char * args);
-        bool HandlePartyBotClearMarksCommand(char * args);
-        bool HandlePartyBotComeToMeCommand(char * args);
-        bool HandlePartyBotUseGObjectCommand(char * args);
-        bool HandlePartyBotPauseCommand(char * args);
-        bool HandlePartyBotUnpauseCommand(char * args);
-        bool HandlePartyBotUnequipCommand(char * args);
-        bool HandlePartyBotRemoveCommand(char * args);
-        bool HandleBattleBotAddCommand(char* args, uint8 bg);
-        bool HandleBattleBotAddAlteracCommand(char* args);
-        bool HandleBattleBotAddArathiCommand(char* args);
-        bool HandleBattleBotAddWarsongCommand(char* args);
-        bool HandleBattleBotRemoveCommand(char* args);
-        bool HandleBattleBotRemoveAllCommand(char* args);
-        bool HandleBattleBotShowPathCommand(char* args);
-        bool HandleBattleBotShowAllPathsCommand(char* args);
 
         // spell_disabled
         bool HandleReloadSpellDisabledCommand(char *args);
@@ -358,11 +314,6 @@ class ChatHandler
         bool HandleVariableCommand(char* args);
         bool HandleReloadVariablesCommand(char* args);
         //  AQ variables
-        bool HandleWarEffortGetResource(char* args);
-        bool HandleWarEffortSetResource(char* args);
-        bool HandleWarEffortInfoCommand(char* args);
-        bool HandleWarEffortSetGongTimeCommand(char* args);
-        bool HandleWarEffortSetStageCommand(char* args);
         // Deplacement
         bool HandleGoForwardCommand(char* args);
         bool HandleGoUpCommand(char* args);
@@ -1135,7 +1086,6 @@ class ChatHandler
         bool HandleBanHelper(BanMode mode, char* args);
         bool HandleBanInfoHelper(uint32 accountid, char const* accountname);
         bool HandleUnBanHelper(BanMode mode, char* args);
-        bool HandlePartyBotPauseHelper(char* args, bool pause);
         void HandleCharacterLevel(Player* player, ObjectGuid player_guid, uint32 oldlevel, uint32 newlevel);
         void HandleLearnSkillRecipesHelper(Player* player, uint32 skill_id);
         void HandleLearnTrainerHelper(Player* player, TrainerSpellData const* tSpells);

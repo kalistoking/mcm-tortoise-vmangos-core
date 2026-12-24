@@ -1,0 +1,2 @@
+# Scripts with no rows form: registered with the C++ switch off too, so rows keeps their script names.
+npc_demetria

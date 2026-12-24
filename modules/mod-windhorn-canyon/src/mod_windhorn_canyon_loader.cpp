@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_windhorn_canyon
 {
@@ -19,7 +20,10 @@ void Addmod_windhorn_canyonScripts()
         sLog.outString("[mod-windhorn-canyon] disabled by mod-windhorn-canyon.Enable -- no script registered");
         return;
     }
-    mod_windhorn_canyon::AddSC_boss_bonespeaker_narlgom();
-    mod_windhorn_canyon::AddSC_windhorn_canyon();
+    if (ModuleCppEnabled("mod-windhorn-canyon"))
+    {
+        mod_windhorn_canyon::AddSC_boss_bonespeaker_narlgom();
+        mod_windhorn_canyon::AddSC_windhorn_canyon();
+    }
     sLog.outString("[mod-windhorn-canyon] Windhorn Canyon's scripts registered from the module");
 }

@@ -50,8 +50,7 @@ class ZoneScriptMgr
         // dtor
         ~ZoneScriptMgr();
 
-        // create outdoor pvp events
-        void InitZoneScripts();
+        // create outdoor pvp events: a module registers its ZoneScript_Script with AddScript
         void InitMapZoneScripts(uint32 mapId, Map* pMap);
         void MapLoaded(uint32 mapId, Map* pMap) { InitMapZoneScripts(mapId, pMap); }
 

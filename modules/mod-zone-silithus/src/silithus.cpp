@@ -30,8 +30,9 @@
 #include "AbilityTimer.h"
 #include "scriptPCH.h"
 #include "Database/DatabaseEnv.h"
-#include "HardcodedEvents.h"
+#include "silithus_ids.h"
 #include <ctime>
+#include "ModuleCpp.h"
 
 namespace mod_zone_silithus
 {
@@ -2542,72 +2543,81 @@ void AddSC_silithus()
 {
     Script* pNewScript;
 
-    pNewScript = new Script;
-    pNewScript->Name = "npc_highlord_demitrian";
-    pNewScript->pGossipHello = &GossipHello_npc_highlord_demitrian;
-    pNewScript->pGossipSelect = &GossipSelect_npc_highlord_demitrian;
-    pNewScript->RegisterSelf();
+    if (ModuleCppEnabled("mod-zone-silithus"))
+    {
+        pNewScript = new Script;
+        pNewScript->Name = "npc_highlord_demitrian";
+        pNewScript->pGossipHello = &GossipHello_npc_highlord_demitrian;
+        pNewScript->pGossipSelect = &GossipSelect_npc_highlord_demitrian;
+        pNewScript->RegisterSelf();
 
-    pNewScript = new Script;
-    pNewScript->Name = "go_wind_stone";
-    pNewScript->GOGetAI = &GetAIgo_wind_stone;
-    pNewScript->RegisterSelf();
+        pNewScript = new Script;
+        pNewScript->Name = "go_wind_stone";
+        pNewScript->GOGetAI = &GetAIgo_wind_stone;
+        pNewScript->RegisterSelf();
 
-    /*########################
-    ##      Nostalrius      ##
-    ########################*/
+        /*########################
+        ##      Nostalrius      ##
+        ########################*/
 
-    pNewScript = new Script;
-    pNewScript->Name = "npc_prince_thunderaan";
-    pNewScript->GetAI = &GetAI_npc_prince_thunderaan;
-    pNewScript->RegisterSelf();
+        pNewScript = new Script;
+        pNewScript->Name = "npc_prince_thunderaan";
+        pNewScript->GetAI = &GetAI_npc_prince_thunderaan;
+        pNewScript->RegisterSelf();
+    }
 
     // AQ WAR
-    pNewScript = new Script;
-    pNewScript->Name = "npc_colossus";
-    pNewScript->GetAI = &GetAI_npc_colossus;
-    pNewScript->RegisterSelf();
+    if (ModuleCppEnabled("mod-zone-silithus"))
+    {
+        pNewScript = new Script;
+        pNewScript->Name = "npc_colossus";
+        pNewScript->GetAI = &GetAI_npc_colossus;
+        pNewScript->RegisterSelf();
 
-    pNewScript = new Script;
-    pNewScript->Name = "npc_Geologist_Larksbane";
-    pNewScript->GetAI = &GetAI_npc_Geologist_Larksbane;
-    pNewScript->pQuestRewardedNPC = &QuestComplete_npc_Geologist_Larksbane;
-    pNewScript->RegisterSelf();
+        pNewScript = new Script;
+        pNewScript->Name = "npc_Geologist_Larksbane";
+        pNewScript->GetAI = &GetAI_npc_Geologist_Larksbane;
+        pNewScript->pQuestRewardedNPC = &QuestComplete_npc_Geologist_Larksbane;
+        pNewScript->RegisterSelf();
 
-    pNewScript = new Script;
-    pNewScript->Name = "npc_Emissary_Romankhan";
-    pNewScript->GetAI = &GetAI_npc_Emissary_Romankhan;
-    pNewScript->RegisterSelf();
+        pNewScript = new Script;
+        pNewScript->Name = "npc_Emissary_Romankhan";
+        pNewScript->GetAI = &GetAI_npc_Emissary_Romankhan;
+        pNewScript->RegisterSelf();
 
-    /** Event Nostalrius */
-    pNewScript = new Script;
-    pNewScript->Name = "npc_boss_vam";
-    pNewScript->GetAI = &GetAI_boss_vamAI;
-    pNewScript->RegisterSelf();
+        /** Event Nostalrius */
+        pNewScript = new Script;
+        pNewScript->Name = "npc_boss_vam";
+        pNewScript->GetAI = &GetAI_boss_vamAI;
+        pNewScript->RegisterSelf();
+    }
 
     // End Nostalrius
 
-    pNewScript = new Script;
-    pNewScript->Name = "npc_anachronos_the_ancient";
-    pNewScript->GetAI = &GetAI_npc_anachronos_the_ancient;
-    pNewScript->RegisterSelf();
+    if (ModuleCppEnabled("mod-zone-silithus"))
+    {
+        pNewScript = new Script;
+        pNewScript->Name = "npc_anachronos_the_ancient";
+        pNewScript->GetAI = &GetAI_npc_anachronos_the_ancient;
+        pNewScript->RegisterSelf();
 
-    pNewScript = new Script;
-    pNewScript->Name = "go_crystalline_tear";
-    pNewScript->pGOQuestAccept = &QuestAcceptGO_crystalline_tear;
-    pNewScript->RegisterSelf();
+        pNewScript = new Script;
+        pNewScript->Name = "go_crystalline_tear";
+        pNewScript->pGOQuestAccept = &QuestAcceptGO_crystalline_tear;
+        pNewScript->RegisterSelf();
 
-    pNewScript = new Script;
-    pNewScript->Name = "npc_solenor"; // npc_solenor_the_slayer
-    pNewScript->GetAI = &GetAI_npc_solenor;
-    pNewScript->pGossipHello = &GossipHello_npc_solenor;
-    pNewScript->pGossipSelect = &GossipSelect_npc_solenor;
-    pNewScript->RegisterSelf();
+        pNewScript = new Script;
+        pNewScript->Name = "npc_solenor"; // npc_solenor_the_slayer
+        pNewScript->GetAI = &GetAI_npc_solenor;
+        pNewScript->pGossipHello = &GossipHello_npc_solenor;
+        pNewScript->pGossipSelect = &GossipSelect_npc_solenor;
+        pNewScript->RegisterSelf();
 
-    pNewScript = new Script;
-    pNewScript->Name = "npc_creeping_doom";
-    pNewScript->GetAI = &GetAI_npc_creeping_doom;
-    pNewScript->RegisterSelf();
+        pNewScript = new Script;
+        pNewScript->Name = "npc_creeping_doom";
+        pNewScript->GetAI = &GetAI_npc_creeping_doom;
+        pNewScript->RegisterSelf();
+    }
 
     pNewScript = new Script;
     pNewScript->Name = "go_scarab_gong";

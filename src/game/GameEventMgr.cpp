@@ -34,8 +34,14 @@
 #include "SpellMgr.h"
 #include "Policies/SingletonImp.h"
 #include "ScriptObjects.h"
+#include "ScriptMgr.h"
+#include "Conditions.h"
+#include <algorithm>
 
 INSTANTIATE_SINGLETON_1(GameEventMgr);
+
+// the owner name of any registration made outside a dynamic module's loader
+static char const* const CORE_EVENT_OWNER = "<core>";
 
 bool GameEventMgr::CheckOneGameEvent(uint16 entry, time_t currenttime) const
 {
@@ -175,6 +181,13 @@ bool GameEventMgr::IsEnabled(uint16 event_id)
     return mGameEvent[event_id].disabled == 0;
 }
 
+void GameEventMgr::WakeEventsPass()
+{
+    // after a change at run time the next events pass is due at the next world tick, not at the delay the last pass asked for
+    if (m_IsGameEventsInit)
+        sWorld.SetWorldUpdateTimer(WUPDATE_EVENTS, uint32(sWorld.GetWorldUpdateTimerInterval(WUPDATE_EVENTS)) + 1);
+}
+
 bool GameEventMgr::AddHardcodedEvent(WorldEvent* event, std::vector<uint16> const& alsoDriven)
 {
     if (!event)
@@ -183,7 +196,10 @@ bool GameEventMgr::AddHardcodedEvent(WorldEvent* event, std::vector<uint16> cons
         return false;
     }
 
-    static std::set<uint16> s_alsoDrivenIds;
+    std::string name = sScriptMgr.GetRegisteringModule();
+    if (name.empty())
+        name = CORE_EVENT_OWNER;
+    bool const dynamicModule = name != CORE_EVENT_OWNER;
 
     std::vector<uint16> driven;
     driven.push_back(event->m_eventId);
@@ -195,30 +211,179 @@ bool GameEventMgr::AddHardcodedEvent(WorldEvent* event, std::vector<uint16> cons
     {
         if (!IsValidEvent(id))
         {
-            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "GameEventMgr::AddHardcodedEvent: game event id (%u) not exist in `game_event`.", id);
-            return false;
-        }
-        bool const inList = std::find_if(mGameEventHardcodedList.begin(), mGameEventHardcodedList.end(),
-            [id](WorldEvent const* w) { return w->m_eventId == id; }) != mGameEventHardcodedList.end();
-        if (inList || s_alsoDrivenIds.count(id))
-        {
-            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "GameEventMgr::AddHardcodedEvent: game event id (%u) is already driven by a hardcoded event.", id);
+            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "GameEventMgr::AddHardcodedEvent: game event id (%u) not exist in `game_event` (owner %s).", id, name.c_str());
             return false;
         }
     }
 
+    // an id the core list or another owner drives is refused; a dynamic module may replace its own entry
+    auto const ownedBySameModule = [&](HardcodedEventOwner const& o) { return dynamicModule && o.module == name; };
     for (uint16 id : driven)
     {
+        bool const inList = std::find_if(mGameEventHardcodedList.begin(), mGameEventHardcodedList.end(),
+            [&](WorldEvent const* w) { return w->m_eventId == id; }) != mGameEventHardcodedList.end();
+        bool listedBySameModule = false;
+        for (HardcodedEventOwner const& o : m_hardcodedEventOwners)
+        {
+            if (std::find(o.driven.begin(), o.driven.end(), id) == o.driven.end())
+                continue;
+            if (ownedBySameModule(o))
+                listedBySameModule = true;
+            else
+            {
+                sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "GameEventMgr::AddHardcodedEvent: game event id (%u) is already driven by %s (%s refused).", id, o.module.c_str(), name.c_str());
+                return false;
+            }
+        }
+        if (inList && !listedBySameModule)
+        {
+            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "GameEventMgr::AddHardcodedEvent: game event id (%u) is already driven by a world event (%s refused).", id, name.c_str());
+            return false;
+        }
+    }
+
+    // a module loaded again without an unload: its old entry for these ids goes, the rows' own flags are kept;
+    // the module's entries for other ids (a second world event of the same module) stay
+    auto const overlaps = [&](HardcodedEventOwner const& o)
+    {
+        for (uint16 id : o.driven)
+            if (std::find(driven.begin(), driven.end(), id) != driven.end())
+                return true;
+        return false;
+    };
+    std::map<uint16, uint8> carried;
+    for (auto it = m_hardcodedEventOwners.begin(); it != m_hardcodedEventOwners.end();)
+    {
+        if (!ownedBySameModule(*it) || !overlaps(*it))
+        {
+            ++it;
+            continue;
+        }
+        mGameEventHardcodedList.erase(std::remove(mGameEventHardcodedList.begin(), mGameEventHardcodedList.end(), it->event), mGameEventHardcodedList.end());
+        for (size_t i = 0; i < it->driven.size(); ++i)
+        {
+            uint16 const id = it->driven[i];
+            if (std::find(driven.begin(), driven.end(), id) != driven.end())
+                carried[id] = it->savedHardcoded[i];
+            else
+                mGameEvent[id].hardcoded = it->savedHardcoded[i];
+        }
+        it = m_hardcodedEventOwners.erase(it);
+    }
+
+    HardcodedEventOwner owner;
+    owner.event = event;
+    owner.module = name;
+    owner.driven = driven;
+    for (uint16 id : driven)
+    {
+        auto const old = carried.find(id);
+        owner.savedHardcoded.push_back(old != carried.end() ? old->second : mGameEvent[id].hardcoded);
         mGameEvent[id].hardcoded = 1;
-        if (id != event->m_eventId)
-            s_alsoDrivenIds.insert(id);
     }
     mGameEventHardcodedList.push_back(event);
-
-    if (m_IsGameEventsInit)
-        sWorld.SetWorldUpdateTimer(WUPDATE_EVENTS, uint32(sWorld.GetWorldUpdateTimerInterval(WUPDATE_EVENTS)) + 1);
-
+    m_hardcodedEventOwners.push_back(owner);
+    WakeEventsPass();
     return true;
+}
+
+uint32 GameEventMgr::RemoveHardcodedEventsOfModule(std::string const& moduleName)
+{
+    if (moduleName.empty() || moduleName == CORE_EVENT_OWNER)
+        return 0;
+
+    uint32 dropped = 0;
+    for (auto it = m_hardcodedEventOwners.begin(); it != m_hardcodedEventOwners.end();)
+    {
+        if (it->module != moduleName)
+        {
+            ++it;
+            continue;
+        }
+        mGameEventHardcodedList.erase(std::remove(mGameEventHardcodedList.begin(), mGameEventHardcodedList.end(), it->event), mGameEventHardcodedList.end());
+        for (size_t i = 0; i < it->driven.size(); ++i)
+            mGameEvent[it->driven[i]].hardcoded = it->savedHardcoded[i];
+        it = m_hardcodedEventOwners.erase(it);
+        ++dropped;
+    }
+
+    if (dropped)
+        WakeEventsPass();
+    return dropped;
+}
+
+void GameEventMgr::LoadScheduleConditions()
+{
+    m_eventSchedule.assign(mGameEvent.size(), GameEventSchedule());
+
+    // a world database without the table boots as before, with no error line
+    std::unique_ptr<QueryResult> tableResult = WorldDatabase.Query("SHOW TABLES LIKE 'game_event_schedule'");
+    if (!tableResult)
+    {
+        sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded 0 game event schedules (table not present)");
+        return;
+    }
+
+    std::unique_ptr<QueryResult> result = WorldDatabase.Query("SELECT `event`, `condition_id`, `hold_condition_id` FROM `game_event_schedule`");
+    if (!result)
+    {
+        sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded 0 game event schedules");
+        return;
+    }
+
+    uint32 count = 0;
+    do
+    {
+        Field* fields = result->Fetch();
+        uint32 const eventId = fields[0].GetUInt32();
+        uint32 const condition = fields[1].GetUInt32();
+        uint32 const holdCondition = fields[2].GetUInt32();
+
+        if (eventId >= mGameEvent.size() || !mGameEvent[eventId].isValid())
+        {
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `game_event_schedule` has event %u that does not exist in `game_event`, skipped.", eventId);
+            continue;
+        }
+        if (!condition || !sConditionStorage.LookupEntry<ConditionEntry>(condition))
+        {
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `game_event_schedule` has condition %u for event %u, not in `conditions`, skipped.", condition, eventId);
+            continue;
+        }
+        if (holdCondition && !sConditionStorage.LookupEntry<ConditionEntry>(holdCondition))
+        {
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `game_event_schedule` has hold condition %u for event %u, not in `conditions`, skipped.", holdCondition, eventId);
+            continue;
+        }
+        // the events pass has no target, source or map, so a leaf that needs one would read false and log at every check
+        if (!ConditionEntry::CanBeUsedWithNoParams(condition) || (holdCondition && !ConditionEntry::CanBeUsedWithNoParams(holdCondition)))
+        {
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `game_event_schedule` has a condition (%u, hold %u) for event %u that needs a target, a source or a map, skipped.", condition, holdCondition, eventId);
+            continue;
+        }
+
+        m_eventSchedule[eventId].condition = condition;
+        m_eventSchedule[eventId].holdCondition = holdCondition;
+        ++count;
+    }
+    while (result->NextRow());
+
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u game event schedules", count);
+}
+
+GameEventMgr::GameEventSchedule const* GameEventMgr::GetEventSchedule(uint16 eventId) const
+{
+    if (eventId >= m_eventSchedule.size() || !m_eventSchedule[eventId].condition)
+        return nullptr;
+    return &m_eventSchedule[eventId];
+}
+
+std::string const& GameEventMgr::GetEventOwner(uint16 eventId) const
+{
+    static std::string const none;
+    for (HardcodedEventOwner const& o : m_hardcodedEventOwners)
+        if (std::find(o.driven.begin(), o.driven.end(), eventId) != o.driven.end())
+            return o.module;
+    return none;
 }
 
 void GameEventMgr::LoadFromDB()
@@ -318,7 +483,6 @@ void GameEventMgr::LoadFromDB()
     }
 
     // initialize hardcoded events
-    LoadHardcodedEvents(mGameEventHardcodedList);
 
     std::map<uint16, int16> pool2event;                     // for check unique spawn event associated with pool
     std::map<uint32, int16> creature2event;                 // for check unique spawn event associated with creature
@@ -792,12 +956,26 @@ uint32 GameEventMgr::Update(ActiveEvents const* activeAtShutdown /*= nullptr*/)
         // ignore hardcoded and disabled events
         if (mGameEvent[itr].hardcoded || mGameEvent[itr].disabled) continue;
 
+        // an event with a schedule row is decided by its condition alone; while the hold condition is true it is left as it is
+        GameEventSchedule const* schedule = GetEventSchedule(itr);
+        bool const held = schedule && schedule->holdCondition &&
+            IsConditionSatisfied(schedule->holdCondition, nullptr, nullptr, nullptr, CONDITION_FROM_GAME_EVENT);
+        bool const inWindow = schedule ? (!held && IsConditionSatisfied(schedule->condition, nullptr, nullptr, nullptr, CONDITION_FROM_GAME_EVENT))
+                                       : CheckOneGameEvent(itr, currenttime);
+
         //sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Checking event %u",itr);
-        if (CheckOneGameEvent(itr, currenttime))
+        if (held)
+        {
+            // the event stays as it is, but a world that starts held with the event inactive still gets its negative spawns
+            if (!IsActiveEvent(itr) && !m_IsGameEventsInit)
+                GameEventSpawn(-itr);
+        }
+        else if (inWindow)
         {
             if (GameEventScript* script = ScriptRegistry<GameEventScript>::GetScriptById(itr))
                 script->OnUpdate(itr);
-            //sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "GameEvent %u is active",itr->first);
+
+            //DEBUG_LOG("GameEvent %u is active",itr->first);
             if (!IsActiveEvent(itr))
             {
                 bool resume = activeAtShutdown && activeAtShutdown->find(itr) != activeAtShutdown->end();
@@ -806,7 +984,7 @@ uint32 GameEventMgr::Update(ActiveEvents const* activeAtShutdown /*= nullptr*/)
         }
         else
         {
-            //sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "GameEvent %u is not active",itr->first);
+            //DEBUG_LOG("GameEvent %u is not active",itr->first);
             if (IsActiveEvent(itr))
                 StopEvent(itr);
             else
@@ -819,7 +997,8 @@ uint32 GameEventMgr::Update(ActiveEvents const* activeAtShutdown /*= nullptr*/)
             }
         }
 
-        uint32 calcDelay = NextCheck(itr);
+        // a schedule is checked at every minute
+        uint32 calcDelay = schedule ? 60 - uint32(currenttime % 60) : NextCheck(itr);
         if (calcDelay < nextEventDelay)
             nextEventDelay = calcDelay;
     }
@@ -1174,9 +1353,7 @@ GameEventMgr::GameEventMgr()
 
 GameEventMgr::~GameEventMgr()
 {
-    for (WorldEvent* event : mGameEventHardcodedList)
-        delete event;
-    mGameEventHardcodedList.clear();
+    // the world events belong to their modules, whose libraries may be gone by now: nothing is deleted at exit
 }
 
 bool GameEventMgr::IsActiveHoliday(HolidayIds id)

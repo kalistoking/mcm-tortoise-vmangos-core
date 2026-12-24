@@ -55,6 +55,7 @@
 #include "ScriptObjects.h"
 #include "Utilities/Random.h"
 #include "ServerTrace.h"
+#include "Mcm/McmHookCall.h"
 
 using namespace Spells;
 
@@ -1734,11 +1735,6 @@ void Aura::HandleAuraDummy(bool apply, bool Real)
 
     Unit* target = GetTarget();
 
-    // Spirit Armor (shaman talent): shield armor bonus of Player::UpdateArmor
-    if (GetId() >= 45951 && GetId() <= 45953)
-        if (Player* player = target->ToPlayer())
-            player->UpdateArmor();
-
     // AT APPLY
     if (apply)
     {
@@ -1863,13 +1859,6 @@ void Aura::HandleAuraDummy(bool apply, bool Real)
             }
             case SPELLFAMILY_WARRIOR:
             {
-                // Retaliation also sets off Die by the Sword
-                if (GetId() == 20230)
-                {
-                    Unit* caster = GetCaster();
-                    if (caster && caster->HasSpell(45584))
-                        caster->CastSpell(caster, 45589, true);
-                }
                 break;
             }
             case SPELLFAMILY_PALADIN:
@@ -2497,41 +2486,15 @@ std::pair<unsigned int, float> GetShapeshiftDisplayInfo(ShapeshiftForm form, Uni
         break;
     }
 
-    // Glyph auras of the Turtle client change the look of a form.
-    if (target->IsPlayer())
+    if (target->IsPlayer() && McmHookWanted(MCM_HOOK_SHAPESHIFT_DISPLAY))
     {
-        struct GlyphDisplay { ShapeshiftForm form; uint32 glyph; uint32 alliance; uint32 horde; };
-        static GlyphDisplay const glyphs[] =
-        {
-            { FORM_CAT,       53002, 11444, 10054 },        // Frostsaber
-            { FORM_TRAVEL,    53005,  1992,  2161 },        // Forest Stag
-            { FORM_AQUA,      53026,  4591,  4591 },        // Orca
-            { FORM_BEAR,      53008, 19168, 19169 },        // Ice Bear
-            { FORM_DIREBEAR,  53008, 19168, 19169 },
-            { FORM_GHOSTWOLF, 53029,  3123,  4613 },        // Ghostwolf
-            { FORM_MOONKIN,   53020, 12237, 12237 },        // Frostkin
-            { FORM_BEAR,      53011, 20405, 20406 },        // Emerald Bear
-            { FORM_DIREBEAR,  53011, 20405, 20406 },
-            { FORM_MOONKIN,   53014, 20408, 20409 },        // Dreamkin
-            { FORM_CAT,       53017, 20410, 20410 },        // Panther
-            { FORM_TRAVEL,    36521, 20611, 20611 },        // White Stag
-            { FORM_NEW_TREE,  57571, 18031, 18031 },        // Arcane Treant
-            { FORM_NEW_TREE,  50923, 18030, 18030 },        // Autumn Treant
-            { FORM_NEW_TREE,  50926, 18029, 18029 },        // Golden Treant
-            { FORM_NEW_TREE,  50929,  6351,  6351 },        // Withered Treant
-            { FORM_MOONKIN,   53023,     0,     0 },        // Moon: the own model
-        };
-
-        for (auto const& glyph : glyphs)
-        {
-            if (glyph.form != form || !target->HasAura(glyph.glyph))
-                continue;
-
-            display_id = Player::TeamForRace(target->GetRace()) == ALLIANCE ? glyph.alliance : glyph.horde;
-            if (!display_id)
-                display_id = target->GetNativeDisplayId();
-            break;
-        }
+        McmHookShapeshiftDisplay hook;
+        McmHookInit(hook, MCM_HOOK_SHAPESHIFT_DISPLAY);
+        hook.unit = target;
+        hook.form = form;
+        hook.display_id = display_id;
+        McmFireHook(hook);
+        display_id = hook.display_id;
     }
     return {display_id,mod};
 }
@@ -3900,15 +3863,8 @@ void Aura::HandleModStealth(bool apply, bool Real)
     {
         if (target->GetTypeId() == TYPEID_PLAYER)
         {
-            if (SpellAuraHolder* holder = ((Player*)target)->GetSpellAuraHolder(29519))
-            {
-                if (target->GetZoneId() == 1377)
-                {
-                    // OutdoorPVP Silithus : Perte du buff silithyste
-                    if (ZoneScript* pScript = ((Player*)target)->GetZoneScript())
-                        pScript->HandleDropFlag((Player*)target, 29519);
-                }
-            }
+            if (ZoneScript* pScript = ((Player*)target)->GetZoneScript())
+                pScript->OnPlayerMountOrStealth((Player*)target);
         }
 
         // drop flag at stealth in bg
@@ -4507,19 +4463,6 @@ void Aura::HandleAuraProcTriggerSpell(bool apply, bool Real)
         {
             if (apply)
                 GetHolder()->SetAuraCharges(6);
-            break;
-        }
-        // Seal of Command hands over to the seal twisting helper when it runs out by itself
-        case 20375:
-        case 20915:
-        case 20918:
-        case 20919:
-        case 20920:
-        {
-            if (apply)
-                GetTarget()->RemoveAurasDueToSpell(33006);
-            else if (m_removeMode == AURA_REMOVE_BY_DEFAULT)
-                GetTarget()->AddAura(33006, ADD_AURA_POSITIVE, GetTarget());
             break;
         }
         default:
@@ -5372,11 +5315,16 @@ void Aura::HandleAuraModCritPercent(bool apply, bool Real)
     if (target->GetTypeId() != TYPEID_PLAYER)
         return;
 
-    // Leader of the Pack gains 1% from a caster with Moonclaw
-    if (apply && GetId() == 24932)
-        if (Unit* caster = GetCaster())
-            if (caster->HasAura(45851))
-                m_modifier.m_amount += 1;
+    if (apply && McmHookWanted(MCM_HOOK_AURA_CRIT_BONUS))
+    {
+        McmHookAuraCritBonus hook;
+        McmHookInit(hook, MCM_HOOK_AURA_CRIT_BONUS);
+        hook.caster = GetCaster();
+        hook.spell_id = GetId();
+        hook.amount = m_modifier.m_amount;
+        McmFireHook(hook);
+        m_modifier.m_amount = hook.amount;
+    }
 
     if (GetSpellProto()->EquippedItemClass == -1)
     {
@@ -5412,11 +5360,16 @@ void Aura::HandleModSpellCritChance(bool apply, bool Real)
     if (!Real)
         return;
 
-    // Moonkin Aura gains 1% from a caster with Moonclaw
-    if (apply && GetId() == 24907)
-        if (Unit* caster = GetCaster())
-            if (caster->HasAura(45851))
-                m_modifier.m_amount += 1;
+    if (apply && McmHookWanted(MCM_HOOK_AURA_CRIT_BONUS))
+    {
+        McmHookAuraCritBonus hook;
+        McmHookInit(hook, MCM_HOOK_AURA_CRIT_BONUS);
+        hook.caster = GetCaster();
+        hook.spell_id = GetId();
+        hook.amount = m_modifier.m_amount;
+        McmFireHook(hook);
+        m_modifier.m_amount = hook.amount;
+    }
 
     GetTarget()->UpdateAllSpellCritChances();
 }
@@ -5844,10 +5797,6 @@ void Aura::HandleShapeshiftBoosts(bool apply)
         case FORM_MOONKIN:
             spellId1 = 24905;
             break;
-        case FORM_NEW_TREE:
-            spellId1 = 45707;
-            spellId2 = 45706;
-            break;
         case FORM_SPIRITOFREDEMPTION:
             spellId1 = 27792;
             spellId2 = 27795;                               // must be second, this important at aura remove to prevent to early iterator invalidation.
@@ -5856,13 +5805,26 @@ void Aura::HandleShapeshiftBoosts(bool apply)
         case FORM_AMBIENT:
         case FORM_GHOUL:
         case FORM_SHADOW:
-            if (target->HasSpell(45553))    // Improved Shadowform
-                spellId1 = 45553;
             break;
         case FORM_STEALTH:
         case FORM_CREATURECAT:
         case FORM_CREATUREBEAR:
             break;
+        default:
+            break;
+    }
+
+    if (McmHookWanted(MCM_HOOK_SHAPESHIFT_SPELLS))
+    {
+        McmHookShapeshiftSpells hook;
+        McmHookInit(hook, MCM_HOOK_SHAPESHIFT_SPELLS);
+        hook.unit = target;
+        hook.form = form;
+        hook.spell1 = spellId1;
+        hook.spell2 = spellId2;
+        McmFireHook(hook);
+        spellId1 = hook.spell1;
+        spellId2 = hook.spell2;
     }
 
     if (apply)
@@ -7103,13 +7065,14 @@ SpellAuraHolder::SpellAuraHolder(SpellEntry const* spellproto, Unit* target, Uni
                                                                     ||  m_spellProto->HasAura(SPELL_AURA_MOD_CONFUSE)
                                                                     ||  m_spellProto->HasAura(SPELL_AURA_MOD_FEAR));
     //  Exception spells for targetsecondaryfocus:
-    switch (m_spellProto->Id)
+    if (McmHookWanted(MCM_HOOK_AURA_SECONDARY_FOCUS))
     {
-        case 23310:                                         // Chromaggus Time Lapse
-        case 23312:                                         // Chromaggus Time Lapse
+        McmHookAuraSecondaryFocus hook;
+        McmHookInit(hook, MCM_HOOK_AURA_SECONDARY_FOCUS);
+        hook.spell_id = m_spellProto->Id;
+        McmFireHook(hook);
+        if (hook.secondary)
             m_makesTargetSecondaryFocus = true;
-            break;
-
     }
 
     if (m_auraScript)

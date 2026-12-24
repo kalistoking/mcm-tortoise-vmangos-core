@@ -326,7 +326,7 @@ class BattleGroundMgr
         static bool RegisterBattleGroundType(BattleGroundTypeId bgTypeId, uint32 mapId, BattleGroundQueueTypeId bgQueueTypeId, HolidayIds weekendHoliday);
         static bool IsRegisteredBattleGroundType(BattleGroundTypeId bgTypeId);
         // the registered type whose template rewards with this mark spell, BATTLEGROUND_TYPE_NONE otherwise
-        BattleGroundTypeId GetRegisteredBattleGroundTypeByMarkSpell(uint32 spellId);
+        BattleGroundTypeId GetBattleGroundTypeByMarkSpell(uint32 spellId);
         // Queues an enter (accept = true) or leave answer to a battleground invitation as if the client sent it.
         static void QueueBattleFieldPort(Player* player, BattleGroundTypeId bgTypeId, bool accept);
 

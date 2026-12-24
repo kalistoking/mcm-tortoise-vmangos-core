@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_loch_modan
 {
@@ -18,6 +19,9 @@ void Addmod_zone_loch_modanScripts()
         sLog.outString("[mod-zone-loch-modan] disabled by mod-zone-loch-modan.Enable -- no script registered");
         return;
     }
-    mod_zone_loch_modan::AddSC_loch_modan();
+    if (ModuleCppEnabled("mod-zone-loch-modan"))
+    {
+        mod_zone_loch_modan::AddSC_loch_modan();
+    }
     sLog.outString("[mod-zone-loch-modan] Loch Modan's scripts registered from the module");
 }

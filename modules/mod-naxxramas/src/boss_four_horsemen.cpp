@@ -710,6 +710,10 @@ struct boss_highlord_mograineAI : public boss_four_horsemen_shared
 
 CreatureAI* GetAI_boss_highlord_mograine(Creature* pCreature)
 {
+    // The same creature outside Naxxramas belongs to whoever summons it: the default AI.
+    if (pCreature->GetMapId() != 533)
+        return nullptr;
+
     return new boss_highlord_mograineAI(pCreature);
 }
 

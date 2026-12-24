@@ -19,6 +19,7 @@
 #include <chrono>
 #include <cstdio>
 #include <fstream>
+#include "Mcm/McmHookCall.h"
 
 #ifdef _WIN32
 #include <direct.h>
@@ -28,9 +29,6 @@
 
 namespace
 {
-    uint32 const ITEM_SHELL_COINS          = 81118;
-    uint32 const SHELL_COIN_PRICE_PER_COIN = 20;            // copper, times the coins in the world
-    uint32 const ITEM_FASHION_COIN         = 51217;
     uint32 const IMPORT_FINISH_DELAY       = 5000;          // ms, for the import transaction to be written
 }
 
@@ -181,32 +179,12 @@ std::string TransferApi::InitTransfer(uint32 guid)
     if (account->Fetch()[0].GetUInt64() > uint64(sConfig.GetIntDefault("HttpApi.TransferAccountCreatedBefore", 1696122966)))
         return "Account too new.";
 
-    // shell coins do not travel, they are paid out in money
-    if (auto coins = CharacterDatabase.PQuery("SELECT SUM(`count`) FROM `item_instance` WHERE `item_id` = %u AND `owner_guid` = %u GROUP BY `owner_guid`", ITEM_SHELL_COINS, guid))
+    if (McmHookWanted(MCM_HOOK_TRANSFER_EXPORT))
     {
-        uint32 const count = coins->Fetch()[0].GetUInt32();
-        // the coin price is the shell coin module's; without it the coins travel as items
-        if (auto world = DatabaseHasTable(CharacterDatabase, "mod_shell_coin") ? CharacterDatabase.Query("SELECT `count` FROM `mod_shell_coin` WHERE `id` = 1") : nullptr)
-        {
-            uint32 const money = world->Fetch()[0].GetUInt32() * SHELL_COIN_PRICE_PER_COIN * count;
-            CharacterDatabase.DirectPExecute("UPDATE `characters` SET `money` = `money` + %u WHERE `guid` = %u", money, guid);
-            CharacterDatabase.DirectPExecute("DELETE FROM `item_instance` WHERE `item_id` = %u AND `owner_guid` = %u", ITEM_SHELL_COINS, guid);
-        }
-    }
-
-    // transmogrification is lost in the transfer, fashion coins make up for it
-    if (auto transmogs = DatabaseHasTable(CharacterDatabase, "mod_transmog_item") ? CharacterDatabase.PQuery("SELECT COUNT(*) FROM `mod_transmog_item` WHERE `owner_guid` = %u", guid) : nullptr)
-    {
-        if (uint32 const count = transmogs->Fetch()[0].GetUInt32())
-        {
-            MailDraft draft(std::string("Fashion coins"), std::string("Fashion coins"));
-            if (Item* item = Item::CreateItem(ITEM_FASHION_COIN, count))
-            {
-                item->SaveToDB();
-                draft.AddItem(item);
-            }
-            draft.SendMailTo(MailReceiver(ObjectGuid(HIGHGUID_PLAYER, guid)), MailSender(MAIL_NORMAL, uint32(0), MAIL_STATIONERY_GM));
-        }
+        McmHookTransferExport hook;
+        McmHookInit(hook, MCM_HOOK_TRANSFER_EXPORT);
+        hook.guid_low = guid;
+        McmFireHook(hook);
     }
 
     nlohmann::json reply;

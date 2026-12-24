@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_the_barrens
 {
@@ -18,6 +19,9 @@ void Addmod_zone_the_barrensScripts()
         sLog.outString("[mod-zone-the-barrens] disabled by mod-zone-the-barrens.Enable -- no script registered");
         return;
     }
-    mod_zone_the_barrens::AddSC_the_barrens();
+    if (ModuleCppEnabled("mod-zone-the-barrens"))
+    {
+        mod_zone_the_barrens::AddSC_the_barrens();
+    }
     sLog.outString("[mod-zone-the-barrens] The Barrens's scripts registered from the module");
 }

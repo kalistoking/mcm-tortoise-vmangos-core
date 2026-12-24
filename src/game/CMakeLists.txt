@@ -26,10 +26,8 @@ set (game_SRCS
     Conditions.cpp
     CreatureGroups.cpp
     GameEventMgr.cpp
-    GuardMgr.cpp
     GMTicketMgr.cpp
     GossipDef.cpp
-    HardcodedEvents.cpp
     HonorMgr.cpp
     InstanceStatistics.cpp
     ItemEnchantmentMgr.cpp
@@ -74,10 +72,7 @@ set (game_SRCS
     AuctionHouse/AuctionHouseBotMgr.cpp
     AuctionHouse/AuctionHouseMgr.cpp
     Battlegrounds/BattleGround.cpp
-    Battlegrounds/BattleGroundAB.cpp
-    Battlegrounds/BattleGroundAV.cpp
     Battlegrounds/BattleGroundMgr.cpp
-    Battlegrounds/BattleGroundWS.cpp
     Chat/Channel.cpp
     Chat/ChannelMgr.cpp
     Chat/Chat.cpp
@@ -195,18 +190,9 @@ set (game_SRCS
     Objects/Unit.cpp
     Objects/UpdateData.cpp
     Objects/UpdateFields.cpp
-    OutdoorPvP/OutdoorPvPEP.cpp
-    OutdoorPvP/OutdoorPvPSI.cpp
-    OutdoorPvP/Register.cpp
     PacketBroadcast/ChatCommands.cpp
     PacketBroadcast/MovementBroadcaster.cpp
     PacketBroadcast/PlayerBroadcaster.cpp
-    PlayerBots/PartyBotAI.cpp
-    PlayerBots/CombatBotBaseAI.cpp
-    PlayerBots/BattleBotAI.cpp
-    PlayerBots/BattleBotWaypoints.cpp
-    PlayerBots/PlayerBotAI.cpp
-    PlayerBots/PlayerBotMgr.cpp
     Server/Protocol/Opcodes.cpp
     Server/Packets/Battleground.cpp
     Server/Packets/AuctionHouse.cpp
@@ -272,10 +258,8 @@ set (game_SRCS
     Formulas.h
     GameEventMgr.h
     Geometry.h
-    GuardMgr.h
     GMTicketMgr.h
     GossipDef.h
-    HardcodedEvents.h
     HonorMgr.h
     InstanceStatistics.h
     ItemEnchantmentMgr.h
@@ -347,11 +331,8 @@ set (game_SRCS
     AuctionHouse/AuctionHouseBotMgr.h
     AuctionHouse/AuctionHouseMgr.h
     Battlegrounds/BattleGround.h
-    Battlegrounds/BattleGroundAB.h
-    Battlegrounds/BattleGroundAV.h
     Battlegrounds/BattleGroundMgr.h
     Battlegrounds/BattleGroundDefines.h
-    Battlegrounds/BattleGroundWS.h
     Chat/Channel.h
     Chat/ChannelMgr.h
     Chat/Chat.h
@@ -457,16 +438,8 @@ set (game_SRCS
     Objects/UpdateData.h
     Objects/UpdateFields.h
     Objects/UpdateMask.h
-    OutdoorPvP/OutdoorPvPEP.h
-    OutdoorPvP/OutdoorPvPSI.h
     PacketBroadcast/MovementBroadcaster.h
     PacketBroadcast/PlayerBroadcaster.h
-    PlayerBots/CombatBotBaseAI.h
-    PlayerBots/PartyBotAI.h
-    PlayerBots/BattleBotAI.h
-    PlayerBots/BattleBotWaypoints.h
-    PlayerBots/PlayerBotAI.h
-    PlayerBots/PlayerBotMgr.h
     Server/Protocol/Opcodes.h
     Server/Protocol/Opcodes_active.h
     Server/Packet.h
@@ -582,9 +555,7 @@ include_directories(
   ${CMAKE_CURRENT_SOURCE_DIR}/Movement
   ${CMAKE_CURRENT_SOURCE_DIR}/Movement/spline
   ${CMAKE_CURRENT_SOURCE_DIR}/Objects
-  ${CMAKE_CURRENT_SOURCE_DIR}/OutdoorPvP
   ${CMAKE_CURRENT_SOURCE_DIR}/PacketBroadcast
-  ${CMAKE_CURRENT_SOURCE_DIR}/PlayerBots
   ${CMAKE_CURRENT_SOURCE_DIR}/Server
   ${CMAKE_CURRENT_SOURCE_DIR}/Server/Protocol
   ${CMAKE_CURRENT_SOURCE_DIR}/Spells

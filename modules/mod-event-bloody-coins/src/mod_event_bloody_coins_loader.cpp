@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_event_bloody_coins
 {
@@ -18,6 +19,9 @@ void Addmod_event_bloody_coinsScripts()
         sLog.outString("[mod-event-bloody-coins] disabled by mod-event-bloody-coins.Enable -- no script registered");
         return;
     }
-    mod_event_bloody_coins::AddSC_arena_tournament();
+    if (ModuleCppEnabled("mod-event-bloody-coins"))
+    {
+        mod_event_bloody_coins::AddSC_arena_tournament();
+    }
     sLog.outString("[mod-event-bloody-coins] Bloody Coins's scripts registered from the module");
 }

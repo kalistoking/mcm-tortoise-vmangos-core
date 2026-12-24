@@ -4,6 +4,9 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
+#include "ScriptObjects.h"
+#include "Mcm/McmHooks.h"
 
 namespace mod_ruins_of_ahnqiraj
 {
@@ -18,6 +21,32 @@ namespace mod_ruins_of_ahnqiraj
     void AddSC_instance_ruins_of_ahnqiraj();
 }
 
+namespace
+{
+// Shadow Storm only hits those who stand away from the caster.
+class RuinsOfAhnqirajShadowStorm : public WorldScript
+{
+public:
+    RuinsOfAhnqirajShadowStorm() : WorldScript("mod-ruins-of-ahnqiraj_RuinsOfAhnqirajShadowStorm") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args || id != MCM_HOOK_SPELL_TARGET_MIN_DISTANCE || args->size < sizeof(McmHookSpellTargetMinDistance))
+            return false;
+        auto* h = static_cast<McmHookSpellTargetMinDistance*>(const_cast<McmHookArgs*>(args));
+        switch (h->spell_id)
+        {
+            case 14297:
+            case 26546:
+            case 26555:
+                h->min_distance = 25.0f;
+                break;
+        }
+        return true;
+    }
+};
+}
+
 void Addmod_ruins_of_ahnqirajScripts()
 {
     // conf/mod-ruins-of-ahnqiraj.conf: off, nothing is registered -- the world database's names find no script.
@@ -26,14 +55,23 @@ void Addmod_ruins_of_ahnqirajScripts()
         sLog.outString("[mod-ruins-of-ahnqiraj] disabled by mod-ruins-of-ahnqiraj.Enable -- no script registered");
         return;
     }
-    mod_ruins_of_ahnqiraj::AddSC_boss_kurinnaxx();
-    mod_ruins_of_ahnqiraj::AddSC_boss_moam();
-    mod_ruins_of_ahnqiraj::AddSC_ruins_of_ahnqiraj_trash();
-    mod_ruins_of_ahnqiraj::AddSC_ruins_of_ahnqiraj_guardian_tornado();
-    mod_ruins_of_ahnqiraj::AddSC_boss_ayamiss();
-    mod_ruins_of_ahnqiraj::AddSC_boss_buru();
-    mod_ruins_of_ahnqiraj::AddSC_boss_ossirian();
+    if (ModuleCppEnabled("mod-ruins-of-ahnqiraj"))
+    {
+        mod_ruins_of_ahnqiraj::AddSC_boss_kurinnaxx();
+        mod_ruins_of_ahnqiraj::AddSC_boss_moam();
+        mod_ruins_of_ahnqiraj::AddSC_ruins_of_ahnqiraj_trash();
+        mod_ruins_of_ahnqiraj::AddSC_ruins_of_ahnqiraj_guardian_tornado();
+        mod_ruins_of_ahnqiraj::AddSC_boss_ayamiss();
+        mod_ruins_of_ahnqiraj::AddSC_boss_buru();
+        mod_ruins_of_ahnqiraj::AddSC_boss_ossirian();
+    }
     mod_ruins_of_ahnqiraj::AddSC_ruins_of_ahnqiraj();
-    mod_ruins_of_ahnqiraj::AddSC_instance_ruins_of_ahnqiraj();
+    if (ModuleCppEnabled("mod-ruins-of-ahnqiraj"))
+    {
+        mod_ruins_of_ahnqiraj::AddSC_instance_ruins_of_ahnqiraj();
+    }
+    // the rows cast the spell too, so this does not follow the C++ switch
+    McmWantHook(MCM_HOOK_SPELL_TARGET_MIN_DISTANCE);
+    new RuinsOfAhnqirajShadowStorm();
     sLog.outString("[mod-ruins-of-ahnqiraj] Ruins Of Ahnqiraj's scripts registered from the module");
 }

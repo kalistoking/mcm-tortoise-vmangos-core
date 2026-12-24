@@ -12,8 +12,8 @@
 # fix), slot 1, the aggro yell and the forcefield, Shadow Word: Pain at 8 s and 15 s later, the prowlers every 5 s on
 # party members, the Mark at 35 s with its yell and the prowlers' Sneak onto the mark, the wipe home (despawn, slot 1
 # at 0, the field down, the gong back).
-# The marked player and the prowlers' targets are rolls: the step Pull, panthers and mark reads that a party
-# member was taken, not which.
+# The marked player and the prowlers' targets are rolls: the step Pull, panthers and mark reads that a party member
+# was taken, not which.
 # Not read: AR4 (reset, E), AR6 (Backstab, U), AR18 (E).
 
 companion = [{ name = "Two", role = "tank" }]   # the bots of the party, brought in by the Party step of the card
@@ -118,7 +118,7 @@ actions = [
   { wait = 1 },
   { say = ".bot invite Two" },   # FALLBACK: the group again, a new bind
   { wait = 2 },
-  { until = "if GetNumRaidMembers() > 0 then return true end if GetNumPartyMembers() > 0 then ConvertToRaid() end return false", every = 1, max = 20, mark = "rz" },   # FALLBACK: the party becomes a raid, so the bots may enter the raid map; asked again each second until the raid stands, since the bot joins the group a few seconds after .partybot load and a ConvertToRaid before that does nothing (zg-berserker the lab notes run 3: raid asked 5 s after the load, Two's own summons rejected for 28 s)
+  { until = "if GetNumRaidMembers() > 0 then return true end if GetNumPartyMembers() > 0 then ConvertToRaid() end return false", every = 1, max = 20, mark = "rz" },   # FALLBACK: the party becomes a raid, so the bots may enter the raid map; asked again each second until the raid stands, since the bot joins the group a few seconds after .bot add and a ConvertToRaid before that does nothing (zg-berserker the lab notes run 3: raid asked 5 s after the load, Two's own summons rejected for 28 s)
   { wait = 2 },
   { mark = "pt" },
   { say = ".revive Two" },   # FALLBACK

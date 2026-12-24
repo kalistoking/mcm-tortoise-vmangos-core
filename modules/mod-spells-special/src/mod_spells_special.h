@@ -45,5 +45,4 @@ inline void RegisterSpellAndAuraScript(char const* name, SpellScript* (*spellGet
 
 void RegisterSpecialScripts();
 void RegisterTurtleScripts();
-void RegisterGoScripts();
 }

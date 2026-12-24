@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_alahthalas
 {
@@ -18,6 +19,9 @@ void Addmod_zone_alahthalasScripts()
         sLog.outString("[mod-zone-alahthalas] disabled by mod-zone-alahthalas.Enable -- no script registered");
         return;
     }
-    mod_zone_alahthalas::AddSC_alahthalas();
+    if (ModuleCppEnabled("mod-zone-alahthalas"))
+    {
+        mod_zone_alahthalas::AddSC_alahthalas();
+    }
     sLog.outString("[mod-zone-alahthalas] Alahthalas's scripts registered from the module");
 }

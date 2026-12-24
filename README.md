@@ -55,6 +55,8 @@ sudo apt install build-essential cmake git libace-dev libboost-all-dev libssl-de
 
 Out-of-source build. The default builds the core with no modules (`MODULES=disabled`). `MODULES=disabled|static|dynamic` sets the mode for every module found under `modules/`; `-DMODULE_<UPPER_NAME>=disabled|static|dynamic` overrides one module (for example `-DMODULE_MOD_TORTOISE_DB_SCRIPTS=dynamic`).
 
+A core-only build like this one (`-DMODULES=disabled`) is not a supported way to run a server.
+
 ```sh
 # core only
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMODULES=disabled
@@ -69,7 +71,7 @@ cmake -S . -B build-all -DCMAKE_BUILD_TYPE=Release -DMODULES=dynamic
 cmake --build build-all --config Release
 ```
 
-`-DMCM_CPP_COMPILES=ON` enables only the C++ modules named in `modules/COMPILES.txt` (one module directory per line). Dynamic modules are written to a `modules` folder next to the server binaries. A module built against a different core API major version or toolchain is refused when the server starts.
+Dynamic modules are written to a `modules` folder next to the server binaries. A module built against a different core API major version or toolchain is refused when the server starts.
 
 `modules/mod-lab`, `modules/mod-probe` and `modules/mod-real` are development and test modules; they are not needed for a normal server.
 
@@ -100,7 +102,7 @@ On Linux use `--os linux` (no `--vcpkg-dir`) and `bash tools/testlab_pipeline/se
 Which world (`--selection`):
 - `all` (default): every module, the full Tortoise-style world. Pick this unless you have a reason not to.
 - `rows`: the core and the rows engine only; the smallest build that still runs the rows package. Without the dungeon and raid modules the upstream C++ instance scripts bind on 23 maps (script_name in map_template) and the rows gated on them stay silent; use `all` (the default) to play that content.
-- `both`: the rows engine plus the C++ compatibility list of the scripts (Windows).
+- `both`: combined: every C++ module, plus database rows for what has no module or is switched off (`--modules-off`).
 
 Where the data comes from: the database repository carries the complete converted world as plain SQL files (`sql/base/world`, one file per table; derived from Tortoise WoW data converted for vmangos) together with the vmangos base of the other three databases. The default install (`--world-source repo`) only loads SQL: nothing is downloaded and nothing is converted on your machine. Later data fixes are ordinary SQL updates in `sql/database_updates`. `--world-source dump --world-dump <file>` loads a converted world dump of your own. The installer never creates the database server and asks before touching a database that already holds tables.
 

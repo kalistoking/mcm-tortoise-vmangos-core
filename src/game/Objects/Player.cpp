@@ -58,10 +58,11 @@
 #include "GuildMgr.h"
 #include "Pet.h"
 #include "Util.h"
+#include "Utilities/Random.h"
+#include "TemporarySummon.h"
 #include "Transport.h"
 #include "Weather.h"
 #include "BattleGround.h"
-#include "BattleGroundAV.h"
 #include "BattleGroundMgr.h"
 #include "Chat.h"
 #include "Database/DatabaseImpl.h"
@@ -71,14 +72,13 @@
 #include "SocialMgr.h"
 #include "TradeData.h"
 #include "Mail.h"
+#include "PlayerAI.h"
 #include "WaypointMovementGenerator.h"
 #include "GMTicketMgr.h"
 #include "MasterPlayer.h"
 #include "MovementPacketSender.h"
 #include "ZoneScript.h"
 #include "ZoneScriptMgr.h"
-#include "PlayerBotMgr.h"
-#include "PlayerBotAI.h"
 #include "AccountMgr.h"
 #include "Anticheat.h"
 #include "MovementBroadcaster.h"
@@ -86,8 +86,6 @@
 #include "CharacterDatabaseCache.h"
 #include "GameEventMgr.h"
 #include "ScriptObjects.h"
-#include "world/scourge_invasion.h"
-#include "world/world_event_wareffort.h"
 
 #include <climits>
 #include "Mcm/McmHookCall.h"
@@ -2290,7 +2288,6 @@ void Player::AddToWorld()
         if (m_items[i])
             m_items[i]->AddToWorld();
     }
-    sPlayerBotMgr.OnPlayerInWorld(this);
 }
 
 void Player::RemoveFromWorld()
@@ -7652,19 +7649,17 @@ void Player::CastItemCombatSpell(Unit* Target, WeaponAttackType attType, float c
                 else
                     CastSpell(Target, spellInfo->Id, true, item);
 
-                // rogue talents can keep a poison charge
                 float consumeChance = 100.0f;
                 ApplySpellMod(spellInfo->Id, SPELLMOD_CHANCE_TO_NOT_CONSUME, consumeChance);
-                if (consumeChance == 100.0f && spellInfo->IsFitToFamily(SPELLFAMILY_ROGUE, uint64(268558336)))
+                if (McmHookWanted(MCM_HOOK_CHARGE_CONSUME_CHANCE))
                 {
-                    for (uint32 auraId : { 52520, 52519, 52518 })
-                    {
-                        if (Aura* aura = GetAura(auraId, EFFECT_INDEX_1))
-                        {
-                            consumeChance += aura->GetModifier()->m_amount;
-                            break;
-                        }
-                    }
+                    McmHookChargeConsumeChance hook;
+                    McmHookInit(hook, MCM_HOOK_CHARGE_CONSUME_CHANCE);
+                    hook.player = this;
+                    hook.spell_info = spellInfo;
+                    hook.chance = consumeChance;
+                    McmFireHook(hook);
+                    consumeChance = hook.chance;
                 }
 
                 if (roll_chance_f(std::max(0.0f, std::min(100.0f, consumeChance))))
@@ -7729,7 +7724,7 @@ void Player::CastItemUseSpell(Item* item, SpellCastTargets const& targets)
         RemoveAurasWithInterruptFlags(AURA_INTERRUPT_ITEM_USE_CANCELS, 0, false, spellInfo->HasAttribute(SPELL_ATTR_EX_ALLOW_WHILE_STEALTHED));
 
         Spell* spell = new Spell(this, spellInfo, (count > 0));
-        spell->SetClientStarted(!IsBot());
+        spell->SetClientStarted(true);
         spell->SetCastItem(item);
         spell->prepare(targets);
 
@@ -8505,34 +8500,6 @@ void Player::SendInitWorldStates(uint32 zoneid) const
     packet->mapId = mapId;
     packet->zoneId = zoneid;
 
-    // Scourge Invasion - Patch 1.11
-    if (sGameEventMgr.IsActiveEvent(GAME_EVENT_SCOURGE_INVASION))
-    {
-        int victories = sObjectMgr.GetSavedVariable(VARIABLE_SI_ATTACK_COUNT);
-        int remainingAzshara = sObjectMgr.GetSavedVariable(VARIABLE_SI_AZSHARA_REMAINING);
-        int remainingBlastedLands = sObjectMgr.GetSavedVariable(VARIABLE_SI_BLASTED_LANDS_REMAINING);
-        int remainingBurningSteppes = sObjectMgr.GetSavedVariable(VARIABLE_SI_BURNING_STEPPES_REMAINING);
-        int remainingEasternPlaguelands = sObjectMgr.GetSavedVariable(VARIABLE_SI_EASTERN_PLAGUELANDS_REMAINING);
-        int remainingTanaris = sObjectMgr.GetSavedVariable(VARIABLE_SI_TANARIS_REMAINING);
-        int remainingWinterspring = sObjectMgr.GetSavedVariable(VARIABLE_SI_WINTERSPRING_REMAINING);
-
-        packet->AddWorldState(WS_SI_AZSHARA_INVADED,             remainingAzshara > 0 ? 1 : 0);
-        packet->AddWorldState(WS_SI_BLASTED_LANDS_INVADED,       remainingBlastedLands > 0 ? 1 : 0);
-        packet->AddWorldState(WS_SI_BURNING_STEPPES_INVADED,     remainingBurningSteppes > 0 ? 1 : 0);
-        packet->AddWorldState(WS_SI_EASTERN_PLAGUELANDS_INVADED, remainingEasternPlaguelands > 0 ? 1 : 0);
-        packet->AddWorldState(WS_SI_TANARIS_INVADED,             remainingTanaris > 0 ? 1 : 0);
-        packet->AddWorldState(WS_SI_WINTERSPRING_INVADED,        remainingWinterspring > 0 ? 1 : 0);
-
-        // Battles & remaining necropolisses
-        packet->AddWorldState(WS_SI_BATTLES_WON,               victories);
-        packet->AddWorldState(WS_SI_AZSHARA_REMAINING,         remainingAzshara);
-        packet->AddWorldState(WS_SI_BLASTED_LANDS_REMAINING,   remainingBlastedLands);
-        packet->AddWorldState(WS_SI_BURNING_STEPPES_REMAINING, remainingBurningSteppes);
-        packet->AddWorldState(WS_SI_PLAGUELANDS_REMAINING,     remainingEasternPlaguelands);
-        packet->AddWorldState(WS_SI_TANARIS_REMAINING,         remainingTanaris);
-        packet->AddWorldState(WS_SI_WINTERSPRING_REMAINING,    remainingWinterspring);
-    }
-
     for (auto const& itr : def_world_states)
         packet->AddWorldState(itr.first, itr.second);
 
@@ -8548,9 +8515,16 @@ void Player::SendInitWorldStates(uint32 zoneid) const
             break;
     }
 
-    // Ahn'Qiraj War Effort
-    if (sGameEventMgr.IsActiveEvent(EVENT_WAR_EFFORT))
-        BuildWarEffortWorldStates(packet->states);
+    // a module may add its own world states (MCM_HOOK_PLAYER_WORLD_STATES, Mcm/McmHooks.h)
+    if (McmHookWanted(MCM_HOOK_PLAYER_WORLD_STATES))
+    {
+        McmHookPlayerWorldStates mcmHook;
+        McmHookInit(mcmHook, MCM_HOOK_PLAYER_WORLD_STATES);
+        mcmHook.player = const_cast<Player*>(this);
+        mcmHook.zone_id = zoneid;
+        mcmHook.states = &packet->states;
+        McmFireHook(mcmHook);
+    }
 
     GetSession()->SendPacket(std::move(packet));
 }
@@ -13676,8 +13650,8 @@ void Player::RewardQuest(Quest const* pQuest, uint32 reward, WorldObject* questE
     RemoveTimedQuest(questId);
 
     if (BattleGround* bg = GetBattleGround())
-        if ((bg->GetTypeID() == BATTLEGROUND_AV) && (questEnder->GetTypeId() == TYPEID_UNIT))
-            ((BattleGroundAV*)bg)->HandleQuestComplete(questEnder->ToUnit(), pQuest->GetQuestId(), this);
+        if (questEnder->GetTypeId() == TYPEID_UNIT)
+            bg->HandleQuestComplete(questEnder->ToUnit(), pQuest->GetQuestId(), this);
 
     if (pQuest->GetRewChoiceItemsCount() > 0)
     {
@@ -15241,7 +15215,7 @@ bool Player::LoadFromDB(ObjectGuid guid, SqlQueryHolder* holder)
 
     // check if the character's account in the db and the logged in account match.
     // player should be able to load/delete character only with correct account!
-    if (!IsBot() && dbAccountId != GetSession()->GetAccountId())
+    if (dbAccountId != GetSession()->GetAccountId())
     {
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "%s loading from wrong account (is: %u, should be: %u)",
                       guid.GetString().c_str(), GetSession()->GetAccountId(), dbAccountId);
@@ -15483,9 +15457,6 @@ bool Player::LoadFromDB(ObjectGuid guid, SqlQueryHolder* holder)
             SetMap(sMapMgr.CreateMap(GetMapId(), this));
         }
     }
-
-    if (PlayerBotEntry* e = GetSession()->GetBot())
-        e->ai->BeforeAddToMap(this);
 
     // player bounded instance saves loaded in _LoadBoundInstances, group versions at group loading
     DungeonPersistentState* state = GetBoundInstanceSaveForSelfOrGroup(GetMapId());
@@ -21954,25 +21925,14 @@ void Player::RemoveAI()
 
 void Player::RemoveTemporaryAI()
 {
-    PlayerBotEntry* pBot = GetSession()->GetBot();
-
-    if (!pBot || (pBot->ai.get() != AI()))
-        RemoveAI();
-
-    if (pBot && (pBot->ai.get() != AI()))
-        SetAI(pBot->ai.get());
+    RemoveAI();
 }
 
 void Player::SetControlledBy(Unit* pWho)
 {
     if (m_AI)
     {
-        PlayerBotEntry* pBot = GetSession()->GetBot();
-
-        // Careful not to delete bot ai
-        if (!pBot || (pBot->ai.get() != m_AI))
-            delete m_AI;
-
+        delete m_AI;
         m_AI = nullptr;
     }
     m_AI = new PlayerControlledAI(this, pWho);
@@ -22020,9 +21980,9 @@ void Player::RemoveTransmogsToItem(uint32 itemId)
 
 bool Player::ApplyRaceChange(uint8 newRace, uint8 newGender, uint32 playerBytes, uint32 playerBytes2)
 {
-    if (IsSavingDisabled() || IsBot())
+    if (IsSavingDisabled())
     {
-        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Cannot change race of bot or temporary character!");
+        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Cannot change race of a temporary character!");
         return false;
     }
 

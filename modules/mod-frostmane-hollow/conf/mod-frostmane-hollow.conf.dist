@@ -5,8 +5,16 @@
 [ModuleConf]
 
 # mod-frostmane-hollow.Enable
-#     Register Frostmane Hollow's scripts -- Hailar the Frigid's lines and the ritualists channelling at him. When 0 the module registers nothing: the
-#     world database still names the scripts, and Frostmane Hollow runs as with no module at all --
-#     Hailar and the ritualists on EventAI, their rows alone.
+#     Register Frostmane Hollow's scripts -- Hailar the Frigid's lines and the ritualists channelling at him.
+#     1: the module is on. 0: the module is disabled, its content is gone.
+#     On an installed server change it with tools/testlab_pipeline/module_state.py
+#     (--set mod-frostmane-hollow=disabled|on|rows), which also changes the world data,
+#     and restart the server once.
 #     Default: 1
 mod-frostmane-hollow.Enable = 1
+
+# mod-frostmane-hollow.Cpp
+#     1: the module's creature, instance, gossip and object scripts run in C++.
+#     0: its C++ is off and the module's database rows run them; the content stays.
+#     Change it with module_state.py (--set mod-frostmane-hollow=rows|on), then restart once.
+mod-frostmane-hollow.Cpp = 1

@@ -53,7 +53,7 @@ database repository, which must be checked out too.
 1. Check out the core and the database repository (siblings or below the install root).
 2. Write the config. Run from the core root (Python 3, no packages needed):
    `python tools/testlab_pipeline/make_config.py --os windows --root <install-root> --client-dir <client-dir> --vcpkg-dir <vcpkg-dir> --db-user <user> --out testlab.config.json`
-   Other flags: `--selection all|rows|cpp|mcm|both`, `--modules-off a,b`, `--bots`, `--bots-dir`, `--bots-repo-url`, `--bots-ref`,
+   Other flags: `--selection all|rows|cpp|mcm|both` (`mcm` is not supported), `--modules-off a,b`, `--bots`, `--bots-dir`, `--bots-repo-url`, `--bots-ref`,
    `--data-source`, `--data-source-mode copy|link`, `--source-dir <core-checkout>` and `--db-repo-dir <db-checkout>` (required when a checkout is not
    at `<install-root>/core` / `<install-root>/db`; the preflight error is `source.dir does not exist
    and source.repo_url is empty`), `--db-host`, `--db-port`, `--mysql`, `--mysqldump`,

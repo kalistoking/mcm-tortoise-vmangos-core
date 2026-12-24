@@ -646,12 +646,11 @@ struct boss_victor_nefariusAI : ScriptedAI
 
 CreatureAI* GetAI_boss_victor_nefarius(Creature* creature)
 {
-    if (creature->GetMapId() == 469) //BWL
-        return new boss_victor_nefariusAI(creature);
+    // Outside Blackwing Lair the creature belongs to the instance that summons him.
+    if (creature->GetMapId() != 469)
+        return nullptr;
 
-    // UBRS
-    creature->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
-    return new NullCreatureAI(creature);
+    return new boss_victor_nefariusAI(creature);
 }
 
 bool GossipHello_boss_victor_nefarius(Player* pPlayer, Creature* pCreature)

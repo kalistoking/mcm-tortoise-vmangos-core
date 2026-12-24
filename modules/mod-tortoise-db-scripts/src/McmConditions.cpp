@@ -32,7 +32,7 @@
 #include "LocalClock.h"
 #include "SpellAuras.h"
 #include "InstanceData.h"
-#include "HardcodedEvents.h"
+#include "tortoise_db_scripts_ids.h"
 #include "World.h"
 #include "BattleGround.h"
 #include "CreatureGroups.h"

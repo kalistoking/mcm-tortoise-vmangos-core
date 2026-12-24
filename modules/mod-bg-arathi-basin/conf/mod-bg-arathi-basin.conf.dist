@@ -1,0 +1,11 @@
+###################################################################################################
+# mod-bg-arathi-basin module configuration
+###################################################################################################
+
+[ModuleConf]
+
+# mod-bg-arathi-basin.Enable
+#     Register Arathi Basin (battleground type 3, map 529). When 0 the battleground does not exist
+#     on the server: its battleground_template row is skipped and nobody can queue.
+#     Default: 1
+mod-bg-arathi-basin.Enable = 1

@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_ironforge
 {
@@ -18,6 +19,9 @@ void Addmod_zone_ironforgeScripts()
         sLog.outString("[mod-zone-ironforge] disabled by mod-zone-ironforge.Enable -- no script registered");
         return;
     }
-    mod_zone_ironforge::AddSC_ironforge();
+    if (ModuleCppEnabled("mod-zone-ironforge"))
+    {
+        mod_zone_ironforge::AddSC_ironforge();
+    }
     sLog.outString("[mod-zone-ironforge] Ironforge's scripts registered from the module");
 }

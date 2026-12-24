@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_blasted_lands
 {
@@ -18,6 +19,9 @@ void Addmod_zone_blasted_landsScripts()
         sLog.outString("[mod-zone-blasted-lands] disabled by mod-zone-blasted-lands.Enable -- no script registered");
         return;
     }
-    mod_zone_blasted_lands::AddSC_blasted_lands();
+    if (ModuleCppEnabled("mod-zone-blasted-lands"))
+    {
+        mod_zone_blasted_lands::AddSC_blasted_lands();
+    }
     sLog.outString("[mod-zone-blasted-lands] Blasted Lands's scripts registered from the module");
 }

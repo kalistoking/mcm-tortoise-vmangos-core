@@ -3,6 +3,7 @@
 // period and acts on its ticks.
 #include "scriptPCH.h"
 #include "stratholme.h"
+#include "ModuleCpp.h"
 
 namespace mod_stratholme
 {
@@ -212,11 +213,14 @@ void AddSC_stratholme_aurius_phantoms()
 {
     Script* newscript;
 
-    newscript = new Script;
-    newscript->Name = "npc_Aurius";
-    newscript->GetAI = &GetAI_npc_aurius;
-    newscript->pQuestRewardedNPC = &QuestComplete_npc_aurius;
-    newscript->RegisterSelf();
+    if (ModuleCppEnabled("mod-stratholme"))
+    {
+        newscript = new Script;
+        newscript->Name = "npc_Aurius";
+        newscript->GetAI = &GetAI_npc_aurius;
+        newscript->pQuestRewardedNPC = &QuestComplete_npc_aurius;
+        newscript->RegisterSelf();
+    }
 
     newscript = new Script;
     newscript->Name = "spell_haunting_phantoms";

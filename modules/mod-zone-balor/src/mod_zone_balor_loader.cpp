@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_balor
 {
@@ -18,6 +19,9 @@ void Addmod_zone_balorScripts()
         sLog.outString("[mod-zone-balor] disabled by mod-zone-balor.Enable -- no script registered");
         return;
     }
-    mod_zone_balor::AddSC_balor();
+    if (ModuleCppEnabled("mod-zone-balor"))
+    {
+        mod_zone_balor::AddSC_balor();
+    }
     sLog.outString("[mod-zone-balor] Balor's scripts registered from the module");
 }

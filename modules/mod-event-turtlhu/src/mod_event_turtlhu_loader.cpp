@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_event_turtlhu
 {
@@ -18,6 +19,9 @@ void Addmod_event_turtlhuScripts()
         sLog.outString("[mod-event-turtlhu] disabled by mod-event-turtlhu.Enable -- no script registered");
         return;
     }
-    mod_event_turtlhu::AddSC_boss_turtlhu();
+    if (ModuleCppEnabled("mod-event-turtlhu"))
+    {
+        mod_event_turtlhu::AddSC_boss_turtlhu();
+    }
     sLog.outString("[mod-event-turtlhu] Turtlhu's scripts registered from the module");
 }

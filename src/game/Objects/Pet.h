@@ -152,7 +152,7 @@ class Pet : public Creature
         void RemoveFromWorld() override;
 
         PetType GetPetType() const { return m_petType; }
-        PetType getPetType() const { return m_petType; }
+        PetType getPetType() const;                        // out of line: exported to modules
         void SetPetType(PetType type) { m_petType = type; }
         bool IsControlled() const { return GetPetType() == SUMMON_PET || GetPetType() == HUNTER_PET; }
         bool IsTemporarySummoned() const { return m_duration > 0; }

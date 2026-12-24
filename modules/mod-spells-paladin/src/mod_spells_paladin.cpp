@@ -10,6 +10,8 @@
 #include "Player.h"
 #include "SpellClassMask.h"
 #include <cmath>
+#include "ScriptObjects.h"
+#include "Mcm/McmHooks.h"
 
 namespace mod_spells_paladin
 {
@@ -611,6 +613,19 @@ struct spell_paladin_judgement : public SpellScript
 // Tortoise spell_paladin.cpp:580
 struct spell_paladin_conviction_seals : public AuraScript
 {
+    // Seal of Command hands over to the seal twisting helper when it runs out by itself
+    void OnAfterApply(Aura* aura, bool apply) override
+    {
+        if (aura->GetModifier()->m_auraname != SPELL_AURA_PROC_TRIGGER_SPELL)
+            return;
+
+        Unit* target = aura->GetTarget();
+        if (apply)
+            target->RemoveAurasDueToSpell(33006);
+        else if (aura->GetRemoveMode() == AURA_REMOVE_BY_DEFAULT)
+            target->AddAura(33006, ADD_AURA_POSITIVE, target);
+    }
+
     optional<SpellProcEventTriggerCheck> OnCheckProc(Unit const* /*owner*/, Unit* /*victim*/, SpellAuraHolder* holder, SpellEntry const* procSpell, uint32 /*procFlag*/, uint32 /*procExtra*/, WeaponAttackType /*attType*/, bool /*isVictim*/) override
     {
         if (!procSpell || (procSpell->Id != SPELL_PALADIN_CONVICTION_PROC_1 && procSpell->Id != SPELL_PALADIN_CONVICTION_PROC_2))
@@ -1141,6 +1156,27 @@ struct spell_paladin_shield_specialization : public AuraScript
 } // namespace mod_spells_paladin
 
 // Tortoise spell_paladin.cpp:1084 (AddSC_paladin_spell_scripts)
+namespace
+{
+// Vindication never lands on world bosses.
+class PaladinWorldBossImmunity : public WorldScript
+{
+public:
+    PaladinWorldBossImmunity() : WorldScript("mod-spells-paladin_PaladinWorldBossImmunity") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args || id != MCM_HOOK_WORLD_BOSS_IMMUNE || args->size < sizeof(McmHookWorldBossImmune))
+            return false;
+        auto* h = static_cast<McmHookWorldBossImmune*>(const_cast<McmHookArgs*>(args));
+        SpellEntry const* spell = static_cast<SpellEntry const*>(h->spell);
+        if (spell->Id == 67 || spell->Id == 26017 || spell->Id == 26018)
+            h->immune = 1;
+        return true;
+    }
+};
+}
+
 void Addmod_spells_paladinScripts()
 {
     using namespace mod_spells_paladin;
@@ -1180,5 +1216,7 @@ void Addmod_spells_paladinScripts()
     RegisterSpellScript("spell_paladin_reckoning", &GetSpellScript<spell_paladin_reckoning>);
     RegisterAuraScript("spell_paladin_improved_devotion_aura", &GetAuraScript<spell_paladin_improved_devotion_aura>);
     RegisterAuraScript("spell_paladin_shield_specialization", &GetAuraScript<spell_paladin_shield_specialization>);
+    McmWantHook(MCM_HOOK_WORLD_BOSS_IMMUNE);
+    new PaladinWorldBossImmunity();
     sLog.outString("[mod-spells-paladin] Tortoise paladin spell scripts registered from the module");
 }

@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zone_thunder_bluff
 {
@@ -18,6 +19,9 @@ void Addmod_zone_thunder_bluffScripts()
         sLog.outString("[mod-zone-thunder-bluff] disabled by mod-zone-thunder-bluff.Enable -- no script registered");
         return;
     }
-    mod_zone_thunder_bluff::AddSC_thunder_bluff();
+    if (ModuleCppEnabled("mod-zone-thunder-bluff"))
+    {
+        mod_zone_thunder_bluff::AddSC_thunder_bluff();
+    }
     sLog.outString("[mod-zone-thunder-bluff] Thunder Bluff's scripts registered from the module");
 }

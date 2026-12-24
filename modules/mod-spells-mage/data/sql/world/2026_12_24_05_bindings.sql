@@ -1,0 +1,22 @@
+-- Script bindings of this module that every installation needs.
+UPDATE `spell_template` SET `script_name` = 'spell_mage_amplify_dampen_magic' WHERE `script_name` = '' AND `entry` IN (604, 1008);
+UPDATE `spell_template` SET `script_name` = 'spell_mage_amplify_dampen_magic_aura' WHERE `script_name` = '' AND `entry` IN (8450, 8451, 8455, 10169);
+UPDATE `spell_template` SET `script_name` = 'spell_mage_arcane_instability' WHERE `script_name` = '' AND `entry` IN (15058, 15059, 15060);
+UPDATE `spell_template` SET `script_name` = 'spell_mage_arcane_meditation' WHERE `script_name` = '' AND `entry` IN (18462, 18463, 18464);
+UPDATE `spell_template` SET `script_name` = 'spell_mage_arcane_missiles' WHERE `script_name` = '' AND `entry` IN (5143, 5144, 5145, 8416, 8417, 10211, 10212, 15735, 15790, 22272, 25345, 51184);
+UPDATE `spell_template` SET `script_name` = 'spell_mage_arcane_power' WHERE `script_name` = '' AND `entry` IN (12042);
+UPDATE `spell_template` SET `script_name` = 'spell_mage_arcane_rupture' WHERE `script_name` = '' AND `entry` IN (51949, 51950, 51951, 51952, 51953, 51954);
+UPDATE `spell_template` SET `script_name` = 'spell_mage_arcane_rupture_buff' WHERE `script_name` = '' AND `entry` IN (52502);
+UPDATE `spell_template` SET `script_name` = 'spell_mage_brilliance_aura' WHERE `script_name` = '' AND `entry` IN (45408);
+UPDATE `spell_template` SET `script_name` = 'spell_mage_clear_resist_state' WHERE `script_name` = '' AND `entry` IN (51933, 51934, 51935, 51936);
+UPDATE `spell_template` SET `script_name` = 'spell_mage_combustion' WHERE `script_name` = '' AND `entry` IN (11129);
+UPDATE `spell_template` SET `script_name` = 'spell_mage_evocation' WHERE `script_name` = '' AND `entry` IN (12051);
+UPDATE `spell_template` SET `script_name` = 'spell_mage_flash_freeze' WHERE `script_name` = '' AND `entry` IN (51999, 52501);
+UPDATE `spell_template` SET `script_name` = 'spell_mage_icicles' WHERE `script_name` = '' AND `entry` IN (51991, 51995, 51997, 52516);
+UPDATE `spell_template` SET `script_name` = 'spell_mage_icicles_root' WHERE `script_name` = '' AND `entry` IN (51993);
+UPDATE `spell_template` SET `script_name` = 'spell_mage_improved_blizzard' WHERE `script_name` = '' AND `entry` IN (11185, 12487, 12488);
+UPDATE `spell_template` SET `script_name` = 'spell_mage_magic_absorption' WHERE `script_name` = '' AND `entry` IN (29441, 29444, 29445, 29446, 29447);
+UPDATE `spell_template` SET `script_name` = 'spell_mage_magic_attunement' WHERE `script_name` = '' AND `entry` IN (11247);
+UPDATE `spell_template` SET `script_name` = 'spell_mage_mana_shield' WHERE `script_name` = '' AND `entry` IN (1463, 8494, 8495, 10191, 10192, 10193, 17740, 17741);
+UPDATE `spell_template` SET `script_name` = 'spell_mage_master_of_elements' WHERE `script_name` = '' AND `entry` IN (29074, 29075, 29076);
+UPDATE `spell_template` SET `script_name` = 'spell_mage_resonance_cascade' WHERE `script_name` = '' AND `entry` IN (51262, 51987, 51988, 51989, 51990);

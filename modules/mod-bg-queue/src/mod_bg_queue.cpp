@@ -39,7 +39,7 @@ namespace
 
     bool IsOpenType(BattleGroundTypeId type)
     {
-        if (type >= MAX_BUILTIN_BATTLEGROUND_TYPE_ID && !BattleGroundMgr::IsRegisteredBattleGroundType(type))
+        if (!BattleGroundMgr::IsRegisteredBattleGroundType(type))
             return false;
         return sBattleGroundMgr.GetBattleGroundTemplate(type) != nullptr;
     }

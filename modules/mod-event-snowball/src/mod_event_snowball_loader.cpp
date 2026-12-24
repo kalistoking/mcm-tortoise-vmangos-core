@@ -4,6 +4,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_event_snowball
 {
@@ -18,6 +19,9 @@ void Addmod_event_snowballScripts()
         sLog.outString("[mod-event-snowball] disabled by mod-event-snowball.Enable -- no script registered");
         return;
     }
-    mod_event_snowball::AddSC_boss_xmas_wolf();
+    if (ModuleCppEnabled("mod-event-snowball"))
+    {
+        mod_event_snowball::AddSC_boss_xmas_wolf();
+    }
     sLog.outString("[mod-event-snowball] Snowball's scripts registered from the module");
 }

@@ -3,6 +3,7 @@
 #include "scriptPCH.h"
 #include "temple_of_ahnqiraj.h"
 #include <cstdint>
+#include "ModuleCpp.h"
 
 namespace mod_temple_of_ahnqiraj
 {
@@ -253,20 +254,23 @@ void AddSC_temple_of_ahnqiraj_ouro_mounds()
 {
     Script* pNewScript;
 
-    pNewScript = new Script;
-    pNewScript->Name = "npc_ouro_spawner";
-    pNewScript->GetAI = &GetAI_npc_ouro_spawner;
-    pNewScript->RegisterSelf();
+    if (ModuleCppEnabled("mod-temple-of-ahnqiraj"))
+    {
+        pNewScript = new Script;
+        pNewScript->Name = "npc_ouro_spawner";
+        pNewScript->GetAI = &GetAI_npc_ouro_spawner;
+        pNewScript->RegisterSelf();
 
-    pNewScript = new Script;
-    pNewScript->Name = "npc_dirt_mound";
-    pNewScript->GetAI = &GetAI_npc_dirt_mound;
-    pNewScript->RegisterSelf();
+        pNewScript = new Script;
+        pNewScript->Name = "npc_dirt_mound";
+        pNewScript->GetAI = &GetAI_npc_dirt_mound;
+        pNewScript->RegisterSelf();
 
-    pNewScript = new Script;
-    pNewScript->Name = "npc_ouro_scarab";
-    pNewScript->GetAI = &GetAI_npc_ouro_scarab;
-    pNewScript->RegisterSelf();
+        pNewScript = new Script;
+        pNewScript->Name = "npc_ouro_scarab";
+        pNewScript->GetAI = &GetAI_npc_ouro_scarab;
+        pNewScript->RegisterSelf();
+    }
 
     pNewScript = new Script;
     pNewScript->Name = "go_sandworm_base";

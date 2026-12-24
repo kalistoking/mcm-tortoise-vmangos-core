@@ -5,6 +5,7 @@
 // core's ScriptLoader, named by no row) was removed.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_stratholme
 {
@@ -32,19 +33,22 @@ void Addmod_stratholmeScripts()
         sLog.outString("[mod-stratholme] disabled by mod-stratholme.Enable -- no script registered");
         return;
     }
-    mod_stratholme::AddSC_boss_atiesh();
-    mod_stratholme::AddSC_boss_cannon_master_willey();
-    mod_stratholme::AddSC_boss_magistrate_barthilas();
-    mod_stratholme::AddSC_boss_maleki_the_pallid();
-    mod_stratholme::AddSC_boss_nerubenkan();
-    mod_stratholme::AddSC_boss_postmaster_malown();
-    mod_stratholme::AddSC_boss_ramstein_the_gorger();
-    mod_stratholme::AddSC_boss_timmy_the_cruel();
-    mod_stratholme::AddSC_stratholme();
-    mod_stratholme::AddSC_boss_dathrohan_balnazzar();
-    mod_stratholme::AddSC_boss_baroness_anastari();
-    mod_stratholme::AddSC_boss_sc_attunement();
-    mod_stratholme::AddSC_instance_stratholme();
+    if (ModuleCppEnabled("mod-stratholme"))
+    {
+        mod_stratholme::AddSC_boss_atiesh();
+        mod_stratholme::AddSC_boss_cannon_master_willey();
+        mod_stratholme::AddSC_boss_magistrate_barthilas();
+        mod_stratholme::AddSC_boss_maleki_the_pallid();
+        mod_stratholme::AddSC_boss_nerubenkan();
+        mod_stratholme::AddSC_boss_postmaster_malown();
+        mod_stratholme::AddSC_boss_ramstein_the_gorger();
+        mod_stratholme::AddSC_boss_timmy_the_cruel();
+        mod_stratholme::AddSC_stratholme();
+        mod_stratholme::AddSC_boss_dathrohan_balnazzar();
+        mod_stratholme::AddSC_boss_baroness_anastari();
+        mod_stratholme::AddSC_boss_sc_attunement();
+        mod_stratholme::AddSC_instance_stratholme();
+    }
     mod_stratholme::AddSC_stratholme_aurius_phantoms();
     sLog.outString("[mod-stratholme] Stratholme's scripts registered from the module");
 }

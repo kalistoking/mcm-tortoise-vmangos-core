@@ -1,0 +1,3 @@
+# Scripts with no rows form: registered with the C++ switch off too, so rows keeps their script names.
+go_dusty_rug
+go_helcular_s_grave

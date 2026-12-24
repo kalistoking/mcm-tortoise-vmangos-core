@@ -64,10 +64,10 @@ def build(args):
     for m in off:
         if not MODULE_RE.match(m):
             raise ConfigError("modules-off entry is not a module folder name: " + m)
-    if off and args.selection != "all":
-        raise ConfigError("--modules-off is used only with --selection all")
+    if off and args.selection not in ("all", "cpp", "both"):
+        raise ConfigError("--modules-off is used only with --selection all, cpp or both")
     if args.world_source in ("repo", "dump") and (
-            args.selection in ("cpp", "mcm") or (args.selection == "all" and "mod-tortoise-db-scripts" in off)):
+            args.selection == "mcm" or "mod-tortoise-db-scripts" in off):
         raise ConfigError("The rows package needs mod-tortoise-db-scripts (it registers the condition types, target types and script commands the package uses). Use selection all, rows or both without modules.off for it, or world source stock (a database repository without the converted world).")
     if not args.root:
         raise ConfigError("--root is required")
@@ -131,8 +131,8 @@ def build(args):
 def parser():
     p = argparse.ArgumentParser(description="Write a testlab.config.json (never a password; the installers read MCM_DB_PASSWORD).")
     p.add_argument("--os", choices=("windows", "linux"), required=True)
-    p.add_argument("--selection", default="all", help="all|rows|cpp|mcm|both (default all; supported worlds: all and rows)")
-    p.add_argument("--modules-off", default="", help="comma list of module folder names, selection all only")
+    p.add_argument("--selection", default="all", help="all|rows|cpp|mcm|both (default all; supported: all and rows; mcm is not supported)")
+    p.add_argument("--modules-off", default="", help="comma list of module folder names, selections all, cpp and both")
     p.add_argument("--bots", default="off", help="off|static|dynamic")
     p.add_argument("--bots-dir", default="", help="an existing TortoiseBots checkout; empty = the installer clones and updates <root>/TortoiseBots")
     p.add_argument("--bots-repo-url", default="", help="repository for that clone (default: the one in the example config)")

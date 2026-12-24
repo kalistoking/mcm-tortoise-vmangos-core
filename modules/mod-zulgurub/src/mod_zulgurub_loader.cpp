@@ -3,6 +3,7 @@
 // the world database gives it.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_zulgurub
 {
@@ -37,26 +38,38 @@ void Addmod_zulgurubScripts()
         sLog.outString("[mod-zulgurub] disabled by mod-zulgurub.Enable -- no script registered");
         return;
     }
-    mod_zulgurub::AddSC_boss_gahzranka();
-    mod_zulgurub::AddSC_boss_venoxis();
-    mod_zulgurub::AddSC_zulgurub_bat_rider();
-    mod_zulgurub::AddSC_zulgurub_gong();
-    mod_zulgurub::AddSC_zg_trash();
-    mod_zulgurub::AddSC_boss_jeklik();
-    mod_zulgurub::AddSC_zulgurub_brazier_tablets();
-    mod_zulgurub::AddSC_zulgurub_shade_of_jindo();
-    mod_zulgurub::AddSC_zulgurub_ohgan();
-    mod_zulgurub::AddSC_boss_arlokk();
+    if (ModuleCppEnabled("mod-zulgurub"))
+    {
+        mod_zulgurub::AddSC_boss_gahzranka();
+        mod_zulgurub::AddSC_boss_venoxis();
+        mod_zulgurub::AddSC_zulgurub_bat_rider();
+        mod_zulgurub::AddSC_zulgurub_gong();
+        mod_zulgurub::AddSC_zg_trash();
+        mod_zulgurub::AddSC_boss_jeklik();
+        mod_zulgurub::AddSC_zulgurub_brazier_tablets();
+        mod_zulgurub::AddSC_zulgurub_shade_of_jindo();
+        mod_zulgurub::AddSC_zulgurub_ohgan();
+        mod_zulgurub::AddSC_boss_arlokk();
+    }
     //mod_zulgurub::AddSC_boss_grilek();
-    mod_zulgurub::AddSC_boss_hakkar();
+    if (ModuleCppEnabled("mod-zulgurub"))
+    {
+        mod_zulgurub::AddSC_boss_hakkar();
+    }
     //mod_zulgurub::AddSC_boss_hazzarah();
-    mod_zulgurub::AddSC_boss_jindo();
-    mod_zulgurub::AddSC_boss_mandokir();
-    mod_zulgurub::AddSC_boss_marli();
-    mod_zulgurub::AddSC_boss_renataki();
-    mod_zulgurub::AddSC_boss_thekal();
+    if (ModuleCppEnabled("mod-zulgurub"))
+    {
+        mod_zulgurub::AddSC_boss_jindo();
+        mod_zulgurub::AddSC_boss_mandokir();
+        mod_zulgurub::AddSC_boss_marli();
+        mod_zulgurub::AddSC_boss_renataki();
+        mod_zulgurub::AddSC_boss_thekal();
+    }
     //mod_zulgurub::AddSC_boss_wushoolay();
-    mod_zulgurub::AddSC_instance_zulgurub();
-    mod_zulgurub::AddSC_zulgurub_pile_dechets();
+    if (ModuleCppEnabled("mod-zulgurub"))
+    {
+        mod_zulgurub::AddSC_instance_zulgurub();
+        mod_zulgurub::AddSC_zulgurub_pile_dechets();
+    }
     sLog.outString("[mod-zulgurub] Zulgurub's scripts registered from the module");
 }

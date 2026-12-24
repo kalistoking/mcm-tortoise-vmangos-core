@@ -94,7 +94,7 @@ struct AuctionEntry
 
 struct AuctionHouseClientQuery
 {
-    uint32 accountId;
+    uint32 sessionGuid;
     std::wstring wsearchedname;
     uint8 levelmin;
     uint8 levelmax;

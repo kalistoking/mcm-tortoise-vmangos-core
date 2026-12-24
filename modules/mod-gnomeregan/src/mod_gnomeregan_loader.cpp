@@ -4,6 +4,7 @@
 // script and the world database's rows run in their place.
 #include "scriptPCH.h"
 #include "Config/Config.h"
+#include "ModuleCpp.h"
 
 namespace mod_gnomeregan
 {
@@ -21,9 +22,12 @@ void Addmod_gnomereganScripts()
         sLog.outString("[mod-gnomeregan] disabled by mod-gnomeregan.Enable -- no script registered");
         return;
     }
-    mod_gnomeregan::AddSC_gnomeregan_punchograph();
-    mod_gnomeregan::AddSC_gnomeregan();
-    mod_gnomeregan::AddSC_boss_thermaplugg();
-    mod_gnomeregan::AddSC_instance_gnomeregan();
+    if (ModuleCppEnabled("mod-gnomeregan"))
+    {
+        mod_gnomeregan::AddSC_gnomeregan_punchograph();
+        mod_gnomeregan::AddSC_gnomeregan();
+        mod_gnomeregan::AddSC_boss_thermaplugg();
+        mod_gnomeregan::AddSC_instance_gnomeregan();
+    }
     sLog.outString("[mod-gnomeregan] Gnomeregan's scripts registered from the module");
 }

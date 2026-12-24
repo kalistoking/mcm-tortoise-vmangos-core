@@ -52,12 +52,14 @@ suites = ["Eastern-Plaguelands"]
 duration = "m"
 covers = [
   "modules/mod-zone-eastern-plaguelands/",
+  "modules/mod-miscellaneous/src/gameobject_scripts.cpp",
 ]
 dungeon = "Eastern Plaguelands"
 depends = [
   "core:modules/mod-zone-eastern-plaguelands/",
   "trt:crates/trt/",
   "rows:20261118210000",
+  "core:modules/mod-miscellaneous/src/gameobject_scripts.cpp",
   "rows:20261118630000",
 ]
 
