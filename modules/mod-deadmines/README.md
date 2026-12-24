@@ -13,8 +13,7 @@ EventAI still opens their doors when they die.
 
 The constructor of `boss_mr_smiteAI` logs `[mod-deadmines] ...` to show the module's copy runs.
 
-`instance_deadmines` makes the doors to the next boss not interactable (the core's copy
-makes the same change).
+`instance_deadmines` makes the doors to the next boss not interactable.
 
 ## Its settings
 

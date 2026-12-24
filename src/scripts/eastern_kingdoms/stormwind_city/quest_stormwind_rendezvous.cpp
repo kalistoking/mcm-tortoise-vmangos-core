@@ -798,58 +798,9 @@ void npc_reginald_windsorAI::UpdateAI(uint32 const uiDiff)
         Timer -= uiDiff;
 }
 
-bool QuestAccept_npc_reginald_windsor(Player* pPlayer, Creature* pCreature, Quest const* pQuest)
-{
-    if (pQuest->GetQuestId() == QUEST_THE_GREAT_MASQUERADE)
-    {
-        if (auto pWindsorEventAI = dynamic_cast<npc_reginald_windsorAI*>(pCreature->AI()))
-        {
-            pWindsorEventAI->BeginQuest = true;
-            pWindsorEventAI->QuestAccepted = true;
-            pWindsorEventAI->GreetPlayer = false;
-            pWindsorEventAI->playerGUID = pPlayer->GetGUID();
-            pWindsorEventAI->m_uiDespawnTimer = 30 * MINUTE * IN_MILLISECONDS;
-            pCreature->RemoveFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER);
-        }
-    }
-    return true;
-}
 
-bool GossipHello_npc_reginald_windsor(Player* pPlayer, Creature* pCreature)
-{
-    if (auto pWindsorEventAI = static_cast<npc_reginald_windsorAI*>(pCreature->AI()))
-    {
-        if (pPlayer == pWindsorEventAI->GetPlayer() && pWindsorEventAI->QuestAccepted)
-            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, 8256, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF);
-        else if (pCreature->IsQuestGiver())
-            pPlayer->PrepareQuestMenu(pCreature->GetGUID());
 
-        pPlayer->SEND_GOSSIP_MENU(5633, pCreature->GetGUID());
-    }
-    return true;
-}
 
-bool GossipSelect_npc_reginald_windsor(Player* pPlayer, Creature* pCreature, uint32 uiSender, uint32 uiAction)
-{
-    switch (uiAction)
-    {
-    case GOSSIP_ACTION_INFO_DEF:
-        if (auto pWindsorEventAI = static_cast<npc_reginald_windsorAI*>(pCreature->AI()))
-        {
-            pWindsorEventAI->BeginQuest = true;
-            DoScriptText(SAY_WINDSOR12, pCreature);
-            pCreature->SetUInt32Value(UNIT_NPC_FLAGS, 0);
-        }
-        pPlayer->CLOSE_GOSSIP_MENU();
-        break;
-    }
-    return true;
-}
-
-CreatureAI* GetAI_npc_reginald_windsor(Creature* pCreature)
-{
-    return new npc_reginald_windsorAI(pCreature);
-}
 
 /*
 * Squire Rowe
@@ -955,59 +906,8 @@ void npc_squire_roweAI::UpdateAI(uint32 const uiDiff)
         ScriptedAI::UpdateAI(uiDiff);
 }
 
-bool GossipHello_npc_squire_rowe(Player* pPlayer, Creature* pCreature)
-{
-    if (pPlayer->GetQuestStatus(QUEST_STORMWIND_RENDEZVOUS) == QUEST_STATUS_COMPLETE &&
-        pPlayer->GetQuestStatus(QUEST_THE_GREAT_MASQUERADE) != QUEST_STATUS_COMPLETE)
-    {
-        auto pSquireRoweAI = static_cast<npc_squire_roweAI*>(pCreature->AI());
 
-        if (!pSquireRoweAI)
-            return true;
 
-        if (!pSquireRoweAI->m_bWindsorUp)
-        {
-            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "Let Marshal Windsor know that I am ready.", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF);
-            pPlayer->SEND_GOSSIP_MENU(GOSSIP_ROWE_READY, pCreature->GetGUID());
-        }
-        else
-            pPlayer->SEND_GOSSIP_MENU(GOSSIP_ROWE_BUSY, pCreature->GetGUID());
-    }
-    else if (pPlayer->GetQuestStatus(QUEST_THE_GREAT_MASQUERADE) == QUEST_STATUS_COMPLETE)
-        pPlayer->SEND_GOSSIP_MENU(GOSSIP_ROWE_COMPLETED, pCreature->GetGUID());
-    else
-        pPlayer->SEND_GOSSIP_MENU(GOSSIP_ROWE_NOTHING, pCreature->GetGUID());
-
-    return true;
-}
-
-bool GossipSelect_npc_squire_rowe(Player* pPlayer, Creature* pCreature, uint32 /*uiSender*/, uint32 uiAction)
-{
-    switch (uiAction)
-    {
-    case GOSSIP_ACTION_INFO_DEF:
-        if (pPlayer->GetQuestStatus(QUEST_STORMWIND_RENDEZVOUS) == QUEST_STATUS_COMPLETE)
-        {
-            if (auto pSquireRoweAI = static_cast<npc_squire_roweAI*>(pCreature->AI()))
-            {
-                pSquireRoweAI->m_bEventProcessed = true;
-                pSquireRoweAI->m_playerGuid = pPlayer->GetObjectGuid();
-                pCreature->SetWalk(false);
-                pCreature->RemoveFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP);
-            }
-        }
-
-        pPlayer->CLOSE_GOSSIP_MENU();
-        break;
-    }
-
-    return true;
-}
-
-CreatureAI* GetAI_npc_squire_rowe(Creature* pCreature)
-{
-    return new npc_squire_roweAI(pCreature);
-}
 
 static time_t globalWindsorLastSpawnTime = time_t(0);
 
@@ -1063,21 +963,6 @@ bool AreaTrigger_at_stormwind_gates(Player* pPlayer, AreaTriggerEntry const* /*p
 void AddSC_quest_stormwind_rendezvous()
 {
     Script* pNewScript;
-
-    pNewScript = new Script;
-    pNewScript->Name = "npc_squire_rowe";
-    pNewScript->GetAI = &GetAI_npc_squire_rowe;
-    pNewScript->pGossipHello = &GossipHello_npc_squire_rowe;
-    pNewScript->pGossipSelect = &GossipSelect_npc_squire_rowe;
-    pNewScript->RegisterSelf();
-
-    pNewScript = new Script;
-    pNewScript->Name = "npc_reginald_windsor";
-    pNewScript->GetAI = &GetAI_npc_reginald_windsor;
-    pNewScript->pQuestAcceptNPC = &QuestAccept_npc_reginald_windsor;
-    pNewScript->pGossipHello = &GossipHello_npc_reginald_windsor;
-    pNewScript->pGossipSelect = &GossipSelect_npc_reginald_windsor;
-    pNewScript->RegisterSelf();
 
     pNewScript = new Script;
     pNewScript->Name = "at_stormwind_gates";

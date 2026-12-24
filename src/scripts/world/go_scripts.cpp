@@ -282,39 +282,7 @@ enum DarkmoonFaireMusicEvents
     GAME_EVENT_DARKMOON_FAIRE_THUNDER = 5
 };
 
-struct go_darkmoon_faire_music : public GameObjectAI
-{
-    go_darkmoon_faire_music(GameObject* gobj) : GameObjectAI(gobj)
-    {
-        m_events.ScheduleEvent(EVENT_DFM_START_MUSIC, Seconds(1));
-    }
 
-    void UpdateAI(uint32 const diff) override
-    {
-        m_events.Update(diff);
-        while (uint32 eventId = m_events.ExecuteEvent())
-        {
-            switch (eventId)
-            {
-                case EVENT_DFM_START_MUSIC:
-                    if (sGameEventMgr.IsActiveEvent(GAME_EVENT_DARKMOON_FAIRE_ELWYNN) || sGameEventMgr.IsActiveEvent(GAME_EVENT_DARKMOON_FAIRE_THUNDER))
-                        me->PlayDirectMusic(MUSIC_DARKMOON_FAIRE_MUSIC);
-
-                    m_events.ScheduleEvent(EVENT_DFM_START_MUSIC, Seconds(5));  // Every 5 second's SMSG_PLAY_MUSIC packet (PlayDirectMusic) is pushed to the client (sniffed value)
-                    break;
-                default:
-                    break;
-            }
-        }
-    }
-private:
-    EventMap m_events;
-};
-
-GameObjectAI* GetAI_go_darkmoon_faire_music(GameObject* gameobject)
-{
-    return new go_darkmoon_faire_music(gameobject);
-}
 
 /*####
 ## go_firework_rocket
@@ -476,11 +444,6 @@ void AddSC_go_scripts()
     newscript = new Script;
     newscript->Name = "go_bells";
     newscript->GOGetAI = &GetAI_go_bells;
-    newscript->RegisterSelf();
-
-    newscript = new Script;
-    newscript->Name = "go_darkmoon_faire_music";
-    newscript->GOGetAI = &GetAI_go_darkmoon_faire_music;
     newscript->RegisterSelf();
 
     newscript = new Script;

@@ -27,173 +27,14 @@ enum NightmareCorruptionData
     QUEST_NIGHTMARE_CORRUPTION = 8735,
 };
 
-void Handle_NightmareCorruption(/*const*/ Player* player)
-{
-    if (player->IsDead() || player->GetQuestStatus(QUEST_NIGHTMARE_CORRUPTION) != QUEST_STATUS_INCOMPLETE)
-    {
-        return;
-    }
 
-    auto corrupter = player->FindNearestCreature(NPC_TWILIGHT_CORRUPTER, 350.0f);
-
-    if (!corrupter)
-    {
-        corrupter = player->SummonCreature(NPC_TWILIGHT_CORRUPTER, -10335.9f, -489.051f, 50.6233f, 2.59373f,
-            TEMPSUMMON_DEAD_DESPAWN, 0);
-
-        if (!corrupter)
-        {
-            sLog.Out(LOG_SCRIPTS, LOG_LVL_ERROR, "Handle_NightmareCorruption: Could not summon creature %u for quest %u for player %s",
-                NPC_TWILIGHT_CORRUPTER, QUEST_NIGHTMARE_CORRUPTION, player->GetName());
-            return;
-        }
-    }
-
-    char message[200];
-    snprintf(message, sizeof(message), "Come, %s. See what the Nightmare brings...", player->GetName());
-
-    corrupter->MonsterWhisper(message, player);
-}
-
-bool AreaTrigger_at_twilight_grove(Player* pPlayer, AreaTriggerEntry const* pAt)
-{
-    Handle_NightmareCorruption(pPlayer);
-    return false;
-}
 
 enum TwilightCorrupterData
 {
     AGGRO_TEXT = 11269
 };
 
-struct npc_twilight_corrupterAI : ScriptedAI
-{
-    explicit npc_twilight_corrupterAI(Creature* pCreature) : ScriptedAI(pCreature)
-    {
-        npc_twilight_corrupterAI::Reset();
-    }
 
-    uint32 m_uiSoulCorruptionTimer;
-    uint32 m_uiCreatureOfNightmareTimer;
-    uint32 m_uiCheckTimer;
-    bool bEngaged;
-    uint64 CoNPlayerGuid;
-    float CoNPlayerAggro;
-    uint64 GUIDs[40];
-
-    void Reset() override
-    {
-        m_uiSoulCorruptionTimer         = urand(6000, 18000);
-        m_uiCreatureOfNightmareTimer    = urand(10000, 20000);
-        m_uiCheckTimer  = 1000;
-        CoNPlayerGuid   = 0;
-        CoNPlayerAggro  = 0;
-        bEngaged        = false;
-
-        for (uint64 & guid : GUIDs)
-            guid = 0;
-    }
-
-    void Aggro(Unit* /*pWho*/) override
-    {
-        if (!bEngaged)
-        {
-            DoScriptText(AGGRO_TEXT, m_creature);
-            bEngaged = true;
-        }
-    }
-
-    void FillPlayerList()
-    {
-        for (uint64 & guid : GUIDs)
-            guid = 0;
-
-        ThreatList const& tList = m_creature->GetThreatManager().getThreatList();
-        for (const auto i : tList)
-        {
-            if (i->getUnitGuid().IsPlayer())
-                for (uint64 & guid : GUIDs)
-                    if (guid == 0)
-                        guid = i->getUnitGuid();
-        }
-    }
-
-    void UpdateAI(uint32 const uiDiff) override
-    {
-        if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
-            return;
-
-        if (m_uiSoulCorruptionTimer < uiDiff)
-        {
-            if (DoCastSpellIfCan(m_creature, SPELL_SOUL_CORRUPTION) == CAST_OK)
-                m_uiSoulCorruptionTimer = urand(20000, 30000);
-        }
-        else
-            m_uiSoulCorruptionTimer -= uiDiff;
-
-        if (CoNPlayerGuid)
-        {
-            if (Unit* pTarget = m_creature->GetMap()->GetPlayer(CoNPlayerGuid))
-            {
-                if (!pTarget->HasAura(SPELL_CREATURE_OF_NIGHTMARE))
-                {
-                    m_creature->GetThreatManager().modifyThreatPercent(pTarget, -100);
-                    m_creature->GetThreatManager().addThreatDirectly(pTarget, CoNPlayerAggro);
-                    CoNPlayerGuid = 0;
-                    CoNPlayerAggro = 0;
-                }
-            }
-            else
-            {
-                CoNPlayerGuid = 0;
-                CoNPlayerAggro = 0;
-            }
-        }
-
-        if (m_uiCreatureOfNightmareTimer < uiDiff)
-        {
-            Unit* pTarg = m_creature->SelectAttackingTarget(ATTACKING_TARGET_RANDOM, 0);
-            if (pTarg && pTarg->IsPlayer())
-            {
-                CoNPlayerGuid = pTarg->GetGUID();
-                CoNPlayerAggro = m_creature->GetThreatManager().getThreat(pTarg);
-                if (DoCastSpellIfCan(pTarg, SPELL_CREATURE_OF_NIGHTMARE) == CAST_OK)
-                    m_uiCreatureOfNightmareTimer = urand(35000, 40000);
-            }
-        }
-        else
-            m_uiCreatureOfNightmareTimer -= uiDiff;
-
-        if (m_uiCheckTimer < uiDiff)
-        {
-            FillPlayerList();
-            for (uint64 & guid : GUIDs)
-            {
-                if (Player* player = m_creature->GetMap()->GetPlayer(guid))
-                {
-                    if (player->IsDead())
-                    {
-                        char eMessage[200];
-                        snprintf(eMessage, sizeof(eMessage), "Twilight Corrupter squeezes the last bit of life out of %s and swallows their soul.", player->GetName());
-                        m_creature->MonsterTextEmote(eMessage, nullptr, false);
-                        m_creature->CastSpell(m_creature, SPELL_SWELL_OF_SOULS, true);
-                        guid = 0;
-                    }
-                }
-            }
-            m_uiCheckTimer = 1000;
-        }
-        else
-            m_uiCheckTimer -= uiDiff;
-
-        DoMeleeAttackIfReady();
-    }
-};
-
-CreatureAI* GetAI_npc_twilight_corrupter(Creature* pCreature)
-{
-    return new npc_twilight_corrupterAI(pCreature);
-}
 
 /*
  * Watcher Blomberg (Stitches event support)
@@ -207,89 +48,7 @@ enum WatcherBlombergData
     FACTION_COMBAT      = 56
 };
 
-struct npc_watcher_blombergAI : ScriptedAI
-{
-    explicit npc_watcher_blombergAI(Creature* pCreature) : ScriptedAI(pCreature)
-    {
-        npc_watcher_blombergAI::Reset();
-        npc_watcher_blombergAI::ResetCreature();
-    }
 
-    bool m_bIsEngaged;
-    uint32 m_uiSayTimer;
-    ObjectGuid m_doddsGuid;
-    ObjectGuid m_paigeGuid;
-
-    void Reset() override
-    {
-        m_creature->SetWalk(false);
-    }
-
-    void ResetCreature() override
-    {
-        m_bIsEngaged = false;
-        m_uiSayTimer = 3000;
-    }
-
-    void OnRemoveFromWorld() override
-    {
-        if (auto pDodds = m_creature->GetMap()->GetCreature(m_doddsGuid))
-        {
-            if (pDodds->IsAlive() && !pDodds->GetVictim())
-            {
-                pDodds->SetUInt32Value(UNIT_NPC_FLAGS, pDodds->GetCreatureInfo()->npc_flags);
-                pDodds->ClearTemporaryFaction();
-                pDodds->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC);
-                if (pDodds->GetMotionMaster()->GetCurrentMovementGeneratorType() != HOME_MOTION_TYPE)
-                    pDodds->GetMotionMaster()->MoveTargetedHome();
-            }
-        }
-        if (auto pPaige = m_creature->GetMap()->GetCreature(m_paigeGuid))
-        {
-            if (pPaige->IsAlive() && !pPaige->GetVictim())
-            {
-                if (pPaige->GetMotionMaster()->GetCurrentMovementGeneratorType() != HOME_MOTION_TYPE)
-                    pPaige->GetMotionMaster()->MoveTargetedHome();
-            }
-        }
-    }
-
-    void UpdateAI(uint32 const uiDiff) override
-    {
-        if (!m_bIsEngaged)
-        {
-            if (m_uiSayTimer < uiDiff)
-            {
-                DoScriptText(SAY_LOOK_ALIVE, m_creature);
-                m_bIsEngaged = true;
-
-                if (auto pDodds = m_creature->FindNearestCreature(NPC_WATCHER_DODDS, 200.0f))
-                {
-                    pDodds->SetUInt32Value(UNIT_NPC_FLAGS, 0);
-                    pDodds->SetFactionTemporary(FACTION_COMBAT, TEMPFACTION_ALL);
-                    pDodds->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC);
-                    pDodds->GetMotionMaster()->MovePoint(0, -10903.043945f, -377.539124f, 40.065773f, MOVE_PATHFINDING, 0, 1.19f);
-                    m_doddsGuid = pDodds->GetObjectGuid();
-                }
-
-                if (auto pPaige = m_creature->FindNearestCreature(NPC_WATCHER_PAIGE, 200.0f))
-                {
-                    pPaige->GetMotionMaster()->MovePoint(0, -10906.221680f, -375.957214f, 39.960278f, MOVE_PATHFINDING, 0, 1.19f);
-                    m_paigeGuid = pPaige->GetObjectGuid();
-                }
-            }
-            else
-                m_uiSayTimer -= uiDiff;
-        }
-
-        ScriptedAI::UpdateAI(uiDiff);
-    }
-};
-
-CreatureAI* GetAI_watcherBlomberg(Creature* pCreature)
-{
-    return new npc_watcher_blombergAI(pCreature);
-}
 
 /*
  * Watcher Selkin (Stitches event support)
@@ -310,61 +69,8 @@ struct npc_watcher_selkinAI : npc_escortAI
     void WaypointReached(uint32 /*uiPoint*/) override { }
 };
 
-CreatureAI* GetAI_watcherSelkin(Creature* pCreature)
-{
-    return new npc_watcher_selkinAI(pCreature);
-}
 
-struct npc_commander_felstromAI : ScriptedAI
-{
-    explicit npc_commander_felstromAI(Creature* pCreature) : ScriptedAI(pCreature)
-    {
-        npc_commander_felstromAI::Reset();
-    }
 
-    bool b_suicide;
-    uint32 m_uiSuicide_Timer;
-
-    void Reset() override
-    {
-        m_uiSuicide_Timer = 1500;
-        b_suicide = false;
-        m_creature->ForceValuesUpdateAtIndex(UNIT_DYNAMIC_FLAGS);
-    }
-
-    void JustDied(Unit* Killer) override
-    {
-        if (Killer->GetEntry() == 771)
-            m_creature->SetLootRecipient(nullptr);
-    }
-
-    void UpdateAI(uint32 const uiDiff) override
-    {
-        if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
-            return;
-
-        if (m_uiSuicide_Timer < uiDiff)
-        {
-            if (m_creature->GetHealthPercent() <= 10.0f)
-            {
-                if (!b_suicide)
-                {
-                    DoCastSpellIfCan(m_creature, 3488, true);
-                    b_suicide = true;
-                }
-            }
-        }
-        else
-            m_uiSuicide_Timer -= uiDiff;
-
-        DoMeleeAttackIfReady();
-    }
-};
-
-CreatureAI* GetAI_commanderFelstrom(Creature* pCreature)
-{
-    return new npc_commander_felstromAI(pCreature);
-}
 
 /*
 * Sirra Von'Indi
@@ -689,10 +395,6 @@ struct npc_stitchesAI : npc_escortAI
     }
 };
 
-CreatureAI* GetAI_stitches(Creature* pCreature)
-{
-    return new npc_stitchesAI(pCreature);
-}
 
 /*
  * Sirra Von'Indi
@@ -755,38 +457,9 @@ void AddSC_duskwood()
     Script* newscript;
 
     newscript = new Script;
-    newscript->Name = "commander_felstrom";
-    newscript->GetAI = &GetAI_commanderFelstrom;
-    newscript->RegisterSelf();
-
-    newscript = new Script;
-    newscript->Name = "watcher_selkin";
-    newscript->GetAI = &GetAI_watcherSelkin;
-    newscript->RegisterSelf();
-
-    newscript = new Script;
-    newscript->Name = "watcher_blomberg";
-    newscript->GetAI = &GetAI_watcherBlomberg;
-    newscript->RegisterSelf();
-
-    newscript = new Script;
-    newscript->Name = "npc_stitches";
-    newscript->GetAI = &GetAI_stitches;
-    newscript->RegisterSelf();
-
-    newscript = new Script;
     newscript->Name = "npc_sirra_vonindi";
     newscript->GetAI = &GetAI_npc_sirra_vonindi;
     newscript->pQuestRewardedNPC = &QuestRewarded_npc_sirra_vonindi;
     newscript->RegisterSelf();
 
-    newscript = new Script;
-    newscript->Name = "at_twilight_grove";
-    newscript->pAreaTrigger = &AreaTrigger_at_twilight_grove;
-    newscript->RegisterSelf();
-
-    newscript = new Script;
-    newscript->Name = "npc_twilight_corrupter";
-    newscript->GetAI = &GetAI_npc_twilight_corrupter;
-    newscript->RegisterSelf();
 }

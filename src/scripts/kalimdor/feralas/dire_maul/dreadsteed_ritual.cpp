@@ -716,98 +716,12 @@ GameObjectAI* GetAIgo_pedestal_of_immol_thar(GameObject *pGo)
     return new go_pedestal_of_immol_tharAI(pGo);
 }
 
-bool ProcessEventId_event_dreadsteed_ritual_start(uint32 eventId, Object* source, Object* target, bool isStart)
-{
-    if (!target || !source)
-        return true;
 
-    if (go_pedestal_of_immol_tharAI* pPedestalAI = dynamic_cast<go_pedestal_of_immol_tharAI*>(((GameObject*) target)->AI()))
-        pPedestalAI->EventStart(source->GetGUID());
-    return true;//to always override what could be in DB.
-}
 
-bool GOHello_go_ritual_node(Player* pPlayer, GameObject* pGo)
-{
-    pGo->SetGoState(GO_STATE_ACTIVE);
-    pGo->SetFlag(GAMEOBJECT_FLAGS, GO_FLAG_IN_USE);
-    if (GameObject* pPedestal = pGo->FindNearestGameObject(GOBJ_PEDESTAL, 30.000000))
-    {
-        if (go_pedestal_of_immol_tharAI* pPedestalAI = dynamic_cast<go_pedestal_of_immol_tharAI*>(pPedestal->AI()))
-            pPedestalAI->NodeUpped(pGo);
-    }
-    else
-        sLog.Out(LOG_SCRIPTS, LOG_LVL_MINIMAL, "Dreadsteed Ritual : GOBJ_PEDESTAL not found");
-    return true;
-}
 
-struct go_ritual_nodeAI: public GameObjectAI
-{
-    go_ritual_nodeAI(GameObject* pGo, uint32 refreshTimer, uint32 spellId) : GameObjectAI(pGo)
-    {
-        timer = 0;
-        refreshTime = refreshTimer;
-        spell = spellId;
-    }
-    uint32 timer;
-    uint32 refreshTime;
-    uint32 spell;
 
-    void UpdateAI(uint32 const uiDiff) override
-    {
-        if (me->GetGoState() == GO_STATE_ACTIVE && me->isSpawned())
-        {
-            if (timer < uiDiff)
-            {
-                if (instance_dire_maul* instance = (instance_dire_maul*)me->GetInstanceData())
-                {
-                    if (GameObject* candleAura = instance->GetGameObject(instance->GetData64(GO_RITUAL_CANDLE_AURA)))
-                    {
-                        if (Unit* target = instance->GetMap()->GetPlayer(instance->GetData64(DATA_DREADSTEED_RITUAL_PLAYER)))
-                        {
-                            if (spell == SPELL_CANDLE_AURA)
-                                candleAura->CastSpell(target, spell, true);
-                            else
-                                me->CastSpell(target, spell, true);
-                        }
-                    }
-                }
 
-                timer = refreshTime/*5000*/;
-            }
-            else
-                timer -= uiDiff;
-        }
-        else
-            timer = 0;
-    }
-};
 
-GameObjectAI* GetAIgo_ritual_wheel(GameObject *pGo)
-{
-    return new go_ritual_nodeAI(pGo, 5000, SPELL_WHEEL_AURA);
-}
-
-GameObjectAI* GetAIgo_ritual_candle(GameObject *pGo)
-{
-    return new go_ritual_nodeAI(pGo, 5000, SPELL_CANDLE_AURA);
-}
-
-GameObjectAI* GetAIgo_ritual_bell(GameObject *pGo)
-{
-    return new go_ritual_nodeAI(pGo, 5000, SPELL_BELL_AURA);
-}
-
-bool ProcessEventId_event_dreadsteed_ritual_second_part(uint32 eventId, Object* source, Object* target, bool isStart)
-{
-    if (!target)
-        return true;
-
-    if (GameObject* pedestal = ((GameObject*) target)->FindNearestGameObject(GOBJ_PEDESTAL, 10.000))
-        if (go_pedestal_of_immol_tharAI* pPedestalAI = dynamic_cast<go_pedestal_of_immol_tharAI*>(pedestal->AI()))
-            pPedestalAI->EventSecondPartStart();
-
-    return true;
-}
 
 enum
 {
@@ -821,157 +735,13 @@ enum
     SPELL_KNOCK_AWAY                = 18670 //OK
 };
 
-struct boss_lordHelNurathAI : public ScriptedAI
-{
-    boss_lordHelNurathAI(Creature* pCreature) : ScriptedAI(pCreature)
-    {
-        Reset();
-    }
 
-    uint32 m_uiShadowWord_Timer;
-    uint32 m_uiVielOfShadow_Timer;
-    uint32 m_uiSleep_Timer;
-    uint32 m_uiKnockAway_Timer;
 
-    void Reset() override
-    {
-        m_uiShadowWord_Timer = 28000;
-        m_uiVielOfShadow_Timer = 16000;
-        m_uiSleep_Timer = 21000;
-        m_uiKnockAway_Timer = 20000; //less than 20s
-    }
-    void UpdateAI(uint32 const uiDiff) override
-    {
-        if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
-            return;
-        if (m_uiShadowWord_Timer < uiDiff)
-        {
-            // remember to check that it changes target if the target is asleep
-            if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_SHADOW_WORD) == CAST_OK)
-                m_uiShadowWord_Timer = urand(10000, 30000);
-        }
-        else
-            m_uiShadowWord_Timer -= uiDiff;
 
-        if (m_uiVielOfShadow_Timer < uiDiff)
-        {
-            if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_VEIL_OF_SHADOW) == CAST_OK)
-                m_uiVielOfShadow_Timer = urand(20000, 85000);
-        }
-        else
-            m_uiVielOfShadow_Timer -= uiDiff;
-        if (m_uiSleep_Timer < uiDiff)
-        {
-            if (DoCastSpellIfCan(m_creature->SelectAttackingTarget(ATTACKING_TARGET_RANDOM, 0), SPELL_SLEEP) == CAST_OK)
-                m_uiSleep_Timer = urand(15000, 36000);
-        }
-        else
-            m_uiSleep_Timer -= uiDiff;
-        if (m_uiKnockAway_Timer < uiDiff)
-        {
-            if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_KNOCK_AWAY) == CAST_OK)
-                m_uiKnockAway_Timer = urand(6000, 10000);
-        }
-        else
-            m_uiKnockAway_Timer -= uiDiff;
-        DoMeleeAttackIfReady();
-    }
-};
-
-CreatureAI* GetAI_boss_lord_hel_nurath(Creature* pCreature)
-{
-    return new boss_lordHelNurathAI(pCreature);
-}
-
-struct boss_xorothianDreadsteedAI : public ScriptedAI
-{
-    boss_xorothianDreadsteedAI(Creature* pCreature) : ScriptedAI(pCreature)
-    {
-        Reset();
-    }
-
-    uint32 m_uiCharge_Timer;
-    uint32 m_uiFlameBuffet_Timer;
-
-    void Reset() override
-    {
-        m_uiCharge_Timer = 8000;
-        m_uiFlameBuffet_Timer = 10000;
-    }
-    void UpdateAI(uint32 const uiDiff) override
-    {
-        if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
-            return;
-        if (m_uiCharge_Timer < uiDiff)
-        {
-            // remember to check that it changes target if the target is asleep
-            if (DoCastSpellIfCan(m_creature->SelectAttackingTarget(ATTACKING_TARGET_RANDOM, 0), SPELL_BERSERKER_CHARGE) == CAST_OK)
-                m_uiCharge_Timer = urand(10000, 18000);
-        }
-        else
-            m_uiCharge_Timer -= uiDiff;
-
-        if (m_uiFlameBuffet_Timer < uiDiff)
-        {
-            if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_FLAME_BUFFET) == CAST_OK)
-                m_uiFlameBuffet_Timer = urand(7000, 12000);
-        }
-        else
-            m_uiFlameBuffet_Timer -= uiDiff;
-        DoMeleeAttackIfReady();
-    }
-    void JustDied(Unit* Killer) override
-    {
-        m_creature->CastSpell(m_creature, SPELL_SUMMON_DREADSTEED_SPIRIT, true);
-    }
-};
-
-CreatureAI* GetAI_boss_xorothian_dreadsteed(Creature* pCreature)
-{
-    return new boss_xorothianDreadsteedAI(pCreature);
-}
 
 void AddSC_dreadsteed_ritual()
 {
     Script* newscript;
-
-    newscript = new Script;
-    newscript->Name = "event_dreadsteed_ritual_start";
-    newscript->pProcessEventId = &ProcessEventId_event_dreadsteed_ritual_start;
-    newscript->RegisterSelf();
-
-    newscript = new Script;
-    newscript->Name = "event_dreadsteed_ritual_second_part";
-    newscript->pProcessEventId = &ProcessEventId_event_dreadsteed_ritual_second_part;
-    newscript->RegisterSelf();
-
-    newscript = new Script;
-    newscript->Name = "go_ritual_wheel";
-    newscript->GOGetAI = &GetAIgo_ritual_wheel;
-    newscript->pGOHello = &GOHello_go_ritual_node;
-    newscript->RegisterSelf();
-
-    newscript = new Script;
-    newscript->Name = "go_ritual_candle";
-    newscript->GOGetAI = &GetAIgo_ritual_candle;
-    newscript->pGOHello = &GOHello_go_ritual_node;
-    newscript->RegisterSelf();
-
-    newscript = new Script;
-    newscript->Name = "go_ritual_bell";
-    newscript->GOGetAI = &GetAIgo_ritual_bell;
-    newscript->pGOHello = &GOHello_go_ritual_node;
-    newscript->RegisterSelf();
-
-    newscript = new Script;
-    newscript->Name = "boss_xorothian_dreadsteed";
-    newscript->GetAI = &GetAI_boss_xorothian_dreadsteed;
-    newscript->RegisterSelf();
-
-    newscript = new Script;
-    newscript->Name = "boss_lord_hel_nurath";
-    newscript->GetAI = &GetAI_boss_lord_hel_nurath;
-    newscript->RegisterSelf();
 
     newscript = new Script;
     newscript->Name = "go_pedestal_of_immol_thar";

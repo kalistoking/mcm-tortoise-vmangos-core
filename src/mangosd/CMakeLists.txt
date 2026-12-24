@@ -85,6 +85,7 @@ mangos_target_flags(${EXECUTABLE_NAME})
 if(UNIX)
   target_sources(${EXECUTABLE_NAME} PRIVATE
     ${CMAKE_SOURCE_DIR}/src/game/AI/AbilityTimer.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/AI/ScriptedFollowerAI.cpp
   )
 endif()
 

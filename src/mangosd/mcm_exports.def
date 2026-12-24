@@ -8,9 +8,6 @@ EXPORTS
     ??$Add@VGenericTransport@@@Map@@QEAAXPEAVGenericTransport@@@Z
     ??$Add@VShipTransport@@@Map@@QEAAXPEAVShipTransport@@@Z
     ??$AddLambdaEventAtOffset@V<lambda_18f5296feef922727502e6d637f2492a>@@@EventProcessor@@QEAAX$$QEAV<lambda_18f5296feef922727502e6d637f2492a>@@I@Z
-    ??$AddLambdaEventAtOffset@V<lambda_7b325b6986ee3b5a1b16b98bf38ebd7c>@@@EventProcessor@@QEAAX$$QEAV<lambda_7b325b6986ee3b5a1b16b98bf38ebd7c>@@I@Z
-    ??$AddLambdaEventAtOffset@V<lambda_c7800ed8dba01bbb9423e4d362c5d5d7>@@@EventProcessor@@QEAAX$$QEAV<lambda_c7800ed8dba01bbb9423e4d362c5d5d7>@@I@Z
-    ??$AddLambdaEventAtOffset@V<lambda_d7788ad6e10dcc66ee92ff3bf541e52b>@@@EventProcessor@@QEAAX$$QEAV<lambda_d7788ad6e10dcc66ee92ff3bf541e52b>@@I@Z
     ??$AddLambdaEventAtOffset@V<lambda_fb5fad5b234e888ff8f88729b190472e>@@@EventProcessor@@QEAAX$$QEAV<lambda_fb5fad5b234e888ff8f88729b190472e>@@I@Z
     ??$AddToGrid@VCorpse@@@Map@@AEAAXPEAVCorpse@@PEAV?$NGrid@$0BA@VPlayer@@U?$TypeList@VPlayer@@U?$TypeList@VCreature@@U?$TypeList@VCorpse@@U?$TypeList@VCamera@@VTypeNull@@@@@@@@@@U?$TypeList@VGameObject@@U?$TypeList@VCreature@@U?$TypeList@VDynamicObject@@U?$TypeList@VCorpse@@VTypeNull@@@@@@@@@@@@AEBUCell@@@Z
     ??$AddToGrid@VCreature@@@Map@@AEAAXPEAVCreature@@PEAV?$NGrid@$0BA@VPlayer@@U?$TypeList@VPlayer@@U?$TypeList@VCreature@@U?$TypeList@VCorpse@@U?$TypeList@VCamera@@VTypeNull@@@@@@@@@@U?$TypeList@VGameObject@@U?$TypeList@VCreature@@U?$TypeList@VDynamicObject@@U?$TypeList@VCorpse@@VTypeNull@@@@@@@@@@@@AEBUCell@@@Z
@@ -413,7 +410,6 @@ EXPORTS
     ??0HeadlessSessionMgr@@QEAA@XZ
     ??0HonorMgr@@QEAA@PEAVPlayer@@@Z
     ??0HostileReference@@QEAA@PEAVUnit@@PEAVThreatManager@@M@Z
-    ??0InstanceData@@QEAA@PEAVMap@@@Z
     ??0Item@@QEAA@XZ
     ??0ItemPrototype@@QEAA@XZ
     ??0LFGMgr@@QEAA@XZ
@@ -457,9 +453,7 @@ EXPORTS
     ??0ScriptMgr@@QEAA@XZ
     ??0ScriptedAI@@QEAA@PEAVCreature@@@Z
     ??0ScriptedEvent@@QEAA@IVObjectGuid@@0AEAVMap@@_JIIII@Z
-    ??0ScriptedInstance@@QEAA@PEAVMap@@@Z
     ??0ScriptedPetAI@@QEAA@PEAVCreature@@@Z
-    ??0Scripted_NoMovementAI@@QEAA@PEAVCreature@@@Z
     ??0Spell@@QEAA@PEAVGameObject@@PEBVSpellEntry@@_NVObjectGuid@@1PEAVUnit@@1@Z
     ??0Spell@@QEAA@PEAVUnit@@PEBVSpellEntry@@_NVObjectGuid@@101@Z
     ??0SpellAuraHolder@@QEAA@PEBVSpellEntry@@PEAVUnit@@1PEAVItem@@PEAVWorldObject@@@Z
@@ -513,7 +507,6 @@ EXPORTS
     ??1HeadlessSessionMgr@@QEAA@XZ
     ??1HonorMgr@@QEAA@XZ
     ??1HostileReference@@UEAA@XZ
-    ??1InstanceData@@UEAA@XZ
     ??1Item@@UEAA@XZ
     ??1LFGMgr@@QEAA@XZ
     ??1Log@@AEAA@XZ
@@ -538,9 +531,7 @@ EXPORTS
     ??1ScriptMgr@@QEAA@XZ
     ??1ScriptedAI@@UEAA@XZ
     ??1ScriptedEvent@@QEAA@XZ
-    ??1ScriptedInstance@@UEAA@XZ
     ??1ScriptedPetAI@@UEAA@XZ
-    ??1Scripted_NoMovementAI@@UEAA@XZ
     ??1Spell@@QEAA@XZ
     ??1SpellAuraHolder@@QEAA@XZ
     ??1SpellCastTargets@@QEAA@XZ
@@ -579,7 +570,6 @@ EXPORTS
     ??_7GameObject@@6B@ DATA
     ??_7GuardAI@@6B@ DATA
     ??_7HostileReference@@6B@ DATA
-    ??_7InstanceData@@6B@ DATA
     ??_7Item@@6B@ DATA
     ??_7Map@@6B@ DATA
     ??_7MapPersistentState@@6B@ DATA
@@ -588,9 +578,7 @@ EXPORTS
     ??_7Pet@@6B@ DATA
     ??_7Player@@6B@ DATA
     ??_7ScriptedAI@@6B@ DATA
-    ??_7ScriptedInstance@@6B@ DATA
     ??_7ScriptedPetAI@@6B@ DATA
-    ??_7Scripted_NoMovementAI@@6B@ DATA
     ??_7SpellCaster@@6B@ DATA
     ??_7TargetedEmoteCleanupEvent@@6B@ DATA
     ??_7TargetedEmoteEvent@@6B@ DATA
@@ -763,7 +751,6 @@ EXPORTS
     ?AllowRaidLootTrade@Group@@QEAAXPEAVPlayer@@PEAVItem@@PEAVCreature@@_N3@Z
     ?AllowRaidTradeWith@Item@@QEAAXVObjectGuid@@@Z
     ?AllowedForPlayer@LootItem@@QEBA_NPEBVPlayer@@PEBVWorldObject@@@Z
-    ?AllowsMountAt@InstanceData@@UEBA_NPEBVUnit@@@Z
     ?Ambush@ScriptedAI@@QEAAXPEAVUnit@@I@Z
     ?Announce@Channel@@QEAAXVObjectGuid@@@Z
     ?AnnounceBothFactionsChannel@ChannelMgr@@SAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@VObjectGuid@@PEBD@Z
@@ -1216,7 +1203,6 @@ EXPORTS
     ?Create@Group@@QEAA_NVObjectGuid@@PEBD@Z
     ?Create@Guild@@QEAA_NPEAVPetition@@PEAVPlayer@@@Z
     ?Create@Guild@@QEAA_NPEAVPlayer@@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z
-    ?Create@InstanceData@@UEAAXXZ
     ?Create@Item@@UEAA_NIIVObjectGuid@@@Z
     ?Create@Pet@@QEAA_NIAEAUCreatureCreatePos@@PEBUCreatureInfo@@I@Z
     ?Create@Player@@QEAA_NIAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@EEEEEEEE@Z
@@ -1251,7 +1237,6 @@ EXPORTS
     ?CreatureCellRelocation@Map@@AEAA_NPEAVCreature@@AEBUCell@@@Z
     ?CreatureRelocation@Map@@QEAAXPEAVCreature@@MMMM@Z
     ?CreatureRespawnRelocation@Map@@QEAA_NPEAVCreature@@_N@Z
-    ?CustomSpellCasted@InstanceData@@UEAAXIPEAVUnit@@0@Z
     ?CutPathWithDynamicLoS@PathInfo@@QEAAXXZ
     ?DamageDeal@CreatureAI@@UEAAXPEAVUnit@@AEAI@Z
     ?DamageTaken@CreatureAI@@UEAAXPEAVUnit@@AEAI@Z
@@ -1980,9 +1965,7 @@ EXPORTS
     ?GetDBCLocaleIndex@ObjectMgr@@QEBAHXZ
     ?GetDBTableGUIDLow@Creature@@QEBAIXZ
     ?GetDBTableGUIDLow@GameObject@@QEBAIXZ
-    ?GetData64@InstanceData@@UEAA_KI@Z
     ?GetData@CreatureAI@@UEAAII@Z
-    ?GetData@InstanceData@@UEAAII@Z
     ?GetData@ScriptedEvent@@QEBAII@Z
     ?GetDataForXPAtKill@Group@@QEAAXPEBVUnit@@AEAI1AEAPEAVPlayer@@AEAPEAV2@PEAV3@@Z
     ?GetDataPath@World@@QEBA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@XZ
@@ -2022,7 +2005,6 @@ EXPORTS
     ?GetDistance3dToCenter@WorldObject@@QEBAMMMM@Z
     ?GetDistance3dToCenter@WorldObject@@QEBAMPEBV1@@Z
     ?GetDistance@WorldObject@@QEBAMAEBUPosition@@W4SizeFactor@@@Z
-    ?GetDistance@WorldObject@@QEBAMAEBUWorldLocation@@W4SizeFactor@@@Z
     ?GetDistance@WorldObject@@QEBAMMMMW4SizeFactor@@@Z
     ?GetDistance@WorldObject@@QEBAMPEBV1@W4SizeFactor@@@Z
     ?GetDistanceOrder@WorldObject@@QEBA_NPEBV1@0_N@Z
@@ -4411,7 +4393,6 @@ EXPORTS
     ?HaveTargetsForEffect@Spell@@QEBA_NW4SpellEffectIndex@@@Z
     ?HaveTiles@PathInfo@@AEBA_NAEBVVector3@G3D@@@Z
     ?HealedBy@CreatureAI@@UEAAXPEAVUnit@@AEAI@Z
-    ?HealthBelowPctDamaged@Unit@@QEBA_NHI@Z
     ?HealthLinkOnDamage@Creature@@QEAAXI@Z
     ?HealthLinkOnDeath@Creature@@QEAAXPEAVUnit@@@Z
     ?HealthLinkOnHeal@Creature@@QEAAXI@Z
@@ -4470,7 +4451,6 @@ EXPORTS
     ?Initialize@Database@@UEAA_NPEBDHH@Z
     ?Initialize@GameEventMgr@@QEAAIXZ
     ?Initialize@GameEventMgr@@QEAAXPEAVMapPersistentState@@@Z
-    ?Initialize@InstanceData@@UEAAXXZ
     ?Initialize@MapManager@@QEAAXXZ
     ?Initialize@MotionMaster@@QEAAXXZ
     ?Initialize@Player@@QEAAXI@Z
@@ -4479,7 +4459,6 @@ EXPORTS
     ?InitializeChanneledVisualTimer@Spell@@IEAAXXZ
     ?InitializeDamageMultipliers@Spell@@IEAAXXZ
     ?InitializeDefaultName@Pet@@QEAAXXZ
-    ?InitializeDialogueHelper@DialogueHelper@@QEAAXPEAVScriptedInstance@@_N@Z
     ?InitializeNewDefault@MotionMaster@@QEAAX_N@Z
     ?InitializeReactState@Creature@@QEAAXXZ
     ?InitializeVisibilityDistanceInfo@MapManager@@QEAAXXZ
@@ -4628,7 +4607,6 @@ EXPORTS
     ?IsEnabled@GameEventMgr@@QEAA_NG@Z
     ?IsEnabled@Pet@@QEBA_NXZ
     ?IsEnabledWhisperRestriction@Player@@QEBA_NXZ
-    ?IsEncounterInProgress@InstanceData@@UEBA_NXZ
     ?IsEquipmentPos@Player@@SA_NEE@Z
     ?IsEquipmentPos@Player@@SA_NG@Z
     ?IsEquipped@Item@@QEBA_NXZ
@@ -4710,7 +4688,6 @@ EXPORTS
     ?IsInMagma@Player@@QEBA_NXZ
     ?IsInMap@WorldObject@@QEBA_NPEBV1@@Z
     ?IsInPartyWith@Unit@@QEBA_NPEBV1@@Z
-    ?IsInPhase@EventMap@@QEBA_NE@Z
     ?IsInRaidWith@Unit@@QEBA_NPEBV1@@Z
     ?IsInRange2d@WorldObject@@QEBA_NMMMMW4SizeFactor@@@Z
     ?IsInRange3d@WorldObject@@QEBA_NMMMMMW4SizeFactor@@@Z
@@ -5022,7 +4999,6 @@ EXPORTS
     ?ListLessPowerfulSpells@SpellMgr@@QEBA_NIAEAV?$vector@IV?$allocator@I@std@@@std@@@Z
     ?ListMorePowerfulSpells@SpellMgr@@QEBA_NIAEAV?$vector@IV?$allocator@I@std@@@std@@@Z
     ?Load@HonorMgr@@QEAAXV?$unique_ptr@VQueryResult@@U?$default_delete@VQueryResult@@@std@@@std@@@Z
-    ?Load@InstanceData@@UEAAXPEBD@Z
     ?LoadAccountData@WorldSession@@QEAAXV?$unique_ptr@VQueryResult@@U?$default_delete@VQueryResult@@@std@@@std@@I@Z
     ?LoadAllIdentifiers@ObjectMgr@@QEAAXXZ
     ?LoadAreaLocales@ObjectMgr@@QEAAXXZ
@@ -5922,8 +5898,6 @@ EXPORTS
     ?RemoveVendorItem@ObjectMgr@@QEAA_NII@Z
     ?RemovedInsignia@Player@@QEAAXPEAV1@PEAVCorpse@@@Z
     ?Rename@Guild@@QEAAXAEAV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z
-    ?Repeat@EventMap@@QEAAXAEBV?$duration@_JU?$ratio@$00$0DOI@@std@@@chrono@std@@0@Z
-    ?Repeat@EventMap@@QEAAXAEBV?$duration@_JU?$ratio@$00$0DOI@@std@@@chrono@std@@@Z
     ?Repeat@EventMap@@QEAAXI@Z
     ?Repeat@EventMap@@QEAAXII@Z
     ?RepopAtGraveyard@Player@@QEAAXXZ
@@ -5931,7 +5905,6 @@ EXPORTS
     ?ReputationToRank@ReputationMgr@@SA?AW4ReputationRank@@H@Z
     ?RequestBgJoinQueue@WorldSession@@QEAAXVObjectGuid@@II_N@Z
     ?RescheduleEvent@EventMap@@QEAAXIAEBV?$duration@_JU?$ratio@$00$0DOI@@std@@@chrono@std@@0II@Z
-    ?RescheduleEvent@EventMap@@QEAAXIAEBV?$duration@_JU?$ratio@$00$0DOI@@std@@@chrono@std@@IE@Z
     ?RescheduleEvent@EventMap@@QEAAXIIIE@Z
     ?Reset@AbilityTimer@@QEAAXXZ
     ?Reset@BattleGround@@UEAAXXZ
@@ -6032,7 +6005,6 @@ EXPORTS
     ?SatisfyQuestStatus@Player@@QEBA_NPEBVQuest@@_N@Z
     ?SatisfyQuestTimed@Player@@QEBA_NPEBVQuest@@_N@Z
     ?Save@HonorMgr@@QEAAXXZ
-    ?Save@InstanceData@@UEAAPEBDXZ
     ?SaveAllPlayers@ObjectAccessor@@QEAAXXZ
     ?SaveAura@Player@@QEAA_NPEBVSpellAuraHolder@@AEAUAuraSaveStruct@@@Z
     ?SaveCreatureRespawnTime@MapPersistentState@@QEAAXI_J@Z
@@ -6466,7 +6438,6 @@ EXPORTS
     ?SetAI@Creature@@QEAAXPEAVCreatureAI@@@Z
     ?SetAI@Player@@QEAAXPEAVPlayerAI@@@Z
     ?SetAINotifyScheduled@Unit@@QEAAX_N@Z
-    ?SetAInitializeOnRespawn@Creature@@QEAAX_N@Z
     ?SetAcceptTicket@Player@@QEAAX_N@Z
     ?SetAcceptWhispers@Player@@QEAAX_N@Z
     ?SetAccountData@WorldSession@@QEAAXW4AccountDataType@NewAccountData@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z
@@ -6583,8 +6554,6 @@ EXPORTS
     ?SetDBCLocaleIndex@ObjectMgr@@QEAAXI@Z
     ?SetDamageDependentHitInfoFlags@Unit@@QEBAXAEAIPEBV1@IIIIII@Z
     ?SetDamageIndependentHitInfoFlags@Unit@@QEBAXAEAIPEBV1@W4WeaponAttackType@@@Z
-    ?SetData64@InstanceData@@UEAAXI_K@Z
-    ?SetData@InstanceData@@UEAAXII@Z
     ?SetData@ScriptedEvent@@QEAAXII@Z
     ?SetDataForCommandInTable@ChatHandler@@KA_NPEAVChatCommand@@PEBDEAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@E@Z
     ?SetDeathState@Creature@@UEAAXW4DeathState@@@Z
@@ -6595,7 +6564,6 @@ EXPORTS
     ?SetDefaultMount@Creature@@QEAAXI@Z
     ?SetDefaultMovementType@Creature@@QEAAXW4MovementGeneratorType@@@Z
     ?SetDefaultValuesFromStaticFlags@Creature@@QEAAXXZ
-    ?SetDelayBeforeTheFirstWaypoint@npc_escortAI@@QEAAXI@Z
     ?SetDelayStart@Spell@@QEAAX_K@Z
     ?SetDelayedTeleportFlagIfCan@Player@@AEAA_NXZ
     ?SetDeleted@SpellAuraHolder@@QEAAXXZ
@@ -6754,14 +6722,11 @@ EXPORTS
     ?SetMasterPlayer@PlayerSocial@@QEAAXPEAVMasterPlayer@@@Z
     ?SetMasterPlayer@WorldSession@@QEAAXPEAVMasterPlayer@@@Z
     ?SetMaxHealth@Unit@@QEAAXI@Z
-    ?SetMaxPlayerDistance@npc_escortAI@@QEAAXM@Z
     ?SetMaxPlayers@BattleGround@@QEAAXI@Z
     ?SetMaxPlayersPerTeam@BattleGround@@QEAAXI@Z
     ?SetMaxPower@Unit@@QEAAXW4Powers@@I@Z
     ?SetMeleeAttack@CreatureAI@@QEAAX_N@Z
     ?SetMeleeDamageSchool@Creature@@QEAAXW4SpellSchools@@@Z
-    ?SetMeleeZLimit@Unit@@QEAAXM@Z
-    ?SetMeleeZReach@Unit@@QEAAXM@Z
     ?SetMenuId@GossipMenu@@QEAAXI@Z
     ?SetMinPlayers@BattleGround@@QEAAXI@Z
     ?SetMinPlayersPerTeam@BattleGround@@QEAAXI@Z
@@ -6786,7 +6751,6 @@ EXPORTS
     ?SetNextWaypoint@MotionMaster@@QEAA_NI@Z
     ?SetNoCallAssistance@Creature@@QEAAX_N@Z
     ?SetNoSearchAssistance@Creature@@QEAAX_N@Z
-    ?SetNoXP@Creature@@QEAAXXZ
     ?SetOS@WorldSession@@QEAAXW4ClientOSType@@@Z
     ?SetObjectScale@Object@@QEAAXM@Z
     ?SetOfPlayer@MapTag@ServerTrace@@AEAAXPEBVPlayer@@@Z
@@ -6804,7 +6768,6 @@ EXPORTS
     ?SetOwnerGuid@Unit@@QEAAXVObjectGuid@@@Z
     ?SetPNOTE@MemberSlot@@QEAAXV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z
     ?SetPassive@SpellAuraHolder@@QEAAX_N@Z
-    ?SetPathfindingEnabledBetweenWaypoints@npc_escortAI@@QEAAX_N@Z
     ?SetPendingFarTeleport@Player@@QEAAX_N@Z
     ?SetPeriodicTimer@Aura@@QEAAXI@Z
     ?SetPermanent@SpellAuraHolder@@QEAAX_N@Z

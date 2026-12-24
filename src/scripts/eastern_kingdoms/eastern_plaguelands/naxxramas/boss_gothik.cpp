@@ -608,10 +608,6 @@ struct boss_gothikAI : public ScriptedAI
     }
 };
 
-CreatureAI* GetAI_boss_gothik(Creature* pCreature)
-{
-    return new boss_gothikAI(pCreature);
-}
 
 bool EffectDummyCreature_spell_anchor(WorldObject* /*pCaster*/, uint32 uiSpellId, SpellEffectIndex uiEffIndex, Creature* pCreatureTarget)
 {
@@ -723,11 +719,6 @@ CreatureAI* GetAI_GothikTrigger(Creature* pCreature)
 void AddSC_boss_gothik()
 {
     Script* newscript;
-
-    newscript = new Script;
-    newscript->Name = "boss_gothik";
-    newscript->GetAI = &GetAI_boss_gothik;
-    newscript->RegisterSelf();
 
     newscript = new Script;
     newscript->Name = "spell_anchor";

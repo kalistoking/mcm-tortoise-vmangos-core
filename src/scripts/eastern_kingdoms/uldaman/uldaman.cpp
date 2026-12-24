@@ -32,24 +32,6 @@ EndContentData */
  ## go_keystone_chamber
  ######*/
 
-bool GOHello_go_keystone_chamber(Player* pPlayer, GameObject* pGo)
-{
-    ScriptedInstance* pInstance = (ScriptedInstance*)pGo->GetInstanceData();
-
-    if (!pInstance)
-        return false;
-
-    if (pPlayer)
-        pInstance->SetData64(0, pPlayer->GetGUID()); // Ironaya first victim
-
-    if (pGo)
-        pGo->SetUInt32Value(GAMEOBJECT_FLAGS, GO_FLAG_INTERACT_COND);
-
-    // save state
-    pInstance->SetData(ULDAMAN_ENCOUNTER_IRONAYA_DOOR, DONE);
-
-    return false;
-}
 
 struct mob_stone_keeperAI : public ScriptedAI
 {
@@ -115,117 +97,9 @@ CreatureAI* GetAI_mob_stone_keeper(Creature* pCreature)
 ## mob_jadespine_basilisk
 ######*/
 
-struct mob_jadespine_basiliskAI : public ScriptedAI
-{
-    mob_jadespine_basiliskAI(Creature* pCreature) : ScriptedAI(pCreature)
-    {
-        Reset();
-    }
 
-    uint32 Cslumber_Timer;
 
-    void Reset() override
-    {
-        Cslumber_Timer = 2000;
-    }
 
-    void UpdateAI(uint32 const diff) override
-    {
-        //Return since we have no target
-        if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
-        {
-            return;
-        }
-
-        //Cslumber_Timer
-        if (Cslumber_Timer < diff)
-        {
-            //Cast
-            m_creature->CastSpell(m_creature->GetVictim(), SPELL_CRYSTALLINE_SLUMBER, false);
-            m_creature->GetThreatManager().modifyThreatPercent(m_creature->GetVictim(), -100);
-
-            //Stop attacking target thats asleep and pick new target
-            Cslumber_Timer = 28000;
-
-            Unit* pTarget = m_creature->SelectAttackingTarget(ATTACKING_TARGET_TOPAGGRO, 0);
-
-            if (!pTarget || pTarget == m_creature->GetVictim())
-                pTarget = m_creature->SelectAttackingTarget(ATTACKING_TARGET_TOPAGGRO, 1);
-
-            if (pTarget)
-                AttackStart(pTarget);
-        }
-        else Cslumber_Timer -= diff;
-
-        DoMeleeAttackIfReady();
-    }
-};
-
-CreatureAI* GetAI_mob_jadespine_basilisk(Creature* pCreature)
-{
-    return new mob_jadespine_basiliskAI(pCreature);
-}
-
-struct AnnoraAI : public ScriptedAI
-{
-    AnnoraAI(Creature* pCreature) : ScriptedAI(pCreature)
-    {
-        m_creature->SetVisibility(VISIBILITY_OFF);
-        m_creature->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_PLAYER | UNIT_FLAG_IMMUNE_TO_NPC);
-        m_uiNbScorpion = 0;
-        isSpawned = false;
-        Reset();
-    }
-
-    uint32 m_uiNbScorpion;
-    bool isSpawned;
-
-    void Reset() override
-    {
-    }
-
-    void Aggro(Unit* pWho) override
-    {
-    }
-
-    void UpdateAI(uint32 const uiDiff) override
-    {
-        if (!isSpawned)
-        {
-            std::list<Creature*> m_EscortList;
-            m_uiNbScorpion = 0;
-
-            GetCreatureListWithEntryInGrid(m_EscortList, m_creature, 7078, 30.0f);
-            for (const auto& it : m_EscortList)
-            {
-                if (it->IsAlive())
-                {
-                    m_uiNbScorpion++;
-                }
-            }
-            m_EscortList.clear();
-
-            if (m_uiNbScorpion == 0)
-            {
-                m_creature->SetVisibility(VISIBILITY_ON);
-                m_creature->GetMotionMaster()->MovePoint(1, -164.3657f, 210.7687f, -49.572f);
-                isSpawned = true;
-            }
-        }
-
-        if (!m_creature->SelectHostileTarget() || !m_creature->GetVictim())
-        {
-            return;
-        }
-
-        DoMeleeAttackIfReady();
-    }
-};
-
-CreatureAI* GetAI_annora(Creature* pCreature)
-{
-    return new AnnoraAI(pCreature);
-}
 
 // 10258 - Awaken Vault Warder (Uldaman)
 struct UldamanAwakenVaultWarderScript : SpellScript
@@ -245,25 +119,10 @@ void AddSC_uldaman()
 {
     Script* newscript;
 
-    newscript = new Script;
-    newscript->Name = "mob_annora";
-    newscript->GetAI = &GetAI_annora;
-    newscript->RegisterSelf();
-
-    newscript = new Script;
-    newscript->Name = "mob_jadespine_basilisk";
-    newscript->GetAI = &GetAI_mob_jadespine_basilisk;
-    newscript->RegisterSelf();
-
 
     newscript = new Script;
     newscript->Name = "mob_stone_keeper";
     newscript->GetAI = &GetAI_mob_stone_keeper;
-    newscript->RegisterSelf();
-
-    newscript = new Script;
-    newscript->Name = "go_keystone_chamber";
-    newscript->pGOHello = &GOHello_go_keystone_chamber;
     newscript->RegisterSelf();
 
     newscript = new Script;
