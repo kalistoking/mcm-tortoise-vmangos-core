@@ -393,6 +393,8 @@ class ScriptMgr
         char const* GetScriptName(uint32 id) const { return id < m_scriptNames.size() ? m_scriptNames[id].c_str() : ""; }
         uint32 GetScriptId(char const* name) const;
         uint32 GetScriptIdsCount() const { return m_scriptNames.size(); }
+        // true when a script is registered at this id now; a name set in the database alone does not count
+        bool IsScriptRegistered(uint32 id) const;
         
         void Initialize();
         void LoadDatabase();

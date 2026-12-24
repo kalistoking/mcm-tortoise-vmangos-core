@@ -2896,6 +2896,11 @@ uint32 GetScriptId(char const* name)
     return sScriptMgr.GetScriptId(name);
 }
 
+bool ScriptMgr::IsScriptRegistered(uint32 id) const
+{
+    return id && ((id < m_scripts.size() && m_scripts[id]) || IsScriptObjectBound(id));
+}
+
 char const* GetScriptName(uint32 id)
 {
     return sScriptMgr.GetScriptName(id);

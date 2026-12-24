@@ -73,9 +73,8 @@ namespace McmTw
     // ---- gaps with an upstream equivalent
     bool IsScriptLoaded(uint32 id)
     {
-        // upstream keeps names only: a script id is loaded when it names a script
-        char const* name = sScriptMgr.GetScriptName(id);
-        return id && name && *name;
+        // a name in the database is not enough: rows that stand in for a module's C++ run while it is off
+        return sScriptMgr.IsScriptRegistered(id);
     }
     time_t GetMapTime(Map const* /*m*/) { return sWorld.GetGameTime(); }
 

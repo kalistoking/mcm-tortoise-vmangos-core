@@ -4835,6 +4835,7 @@ EXPORTS
     ?IsReturning@CharmInfo@@QEAA_NXZ
     ?IsRooted@Unit@@QEBA_NXZ
     ?IsSavingDisabled@Player@@QEBA_NXZ
+    ?IsScriptRegistered@ScriptMgr@@QEBA_NI@Z
     ?IsScriptScheduled@ScriptMgr@@QEBA_NXZ
     ?IsSecondaryThreatTarget@Unit@@QEBA_NXZ
     ?IsSendPreparedQuest@GossipMenu@@QEBA_NXZ
