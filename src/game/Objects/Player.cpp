@@ -11208,6 +11208,13 @@ void Player::DestroyItemCount(uint32 item, uint32 count, bool update, bool unequ
         {
             if (pItem && pItem->GetEntry() == item && !pItem->IsInTrade())
             {
+                // destroying an equipped bag would destroy what is in it
+                if (pItem->IsBag() && !((Bag*)pItem)->IsEmpty())
+                {
+                    sLog.Out(LOG_BASIC, LOG_LVL_BASIC, "DestroyItemCount: %s keeps bag %u, it is not empty.", GetName(), item);
+                    continue;
+                }
+
                 if (pItem->GetCount() + remcount <= count)
                 {
                     if (!unequip_check || CanUnequipItem(INVENTORY_SLOT_BAG_0 << 8 | i, false) == EQUIP_ERR_OK)
