@@ -78,7 +78,6 @@ void AddSC_boss_moam();
 void AddSC_ruins_of_ahnqiraj();
 void AddSC_boss_huhuran();
 void AddSC_boss_twinemperors();
-void AddSC_instance_temple_of_ahnqiraj();
 void AddSC_instance_wailing_caverns();               //Wailing caverns
 void AddSC_zulfarrak();                              //zulfarrak
 
@@ -177,7 +176,6 @@ void AddScripts()
     AddSC_ruins_of_ahnqiraj();
     AddSC_boss_huhuran();
     AddSC_boss_twinemperors();
-    AddSC_instance_temple_of_ahnqiraj();
     AddSC_instance_wailing_caverns();
     AddSC_zulfarrak();                                      //zulfarrak
 

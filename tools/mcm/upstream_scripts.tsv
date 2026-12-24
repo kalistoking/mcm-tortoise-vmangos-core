@@ -1,0 +1,255 @@
+# name	verdict	file	code hash (same/differs)	note
+AV_commander	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+AV_dismount	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+AV_landmine	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+AV_mines	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+TotemGlebe	same	world/totems.cpp	2ca048c337c3	reviewed against mod-miscellaneous
+at_antusul	unnamed	kalimdor/tanaris/zulfarrak/zulfarrak.cpp		
+at_cathedral_entrance	unnamed	eastern_kingdoms/tirisfal_glades/scarlet_monastery/instance_scarlet_monastery.cpp		
+at_childrens_week_spot	same	world/areatrigger_scripts.cpp	fa777437862b	reviewed against mod-miscellaneous
+at_dmf_chest_dm	unnamed	eastern_kingdoms/westfall/deadmines/instance_deadmines.cpp		
+at_dmf_chest_wc	unnamed	kalimdor/the_barrens/wailing_caverns/instance_wailing_caverns.cpp		
+at_ravenholdt	same	world/areatrigger_scripts.cpp	fa777437862b	reviewed against mod-miscellaneous
+at_stormwind_gates	unnamed	eastern_kingdoms/stormwind_city/quest_stormwind_rendezvous.cpp		
+av_warrider	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+boss_omen	same	kalimdor/moonglade/boss_omen.cpp	1dbf1f09af7a	reviewed against mod-miscellaneous
+boss_silver_hand_bosses	unnamed	eastern_kingdoms/eastern_plaguelands/stratholme/boss_order_of_silver_hand.cpp		
+custom_enchant_npc	unnamed	custom/custom_creatures.cpp		
+custom_npc_summon_debugAI	unnamed	custom/custom_creatures.cpp		
+custom_npc_training_dummy	same	custom/custom_creatures.cpp	829ba6fac144	reviewed against mod-miscellaneous
+custom_premade_gear_npc	unnamed	custom/custom_creatures.cpp		
+custom_premade_spec_npc	unnamed	custom/custom_creatures.cpp		
+custom_professions_npc	unnamed	custom/custom_creatures.cpp		
+custom_teleport_npc	unnamed	custom/custom_creatures.cpp		
+event_rysons_beacon_alliance	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+event_rysons_beacon_destroyed	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+event_rysons_beacon_horde	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+go_arathi_cannon_fire	unnamed	eastern_kingdoms/arathi_highlands/arathi_highlands.cpp		
+go_av_beacon	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+go_av_landmine	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+go_bay_of_storms	unnamed	kalimdor/azshara/azshara.cpp		
+go_bells	differs	world/go_scripts.cpp	27d36b9d3ad4	mod-miscellaneous: ring count and sound handling differ
+go_containment_coffer	same	world/go_scripts.cpp	27d36b9d3ad4	reviewed against mod-miscellaneous
+go_crystalline_tear	differs	kalimdor/silithus/silithus.cpp	641f282ecfbf	mod-zone-silithus: other say ids
+go_darrowshire_trigger	unnamed	eastern_kingdoms/eastern_plaguelands/eastern_plaguelands.cpp		
+go_dusty_rug	same	eastern_kingdoms/hillsbrad_foothills/hillsbrad_foothills.cpp	2aa196d95771	reviewed against mod-zone-hillsbrad-foothills
+go_field_repair_bot_74A	same	world/go_scripts.cpp	27d36b9d3ad4	reviewed against mod-miscellaneous
+go_firework_rocket	unnamed	world/go_scripts.cpp		
+go_forged_seal	unnamed	kalimdor/dustwallow_marsh/dustwallow_marsh.cpp		
+go_helcular_s_grave	same	eastern_kingdoms/hillsbrad_foothills/hillsbrad_foothills.cpp	2aa196d95771	reviewed against mod-zone-hillsbrad-foothills
+go_lunar_festival_firecracker	unnamed	world/go_scripts.cpp		
+go_mark_of_detonation	differs	eastern_kingdoms/eastern_plaguelands/eastern_plaguelands.cpp	78de1d4cffde	mod-zone-eastern-plaguelands: object map and despawn differ
+go_pedestal_of_immol_thar	differs	kalimdor/feralas/dire_maul/dreadsteed_ritual.cpp	d6f4f693fa3d	mod-dire-maul: other text ids, pathfinding on the moves
+go_putrid_shroom	same	world/dragons_of_nightmare/boss_dragon_of_nightmare.cpp	f39c94928419	reviewed against mod-event-dragons-of-nightmare
+go_resonite_cask	differs	world/go_scripts.cpp	27d36b9d3ad4	mod-miscellaneous: quest 6481 gate and summon position/attack differ
+go_sandworm_base	same	kalimdor/silithus/temple_of_ahnqiraj/boss_ouro.cpp	da747381cdfc	reviewed against mod-temple-of-ahnqiraj
+go_sapphiron_birth	unnamed	eastern_kingdoms/eastern_plaguelands/naxxramas/boss_sapphiron.cpp		
+go_scarab_gong	same	kalimdor/silithus/silithus.cpp	641f282ecfbf	reviewed against mod-zone-silithus
+go_silithyste	same	world/go_scripts.cpp	27d36b9d3ad4	reviewed against mod-miscellaneous
+go_suppression	unnamed	eastern_kingdoms/burning_steppes/blackwing_lair/instance_blackwing_lair.cpp		
+item_easter_egg	same	world/easter_egg.cpp	e2a52897fcbd	reviewed against the Tortoise source
+mob_HiveRegal_HunterKiller	unnamed	kalimdor/silithus/silithus.cpp		
+mob_stone_keeper	unnamed	eastern_kingdoms/uldaman/uldaman.cpp		
+npc_AV_blood_collector	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+npc_AV_troops_chief	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+npc_AlteracBowman	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+npc_Balinda	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+npc_DrekThar	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+npc_Galvangar	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+npc_Krug_SkullSplit	unnamed	kalimdor/silithus/silithus.cpp		
+npc_Shai	unnamed	kalimdor/silithus/silithus.cpp		
+npc_Vanndar	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+npc_WarMaster	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+npc_arcanite_dragonling	same	world/npcs_special.cpp	648bff51f8ab	reviewed against mod-miscellaneous
+npc_av_trigger_for_quest	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+npc_cannonball_runner	same	world/npcs_special.cpp	648bff51f8ab	reviewed against mod-miscellaneous
+npc_cavalry	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+npc_chicken_cluck	differs	world/npcs_special.cpp	648bff51f8ab	mod-miscellaneous: timer, text ids, quest hooks differ
+npc_demetria	same	eastern_kingdoms/eastern_plaguelands/eastern_plaguelands.cpp	78de1d4cffde	reviewed against mod-zone-eastern-plaguelands
+npc_doctor	same	world/npcs_special.cpp	648bff51f8ab	reviewed against mod-miscellaneous
+npc_druid_of_the_grove	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+npc_egg_hunter	same	world/easter_egg.cpp	e2a52897fcbd	reviewed against the Tortoise source
+npc_emerald_dragon_whelp	same	world/npcs_special.cpp	648bff51f8ab	reviewed against mod-miscellaneous
+npc_etendard	same	battlegrounds/battleground.cpp	bfed66d7cd03	reviewed against the Tortoise source
+npc_explosive_sheep	same	world/npcs_special.cpp	648bff51f8ab	reviewed against mod-miscellaneous
+npc_felhound_minion	same	world/npcs_special.cpp	648bff51f8ab	reviewed against mod-miscellaneous
+npc_frostwolf_shaman	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+npc_gnomish_battle_chicken	same	world/npcs_special.cpp	648bff51f8ab	reviewed against mod-miscellaneous
+npc_goblin_bomb_dispenser	differs	world/npcs_special.cpp	648bff51f8ab	mod-miscellaneous: explosion spell per entry
+npc_goblin_land_mine	same	world/npcs_special.cpp	648bff51f8ab	reviewed against mod-miscellaneous
+npc_injured_patient	differs	world/npcs_special.cpp	648bff51f8ab	mod-miscellaneous: other say ids
+npc_jinxed_voodoo_pile	unnamed	eastern_kingdoms/stranglethorn_vale/zulgurub/zulgurub_trash.cpp		
+npc_kwee_peddlefeet	differs	world/npcs_special.cpp	648bff51f8ab	mod-miscellaneous: quest giver flag and quest menu differ
+npc_loothelper	same	custom/custom_creatures.cpp	829ba6fac144	reviewed against the Tortoise source
+npc_oozeling_jubjub	same	world/npcs_special.cpp	648bff51f8ab	reviewed against mod-miscellaneous
+npc_pats_firework_guy	differs	world/npcs_special.cpp	648bff51f8ab	mod-miscellaneous: firework positions and timing differ
+npc_ram_wolf_master	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+npc_res_fixes	unnamed	world/npcs_special.cpp		
+npc_riggle_bassbait	differs	world/npcs_special.cpp	648bff51f8ab	mod-miscellaneous: fishing tournament variables and texts differ
+npc_shahram	differs	world/npcs_special.cpp	648bff51f8ab	mod-miscellaneous: module has an extra 1% say
+npc_sickly_critter	same	world/npcs_special.cpp	648bff51f8ab	reviewed against mod-miscellaneous
+npc_sirra_vonindi	unnamed	eastern_kingdoms/duskwood/duskwood.cpp		
+npc_spirit_guide	same	battlegrounds/battleground.cpp	bfed66d7cd03	reviewed against the Tortoise source
+npc_summon_possessed	differs	world/npcs_special.cpp	648bff51f8ab	mod-miscellaneous: module overrides AttackStart
+npc_target_dummy	same	world/npcs_special.cpp	648bff51f8ab	reviewed against mod-miscellaneous
+npc_worldboss_a_av	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+npc_worldboss_h_av	same	battlegrounds/battleground_alterac.cpp	8c23dd9c8e81	reviewed against the Tortoise source
+scourge_invasion_cultist_engineer	unnamed	world/scourge_invasion.cpp		
+scourge_invasion_go_circle	unnamed	world/scourge_invasion.cpp		
+scourge_invasion_go_necropolis	unnamed	world/scourge_invasion.cpp		
+scourge_invasion_minion	unnamed	world/scourge_invasion.cpp		
+scourge_invasion_minion_spawner	unnamed	world/scourge_invasion.cpp		
+scourge_invasion_mouth	unnamed	world/scourge_invasion.cpp		
+scourge_invasion_necropolis	unnamed	world/scourge_invasion.cpp		
+scourge_invasion_necropolis_health	unnamed	world/scourge_invasion.cpp		
+scourge_invasion_necropolis_proxy	unnamed	world/scourge_invasion.cpp		
+scourge_invasion_necropolis_relay	unnamed	world/scourge_invasion.cpp		
+scourge_invasion_necrotic_shard	unnamed	world/scourge_invasion.cpp		
+spell_activate_mg_turret	module	spells/spell_special.cpp		mod-spells-special
+spell_anchor	differs	eastern_kingdoms/eastern_plaguelands/naxxramas/boss_gothik.cpp	2fef82bb541b	mod-naxxramas: other Gothik text ids, side headcount from conf
+spell_aq20_drain_mana	same	kalimdor/silithus/ruins_of_ahnqiraj/ruins_of_ahnqiraj.cpp	92b5f4566347	reviewed against mod-ruins-of-ahnqiraj
+spell_ashbringer	module	spells/spell_item.cpp		mod-spells-item
+spell_bag_of_gold	unnamed	spells/spell_item.cpp		
+spell_battleground_banner_trigger	unnamed	battlegrounds/battleground.cpp		
+spell_bm_off	unnamed	spells/spell_special.cpp		
+spell_bm_on	unnamed	spells/spell_special.cpp		
+spell_brittle_armor_dummy	unnamed	spells/spell_item.cpp		
+spell_bwl_suppression_aura	unnamed	eastern_kingdoms/burning_steppes/blackwing_lair/instance_blackwing_lair.cpp		
+spell_cannibalize	module	spells/spell_special.cpp		mod-spells-item
+spell_cannibalize_aura	module	spells/spell_special.cpp		mod-spells-special
+spell_chained_essence_of_eranikus	module	spells/spell_item.cpp		mod-spells-item
+spell_chains_of_kelthuzad	unnamed	eastern_kingdoms/eastern_plaguelands/naxxramas/boss_kelthuzad.cpp		
+spell_clear_all_cooldowns	unnamed	spells/spell_special.cpp		
+spell_controlling_steam_tonk	module	spells/spell_special.cpp		mod-spells-special
+spell_cooked_deviate_fish	module	spells/spell_item.cpp		mod-spells-item
+spell_curse_of_bleakheart	unnamed	kalimdor/felwood/felwood.cpp		
+spell_darkmoon_steam_tonk_cannon	module	spells/spell_special.cpp		mod-spells-special
+spell_darkmoon_steam_tonk_control_console	unnamed	spells/spell_special.cpp		
+spell_death_from_below_cannon_fire	unnamed	eastern_kingdoms/arathi_highlands/arathi_highlands.cpp		
+spell_deviate_fish	module	spells/spell_item.cpp		mod-spells-item
+spell_digging_claw	unnamed	spells/spell_item.cpp		
+spell_discombobulate	module	spells/spell_item.cpp		mod-spells-item
+spell_druid_enrage	module	spells/spell_druid.cpp		mod-spells-druid
+spell_druid_ferocious_bite	module	spells/spell_druid.cpp		mod-spells-druid
+spell_druid_swiftmend	module	spells/spell_druid.cpp		mod-spells-druid
+spell_elunes_candle	unnamed	spells/spell_item.cpp		
+spell_emerald_dragons_dream_fog	module	world/dragons_of_nightmare/boss_dragon_of_nightmare.cpp		mod-spells-special
+spell_emperor_explode_bug	module	kalimdor/silithus/temple_of_ahnqiraj/boss_twinemperors.cpp		mod-spells-special
+spell_emperor_mutate_bug	module	kalimdor/silithus/temple_of_ahnqiraj/boss_twinemperors.cpp		mod-spells-special
+spell_everlook_transporter	unnamed	spells/spell_item.cpp		
+spell_eye_of_naxxramas_summon_rockwing_gargoyles	unnamed	eastern_kingdoms/eastern_plaguelands/stratholme/stratholme.cpp		
+spell_faerlina_poison_bolt_volley	same	eastern_kingdoms/eastern_plaguelands/naxxramas/boss_faerlina.cpp	2f90af5957bc	reviewed against mod-naxxramas
+spell_first_aid	unnamed	spells/spell_item.cpp		
+spell_five_fat_finger_exploding_heart_technique	unnamed	eastern_kingdoms/burning_steppes/blackrock_depths/blackrock_depths.cpp		
+spell_flamethrower	module	spells/spell_special.cpp		mod-spells-special
+spell_gargoyle_stoneform	same	eastern_kingdoms/eastern_plaguelands/naxxramas/instance_naxxramas.cpp	fded1308a33f	reviewed against mod-naxxramas
+spell_gdr_channel	unnamed	spells/spell_item.cpp		
+spell_gdr_periodic	unnamed	spells/spell_item.cpp		
+spell_gluth_decimate	same	eastern_kingdoms/eastern_plaguelands/naxxramas/boss_gluth.cpp	b041eda9ea51	reviewed against mod-naxxramas
+spell_gm_off	unnamed	spells/spell_special.cpp		
+spell_gm_on	unnamed	spells/spell_special.cpp		
+spell_gnomeregan_collecting_fallout	unnamed	eastern_kingdoms/dun_morogh/gnomeregan/spell_gnomeregan.cpp		
+spell_goblin_jumper_cables	module	spells/spell_item.cpp		mod-spells-item
+spell_goblin_jumper_cables_xl	module	spells/spell_item.cpp		mod-spells-item
+spell_golemaggs_trust	unnamed	eastern_kingdoms/burning_steppes/molten_core/boss_golemagg.cpp		
+spell_grobbulus_cloud_poison	same	eastern_kingdoms/eastern_plaguelands/naxxramas/boss_grobbulus.cpp	532d1399443e	reviewed against mod-naxxramas
+spell_grobbulus_mutagen_explosion	same	eastern_kingdoms/eastern_plaguelands/naxxramas/boss_grobbulus.cpp	532d1399443e	reviewed against mod-naxxramas
+spell_grobbulus_mutating_injection	unnamed	eastern_kingdoms/eastern_plaguelands/naxxramas/boss_grobbulus.cpp		
+spell_haunting_phantoms	same	eastern_kingdoms/eastern_plaguelands/stratholme/stratholme.cpp	168f62927911	reviewed against mod-stratholme
+spell_haunting_spirits	unnamed	eastern_kingdoms/silverpine_forest/shadowfang_keep/instance_shadowfang_keep.cpp		
+spell_heavy_armor_kit	unnamed	spells/spell_item.cpp		
+spell_heigan_mana_burn	same	eastern_kingdoms/eastern_plaguelands/naxxramas/boss_heigan.cpp	123c01d5694a	reviewed against mod-naxxramas
+spell_holiday_breath_of_fire_conditional	unnamed	spells/spell_special.cpp		
+spell_huhuran_wyvern_sting	unnamed	kalimdor/silithus/temple_of_ahnqiraj/boss_huhuran.cpp		
+spell_hunter_counterattack	module	spells/spell_hunter.cpp		mod-spells-hunter
+spell_hunter_frost_trap_aura	module	spells/spell_hunter.cpp		mod-spells-hunter
+spell_hunter_mongoose_bite	module	spells/spell_hunter.cpp		mod-spells-hunter
+spell_hunter_readiness	module	spells/spell_hunter.cpp		mod-spells-hunter
+spell_hunter_refocus	module	spells/spell_hunter.cpp		mod-spells-hunter
+spell_hunter_wyvern_sting	module	spells/spell_hunter.cpp		mod-spells-hunter
+spell_instant_cast	unnamed	spells/spell_item.cpp		
+spell_invis_off	unnamed	spells/spell_special.cpp		
+spell_invis_on	unnamed	spells/spell_special.cpp		
+spell_kelthuzad_void_blast	same	eastern_kingdoms/eastern_plaguelands/naxxramas/boss_kelthuzad.cpp	19c811b10d6a	reviewed against mod-naxxramas
+spell_kodo_kombobulator	module	spells/spell_item.cpp		mod-spells-item
+spell_kurinnaxx_sand_trap	unnamed	kalimdor/silithus/ruins_of_ahnqiraj/boss_kurinnaxx.cpp		
+spell_linkens_boomerang	unnamed	spells/spell_item.cpp		
+spell_loatheb_corrupted_mind_aoe	unnamed	eastern_kingdoms/eastern_plaguelands/naxxramas/boss_loatheb.cpp		
+spell_maexxna_spider_web	same	eastern_kingdoms/eastern_plaguelands/naxxramas/boss_maexxna.cpp	1a1530e8bda6	reviewed against mod-naxxramas
+spell_maexxna_web_spray	same	eastern_kingdoms/eastern_plaguelands/naxxramas/boss_maexxna.cpp	1a1530e8bda6	reviewed against mod-naxxramas
+spell_mage_cold_snap	module	spells/spell_mage.cpp		mod-spells-mage
+spell_mage_combustion_buff	unnamed	spells/spell_mage.cpp		
+spell_mage_combustion_proc	unnamed	spells/spell_mage.cpp		
+spell_mage_ignite	module	spells/spell_mage.cpp		mod-spells-mage
+spell_melodius_rapture	unnamed	spells/spell_item.cpp		
+spell_mercurial_shield_dummy	unnamed	spells/spell_item.cpp		
+spell_meteor	module	spells/spell_special.cpp		mod-spells-special
+spell_moam_summon_mana_fiends	unnamed	kalimdor/silithus/ruins_of_ahnqiraj/boss_moam.cpp		
+spell_nefarian_class_call_mage	unnamed	eastern_kingdoms/burning_steppes/blackwing_lair/boss_nefarian.cpp		
+spell_nefarian_class_call_rogue	unnamed	eastern_kingdoms/burning_steppes/blackwing_lair/boss_nefarian.cpp		
+spell_nefarian_class_call_warlock	unnamed	eastern_kingdoms/burning_steppes/blackwing_lair/boss_nefarian.cpp		
+spell_nefarian_corrupted_totems	same	eastern_kingdoms/burning_steppes/blackwing_lair/boss_nefarian.cpp	523b78508227	reviewed against mod-blackwing-lair
+spell_nefarian_polymorph	unnamed	eastern_kingdoms/burning_steppes/blackwing_lair/boss_nefarian.cpp		
+spell_nefarian_shadow_flame_passive	unnamed	eastern_kingdoms/burning_steppes/blackwing_lair/boss_nefarian.cpp		
+spell_noggenfogger_elixir	module	spells/spell_item.cpp		mod-spells-item
+spell_noth_curse_of_the_plaguebringer	same	eastern_kingdoms/eastern_plaguelands/naxxramas/boss_noth.cpp	3a70a9e78d48	reviewed against mod-naxxramas
+spell_opening_battleground_banner	unnamed	spells/spell_special.cpp		
+spell_paladin_bubble	unnamed	spells/spell_paladin.cpp		
+spell_paladin_hammer_of_wrath	module	spells/spell_paladin.cpp		mod-spells-paladin
+spell_paladin_holy_shock	module	spells/spell_paladin.cpp		mod-spells-paladin
+spell_paladin_judgement_of_command_damage	unnamed	spells/spell_paladin.cpp		
+spell_paladin_judgement_of_command_dummy	module	spells/spell_paladin.cpp		mod-spells-paladin
+spell_paladin_judgement_of_light_heal	unnamed	spells/spell_paladin.cpp		
+spell_paladin_judgement_of_light_proc_aura	unnamed	spells/spell_paladin.cpp		
+spell_paladin_reckoning	module	spells/spell_paladin.cpp		mod-spells-paladin
+spell_priest_holy_nova	module	spells/spell_priest.cpp		mod-spells-priest
+spell_priest_power_word_shield	module	spells/spell_priest.cpp		mod-spells-priest
+spell_priest_touch_of_weakness	unnamed	spells/spell_priest.cpp		
+spell_purify_and_place_food	module	spells/spell_item.cpp		mod-spells-item
+spell_rajaxx_thundercrash	same	kalimdor/silithus/ruins_of_ahnqiraj/ruins_of_ahnqiraj.cpp	92b5f4566347	reviewed against mod-ruins-of-ahnqiraj
+spell_reindeer_transformation	module	spells/spell_item.cpp		mod-spells-special
+spell_release_umis_yeti	module	spells/spell_item.cpp		mod-spells-item
+spell_rogue_eviscerate	module	spells/spell_rogue.cpp		mod-spells-rogue
+spell_rogue_vanish	module	spells/spell_rogue.cpp		mod-spells-rogue
+spell_sapphiron_life_drain	same	eastern_kingdoms/eastern_plaguelands/naxxramas/boss_sapphiron.cpp	caba89624788	reviewed against mod-naxxramas
+spell_scorpid_surprise	unnamed	spells/spell_item.cpp		
+spell_shadowmeld	module	spells/spell_special.cpp		mod-spells-special
+spell_shaman_flametongue_proc_dummy	unnamed	spells/spell_shaman.cpp		
+spell_shaman_mana_tide	module	spells/spell_shaman.cpp		mod-spells-shaman
+spell_shazzrah_gate	module	eastern_kingdoms/burning_steppes/molten_core/boss_shazzrah.cpp		mod-spells-special
+spell_showlabel_off	unnamed	spells/spell_special.cpp		
+spell_showlabel_on	unnamed	spells/spell_special.cpp		
+spell_silithyst	module	spells/spell_special.cpp		mod-spells-special
+spell_simone_seductress_chain_lightning	module	kalimdor/ungoro_crater/ungoro_crater.cpp		mod-spells-special
+spell_stoneform	module	spells/spell_special.cpp		mod-spells-special
+spell_summon_black_qiraji_battle_tank	module	spells/spell_item.cpp		mod-spells-item
+spell_tanaris_field_sampling	module	spells/spell_item.cpp		mod-spells-item
+spell_target_dummy	module	spells/spell_item.cpp		mod-spells-item
+spell_thaddius_magnetic_pull	same	eastern_kingdoms/eastern_plaguelands/naxxramas/boss_thaddius.cpp	5bd39241516a	reviewed against mod-naxxramas
+spell_thaddius_negative_charge	same	eastern_kingdoms/eastern_plaguelands/naxxramas/boss_thaddius.cpp	5bd39241516a	reviewed against mod-naxxramas
+spell_thaddius_negative_charge_aura	same	eastern_kingdoms/eastern_plaguelands/naxxramas/boss_thaddius.cpp	5bd39241516a	reviewed against mod-naxxramas
+spell_thaddius_positive_charge	same	eastern_kingdoms/eastern_plaguelands/naxxramas/boss_thaddius.cpp	5bd39241516a	reviewed against mod-naxxramas
+spell_thaddius_positive_charge_aura	same	eastern_kingdoms/eastern_plaguelands/naxxramas/boss_thaddius.cpp	5bd39241516a	reviewed against mod-naxxramas
+spell_ubrs_freeze_rookery_egg	same	eastern_kingdoms/burning_steppes/blackrock_spire/instance_blackrock_spire.cpp	e4fbf73200e5	reviewed against mod-blackrock-spire
+spell_uldaman_awaken_vault_warder	same	eastern_kingdoms/uldaman/uldaman.cpp	7648c9bd7c34	reviewed against mod-uldaman
+spell_unrelenting_rider_shadow_bolt_volley	same	eastern_kingdoms/eastern_plaguelands/naxxramas/instance_naxxramas.cpp	fded1308a33f	reviewed against mod-naxxramas
+spell_vanquished_tentacle_of_cthun	module	spells/spell_item.cpp		mod-spells-item
+spell_warlock_conflagrate	module	spells/spell_warlock.cpp		mod-spells-warlock
+spell_warlock_create_healthstone	module	spells/spell_warlock.cpp		mod-spells-warlock
+spell_warlock_curse_of_agony_dummy	unnamed	spells/spell_warlock.cpp		
+spell_warlock_curse_of_idiocy	module	spells/spell_warlock.cpp		mod-spells-warlock
+spell_warlock_demonic_sacrifice	module	spells/spell_warlock.cpp		mod-spells-warlock
+spell_warlock_devour_magic	module	spells/spell_warlock.cpp		mod-spells-warlock
+spell_warlock_inferno	module	spells/spell_warlock.cpp		mod-spells-warlock
+spell_warlock_life_tap	module	spells/spell_warlock.cpp		mod-spells-warlock
+spell_warlock_ritual_of_summoning	module	spells/spell_warlock.cpp		mod-spells-warlock
+spell_warrior_blood_fury	unnamed	spells/spell_warrior.cpp		
+spell_warrior_bloodrage	module	spells/spell_warrior.cpp		mod-spells-warrior
+spell_warrior_bloodthirst	module	spells/spell_warrior.cpp		mod-spells-warrior
+spell_warrior_execute_damage	unnamed	spells/spell_warrior.cpp		
+spell_warrior_execute_dummy	unnamed	spells/spell_warrior.cpp		
+spell_warrior_intimidating_shout	module	spells/spell_warrior.cpp		mod-spells-warrior
+spell_warrior_shield_slam	module	spells/spell_warrior.cpp		mod-spells-warrior
+spell_warrior_sweeping_strikes	module	spells/spell_warrior.cpp		mod-spells-warrior
+spell_warrior_wrath	unnamed	spells/spell_warrior.cpp		
+spell_wolfshead_helm	unnamed	spells/spell_item.cpp		

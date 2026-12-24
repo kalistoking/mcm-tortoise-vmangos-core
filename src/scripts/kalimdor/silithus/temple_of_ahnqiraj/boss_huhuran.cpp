@@ -55,20 +55,6 @@ SpellScript* GetScript_HuhuranWyvernSting(SpellEntry const*)
     return new HuhuranWyvernStingScript();
 }
 
-// 26052 - Poison Bolt Volley (AQ40, Princess Huhuran)
-struct HuhuranPoisonBoltVolleyScript : SpellScript
-{
-    void OnSetTargetMap(Spell* /*spell*/, SpellEffectIndex /*effIdx*/, uint32& /*targetMode*/, float& /*radius*/, uint32& /*unMaxTargets*/, bool& selectClosestTargets) const final
-    {
-        selectClosestTargets = true;
-    }
-};
-
-SpellScript* GetScript_HuhuranPoisonBoltVolley(SpellEntry const*)
-{
-    return new HuhuranPoisonBoltVolleyScript();
-}
-
 void AddSC_boss_huhuran()
 {
     Script* newscript;
@@ -76,10 +62,5 @@ void AddSC_boss_huhuran()
     newscript = new Script;
     newscript->Name = "spell_huhuran_wyvern_sting";
     newscript->GetSpellScript = &GetScript_HuhuranWyvernSting;
-    newscript->RegisterSelf();
-
-    newscript = new Script;
-    newscript->Name = "spell_huhuran_poison_bolt_volley";
-    newscript->GetSpellScript = &GetScript_HuhuranPoisonBoltVolley;
     newscript->RegisterSelf();
 }

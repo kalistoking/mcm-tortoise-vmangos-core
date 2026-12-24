@@ -83,14 +83,14 @@ enum
 // 23424 - Nefarian Class Call Shaman Corrupted Totems
 struct NefarianCorruptedTotemsScript : SpellScript
 {
-    bool OnEffectExecute(Spell* spell, SpellEffectIndex effIdx) const final
+    bool OnEffectExecute(Spell* spell, SpellEffectIndex /*effIdx*/) const final
     {
-        if (effIdx == EFFECT_INDEX_0 && spell->m_casterUnit)
-        {
-            uint32 spellId = PickRandomValue(23419, 23420, 23422, 23423);
-            spell->m_casterUnit->CastSpell(spell->m_casterUnit, spellId, true);
-        }
-        return true;
+        if (!spell->m_casterUnit)
+            return false;
+
+        uint32 spellId = PickRandomValue(23419, 23420, 23422, 23423);
+        spell->m_casterUnit->CastSpell(spell->m_casterUnit, spellId, true);
+        return false;
     }
 };
 

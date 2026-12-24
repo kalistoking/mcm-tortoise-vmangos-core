@@ -79,7 +79,6 @@ set (SCRIPTS_SRCS
     kalimdor/silithus/temple_of_ahnqiraj/boss_huhuran.cpp
     kalimdor/silithus/temple_of_ahnqiraj/boss_ouro.cpp
     kalimdor/silithus/temple_of_ahnqiraj/boss_twinemperors.cpp
-    kalimdor/silithus/temple_of_ahnqiraj/instance_temple_of_ahnqiraj.cpp
     kalimdor/tanaris/zulfarrak/zulfarrak.cpp
     kalimdor/the_barrens/wailing_caverns/instance_wailing_caverns.cpp
     kalimdor/ungoro_crater/ungoro_crater.cpp
@@ -176,6 +175,17 @@ add_library(${LIBRARY_NAME} STATIC
 mangos_target_flags(${LIBRARY_NAME})
 
 SET_TARGET_PROPERTIES (${LIBRARY_NAME} PROPERTIES FOLDER "Game Libs")
+
+# Fails the build when the core registers a script nobody has compared with Tortoise (tools/mcm/upstream_scripts.tsv).
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_Interpreter_FOUND)
+  add_custom_target(upstream_script_gate
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/mcm/upstream_script_gate.py --root ${CMAKE_SOURCE_DIR}
+    VERBATIM)
+  add_dependencies(${LIBRARY_NAME} upstream_script_gate)
+else()
+  message(WARNING "No Python 3: tools/mcm/upstream_script_gate.py does not run in this build.")
+endif()
 
 target_link_libraries(scripts
   game
