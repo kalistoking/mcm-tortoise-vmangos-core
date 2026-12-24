@@ -2365,7 +2365,8 @@ struct npc_training_dummyAI : ScriptedAI
                     }
                     if (itr->second + 10 < std::time(nullptr))
                     {
-                        m_creature->_removeAttacker(pAttacker);
+                        if (pAttacker->GetVictim() == m_creature)
+                            pAttacker->AttackStop();
                         m_creature->GetThreatManager().modifyThreatPercent(pAttacker, -101.0f);
                         itr = attackers.erase(itr);
                         continue;

@@ -356,7 +356,8 @@ struct npc_lady_jaina_proudmooreAI : public ScriptedAI
                         // If we don't remove target from threat list after teleporting,
                         // Jaina will try to chase him and evade despite having other targets.
                         Unit* pOldVictim = m_creature->GetVictim();
-                        m_creature->_removeAttacker(pOldVictim);
+                        if (pOldVictim && pOldVictim->GetVictim() == m_creature)
+                            pOldVictim->AttackStop();
                         m_creature->GetThreatManager().modifyThreatPercent(pOldVictim, -101.0f);
                     }
                 }
