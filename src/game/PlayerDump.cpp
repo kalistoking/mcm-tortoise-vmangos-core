@@ -70,6 +70,14 @@ static DumpTable dumpTables[] =
     { NULL,                               DTT_CHAR_TABLE }, // end marker
 };
 
+// Some tables belong to modules. An installation without the module lacks the table, and a query on a
+// missing table stops the server.
+bool DatabaseHasTable(Database& database, std::string table)
+{
+    database.escape_string(table);
+    return database.PQuery("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '%s'", table.c_str()) != nullptr;
+}
+
 // Low level functions
 static bool findtoknth(std::string &str, int n, std::string::size_type &s, std::string::size_type &e)
 {
@@ -393,7 +401,10 @@ std::string PlayerDumpWriter::GetDump(uint32 guid)
     dump += "IMPORTANT NOTE: NOT APPLY ITS DIRECTLY to character DB or you will DAMAGE and CORRUPT character DB\n\n";
 
     for (DumpTable* itr = &dumpTables[0]; itr->isValid(); ++itr)
-        DumpTableContent(dump, guid, itr->name, itr->name, itr->type);
+    {
+        if (DatabaseHasTable(CharacterDatabase, itr->name))
+            DumpTableContent(dump, guid, itr->name, itr->name, itr->type);
+    }
 
     // TODO: Add instance/group..
     // TODO: Add a dump level option to skip some non-important tables
@@ -522,6 +533,10 @@ DumpReturn PlayerDumpReader::LoadDump(std::string const& file, uint32 account, s
             sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "LoadPlayerDump: Unknown table: '%s'!", tn.c_str());
             ROLLBACK(DUMP_FILE_BROKEN);
         }
+
+        // a dump from an installation with more modules: their rows have nowhere to go here
+        if (!DatabaseHasTable(CharacterDatabase, tn))
+            continue;
 
         // change the data to server values
         switch (type)

@@ -185,7 +185,8 @@ std::string TransferApi::InitTransfer(uint32 guid)
     if (auto coins = CharacterDatabase.PQuery("SELECT SUM(`count`) FROM `item_instance` WHERE `item_id` = %u AND `owner_guid` = %u GROUP BY `owner_guid`", ITEM_SHELL_COINS, guid))
     {
         uint32 const count = coins->Fetch()[0].GetUInt32();
-        if (auto world = CharacterDatabase.Query("SELECT `count` FROM `mod_shell_coin` WHERE `id` = 1"))
+        // the coin price is the shell coin module's; without it the coins travel as items
+        if (auto world = DatabaseHasTable(CharacterDatabase, "mod_shell_coin") ? CharacterDatabase.Query("SELECT `count` FROM `mod_shell_coin` WHERE `id` = 1") : nullptr)
         {
             uint32 const money = world->Fetch()[0].GetUInt32() * SHELL_COIN_PRICE_PER_COIN * count;
             CharacterDatabase.DirectPExecute("UPDATE `characters` SET `money` = `money` + %u WHERE `guid` = %u", money, guid);
@@ -194,7 +195,7 @@ std::string TransferApi::InitTransfer(uint32 guid)
     }
 
     // transmogrification is lost in the transfer, fashion coins make up for it
-    if (auto transmogs = CharacterDatabase.PQuery("SELECT COUNT(*) FROM `mod_transmog_item` WHERE `owner_guid` = %u", guid))
+    if (auto transmogs = DatabaseHasTable(CharacterDatabase, "mod_transmog_item") ? CharacterDatabase.PQuery("SELECT COUNT(*) FROM `mod_transmog_item` WHERE `owner_guid` = %u", guid) : nullptr)
     {
         if (uint32 const count = transmogs->Fetch()[0].GetUInt32())
         {
@@ -257,7 +258,7 @@ void TransferApi::FinishImport(Import const& import)
 
     // marks the character, the first login takes away what may not be transferred
     CharacterDatabase.PExecute("UPDATE `characters` SET `custom_flags` = `custom_flags` | %u WHERE `guid` = %u", uint32(CUSTOM_PLAYER_FLAG_WAS_TRANSFERRED), import.guid);
-    if (import.oldGuid)
+    if (import.oldGuid && DatabaseHasTable(LoginDatabase, "shop_logs"))
         LoginDatabase.PExecute("UPDATE `shop_logs` SET `guid` = %u WHERE `guid` = %u", import.guid, import.oldGuid);
 
     // the same character imported twice within a minute is taken off the account

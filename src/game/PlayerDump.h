@@ -26,6 +26,9 @@
 #include <map>
 #include <set>
 
+class Database;
+bool DatabaseHasTable(Database& database, std::string table);
+
 enum DumpTableType
 {
     DTT_CHARACTER,      //    -> guid, name                 // characters
