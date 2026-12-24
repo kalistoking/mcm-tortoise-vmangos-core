@@ -117,7 +117,7 @@ class InstallerLook(unittest.TestCase):
 
     def test_rows_selection_builds_the_worldsafelocs_adapter_in_both_installers(self):
         # the Tortoise dbc numbers WorldSafeLocs differently: without the adapter the core battlegrounds are not created
-        self.assertIn('"rows" { [void]$selected.Add("mod-tortoise-db-scripts"); [void]$selected.Add("mod-world-safe-locs") }', read("Install-Testlab.ps1"))
+        self.assertIn('"rows" { [void]$selected.Add("mod-tortoise-db-scripts"); [void]$selected.Add("mod-world-safe-locs"); foreach ($moduleName in $script:RowsSpellModules)', read("Install-Testlab.ps1"))
         self.assertIn('SELECTED_MODULES+=("mod-tortoise-db-scripts" "mod-world-safe-locs")', read("setup-testlab.sh"))
         self.assertIn("-DMODULE_MOD_WORLD_SAFE_LOCS=dynamic", read("Install-Testlab.ps1"))
         self.assertIn("-DMODULE_MOD_WORLD_SAFE_LOCS=dynamic", read("setup-testlab.sh"))

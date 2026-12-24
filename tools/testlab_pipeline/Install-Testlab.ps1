@@ -1600,6 +1600,9 @@ function Get-DiscoveredModules {
     return @(Get-OrdinalSorted -Items $found.ToArray())
 }
 
+# Spells have no database rows: the rows selection builds their modules too, or the core's own spell scripts would run.
+$script:RowsSpellModules = @("mod-spells-druid", "mod-spells-hunter", "mod-spells-item", "mod-spells-mage", "mod-spells-paladin", "mod-spells-priest", "mod-spells-rogue", "mod-spells-shaman", "mod-spells-special", "mod-spells-warlock", "mod-spells-warrior")
+
 function Resolve-ModuleSelection {
     # Fills Context.DiscoveredModules / SelectedModules / OffModules / CmakeArgs once the source tree exists.
     param($Context)
@@ -1629,7 +1632,7 @@ function Resolve-ModuleSelection {
                 if (-not (@($Context.OffModules) -ccontains $moduleName)) { [void]$selected.Add($moduleName) }
             }
         }
-        "rows" { [void]$selected.Add("mod-tortoise-db-scripts"); [void]$selected.Add("mod-world-safe-locs") }
+        "rows" { [void]$selected.Add("mod-tortoise-db-scripts"); [void]$selected.Add("mod-world-safe-locs"); foreach ($moduleName in $script:RowsSpellModules) { [void]$selected.Add($moduleName) } }
         "cpp" {
             foreach ($moduleName in @($Context.CppModules)) { [void]$selected.Add($moduleName) }
         }
@@ -1663,6 +1666,9 @@ function Resolve-ModuleSelection {
             [void]$cmakeArgs.Add("-DMODULES=disabled")
             [void]$cmakeArgs.Add("-DMODULE_MOD_TORTOISE_DB_SCRIPTS=dynamic")
             [void]$cmakeArgs.Add("-DMODULE_MOD_WORLD_SAFE_LOCS=dynamic")
+            foreach ($moduleName in $script:RowsSpellModules) {
+                [void]$cmakeArgs.Add("-D" + (Get-ModuleCacheVariable -ModuleName $moduleName) + "=dynamic")
+            }
         }
         "cpp" {
             [void]$cmakeArgs.Add("-DMODULES=disabled")

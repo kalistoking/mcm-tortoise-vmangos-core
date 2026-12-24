@@ -1134,6 +1134,9 @@ discover_modules() {
     fi
 }
 
+# Spells have no database rows: the rows selection builds their modules too, or the core's own spell scripts would run.
+ROWS_SPELL_MODULES=("mod-spells-druid" "mod-spells-hunter" "mod-spells-item" "mod-spells-mage" "mod-spells-paladin" "mod-spells-priest" "mod-spells-rogue" "mod-spells-shaman" "mod-spells-special" "mod-spells-warlock" "mod-spells-warrior")
+
 resolve_module_selection() {
     # Fills DISCOVERED_MODULES / SELECTED_MODULES / ROWS_SELECTED / MODULES_DEFERRED once the source tree exists.
     SELECTED_MODULES=()
@@ -1173,6 +1176,7 @@ resolve_module_selection() {
             ;;
         rows)
             SELECTED_MODULES+=("mod-tortoise-db-scripts" "mod-world-safe-locs")
+            SELECTED_MODULES+=("${ROWS_SPELL_MODULES[@]}")
             ;;
         cpp)
             if (( ${#CPP_MODULES[@]} > 0 )); then
@@ -1225,6 +1229,7 @@ derive_cmake_flags() {
             ;;
         rows)
             CMAKE_FLAGS+=("-DMODULES=disabled" "-DMODULE_MOD_TORTOISE_DB_SCRIPTS=dynamic" "-DMODULE_MOD_WORLD_SAFE_LOCS=dynamic")
+            CMAKE_FLAGS+=("-DMODULE_MOD_SPELLS_DRUID=dynamic" "-DMODULE_MOD_SPELLS_HUNTER=dynamic" "-DMODULE_MOD_SPELLS_ITEM=dynamic" "-DMODULE_MOD_SPELLS_MAGE=dynamic" "-DMODULE_MOD_SPELLS_PALADIN=dynamic" "-DMODULE_MOD_SPELLS_PRIEST=dynamic" "-DMODULE_MOD_SPELLS_ROGUE=dynamic" "-DMODULE_MOD_SPELLS_SHAMAN=dynamic" "-DMODULE_MOD_SPELLS_SPECIAL=dynamic" "-DMODULE_MOD_SPELLS_WARLOCK=dynamic" "-DMODULE_MOD_SPELLS_WARRIOR=dynamic")
             ;;
         cpp)
             CMAKE_FLAGS+=("-DMODULES=disabled" "-DMCM_CPP_COMPILES=ON")
