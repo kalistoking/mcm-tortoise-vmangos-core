@@ -695,6 +695,8 @@ class Unit : public SpellCaster
         void CancelSpellChannelingAnimationInstantly();
 
         SpellAuraHolder* AddAura(uint32 spellId, uint32 addAuraFlags = 0, Unit* pCaster = nullptr);
+        // with own base points per effect: applied directly, so it cannot be resisted or diminished like a cast
+        SpellAuraHolder* AddAura(uint32 spellId, uint32 addAuraFlags, Unit* pCaster, int32* bp0, int32* bp1 = nullptr, int32* bp2 = nullptr);
         SpellAuraHolder* RefreshAura(uint32 spellId, int32 duration);
         bool AddSpellAuraHolder(SpellAuraHolder* holder);
         void AddAuraToModList(Aura* aura);

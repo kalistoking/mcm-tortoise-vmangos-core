@@ -273,6 +273,8 @@ enum BG_AV_Events
     BG_AV_EXPLOSIVES_EXPERT_H      = 67,
     BG_AV_LIEUTENANT_A             = 68,
     BG_AV_LIEUTENANT_H             = 69,
+    BG_AV_RYSONS_BEACON_H          = 104,
+    BG_AV_RYSONS_BEACON_A          = 105,
 
 
     BG_AV_HERALD                = 60,

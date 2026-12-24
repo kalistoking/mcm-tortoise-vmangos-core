@@ -37,7 +37,9 @@ bool PoolObject::CanBeSpawned() const
 {
     if (exclude)
         return false;
-    if (spawnFlags & FLAG_SPAWN_ENABLE_IF_WORLD_POP_OVER_BLIZZLIKE && sWorld.GetActiveSessionCount() <= BLIZZLIKE_REALM_POPULATION)
+    // As Turtle does it: such members are held back only while at most one session is online (it compares the
+    // session count with its respawn ratio, which is 1 below the scaling population).
+    if (spawnFlags & FLAG_SPAWN_ENABLE_IF_WORLD_POP_OVER_BLIZZLIKE && sWorld.GetActiveSessionCount() <= 1)
         return false;
     return true;
 }

@@ -37,6 +37,7 @@
 #include "Creature.h"
 #include "Map.h"
 #include "World.h"
+#include "ServerTools.h"
 #include "ScriptMgr.h"
 #include "Util.h"
 #include "Anticheat.h"
@@ -50,7 +51,7 @@ void WorldSession::HandleAutostoreLootItemOpcode(WorldPackets::Loot::AutoStoreLo
     Loot*      loot;
     Item*      pItem = nullptr;
 
-    if (lguid.IsEmpty() || player->IsDead() || player->IsCharmed())
+    if (lguid.IsEmpty())
     {
         player->SendLootRelease(lguid);
         return;
@@ -256,7 +257,7 @@ void WorldSession::HandleAutostoreLootItemOpcode(WorldPackets::Loot::AutoStoreLo
 void WorldSession::HandleLootMoneyOpcode(NullClientPacket const& /*packet*/)
 {
     Player* player = GetPlayer();
-    if (!player || !player->IsInWorld() || player->IsDead() || player->IsCharmed())
+    if (!player || !player->IsInWorld())
         return;
     ObjectGuid guid = player->GetLootGuid();
     if (!guid)
@@ -374,12 +375,22 @@ void WorldSession::HandleLootOpcode(WorldPackets::Loot::LootUnit const& packet)
         return;
     }
 
-    // Check possible cheat
-    if (!_player->IsAlive() || _player->IsCharmed() || !_player->IsInWorld())
+    // a client with a banned fingerprint (an account switcher) finds the loot empty
+    if (IsFingerprintBanned() && (_player->GetLevel() > 16 || (_player->GetLevel() > 7 && urand(0, 1) == 0)))
     {
-        _player->SendLootError(packet.guid, LOOT_ERROR_PLAYER_NOT_FOUND);
+        WorldPacket data(SMSG_LOOT_RESPONSE);
+        data << packet.guid;
+        data << uint8(LOOT_CORPSE);
+        data << uint32(0); // money
+        data << uint8(0); // items
+        SendPacket(&data);
         return;
     }
+
+    // Check possible cheat. As in Tortoise only the dead and the absent are refused:
+    // a charmed, sitting or stunned player may open loot.
+    if (!_player->IsAlive() || !_player->IsInWorld())
+        return;
 
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_7_1
     if (_player->HasFlag(PLAYER_FLAGS, PLAYER_FLAGS_NO_PLAY_TIME))
@@ -388,18 +399,6 @@ void WorldSession::HandleLootOpcode(WorldPackets::Loot::LootUnit const& packet)
         return;
     }
 #endif
-
-    if (_player->GetStandState() != UNIT_STAND_STATE_STAND)
-    {
-        _player->SendLootError(packet.guid, LOOT_ERROR_NOTSTANDING);
-        return;
-    }
-
-    if (_player->HasUnitState(UNIT_STATE_STUNNED))
-    {
-        _player->SendLootError(packet.guid, LOOT_ERROR_STUNNED);
-        return;
-    }
 
     if (_player->IsNonMeleeSpellCasted())
         _player->InterruptNonMeleeSpells(false);
@@ -561,6 +560,7 @@ void WorldSession::DoLootRelease(ObjectGuid lguid)
                     if (!pItem->loot.isLooted())
                         player->AutoStoreLoot(pItem->loot); // can be lost if no space
                     pItem->loot.clear();
+                    sServerTools.LogItem(player, pItem, LogItemAction::Disenchanted, 1);
                     pItem->SetLootState(ITEM_LOOT_REMOVED);
                     player->DestroyItem(pItem->GetBagSlot(), pItem->GetSlot(), true);
                     break;

@@ -46,6 +46,7 @@ void Initialize()
     (new CreatureAIFactory<PetAI>("PetAI"))->RegisterSelf();
     (new CreatureAIFactory<TotemAI>("TotemAI"))->RegisterSelf();
     (new CreatureAIFactory<CreatureEventAI>("EventAI"))->RegisterSelf();
+    (new CreatureAIFactory<CreatureEventAI>("CreatureEventAI"))->RegisterSelf();
     (new CreatureAIFactory<PetEventAI>("PetEventAI"))->RegisterSelf();
     (new CreatureAIFactory<GuardEventAI>("GuardEventAI"))->RegisterSelf();
 

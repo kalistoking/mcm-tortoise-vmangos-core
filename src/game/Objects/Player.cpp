@@ -32,6 +32,7 @@
 #include "Opcodes.h"
 #include "SpellMgr.h"
 #include "World.h"
+#include "ServerTools.h"
 #include "WorldPacket.h"
 #include "ScriptMgr.h"
 #include "ScriptObjects.h"
@@ -443,12 +444,20 @@ bool Player::Create(uint32 guidlow, std::string const& name, uint8 race, uint8 c
     for (auto& item : m_items)
         item = nullptr;
 
-    SetLocationMapId(info->mapId);
-    Relocate(info->positionX, info->positionY, info->positionZ, info->orientation);
+    if (sWorld.getConfig(CONFIG_BOOL_GM_START_ON_GM_ISLAND) && GetSession()->GetSecurity() > SEC_PLAYER)
+    {
+        SetLocationMapId(MAP_KALIMDOR);                     // GM Island
+        Relocate(16201.578f, 16211.127f, 1.139f, 1.072f);
+    }
+    else
+    {
+        SetLocationMapId(info->mapId);
+        Relocate(info->positionX, info->positionY, info->positionZ, info->orientation);
+    }
 
     if (GetMapId() <= MAX_CONTINENT_ID)
         SetLocationInstanceId(sMapMgr.GetContinentInstanceId(GetMapId(), GetPositionX(), GetPositionY()));
-    SetMap(sMapMgr.CreateMap(info->mapId, this));
+    SetMap(sMapMgr.CreateMap(GetMapId(), this));
 
     uint8 powertype = cEntry->powerType;
 
@@ -4099,6 +4108,23 @@ void Player::_LoadSpellCooldowns(std::unique_ptr<QueryResult> result)
             if (spellRecTime == std::chrono::milliseconds::zero() && catRecTime == std::chrono::milliseconds::zero())
                 continue;
 
+            // Tortoise drops a saved cooldown longer than the spell's (or the item's) own recovery time
+            int64 const left = int64(std::chrono::duration_cast<std::chrono::seconds>(spellRecTime).count()) * IN_MILLISECONDS;
+            if (int64(std::max(spellEntry->RecoveryTime, spellEntry->CategoryRecoveryTime)) < left)
+            {
+                int64 itemRecovery = 0;
+                if (itemProto)
+                    for (auto const& itemSpell : itemProto->Spells)
+                        if (itemSpell.SpellId == spellId)
+                        {
+                            itemRecovery = std::max(itemSpell.SpellCooldown, itemSpell.SpellCategoryCooldown);
+                            break;
+                        }
+
+                if (itemRecovery < left)
+                    continue;
+            }
+
             m_cooldownMap.AddCooldown(curTime, spellEntry, uint32(spellRecTime.count()), category, uint32(catRecTime.count()), itemId);
 #ifdef _DEBUG
             uint32 spellCDDuration = std::chrono::duration_cast<std::chrono::seconds>(spellRecTime).count();
@@ -4755,7 +4781,7 @@ void Player::RemoveGhostForm()
 void Player::BuildPlayerRepop()
 {
     // Waiting to Resurrect (probably redundant cast, yet to check thoroughly)
-    if (InBattleGround())
+    if (InBattleGround() || InGurubashiArena(true))
         CastSpell(this, 2584, true);
 
     //this is spirit release confirm?
@@ -7095,6 +7121,13 @@ void Player::DuelComplete(DuelCompleteType type)
     m_duel->opponent->SetGuidValue(PLAYER_DUEL_ARBITER, ObjectGuid());
     m_duel->opponent->SetUInt32Value(PLAYER_DUEL_TEAM, 0);
 
+    // duel projectiles still in flight must not damage either player
+    for (Player* duelist : { this, static_cast<Player*>(m_duel->opponent) })
+    {
+        duelist->m_disableGeneralDamage = true;
+        duelist->m_Events.AddLambdaEventAtOffset([duelist]() { duelist->m_disableGeneralDamage = false; }, 2000);
+    }
+
     ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_DUEL_END, [&](PlayerScript* script)
     {
         script->OnDuelEnd(m_duel->opponent, this, type);
@@ -7397,28 +7430,6 @@ void Player::_ApplyWeaponDependentAuraDamageMod(Item const* item, WeaponAttackTy
         HandleStatModifier(unitMod, unitModType, modifier->m_amount, apply);
 }
 
-void Player::UpdateDamageDonePercent(uint32 school)
-{
-    float multiplier = 1.0f;
-
-    AuraList const& mTotalAuraList = GetAurasByType(SPELL_AURA_MOD_DAMAGE_PERCENT_DONE);
-    for (const auto& aura : mTotalAuraList)
-    {
-        if (!aura->IsApplied())
-            continue;
-
-        // skip item specific requirements
-        if (aura->GetSpellProto()->EquippedItemClass != -1 || aura->GetSpellProto()->EquippedItemInventoryTypeMask != 0)
-            continue;
-
-        Modifier* mod = aura->GetModifier();
-        if (mod->m_miscvalue & (1 << school))
-            multiplier *= (100.0f + mod->m_amount) / 100.0f;
-    }
-
-    SetFloatValue(PLAYER_FIELD_MOD_DAMAGE_DONE_PCT + school, multiplier);
-}
-
 void Player::ApplyItemEquipSpell(Item* item, bool apply, bool formChange)
 {
     if (!item)
@@ -7576,13 +7587,12 @@ void Player::CastItemCombatSpell(Unit* Target, WeaponAttackType attType, float c
             continue;
         }
 
-        // not allow proc extra attack spell at extra attack
-        if (GetExtraAttacks() && spellInfo->HasEffect(SPELL_EFFECT_ADD_EXTRA_ATTACKS))
-            return;
-
-        // Need to check gcd here because the cast is triggered and skips it.
-        if (HasGCD(spellInfo))
+        if (!IsSpellReady(spellInfo))
+        {
+            if (chanceMultiplier > 1.0f)
+                Spell::SendCastResult(this, spellInfo, SPELL_FAILED_NOT_READY);
             continue;
+        }
 
         float chance = (float)spellInfo->procChance;
 
@@ -12495,6 +12505,11 @@ void Player::PrepareGossipMenu(WorldObject* pSource, uint32 menuId)
                 case GOSSIP_OPTION_QUESTGIVER:
                     hasMenuItem = false;
                     break;
+                case GOSSIP_OPTION_SEND_PREPARED_QUEST:
+                    if (!isGMSkipConditionCheck)            // a GM who skipped the condition does not get the quest window
+                        pMenu->GetGossipMenu().SetSendPreparedQuest();
+                    hasMenuItem = false;
+                    break;
                 case GOSSIP_OPTION_ARMORER:
                     hasMenuItem = false;                    // added in special mode
                     break;
@@ -12557,6 +12572,11 @@ void Player::PrepareGossipMenu(WorldObject* pSource, uint32 menuId)
             switch (itr->second.option_id)
             {
                 case GOSSIP_OPTION_QUESTGIVER:
+                    hasMenuItem = false;
+                    break;
+                case GOSSIP_OPTION_SEND_PREPARED_QUEST:
+                    if (!isGMSkipConditionCheck)
+                        pMenu->GetGossipMenu().SetSendPreparedQuest();
                     hasMenuItem = false;
                     break;
                 case GOSSIP_OPTION_GOSSIP:
@@ -12622,6 +12642,16 @@ void Player::SendPreparedGossip(WorldObject* pSource)
 
     GossipMenu const& gossipMenu = PlayerTalkClass->GetGossipMenu();
     QuestMenu const& questMenu = PlayerTalkClass->GetQuestMenu();
+
+    // the quest window, as when the source has no gossip flag; with an empty quest menu nothing opens
+    if (gossipMenu.IsSendPreparedQuest())
+    {
+        if (questMenu.Empty())
+            PlayerTalkClass->CloseGossip();
+        else
+            SendPreparedQuest(pSource->GetObjectGuid());
+        return;
+    }
 
     if (pSource->GetTypeId() == TYPEID_UNIT)
     {
@@ -12832,16 +12862,31 @@ uint32 Player::GetGossipTextId(uint32 menuId, WorldObject* pSource)
 /***                    QUEST SYSTEM                   ***/
 /*********************************************************/
 
+bool Player::SatisfyQuestRelationCondition(WorldObject const* pGiver, Map const* pGiverMap, uint32 questId) const
+{
+    if (!pGiver)
+        return true;
+
+    uint32 const relationCondition = sObjectMgr.GetQuestRelationCondition(pGiver->IsGameObject(), pGiver->GetEntry(), questId);
+    return !relationCondition || IsConditionSatisfied(relationCondition, this, pGiverMap, pGiver, CONDITION_FROM_QUEST_RELATION);
+}
+
 void Player::PrepareQuestMenu(ObjectGuid guid, uint32 exceptQuestId)
 {
     QuestRelationsMapBounds rbounds;
     QuestRelationsMapBounds irbounds;
+
+    // the giver, for the condition of a starter relation (quest_relation_condition)
+    WorldObject const* pGiver = nullptr;
+    Map const* pGiverMap = nullptr;
 
     // pets also can have quests
     if (Creature* pCreature = GetMap()->GetAnyTypeCreature(guid))
     {
         rbounds = sObjectMgr.GetCreatureQuestRelationsMapBounds(pCreature->GetEntry());
         irbounds = sObjectMgr.GetCreatureQuestInvolvedRelationsMapBounds(pCreature->GetEntry());
+        pGiver = pCreature;
+        pGiverMap = GetMap();
     }
     else
     {
@@ -12854,6 +12899,8 @@ void Player::PrepareQuestMenu(ObjectGuid guid, uint32 exceptQuestId)
         {
             rbounds = sObjectMgr.GetGOQuestRelationsMapBounds(pGameObject->GetEntry());
             irbounds = sObjectMgr.GetGOQuestInvolvedRelationsMapBounds(pGameObject->GetEntry());
+            pGiver = pGameObject;
+            pGiverMap = _map;
         }
         else
             return;
@@ -12892,6 +12939,10 @@ void Player::PrepareQuestMenu(ObjectGuid guid, uint32 exceptQuestId)
         Quest const* pQuest = sObjectMgr.GetQuestTemplate(questId);
 
         if (!pQuest || !pQuest->IsActive())
+            continue;
+
+        // a starter relation can carry a condition of its own (finisher relations are not filtered)
+        if (!SatisfyQuestRelationCondition(pGiver, pGiverMap, questId))
             continue;
 
         QuestStatus status = GetQuestStatus(questId);
@@ -13000,9 +13051,15 @@ bool Player::IsCurrentQuest(uint32 questId, uint8 completedOrNot) const
 Quest const* Player::GetNextQuest(ObjectGuid guid, Quest const* pQuest)
 {
     QuestRelationsMapBounds rbounds;
+    WorldObject const* pGiver = nullptr;
+    Map const* pGiverMap = nullptr;
 
     if (Creature* pCreature = GetMap()->GetAnyTypeCreature(guid))
+    {
         rbounds = sObjectMgr.GetCreatureQuestRelationsMapBounds(pCreature->GetEntry());
+        pGiver = pCreature;
+        pGiverMap = GetMap();
+    }
     else
     {
         //we should obtain map pointer from GetMap() in 99% of cases. Special case
@@ -13011,7 +13068,11 @@ Quest const* Player::GetNextQuest(ObjectGuid guid, Quest const* pQuest)
         MANGOS_ASSERT(_map);
 
         if (GameObject* pGameObject = _map->GetGameObject(guid))
+        {
             rbounds = sObjectMgr.GetGOQuestRelationsMapBounds(pGameObject->GetEntry());
+            pGiver = pGameObject;
+            pGiverMap = _map;
+        }
         else
             return nullptr;
     }
@@ -13020,7 +13081,12 @@ Quest const* Player::GetNextQuest(ObjectGuid guid, Quest const* pQuest)
     for (QuestRelationsMap::const_iterator itr = rbounds.first; itr != rbounds.second; ++itr)
     {
         if (itr->second == nextQuestID)
+        {
+            // a successor the giver's relation hides is not offered
+            if (!SatisfyQuestRelationCondition(pGiver, pGiverMap, nextQuestID))
+                return nullptr;
             return sObjectMgr.GetQuestTemplate(nextQuestID);
+        }
     }
 
     return nullptr;
@@ -13473,8 +13539,11 @@ void Player::FullQuestComplete(uint32 questId)
 
         if (uint32 spellId = pQuest->ReqSpell[i])
         {
+            // the counter reads the target's kind from the guid and matches the unsigned template id
+            uint32 const targetEntry = uint32(std::abs(creature));
+            ObjectGuid const target(creature > 0 ? HIGHGUID_UNIT : HIGHGUID_GAMEOBJECT, targetEntry, 1u);
             for (uint16 z = 0; z < creaturecount; ++z)
-                CastedCreatureOrGO(creature, ObjectGuid(), spellId);
+                CastedCreatureOrGO(targetEntry, target, spellId);
         }
         else if (creature > 0)
         {
@@ -15569,7 +15638,8 @@ bool Player::LoadFromDB(ObjectGuid guid, SqlQueryHolder* holder)
     bool hasItems = _LoadInventory(holder->TakeResult(PLAYER_LOGIN_QUERY_LOADINVENTORY), timeDiff, hasEpicMount);
 
     if (!hasItems && m_playedTime[PLAYED_TIME_TOTAL] == 0)
-        AddStartingItems();
+        if (!sWorld.getConfig(CONFIG_BOOL_GM_START_ON_GM_ISLAND) || GetSession()->GetSecurity() == SEC_PLAYER)
+            AddStartingItems();
 
     _LoadItemLoot(holder->TakeResult(PLAYER_LOGIN_QUERY_LOADITEMLOOT));
 
@@ -17867,6 +17937,12 @@ void Player::Say(char const* text, uint32 const language) const
 {
     WorldPacket data;
     ChatHandler::BuildChatPacket(data, CHAT_MSG_SAY, text, Language(language), GetChatTag(), GetObjectGuid(), GetName());
+    // with a banned fingerprint only the speaker hears it
+    if (GetSession()->IsFingerprintBanned())
+    {
+        GetSession()->SendPacket(&data);
+        return;
+    }
     float range = std::min(sWorld.getConfig(CONFIG_FLOAT_LISTEN_RANGE_SAY), GetYellRange());
     SendMessageToSetInRange(&data, range, true);
 }
@@ -17889,6 +17965,12 @@ void Player::Yell(char const* text, uint32 const language) const
 {
     WorldPacket data;
     ChatHandler::BuildChatPacket(data, CHAT_MSG_YELL, text, Language(language), GetChatTag(), GetObjectGuid(), GetName());
+    // with a banned fingerprint only the speaker hears it
+    if (GetSession()->IsFingerprintBanned())
+    {
+        GetSession()->SendPacket(&data);
+        return;
+    }
     SendMessageToSetInRange(&data, GetYellRange(), true);
 }
 
@@ -17896,6 +17978,12 @@ void Player::TextEmote(char const* text) const
 {
     WorldPacket data;
     ChatHandler::BuildChatPacket(data, CHAT_MSG_EMOTE, text, LANG_UNIVERSAL, GetChatTag(), GetObjectGuid(), GetName());
+    // with a banned fingerprint only the speaker hears it
+    if (GetSession()->IsFingerprintBanned())
+    {
+        GetSession()->SendPacket(&data);
+        return;
+    }
     SendMessageToSetInRange(&data, sWorld.getConfig(CONFIG_FLOAT_LISTEN_RANGE_TEXTEMOTE), true, !sWorld.getConfig(CONFIG_BOOL_ALLOW_TWO_SIDE_INTERACTION_CHAT));
 }
 
@@ -21507,10 +21595,11 @@ void Player::HandleFall(MovementInfo const& movementInfo)
     if (!m_movementInfo.HasMovementFlag(MOVEFLAG_FALLINGFAR))
         return;
 
-    if (m_movementInfo.t_guid != movementInfo.t_guid)
+    // no fall damage on or off a transport (Tortoise)
+    if (m_movementInfo.t_guid || movementInfo.t_guid)
         return;
 
-    if (m_movementInfo.HasMovementFlag(MOVEFLAG_ONTRANSPORT) != movementInfo.HasMovementFlag(MOVEFLAG_ONTRANSPORT))
+    if (m_movementInfo.HasMovementFlag(MOVEFLAG_ONTRANSPORT) || movementInfo.HasMovementFlag(MOVEFLAG_ONTRANSPORT))
         return;
 
     // the normal fall time from height of 14.57 yards
@@ -21529,7 +21618,8 @@ void Player::HandleFall(MovementInfo const& movementInfo)
     // Players with low fall distance, Feather Fall or physical immunity (charges used) are ignored
     // 14.57 can be calculated by resolving dmgPct formula below to 0
     if (zDiff >= 14.57f && !IsDead() && !IsGameMaster() &&
-        !HasAuraType(SPELL_AURA_HOVER) && !HasAuraType(SPELL_AURA_FEATHER_FALL))
+        !HasAuraType(SPELL_AURA_HOVER) && !HasAuraType(SPELL_AURA_FEATHER_FALL) &&
+        !IsImmuneToDamage(SPELL_SCHOOL_MASK_NORMAL))
     {
         // Safe fall, fall height reduction
         int32 safeFall = GetTotalAuraModifier(SPELL_AURA_SAFE_FALL);
@@ -22702,6 +22792,8 @@ void Player::RewardHonorOnDeath()
 
 void Player::OnReceivedItem(Item const* item)
 {
+    sServerTools.LogItem(this, item, LogItemAction::Looted);
+
     if (item->GetProto()->Quality >= sWorld.getConfig(CONFIG_UINT32_ITEM_INSTANTSAVE_QUALITY))
         SetSaveTimer(1);
 }
@@ -22951,15 +23043,14 @@ void Player::AddCooldown(SpellEntry const* spellEntry, ItemPrototype const* item
     if (cdDataItr != m_cooldownMap.end())
     {
         auto& cdData = cdDataItr->second;
-        if (!cdData->IsPermanent() && (!cdData->IsSpellCDExpired(sWorld.GetCurrentClockTime()) || !cdData->IsCatCDExpired(sWorld.GetCurrentClockTime())))
+        // A triggered cast may hit a cooldown that is still running; the new one replaces it.
+        if (cdData->IsPermanent() || (cdData->IsSpellCDExpired(sWorld.GetCurrentClockTime()) && cdData->IsCatCDExpired(sWorld.GetCurrentClockTime())))
         {
-            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Player::AddCooldown> Spell(%u) try to add and already existing cooldown?", spellEntry->Id);
-            return;
+            wasPermanent = cdData->IsPermanent();
+            oldItemId = cdData->GetItemId();
+            haveToSendEvent = true;
         }
-        wasPermanent = cdData->IsPermanent();
-        oldItemId = cdData->GetItemId();
         m_cooldownMap.erase(cdDataItr);
-        haveToSendEvent = true;
     }
 
     if (permanent)

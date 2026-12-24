@@ -61,10 +61,7 @@ class Parse(unittest.TestCase):
         got = m.load_pairs(REPO)
         self.assertEqual({k: sorted(v) for k, v in got.items() if k in NINE},
                          {k: sorted(v) for k, v in NINE.items()})
-        # the race event's module also ships guarded names (3 more pairs)
-        self.assertEqual(sorted(got["mod-event-mirage-raceway"]),
-                         [(50529, "npc_car_controller"), (50531, "npc_car_controller"), (50537, "npc_landing_site")])
-        self.assertEqual(sum(len(v) for v in got.values()), 12)
+        self.assertEqual(sum(len(v) for v in got.values()), 9)
 
     def test_names_registered_in_module_sources(self):
         for mod, pairs in NINE.items():

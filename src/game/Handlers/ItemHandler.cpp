@@ -21,6 +21,7 @@
 
 #include "Common.h"
 #include "WorldPacket.h"
+#include "ServerTools.h"
 #include "WorldSession.h"
 #include "Opcodes.h"
 #include "Log.h"
@@ -237,6 +238,9 @@ void WorldSession::HandleDestroyItemOpcode(WorldPackets::Item::DestroyItem const
 {
     uint16 pos = (packet.bag << 8) | packet.slot;
 
+    if (IsSuspicious())
+        return;
+
     // prevent drop unequipable items (in combat, for example) and non-empty bags
     if (_player->IsEquipmentPos(pos) || _player->IsBagPos(pos))
     {
@@ -267,6 +271,8 @@ void WorldSession::HandleDestroyItemOpcode(WorldPackets::Item::DestroyItem const
         _player->SendEquipError(EQUIP_ERR_CANT_DO_RIGHT_NOW, pItem, nullptr);
         return;
     }
+
+    sServerTools.LogItem(_player, pItem, LogItemAction::Deleted, packet.count);
 
     if (packet.count)
     {
@@ -453,7 +459,7 @@ void WorldSession::HandleReadItemOpcode(WorldPackets::Item::ReadItem const& pack
 
 void WorldSession::HandleSellItemOpcode(WorldPackets::Item::SellItem const& packet)
 {
-    if (!packet.itemGuid || !GetPlayer()->IsInWorld())
+    if (!packet.itemGuid || !GetPlayer()->IsInWorld() || IsSuspicious())
         return;
 
     Creature* pCreature = GetPlayer()->GetNPCIfCanInteractWith(packet.vendorGuid, UNIT_NPC_FLAG_VENDOR);
@@ -589,6 +595,8 @@ void WorldSession::HandleSellItemOpcode(WorldPackets::Item::SellItem const& pack
                 money -= repaircost;
         }
     }
+
+    sServerTools.LogItem(_player, pItem, LogItemAction::Sold, actualCount);
 
     if (actualCount < pItem->GetCount())              // need split items
     {

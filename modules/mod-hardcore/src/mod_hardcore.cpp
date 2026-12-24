@@ -51,12 +51,31 @@ namespace mod_hardcore
         return false;
     }
 
+    // What an opened easter egg whose loot was not given back pays on a refund; the egg item.
+    constexpr uint32 LOOT_LEDGER_REFUND_TOKENS = 40;
+    constexpr uint32 EASTER_EGG_ITEM = 92010;
+
     // ---- Shop refunds for a hardcore character: Tortoise Player.cpp:5942-5996 (death) and 5463-5530 (delete) ----
-    // Returns the tokens paid back: the full price of every purchase of the character that is not refunded yet.
+    // Returns the tokens paid back. Every purchase of the character that is not refunded yet is: an easter egg
+    // (92010) costs its price when it was never opened, 40 tokens when it was opened but not given back at the egg
+    // refund vendor, nothing when it was; any other item its full price.
     int64 RefundShopPurchases(uint32 accountId, uint32 guidLow, bool& committed)
     {
         committed = true;
         std::vector<std::shared_ptr<ShopLogEntry>> const entries = GetShopLogEntries(accountId);
+
+        uint32 eggCount = 0;
+        uint32 refundedEggs = 0;
+        std::unique_ptr<QueryResult> eggs(CharacterDatabase.PQuery("SELECT `refunded` FROM `character_egg_loot` WHERE `player_guid` = %u", guidLow));
+        if (eggs)
+        {
+            do
+            {
+                ++eggCount;
+                if (eggs->Fetch()[0].GetUInt32())
+                    ++refundedEggs;
+            } while (eggs->NextRow());
+        }
 
         int64 totalRefund = 0;
         LoginDatabase.BeginTransaction();
@@ -65,7 +84,23 @@ namespace mod_hardcore
             if (elem->charGuid != guidLow || elem->refunded)
                 continue;
 
-            totalRefund += elem->itemPrice;
+            if (elem->itemEntry == EASTER_EGG_ITEM)
+            {
+                if (refundedEggs && eggCount)
+                {
+                    --refundedEggs;
+                    --eggCount;
+                }
+                else if (eggCount)
+                {
+                    totalRefund += LOOT_LEDGER_REFUND_TOKENS;
+                    --eggCount;
+                }
+                else
+                    totalRefund += elem->itemPrice;
+            }
+            else
+                totalRefund += elem->itemPrice;
 
             LoginDatabase.PExecute("UPDATE `shop_logs` SET `refunded` = 1 WHERE `id` = %u", elem->id);
         }

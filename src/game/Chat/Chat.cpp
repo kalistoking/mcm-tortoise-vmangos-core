@@ -178,6 +178,8 @@ ChatCommand * ChatHandler::getCommandTable()
         { "allip",          SEC_ADMINISTRATOR,  true,  &ChatHandler::HandleBanAllIPCommand,            "", nullptr },
         { "character",      SEC_GAMEMASTER,     true,  &ChatHandler::HandleBanCharacterCommand,        "", nullptr },
         { "ip",             SEC_ADMINISTRATOR,  true,  &ChatHandler::HandleBanIPCommand,               "", nullptr },
+        { "fingerprint", SEC_ADMINISTRATOR, true, &ChatHandler::HandleBanFingerprintCommand, "", nullptr },
+        { "banprint", SEC_ADMINISTRATOR, true, &ChatHandler::HandleBanFingerprintAutoCommand, "", nullptr },
         { "note",           SEC_TICKETMASTER,   true,  &ChatHandler::HandleAddCharacterNoteCommand,    "", nullptr },
         { "warn",           SEC_TICKETMASTER,   true,  &ChatHandler::HandleWarnCharacterCommand,       "", nullptr },
         { nullptr,          0,                  false, nullptr,                                        "", nullptr }
@@ -592,6 +594,7 @@ ChatCommand * ChatHandler::getCommandTable()
         { "taxinode",       SEC_TICKETMASTER, true,  &ChatHandler::HandleLookupTaxiNodeCommand,      "", nullptr },
         { "tele",           SEC_TICKETMASTER, true,  &ChatHandler::HandleLookupTeleCommand,          "", nullptr },
         { "guild",          SEC_MODERATOR,    true,  &ChatHandler::HandleLookupGuildCommand,         "", nullptr },
+        { "hwprint",        SEC_DEVELOPER,    false, &ChatHandler::HandleLookupHwPrintCommand,       "", nullptr },
         { nullptr,          0,                false, nullptr,                                        "", nullptr }
     };
 
@@ -1045,6 +1048,8 @@ ChatCommand * ChatHandler::getCommandTable()
         { "account",        SEC_ADMINISTRATOR,  true,  &ChatHandler::HandleUnBanAccountCommand,      "", nullptr },
         { "character",      SEC_ADMINISTRATOR,  true,  &ChatHandler::HandleUnBanCharacterCommand,    "", nullptr },
         { "ip",             SEC_ADMINISTRATOR,  true,  &ChatHandler::HandleUnBanIPCommand,           "", nullptr },
+        { "fingerprint", SEC_DEVELOPER, true, &ChatHandler::HandleUnBanFingerprintCommand, "", nullptr },
+        { "banprint", SEC_DEVELOPER, true, &ChatHandler::HandleUnBanFingerprintAutoCommand, "", nullptr },
         { nullptr,          0,                  false, nullptr,                                      "", nullptr }
     };
 
@@ -1220,8 +1225,55 @@ ChatCommand * ChatHandler::getCommandTable()
         { nullptr,          0,                  false, nullptr,                                        "", nullptr }
     };
 
+    static ChatCommand suspiciousCommandTable[] =
+    {
+        { "enable",              SEC_DEVELOPER,  true, &ChatHandler::HandleSuspiciousEnableCommand, "", nullptr },
+        { "movementenable",      SEC_DEVELOPER,  true, &ChatHandler::HandleSuspiciousMovementEnableCommand, "", nullptr },
+        { "movementdetectvalue", SEC_DEVELOPER,  true, &ChatHandler::HandleSuspiciousMovementValueCommand, "", nullptr },
+        { "fishingenable",       SEC_DEVELOPER,  true, &ChatHandler::HandleSuspiciousFishingEnableCommand, "", nullptr },
+        { "killednpcenabled",    SEC_DEVELOPER,  true, &ChatHandler::HandleSuspiciousKilledNpcCommand, "", nullptr },
+        { "whitelist",           SEC_DEVELOPER,  true, &ChatHandler::HandleSuspiciousWhitelistCommand, "", nullptr },
+        { "notify",              SEC_MODERATOR,  false, &ChatHandler::HandleSuspiciousNotifyCommand, "", nullptr },
+        { "fishers",             SEC_MODERATOR,  false, &ChatHandler::HandleSuspiciousFishersCommand, "", nullptr },
+        { nullptr,               0,              false, nullptr, "", nullptr }
+    };
+
+    static ChatCommand anticheatFingerprintAutobanCommandTable[] =
+    {
+        { "add",            SEC_ADMINISTRATOR,  false, &ChatHandler::HandleBanFingerprintAutoCommand,          "", nullptr },
+        { "remove",         SEC_ADMINISTRATOR,  false, &ChatHandler::HandleUnBanFingerprintAutoCommand,        "", nullptr },
+        { nullptr,          0,                  false, nullptr,                                                "", nullptr }
+    };
+
+    static ChatCommand anticheatFingerprintCommandTable[] =
+    {
+        { "list",           SEC_ADMINISTRATOR,  false, &ChatHandler::HandleAnticheatFingerprintListCommand,     "", nullptr },
+        { "history",        SEC_DEVELOPER,      false, &ChatHandler::HandleAnticheatFingerprintHistoryCommand,  "", nullptr },
+        { "ahistory",       SEC_ADMINISTRATOR,  false, &ChatHandler::HandleAnticheatFingerprintAHistoryCommand, "", nullptr },
+        { "autoban",        SEC_ADMINISTRATOR,  false, nullptr,                                                 "", anticheatFingerprintAutobanCommandTable },
+        { nullptr,          0,                  false, nullptr,                                                 "", nullptr }
+    };
+
+    static ChatCommand anticheatHwprintCommandTable[] =
+    {
+        { "mark",           SEC_ADMINISTRATOR,  true,  &ChatHandler::HandleAnticheatHwPrintMarkCommand,    "", nullptr },
+        { "list",           SEC_DEVELOPER,      true,  &ChatHandler::HandleAnticheatHwPrintListCommand,    "", nullptr },
+        { "autoban",        SEC_ADMINISTRATOR,  false, &ChatHandler::HandleAnticheatHwPrintAutobanCommand, "", nullptr },
+        { nullptr,          0,                  false, nullptr,                                            "", nullptr }
+    };
+
+    static ChatCommand anticheatCommandTable[] =
+    {
+        { "fingerprint",    SEC_ADMINISTRATOR,  false, nullptr,                                "", anticheatFingerprintCommandTable },
+        { "hwprint",        SEC_DEVELOPER,      true,  nullptr,                                "", anticheatHwprintCommandTable },
+        { "",               SEC_TICKETMASTER,   false, &ChatHandler::HandleAnticheatCommand,   "", nullptr },
+        { nullptr,          0,                  false, nullptr,                                "", nullptr }
+    };
+
     static ChatCommand commandTable[] =
     {
+        { "sus",            SEC_DEVELOPER,       true,  nullptr,                                        "", suspiciousCommandTable },
+        { "itemlog",        SEC_GAMEMASTER,      false, &ChatHandler::HandleItemLogCommand,             "", nullptr },
         { "module",         SEC_CONSOLE,        true,  nullptr,                                        "", moduleCommandTable   },
         { "ai",             SEC_CONSOLE,        true,  nullptr,                                        "", aiCommandTable       },
         { "account",        SEC_PLAYER,         true, nullptr,                                         "", accountCommandTable  },
@@ -1242,6 +1294,7 @@ ChatCommand * ChatHandler::getCommandTable()
         { "instance",       SEC_TICKETMASTER,   true, nullptr,                                         "", instanceCommandTable },
         { "learn",          SEC_MODERATOR,      false, nullptr,                                        "", learnCommandTable    },
         { "list",           SEC_TICKETMASTER,   true, nullptr,                                         "", listCommandTable     },
+        { "loothelper",     SEC_DEVELOPER,      false, &ChatHandler::HandleLootHelperCommand,          "", nullptr },
         { "lookup",         SEC_MODERATOR,      true, nullptr,                                         "", lookupCommandTable   },
         { "modify",         SEC_TICKETMASTER,   false, nullptr,                                        "", modifyCommandTable   },
         { "npc",            SEC_MODERATOR,      false, nullptr,                                        "", npcCommandTable      },
@@ -1346,7 +1399,10 @@ ChatCommand * ChatHandler::getCommandTable()
         { "video",          SEC_GAMEMASTER,     false, nullptr,                                        "", videosCommandTable },
         { "freeze",         SEC_TICKETMASTER,   false, &ChatHandler::HandleFreezeCommand,              "", nullptr },
         { "unfreeze",       SEC_TICKETMASTER,   false, &ChatHandler::HandleUnfreezeCommand,            "", nullptr },
-        { "anticheat",      SEC_TICKETMASTER,   false, &ChatHandler::HandleAnticheatCommand,           "", nullptr },
+        { "anticheat",      SEC_TICKETMASTER,   true,  nullptr,                                        "", anticheatCommandTable },
+        { "banprint",       SEC_ADMINISTRATOR,  false, &ChatHandler::HandleBanFingerprintAutoCommand,  "", nullptr },
+        { "unbanprint",     SEC_ADMINISTRATOR,  false, &ChatHandler::HandleUnBanFingerprintAutoCommand, "", nullptr },
+        { "marksuspicious", SEC_MODERATOR,      false, &ChatHandler::HandleMarkSuspiciousCommand,      "", nullptr },
         { "groupspell",     SEC_ADMINISTRATOR,  true, nullptr,                                         "", groupSpellCommandTable},
         { "pet",            SEC_GAMEMASTER,     true, nullptr,                                         "", petCommandTable},
         { "channel",        SEC_MODERATOR,      false, nullptr,                                        "", channelCommandTable},
@@ -2030,7 +2086,7 @@ void ChatHandler::ExecuteCommand(char const* text)
             SetSentErrorMessage(false);
 
             // Always log GM commands, regardless of success
-            if (command->SecurityLevel > SEC_PLAYER)
+            if (command->SecurityLevel > SEC_PLAYER && realCommandFull.find("anticheat hwprint list") == std::string::npos)
             {
                 // chat case
                 if (m_session && m_session->GetPlayer())

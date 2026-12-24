@@ -45,6 +45,8 @@ enum class ScanFlags : uint32
     //InWorld          = 0x00010,  // this scan is only sent when player is in world
     Maiev              = 0x00020,  // this scan is only for the default module
     OffsetsInitialized = 0x00040,  // requires MODULE_INITIALIZE packet to be sent first (File, Lua, Timing)
+    AdvancedScan       = 0x00080,  // only sent to accounts whose highest character reaches Warden.MinimumAdvancedLevel
+    PriorityScan       = 0x00100,  // picked before all others among the initial login scans
 };
 
 ScanFlags operator|(ScanFlags lhs, ScanFlags rhs);

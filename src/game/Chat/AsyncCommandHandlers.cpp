@@ -34,6 +34,7 @@
 #include "ObjectGuid.h"
 #include "AsyncCommandHandlers.h"
 #include "Anticheat.h"
+#include "Anticheat/AccountAnalyser.hpp"
 #include "Mcm/McmHookCall.h"
 
 void PInfoHandler::HandlePInfoCommand(WorldSession* session, Player* target, ObjectGuid& target_guid, std::string& name)
@@ -54,6 +55,10 @@ void PInfoHandler::HandlePInfoCommand(WorldSession* session, Player* target, Obj
         data->m_latency = target->GetSession()->GetLatency();
         data->m_locale = target->GetSession()->GetSessionDbcLocale();
         data->m_online = true;
+        data->m_fingerprint = target->GetSession()->GetFingerprint();
+        data->m_fingerprintBanned = target->GetSession()->IsFingerprintBanned();
+        data->m_suspicious = target->GetSession()->IsSuspicious();
+        data->m_extendedFingerprint = target->GetSession()->GetAnalyser().GetCurrentSample().GetHash();
 
         if (auto const warden = target->GetSession()->GetWarden())
         {
@@ -229,6 +234,12 @@ void PInfoHandler::HandleResponse(WorldSession* session, PInfoData* data)
         mcmHook.online = data->m_online ? 1 : 0;
         McmFireHook(mcmHook);
     }
+
+    cHandler.PSendSysMessage("Current Fingerprint: %s%s", cHandler.playerLink(std::to_string(data->m_fingerprint)).c_str(), data->m_fingerprintBanned ? " (BANNED)" : "");
+    cHandler.PSendSysMessage("Extended Fingerprint: %s", cHandler.playerLink(std::to_string(data->m_extendedFingerprint)).c_str());
+    cHandler.PSendSysMessage("Is Sus: %s", data->m_suspicious ? "YES" : "NO");
+    if (!data->m_online)
+        cHandler.PSendSysMessage("Last known EXFP: %s", cHandler.playerLink(std::to_string(sAccountMgr.GetExtendedFingerprint(data->m_accountId))).c_str());
 
     if (!data->m_wardenClock.empty())
         cHandler.SendSysMessage(data->m_wardenClock.c_str());

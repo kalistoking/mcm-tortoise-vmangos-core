@@ -23,6 +23,7 @@
 #include "WorldSocket.h"
 #include "WorldSocketMgr.h"
 #include "WorldSession.h"
+#include "Anticheat/AccountAnalyser.hpp"
 
 #include "Auth/AuthCrypt.h"
 #include "World.h"
@@ -461,8 +462,21 @@ WorldSocket::HandlerResult WorldSocket::_HandleAuthSession(WorldPacket& recvPack
     sWorld.AddSession(m_Session);
 
     // Create and send the Addon packet
-    if (sAddOnHandler.BuildAddonPacket(&recvPacket, &addonPacket))
+    uint32 fingerprint = 0;
+    if (sAddOnHandler.BuildAddonPacket(&recvPacket, &addonPacket, fingerprint))
         SendPacket(addonPacket);
+
+    if (fingerprint)
+    {
+        m_Session->SetFingerprint(fingerprint);
+        sAccountMgr.AddFingerprint(fingerprint, account);
+
+        AnalysisInfo& sample = m_Session->GetAnalyser().GetCurrentSample();
+        sample.fingerprint = fingerprint;
+        sample.ipAddress = m_Session->GetRemoteAddress();
+        if (!sWorld.getConfig(CONFIG_BOOL_SEA_NETWORK))
+            m_Session->GetAnalyser().Enable();
+    }
 
     return HandlerResult::Okay;
 }

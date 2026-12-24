@@ -783,6 +783,10 @@ uint32 GameEventMgr::Update(ActiveEvents const* activeAtShutdown /*= nullptr*/)
         }
     }
 
+    // Starts wait until every stop of the pass has run: an object two events share is removed by the
+    // stop of either owner, so a start run before a stop would lose it until the next change.
+    std::vector<std::pair<uint16, bool>> pendingStarts;
+
     for (uint16 itr = 1; itr < mGameEvent.size(); ++itr)
     {
         // ignore hardcoded and disabled events
@@ -797,7 +801,7 @@ uint32 GameEventMgr::Update(ActiveEvents const* activeAtShutdown /*= nullptr*/)
             if (!IsActiveEvent(itr))
             {
                 bool resume = activeAtShutdown && activeAtShutdown->find(itr) != activeAtShutdown->end();
-                StartEvent(itr, false, resume);
+                pendingStarts.emplace_back(itr, resume);
             }
         }
         else
@@ -819,6 +823,11 @@ uint32 GameEventMgr::Update(ActiveEvents const* activeAtShutdown /*= nullptr*/)
         if (calcDelay < nextEventDelay)
             nextEventDelay = calcDelay;
     }
+
+    // a start of this pass may already have started a later one
+    for (auto const& start : pendingStarts)
+        if (!IsActiveEvent(start.first))
+            StartEvent(start.first, false, start.second);
 
     sLog.Out(LOG_BASIC, LOG_LVL_BASIC, "Next game event check in %u seconds.", nextEventDelay + 1);
 
@@ -852,6 +861,9 @@ void GameEventMgr::ApplyNewEvent(uint16 event_id, bool resume)
         sWorld.SendWorldText(LANG_EVENTMESSAGE, mGameEvent[event_id].description.c_str());
 
     sLog.Out(LOG_BASIC, LOG_LVL_BASIC, "GameEvent %u \"%s\" started.", event_id, mGameEvent[event_id].description.c_str());
+    // Add quests that are events only to non event npc. Before the spawns: a game object that is usable only for a quest
+    // reads the active quests when it is created, so it is born active only if its event quest is already on
+    UpdateEventQuests(event_id, true);
     // spawn positive event tagget objects
     GameEventSpawn(event_id);
     // un-spawn negative event tagged objects
@@ -859,8 +871,6 @@ void GameEventMgr::ApplyNewEvent(uint16 event_id, bool resume)
     GameEventUnspawn(event_nid);
     // Change equipement or display id
     UpdateCreatureData(event_id, true);
-    // Add quests that are events only to non event npc
-    UpdateEventQuests(event_id, true);
 
     // Not send mails at game event startup, if game event just resume after server shutdown (has been active at server before shutdown)
     if (!resume)

@@ -46,7 +46,7 @@ struct npc_spirit_guideAI : ScriptedAI
 {
     explicit npc_spirit_guideAI(Creature* pCreature) : ScriptedAI(pCreature)
     {
-        m_rezTimer = 0;
+        uiTimerRez = 0;
 
         npc_spirit_guideAI::Reset();
     }
@@ -55,31 +55,50 @@ struct npc_spirit_guideAI : ScriptedAI
     {
     }
 
-    uint32 m_rezTimer;
+    uint32 uiTimerRez;
 
-    void UpdateAI(uint32 const uiDiff) override
+    uint32 GetData(uint32 /*type*/) override
     {
-        if (m_creature->GetCurrentSpell(CURRENT_CHANNELED_SPELL))
-            return;
+        return uiTimerRez;
+    }
 
-        if (m_rezTimer < uiDiff)
+    void UpdateAI(const uint32 uiDiff) override
+    {
+        if (uiTimerRez < uiDiff)
         {
+            m_creature->InterruptNonMeleeSpells(true);
+            m_creature->CastSpell(m_creature, SPELL_SPIRIT_HEAL, true);
             m_creature->CastSpell(m_creature, SPELL_SPIRIT_HEAL_CHANNEL, false);
-            m_rezTimer = std::max<uint32>(BATCHING_INTERVAL, sWorld.getConfig(CONFIG_UINT32_SPELL_EFFECT_DELAY));
+            Team team = m_creature->GetEntry() == 13117 ? HORDE : ALLIANCE;
+
+            Map::PlayerList const& PlayerList = m_creature->GetMap()->GetPlayers();
+            for (const auto& itr : PlayerList)
+            {
+                Player* pPlayer = itr.getSource();
+                if (!pPlayer || pPlayer->IsAlive() ||
+                    !pPlayer->IsWithinDistInMap(m_creature, 20.0f) ||
+                    team != pPlayer->GetTeam())
+                    continue;
+
+                if (pPlayer->HasAura(SPELL_WAITING_TO_RESURRECT))
+                {
+                    pPlayer->ResurrectPlayer(1.f);
+                    pPlayer->SpawnCorpseBones();
+                }
+                else
+                    pPlayer->CastSpell(pPlayer, SPELL_WAITING_TO_RESURRECT, true);
+            }
+
+            uiTimerRez = 30000;
         }
         else
-            m_rezTimer -= uiDiff;
+            uiTimerRez -= uiDiff;
     }
 
     void CorpseRemoved(uint32 &) override
     {
         // TODO: would be better to cast a dummy spell
-        Map* pMap = m_creature->GetMap();
-
-        if (!pMap || !pMap->IsBattleGround())
-            return;
-
-        Map::PlayerList const &PlayerList = pMap->GetPlayers();
+        Map::PlayerList const &PlayerList = m_creature->GetMap()->GetPlayers();
 
         for (const auto& itr : PlayerList)
         {

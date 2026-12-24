@@ -360,6 +360,14 @@ void SpellMgr::LoadSpellProcEvents()
 
     rankHelper.FillHigherRanks();
 
+    // Blackout proc ranks: normal hits only (Tortoise sets this over whatever the table says)
+    for (uint32 entry : { 15268u, 15323u, 15324u, 15325u, 15326u })
+    {
+        auto itr = mSpellProcEventMap.find(entry);
+        if (itr != mSpellProcEventMap.end())
+            itr->second.procEx = PROC_EX_NORMAL_HIT;
+    }
+
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "");
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u extra spell proc event conditions +%u custom proc (inc. +%u custom ranks)",  rankHelper.worker.count, rankHelper.worker.customProc, rankHelper.customRank);
 }
@@ -452,7 +460,7 @@ bool SpellMgr::IsSpellProcEventCanTriggeredBy(SpellProcEventEntry const* spellPr
         return false;
 
     // Always trigger for this
-    if (EventProcFlag & (PROC_FLAG_HEARTBEAT | PROC_FLAG_KILL | PROC_FLAG_ON_TRAP_ACTIVATION))
+    if (EventProcFlag & procFlags & (PROC_FLAG_HEARTBEAT | PROC_FLAG_KILL | PROC_FLAG_ON_TRAP_ACTIVATION))
         return true;
 
     if (spellProcEvent)     // Exist event data
@@ -2728,16 +2736,13 @@ SpellCastResult SpellMgr::GetSpellAllowedInLocationError(SpellEntry const* spell
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_5_1
         case 2584:                                          // Waiting to Resurrect
         {
-            return player && player->InBattleGround() ? SPELL_CAST_OK : SPELL_FAILED_ONLY_BATTLEGROUNDS;
+            return SPELL_CAST_OK;                           // also used in the Gurubashi Arena (Tortoise)
         }
         case 22011:                                         // Spirit Heal Channel
         case 22012:                                         // Spirit Heal
         case 24171:                                         // Resurrection Impact Visual
         {
-            MapEntry const* mapEntry = sMapStorage.LookupEntry<MapEntry>(mapId);
-            if (!mapEntry)
-                return SPELL_FAILED_REQUIRES_AREA;
-            return mapEntry->IsBattleGround() ? SPELL_CAST_OK : SPELL_FAILED_ONLY_BATTLEGROUNDS;
+            return SPELL_CAST_OK;
         }
 #endif
     }
@@ -3484,6 +3489,9 @@ namespace SpellInternal
         if (spellInfo->IsChanneledSpell())
             return false;
         if (spellInfo->HasEffect(SPELL_EFFECT_INTERRUPT_CAST))
+            return false;
+        // Sap is not delayed (Tortoise)
+        if (spellInfo->IsFitToFamily<SPELLFAMILY_ROGUE, CF_ROGUE_SAP>())
             return false;
 
         switch (spellInfo->GetDiminishingReturnsGroup(false))

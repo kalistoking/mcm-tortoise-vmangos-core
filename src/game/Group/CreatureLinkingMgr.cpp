@@ -526,6 +526,9 @@ void CreatureLinkingHolder::ProcessSlave(CreatureLinkingEvent eventType, Creatur
             if (pSlave->IsControlledByPlayer())
                 return;
 
+            if (!pSlave->IsAlive())
+                return;
+
             if (pSlave->IsInCombat())
             {
                 if (pSource->GetMap()->IsDungeon() && pSource->HasStaticFlag(CREATURE_STATIC_FLAG_2_FORCE_RAID_COMBAT))

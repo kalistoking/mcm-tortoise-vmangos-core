@@ -17,14 +17,14 @@
 /* ScriptData
  SDName: Moonglade
  SD%Complete: 100
- SDComment: Quest support: 30, 272, 5929, 5930, 8736. Special Flight Paths for Druid class.
+ SDComment: Quest support: 5929, 5930, 8447, 8736 and the reward yell of 41342.
  SDCategory: Moonglade
  EndScriptData */
 
 /* ContentData
- npc_bunthen_plainswind
  npc_great_bear_spirit
- npc_silva_filnaveth
+ npc_keeper_remulos
+ boss_eranikus
  EndContentData */
 
 #include "scriptPCH.h"
@@ -229,14 +229,15 @@ static EventLocations aShadowsLocations[] =
     {7963.00f, -2492.03f, 487.84f, 0.0f }//Alita, actually yes.
 };
 
-uint32 m_idQuestActive;
 struct npc_keeper_remulosAI : public npc_escortAI
 {
-    npc_keeper_remulosAI(Creature* pCreature) : npc_escortAI(pCreature)
+    npc_keeper_remulosAI(Creature* pCreature) : npc_escortAI(pCreature), m_idQuestActive(0)
     {
         Reset();
     }
 
+    // the event this Remulos runs: 8447 or 8736 once its accept started the escort, else 0
+    uint32 m_idQuestActive;
     std::vector<uint64> summonedGUIDs;
     uint32 m_uiHealTimer;
     uint32 m_uiStarfireTimer;
@@ -249,7 +250,7 @@ struct npc_keeper_remulosAI : public npc_escortAI
     uint32 m_uiTabMovementsTimer[5];
     uint32 m_uiCastSpellTimer;
     uint32 m_uiSummonMalfurionTimer;
-    uint32 m_uiTabDialogsTimer[10];
+    uint32 m_uiTabDialogsTimer[11];
     bool m_bReturnInitialPosition;
     uint32 m_uiInitialPositionTimer;
     uint32 m_uiQuestComplete;
@@ -379,35 +380,60 @@ struct npc_keeper_remulosAI : public npc_escortAI
         }
     }
 
+    void JustRespawned() override
+    {
+        m_idQuestActive = 0;
+        npc_escortAI::JustRespawned();
+    }
+
+    // 8447 walks by its own points 0-5, never by the escort path: they are not escort waypoints
+    void MovementInform(uint32 uiMoveType, uint32 uiPointId) override
+    {
+        if (m_idQuestActive == QUEST_WAKING_LEGENDS && uiMoveType == POINT_MOTION_TYPE && uiPointId <= 5)
+            return;
+
+        npc_escortAI::MovementInform(uiMoveType, uiPointId);
+    }
+
+    // despawn the phantasms and the defenders
+    void DoDespawnSummons()
+    {
+        for (auto&& itr : summonedGUIDs)
+            if (Creature* manifest = me->GetMap()->GetCreature(itr))
+                manifest->ForcedDespawn();
+
+        summonedGUIDs.clear();
+    }
+
     void JustDied(Unit* pKiller) override
     {
+        // the escort base fails the quest for the escort player's group and clears the escort mark
+        npc_escortAI::JustDied(pKiller);
+
         if (m_idQuestActive == QUEST_NIGHTMARE_MANIFESTS)
         {
-            // set quest to failed
-            if (Player* pPlayer = GetPlayerForEscort())
-                pPlayer->FailQuest(QUEST_NIGHTMARE_MANIFESTS);
+            m_idQuestActive = 0;
 
-            // despawn the summons
+            // Eranikus leaves with Tyrande and the priestesses, unless his redemption already runs
             if (Creature* pEranikus = m_creature->GetMap()->GetCreature(m_uiEranikusGUID))
-                pEranikus->AI()->EnterEvadeMode();
+                if (pEranikus->IsAlive() && pEranikus->GetHealthPercent() >= 20.0f)
+                    pEranikus->AI()->EnterEvadeMode();
 
-            // despawn manifests
-            for (auto&& itr : summonedGUIDs)
-                if (Creature* manifest = me->GetMap()->GetCreature(itr))
-                    manifest->ForcedDespawn();
-
-            summonedGUIDs.clear();
-
-            me->SetFactionTemplateId(996); // restore default faction
-            m_idQuestActive = 0;
+            DoDespawnSummons();
+            m_creature->SetFactionTemplateId(m_creature->GetCreatureInfo()->faction);
         }
-        if (m_idQuestActive == QUEST_WAKING_LEGENDS)
-        {
-            // set quest to failed
-            if (Player* pPlayer = GetPlayerForEscort())
-                pPlayer->FailQuest(QUEST_WAKING_LEGENDS);
-            m_idQuestActive = 0;
-        }
+        m_idQuestActive = 0;
+    }
+
+    // Eranikus evaded above 20 % (he already left with his summons): 8736 fails and Remulos goes home, as the lost check does
+    void DoFailNightmare()
+    {
+        if (m_idQuestActive != QUEST_NIGHTMARE_MANIFESTS || !m_creature->IsAlive())
+            return;
+
+        m_uiEranikusGUID.Clear();
+        JustDied(nullptr);
+        ResetEscort();
     }
 
     void WaypointReached(uint32 uiPointId) override
@@ -510,13 +536,8 @@ struct npc_keeper_remulosAI : public npc_escortAI
         for (auto const& pPlayer : players)
             pPlayer->AreaExploredOrEventHappens(QUEST_NIGHTMARE_MANIFESTS);
 
-        // despawn manifests
-        for (auto&& itr : summonedGUIDs)
-            if (Creature* manifest = me->GetMap()->GetCreature(itr))
-                manifest->ForcedDespawn();
-
-        summonedGUIDs.clear();
-        me->SetFactionTemplateId(996); // restore default faction
+        DoDespawnSummons();
+        m_creature->SetFactionTemplateId(m_creature->GetCreatureInfo()->faction);
 
         m_uiOutroTimer = 3000;
     }
@@ -544,6 +565,8 @@ struct npc_keeper_remulosAI : public npc_escortAI
                         case 1:
                             // Despawn Remulos after the outro is finished - he will respawn automatically at his home position after a few min
                             DoScriptText(SAY_REMULOS_OUTRO_2, m_creature);
+                            Stop();
+                            m_idQuestActive = 0;
                             m_creature->NearTeleportTo(m_creature->GetHomePosition());
                             m_creature->ForcedDespawn();
                             m_uiOutroTimer = 0;
@@ -563,7 +586,7 @@ struct npc_keeper_remulosAI : public npc_escortAI
                     // do this yell only first time
                     if (m_bIsFirstWave)
                     {
-                        // summon 3 shades inside the house
+                        // summon four shades: three inside the house, the fourth at the first spot outside
                         for (uint8 i = 0; i < MAX_SHADOWS; ++i)
                             m_creature->SummonCreature(NPC_NIGHTMARE_PHANTASM, aShadowsLocations[i].m_fX, aShadowsLocations[i].m_fY, aShadowsLocations[i].m_fZ, 0, TEMPSUMMON_DEAD_DESPAWN, 0);
 
@@ -625,7 +648,7 @@ struct npc_keeper_remulosAI : public npc_escortAI
                         ++m_uiSummonCount;
                     }
 
-                    // also summon 2 guards near the shadows
+                    // also summon 2 guards at the last shade's spot
                     for (uint8 i = 0; i < 2; i++)
                     {
                         m_creature->SummonCreature(NPC_NIGHTHAVEN_DEFENDER, fX, fY, fZ, 0.0f,
@@ -853,12 +876,11 @@ struct npc_keeper_remulosAI : public npc_escortAI
                     {
                         if (m_uiTabDialogsTimer[1] <= uiDiff)
                         {
+                            // a missing Malfurion skips his line, the dialog goes on
                             if (Creature* pMalfurion = m_creature->GetMap()->GetCreature(m_uiMalfurionGUID))
-                            {
                                 DoScriptText(SAY_MALFURION_1, pMalfurion);
-                                m_uiTabDialogsTimer[1] = 0;
-                                m_uiTabDialogsTimer[2] = 8000;
-                            }
+                            m_uiTabDialogsTimer[1] = 0;
+                            m_uiTabDialogsTimer[2] = 8000;
                         }
                         else
                             m_uiTabDialogsTimer[1] -= uiDiff;
@@ -880,12 +902,11 @@ struct npc_keeper_remulosAI : public npc_escortAI
                     {
                         if (m_uiTabDialogsTimer[3] <= uiDiff)
                         {
+                            // a missing Malfurion skips his line, the dialog goes on
                             if (Creature* pMalfurion = m_creature->GetMap()->GetCreature(m_uiMalfurionGUID))
-                            {
                                 DoScriptText(SAY_MALFURION_2, pMalfurion);
-                                m_uiTabDialogsTimer[3] = 0;
-                                m_uiTabDialogsTimer[4] = 16000;
-                            }
+                            m_uiTabDialogsTimer[3] = 0;
+                            m_uiTabDialogsTimer[4] = 16000;
                         }
                         else
                             m_uiTabDialogsTimer[3] -= uiDiff;
@@ -907,39 +928,38 @@ struct npc_keeper_remulosAI : public npc_escortAI
                     {
                         if (m_uiTabDialogsTimer[5] <= uiDiff)
                         {
+                            // a missing Malfurion skips his line, the dialog goes on
                             if (Creature* pMalfurion = m_creature->GetMap()->GetCreature(m_uiMalfurionGUID))
-                            {
                                 DoScriptText(SAY_MALFURION_3, pMalfurion);
-                                m_uiTabDialogsTimer[5] = 0;
-                                m_uiTabDialogsTimer[6] = 11000;
-                            }
+                            m_uiTabDialogsTimer[5] = 0;
+                            m_uiTabDialogsTimer[10] = 5000;
                         }
                         else
                             m_uiTabDialogsTimer[5] -= uiDiff;
                     }
 
-                    if (m_uiTabDialogsTimer[5])
+                    // Remulos answers 10874 after Malfurion's 10873; Malfurion's 10876 and 10878 then come inside his 96 s
+                    if (m_uiTabDialogsTimer[10])
                     {
-                        if (m_uiTabDialogsTimer[5] <= uiDiff)
+                        if (m_uiTabDialogsTimer[10] <= uiDiff)
                         {
                             DoScriptText(SAY_REMULOS_6, m_creature);
-                            m_uiTabDialogsTimer[5] = 0;
-                            m_uiTabDialogsTimer[6] = 15000;
+                            m_uiTabDialogsTimer[10] = 0;
+                            m_uiTabDialogsTimer[6] = 11000;
                         }
                         else
-                            m_uiTabDialogsTimer[5] -= uiDiff;
+                            m_uiTabDialogsTimer[10] -= uiDiff;
                     }
 
                     if (m_uiTabDialogsTimer[6])
                     {
                         if (m_uiTabDialogsTimer[6] <= uiDiff)
                         {
+                            // a missing Malfurion skips his line, the dialog goes on
                             if (Creature* pMalfurion = m_creature->GetMap()->GetCreature(m_uiMalfurionGUID))
-                            {
                                 DoScriptText(SAY_MALFURION_4, pMalfurion);
-                                m_uiTabDialogsTimer[6] = 0;
-                                m_uiTabDialogsTimer[7] = 21000;
-                            }
+                            m_uiTabDialogsTimer[6] = 0;
+                            m_uiTabDialogsTimer[7] = 21000;
                         }
                         else
                             m_uiTabDialogsTimer[6] -= uiDiff;
@@ -949,12 +969,11 @@ struct npc_keeper_remulosAI : public npc_escortAI
                     {
                         if (m_uiTabDialogsTimer[7] <= uiDiff)
                         {
+                            // a missing Malfurion skips his line, the dialog goes on
                             if (Creature* pMalfurion = m_creature->GetMap()->GetCreature(m_uiMalfurionGUID))
-                            {
                                 DoScriptText(SAY_MALFURION_5, pMalfurion);
-                                m_uiTabDialogsTimer[7] = 0;
-                                m_uiTabDialogsTimer[8] = 12000;
-                            }
+                            m_uiTabDialogsTimer[7] = 0;
+                            m_uiTabDialogsTimer[8] = 12000;
                         }
                         else
                             m_uiTabDialogsTimer[7] -= uiDiff;
@@ -1025,23 +1044,22 @@ CreatureAI* GetAI_npc_keeper_remulos(Creature* pCreature)
 
 bool QuestAccept_npc_keeper_remulos(Player* pPlayer, Creature* pCreature, const Quest* pQuest)
 {
-    m_idQuestActive = pQuest->GetQuestId();
-
-    if (pQuest->GetQuestId() == QUEST_NIGHTMARE_MANIFESTS)
+    if (pQuest->GetQuestId() == QUEST_NIGHTMARE_MANIFESTS || pQuest->GetQuestId() == QUEST_WAKING_LEGENDS)
     {
         // avoid starting the escort twice
         pCreature->RemoveFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER);
         if (npc_keeper_remulosAI* pEscortAI = dynamic_cast<npc_keeper_remulosAI*>(pCreature->AI()))
         {
+            // the event is this accept's only when Start took (it refuses in combat or while escorting)
+            bool const bWasEscorting = pEscortAI->HasEscortState(STATE_ESCORT_ESCORTING);
             pEscortAI->Start(false, pPlayer->GetGUID(), pQuest);
-            pEscortAI->SetMaxPlayerDistance(0);
+            if (!bWasEscorting && pEscortAI->HasEscortState(STATE_ESCORT_ESCORTING))
+            {
+                pEscortAI->m_idQuestActive = pQuest->GetQuestId();
+                // the AI outlives a respawn: each accept sets the lost check's distance, so 8736's none is not left for 8447
+                pEscortAI->SetMaxPlayerDistance(pQuest->GetQuestId() == QUEST_NIGHTMARE_MANIFESTS ? 0.0f : 100.0f);
+            }
         }
-    }
-    if (pQuest->GetQuestId() == QUEST_WAKING_LEGENDS)
-    {
-        pCreature->RemoveFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER);
-        if (npc_keeper_remulosAI* pEscortAI = dynamic_cast<npc_keeper_remulosAI*>(pCreature->AI()))
-            pEscortAI->Start(false, pPlayer->GetGUID(), pQuest);
     }
 
     return true;
@@ -1158,11 +1176,43 @@ struct boss_eranikusAI : public ScriptedAI
         {
             // There may be a core issue related to the reached home function for summoned creatures so we are cleaning things up here
             // if the creature evades while the event is in progress then we despawn all the summoned, including himself
+            // The event is lost: 8736 fails and Remulos goes home.
+            if (Creature* pRemulos = GetClosestCreatureWithEntry(m_creature, NPC_REMULOS, 200.0f))
+                if (npc_keeper_remulosAI* pRemulosAI = dynamic_cast<npc_keeper_remulosAI*>(pRemulos->AI()))
+                    pRemulosAI->DoFailNightmare();
+
             m_creature->ForcedDespawn();
             DoDespawnSummoned();
 
             if (Creature* pTyrande = m_creature->GetMap()->GetCreature(m_uiTyrandeGUID))
                 pTyrande->ForcedDespawn();
+        }
+    }
+
+    // a death before the 20 % step ends the fight as that step does, with no redemption: the credit, the summons gone, the outro
+    void JustDied(Unit* /*pKiller*/) override
+    {
+        if (!m_uiHealthCheck)
+            return;
+        m_uiHealthCheck = 0;
+
+        std::list<Player*> players;
+        me->GetAlivePlayerListInRange(me, players, 200.0f);
+        for (auto const& pPlayer : players)
+            pPlayer->AreaExploredOrEventHappens(QUEST_NIGHTMARE_MANIFESTS);
+
+        DoDespawnSummoned();
+        if (Creature* pTyrande = m_creature->GetMap()->GetCreature(m_uiTyrandeGUID))
+            pTyrande->ForcedDespawn();
+
+        if (Creature* pRemulos = GetClosestCreatureWithEntry(m_creature, NPC_REMULOS, 200.0f))
+        {
+            pRemulos->AI()->EnterEvadeMode();
+            pRemulos->RemoveAllAuras();
+            pRemulos->DeleteThreatList();
+            pRemulos->CombatStop(true);
+            if (npc_keeper_remulosAI* pRemulosAI = dynamic_cast<npc_keeper_remulosAI*>(pRemulos->AI()))
+                pRemulosAI->DoHandleOutro(m_creature);
         }
     }
 
@@ -1295,9 +1345,8 @@ struct boss_eranikusAI : public ScriptedAI
                             pTyrande->SetStandState(UNIT_STAND_STATE_KNEEL);
                             DoScriptText(EMOTE_TYRANDE_KNEEL, pTyrande);
                         }
-                        // Note: this emote was a world wide yellow emote before WotLK
-                        //DoScriptText(EMOTE_ERANIKUS_REDEEM, m_creature);
-                        sWorld.SendWorldText(EMOTE_ERANIKUS_REDEEM, m_creature->GetName());
+                        // Note: this emote was a world wide yellow emote before WotLK; every player in the zone sees it
+                        m_creature->MonsterScriptToZone(EMOTE_ERANIKUS_REDEEM, CHAT_MSG_MONSTER_EMOTE);
                         //DoCastSpellIfCan(m_creature, SPELL_MOONGLADE_TRANQUILITY); // spell id unk for the moment
                         m_creature->SetStandState(UNIT_STAND_STATE_DEAD);
                         m_uiEventTimer = 5000;
@@ -1338,7 +1387,8 @@ struct boss_eranikusAI : public ScriptedAI
                             pTyrande->ForcedDespawn(9000);
                         }
                         if (Creature* pRemulos = m_creature->GetMap()->GetCreature(m_uiRemulosGUID))
-                            ((npc_keeper_remulosAI*)pRemulos->AI())->DoHandleOutro(m_creature);
+                            if (npc_keeper_remulosAI* pRemulosAI = dynamic_cast<npc_keeper_remulosAI*>(pRemulos->AI()))
+                                pRemulosAI->DoHandleOutro(m_creature);
                         m_creature->HandleEmote(EMOTE_ONESHOT_BOW);
                         m_creature->ForcedDespawn(2000);
                         break;
@@ -1467,7 +1517,8 @@ bool QuestRewarded_npc_keeper_remulos(Player* pPlayer, Creature* pQuestGiver, Qu
 
     if (pQuest->GetQuestId() == 41342) // The White Stag
     {
-        pQuestGiver->MonsterYell(30226);
+        // the text names the rewarding player
+        pQuestGiver->MonsterYell(30226, LANG_UNIVERSAL, pPlayer);
         pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
     }
 

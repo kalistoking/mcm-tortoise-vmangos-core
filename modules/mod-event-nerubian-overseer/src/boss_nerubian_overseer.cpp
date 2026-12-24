@@ -30,7 +30,10 @@ struct boss_nerubian_overseerAI : public ScriptedAI
     uint32 CorrosivePoison_Timer;
     uint32 ShadowShock_Timer;
 
-    Unit* webTarget;
+    // Kept by guid and looked up again when the explosion is due: the target can log out
+    // or leave the map during the delay.
+    ObjectGuid webTargetGuid;
+    bool FirstWebSpray;
 
     void SetDefaults()
     {
@@ -40,7 +43,8 @@ struct boss_nerubian_overseerAI : public ScriptedAI
         CorrosivePoison_Timer = 30000;
         ShadowShock_Timer = 15000;
 
-        webTarget = nullptr;
+        webTargetGuid.Clear();
+        FirstWebSpray = true;
     }
 
     void Aggro(Unit *who) override
@@ -79,7 +83,20 @@ struct boss_nerubian_overseerAI : public ScriptedAI
         m_creature->SaveRespawnTime();
     }
 
-    void WebExplosion()
+    // The web target if it is still in the world, on the boss's map and alive.
+    Unit* GetWebTarget()
+    {
+        if (webTargetGuid.IsEmpty())
+            return nullptr;
+
+        Unit* target = m_creature->GetMap()->GetUnit(webTargetGuid);
+        if (!target || !target->IsInWorld() || !target->IsAlive())
+            return nullptr;
+
+        return target;
+    }
+
+    void WebExplosion(Unit* webTarget)
     {
         webTarget->PMonsterEmote("|cffff8040%s explodes.|r", nullptr, true, webTarget->GetName());
         DoCast(webTarget, SPELL_POISON_CLOUD, true);
@@ -99,8 +116,6 @@ struct boss_nerubian_overseerAI : public ScriptedAI
                 nerubling->Attack(nerublingTarget, true);
             }
         }
-
-        webTarget = nullptr;
     }
 
     void UpdateAI(const uint32 diff) override
@@ -111,24 +126,34 @@ struct boss_nerubian_overseerAI : public ScriptedAI
 
         if (WebSpray_Timer < diff)
         {
-            webTarget = m_creature->GetFarthestVictimInRange(0, 45, false);
+            // Every spray starts its own explosion delay: 9 s after the first, 8 s after the later ones.
+            // An immune target gets no web and is not kept.
+            webTargetGuid.Clear();
+            Unit* webTarget = m_creature->GetFarthestVictimInRange(0, 45, false);
             if (webTarget && !webTarget->IsImmuneToDamage(SPELL_SCHOOL_MASK_NORMAL))
+            {
                 webTarget->AddAura(SPELL_WEB_SPRAY, 0, m_creature);
+                webTargetGuid = webTarget->GetObjectGuid();
+            }
 
+            WebExplode_Timer = FirstWebSpray ? 9000 : 8000;
+            FirstWebSpray = false;
             WebSpray_Timer = 24000;
         }
         else
         {
             WebSpray_Timer -= diff;
-            if (webTarget)
+            if (!webTargetGuid.IsEmpty())
             {
                 if (WebExplode_Timer < diff)
                 {
-                    WebExplode_Timer = 8000;
-                    if (!webTarget->IsAlive())
-                        webTarget = nullptr;
-                    else if (webTarget->HasAura(SPELL_WEB_SPRAY))
-                        WebExplosion();
+                    // One check per spray: a target that is gone, dead or no longer webbed is dropped.
+                    if (Unit* webTarget = GetWebTarget())
+                    {
+                        if (webTarget->HasAura(SPELL_WEB_SPRAY))
+                            WebExplosion(webTarget);
+                    }
+                    webTargetGuid.Clear();
                 }
                 else
                 {

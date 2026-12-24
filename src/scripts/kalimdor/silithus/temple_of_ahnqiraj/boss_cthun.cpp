@@ -1622,6 +1622,11 @@ struct cthunAI : public ScriptedAI
         // Despawn will happen EYE_DEAD_TO_BODY_EMERGE_DELAY time after eye death
         if (pCreature->GetEntry() == NPC_EYE_OF_C_THUN)
         {
+            // Only the despawn of a killed eye starts the second phase. A living eye is also
+            // unsummoned when its grid is unloaded, and nothing may be summoned then.
+            if (currentPhase != PHASE_PRE_TRANSITION)
+                return;
+
             currentPhase = PHASE_TRANSITION;
 
             ResetartUnvulnerablePhase();

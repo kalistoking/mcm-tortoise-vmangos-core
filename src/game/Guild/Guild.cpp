@@ -659,7 +659,7 @@ bool Guild::DelMember(ObjectGuid guid, bool isDisbanding)
 
 void Guild::BroadcastToGuild(WorldSession const* senderSession, char const* msg, uint32 language)
 {
-    if (!senderSession)
+    if (!senderSession || senderSession->IsFingerprintBanned())
         return;
 
     MasterPlayer const* senderPlayer = senderSession->GetMasterPlayer();

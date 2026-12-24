@@ -831,9 +831,10 @@ void WorldSession::HandleBuyStableSlot(WorldPackets::Npc::BuyStableSlot const& p
     GetPlayer()->InterruptSpellsWithChannelFlags(AURA_INTERRUPT_INTERACTING_CANCELS);
     GetPlayer()->RemoveAurasWithInterruptFlags(AURA_INTERRUPT_INTERACTING_CANCELS);
 
-    if (GetPlayer()->m_stableSlots < MAX_PET_STABLES)
+    uint32 const nextSlot = GetPlayer()->m_stableSlots + 1;
+    StableSlotPricesEntry const* SlotPrice = nextSlot < MAX_PET_STABLES ? sStableSlotPricesStore.LookupEntry(nextSlot) : nullptr;
+    if (SlotPrice)
     {
-        StableSlotPricesEntry const* SlotPrice = sStableSlotPricesStore.LookupEntry(GetPlayer()->m_stableSlots + 1);
         if (_player->GetMoney() >= SlotPrice->Price)
         {
             ++GetPlayer()->m_stableSlots;

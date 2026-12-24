@@ -33,6 +33,7 @@
 #include "CreatureAI.h"
 #include "Util.h"
 #include "CharacterDatabaseCache.h"
+#include "AuraRemovalMgr.h"
 #include "ScriptObjects.h"
 #include "Utilities/Random.h"
 
@@ -435,6 +436,8 @@ bool Pet::LoadPetFromDB(Player* owner, uint32 petEntry, uint32 petNumber, bool c
         owner->m_petSpell = GetUInt32Value(UNIT_CREATED_BY_SPELL);
     }
 
+    sAuraRemovalMgr.RemoveForbiddenAuras(GetMapId(), this, owner->GetTeam());
+
     m_pTmpCache = nullptr;
     return true;
 }
@@ -491,7 +494,7 @@ void Pet::SavePetToDB(PetSaveMode mode)
 
         // stable and not in slot saves
         if ((mode != PET_SAVE_AS_CURRENT && GetPetType() != HUNTER_PET) ||
-             mode == PET_SAVE_FIRST_STABLE_SLOT || mode == PET_SAVE_LAST_STABLE_SLOT)
+             (mode >= PET_SAVE_FIRST_STABLE_SLOT && mode <= PET_SAVE_LAST_STABLE_SLOT))
             RemoveAllAuras();
 
         //save pet's data as one single transaction
@@ -566,7 +569,7 @@ void Pet::SavePetToDB(PetSaveMode mode)
         savePet.addUInt32(uint32(mode));
         savePet.addString(m_name);
         savePet.addUInt32(uint32(HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PET_RENAME) ? 0 : 1));
-        savePet.addUInt32(curhealth);
+        savePet.addUInt32((curhealth < 1 ? 1 : curhealth));
         savePet.addUInt32(curmana);
         savePet.addUInt32(GetPower(POWER_HAPPINESS));
 
@@ -1086,7 +1089,7 @@ void Pet::Unsummon(PetSaveMode mode, Unit* owner /*= nullptr*/)
                     }
                 }
             }
-            else if (mode == PET_SAVE_AS_DELETED || mode == PET_SAVE_FIRST_STABLE_SLOT || mode == PET_SAVE_LAST_STABLE_SLOT)
+            else if (mode == PET_SAVE_AS_DELETED || (mode >= PET_SAVE_FIRST_STABLE_SLOT && mode <= PET_SAVE_LAST_STABLE_SLOT))
             {
                 // Do not rez the pet in BG
                 player->m_petEntry = 0;
@@ -1374,16 +1377,20 @@ bool Pet::InitStatsForLevel(uint32 petlevel, Unit const* owner)
 
     // Every pet starts from 50 armor per level; the creature's own health, mana and damage are those of its template level, not of the pet level.
     SetCreateResistance(SPELL_SCHOOL_NORMAL, int32(petlevel * 50));
-    CreatureClassLevelStats const* pTemplate = sObjectMgr.GetCreatureClassLevelStats(cinfo->unit_class, cinfo->level_max);
-    float const templateHealth = std::round(pTemplate->health * cinfo->health_multiplier);
-    float const templateMana = std::round(pTemplate->mana * cinfo->mana_multiplier);
+    CreatureClassLevelStats const* pTemplate = sObjectMgr.GetCreatureTemplateStats(cinfo->entry, cinfo->level_max);
+    if (!pTemplate)
+        pTemplate = sObjectMgr.GetCreatureClassLevelStats(cinfo->unit_class, cinfo->level_max);
+    float const templateHealth = pTemplate->absolute ? float(pTemplate->pet_health) : std::round(pTemplate->health * cinfo->health_multiplier);
+    float const templateMana = pTemplate->absolute ? float(pTemplate->pet_mana) : std::round(pTemplate->mana * cinfo->mana_multiplier);
+    // Turtle multiplies the damage of every pet but a hunter's by the template's damage multiplier
+    float const petDamageMod = damageMod * pTemplate->damage_multiplier;
 
     switch (GetPetType())
     {
         case SUMMON_PET:
         {
-            SetBaseWeaponDamage(BASE_ATTACK, MINDAMAGE, float(damageMod * (petlevel * 1.15 * 1.05) * (float)GetAttackTime(BASE_ATTACK) / 2000));
-            SetBaseWeaponDamage(BASE_ATTACK, MAXDAMAGE, float(damageMod * (petlevel * 1.45 * 1.05) * (float)GetAttackTime(BASE_ATTACK) / 2000));
+            SetBaseWeaponDamage(BASE_ATTACK, MINDAMAGE, float(petDamageMod * (petlevel * 1.15 * 1.05) * (float)GetAttackTime(BASE_ATTACK) / 2000));
+            SetBaseWeaponDamage(BASE_ATTACK, MAXDAMAGE, float(petDamageMod * (petlevel * 1.45 * 1.05) * (float)GetAttackTime(BASE_ATTACK) / 2000));
 
             PetLevelInfo const* pInfo = sObjectMgr.GetPetLevelInfo(creatureId, petlevel);
             if (pInfo)                                      // exist in DB
@@ -1446,13 +1453,17 @@ bool Pet::InitStatsForLevel(uint32 petlevel, Unit const* owner)
             SetUInt32Value(UNIT_FIELD_PETEXPERIENCE, 0);
             SetUInt32Value(UNIT_FIELD_PETNEXTLEVELEXP, 1000);
 
+            // the template's flags replace whatever the summon carries, and a guardian has no primary attributes
+            SetUInt32Value(UNIT_FIELD_FLAGS, UNIT_FLAG_NONE);
             ToggleUnitFlagsFromStaticFlags();
+            for (int stat = STAT_STRENGTH; stat < MAX_STATS; ++stat)
+                SetCreateStat(Stats(stat), 0.0f);
 
             SetCreateHealth(uint32(templateHealth * healthMod));
             SetCreateMana(uint32(templateMana));
 
-            float const meleeDamageAverage = pTemplate->melee_damage * cinfo->damage_multiplier * damageMod;
-            float const meleeDamageVariance = meleeDamageAverage * cinfo->damage_variance;
+            float const meleeDamageAverage = pTemplate->melee_damage * pTemplate->Multiplier(cinfo->damage_multiplier) * damageMod;
+            float const meleeDamageVariance = meleeDamageAverage * pTemplate->MeleeVariance(cinfo->damage_variance);
             SetBaseWeaponDamage(BASE_ATTACK, MINDAMAGE, meleeDamageAverage - meleeDamageVariance);
             SetBaseWeaponDamage(BASE_ATTACK, MAXDAMAGE, meleeDamageAverage + meleeDamageVariance);
             break;
@@ -1791,7 +1802,8 @@ void Pet::_SaveAuras()
             SpellEntry const* spellInfo = holder->GetSpellProto();
             if (spellInfo->EffectApplyAuraName[j] == SPELL_AURA_MOD_STEALTH ||
                     spellInfo->EffectApplyAuraName[j] == SPELL_AURA_MOD_POSSESS_PET || // Nostalrius : Fix crash with "Eyes of the Beast"
-                    spellInfo->Effect[j] == SPELL_EFFECT_APPLY_AREA_AURA_PET)
+                    spellInfo->Effect[j] == SPELL_EFFECT_APPLY_AREA_AURA_PET ||
+                    spellInfo->EffectImplicitTargetA[j] == TARGET_UNIT_CASTER_PET)
             {
                 save = false;
                 break;
@@ -1951,6 +1963,10 @@ bool Pet::AddSpell(uint32 spellId, ActiveStates active /*= ACT_DECIDE*/, PetSpel
         }
     }
 
+    // before the insert: the cost of a rank depends on what the pet already knows
+    if (GetPetType() == HUNTER_PET)
+        m_totalUsedTP += GetTPForSpell(spellId);
+
     m_petSpells[spellId] = newspell;
 
     if (spellInfo->IsPassiveSpell())
@@ -2017,6 +2033,10 @@ bool Pet::RemoveSpell(uint32 spellId, bool learnPrevious, bool clearActionBar)
                 owner->PetSpellInitialize();
         }
     }
+
+    uint32 const tp = GetTPForSpell(spellId);
+    if (GetPetType() == HUNTER_PET && tp <= m_totalUsedTP)
+        m_totalUsedTP -= tp;
 
     return true;
 }

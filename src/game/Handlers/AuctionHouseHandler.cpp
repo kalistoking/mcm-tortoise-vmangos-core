@@ -24,6 +24,7 @@
 #include "Opcodes.h"
 #include "Log.h"
 #include "World.h"
+#include "ServerTools.h"
 #include "ObjectMgr.h"
 #include "ObjectGuid.h"
 #include "Player.h"
@@ -58,6 +59,9 @@ void WorldSession::HandleAuctionHelloOpcode(WorldPackets::AuctionHouse::AuctionH
         sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "WORLD: HandleAuctionHelloOpcode - %s not found or you can't interact with him.", packet.auctioneerGuid.GetString().c_str());
         return;
     }
+
+    if (IsSuspicious())
+        return;
 
     // remove fake death
     if (GetPlayer()->HasUnitState(UNIT_STATE_FEIGN_DEATH))
@@ -247,7 +251,7 @@ AuctionHouseEntry const* WorldSession::GetCheckedAuctionHouseForAuctioneer(Objec
 // this void creates new auction and adds auction to some auctionhouse
 void WorldSession::HandleAuctionSellItem(WorldPackets::AuctionHouse::AuctionSellItem const& packet)
 {
-    if (!packet.bid || !packet.etime)
+    if (!packet.bid || !packet.etime || IsSuspicious())
         return;                                             // check for cheaters
 
     // Client limit
@@ -414,6 +418,7 @@ void WorldSession::HandleAuctionSellItem(WorldPackets::AuctionHouse::AuctionSell
     auctionHouse->AddAuction(AH);
 
     sAuctionMgr.AddAItem(it);
+    sServerTools.LogItem(pl, it, LogItemAction::Auctioned);
     pl->MoveItemFromInventory(it->GetBagSlot(), it->GetSlot(), true);
 
     CharacterDatabase.BeginTransaction(pl->GetGUIDLow());
@@ -453,6 +458,9 @@ void WorldSession::HandleAuctionPlaceBid(WorldPackets::AuctionHouse::AuctionPlac
         SendAuctionCommandResult(nullptr, AUCTION_BID_PLACED, AUCTION_ERR_ITEM_NOT_FOUND);
         return;
     }
+
+    if (IsSuspicious())
+        return;
 
     // always return pointer
     AuctionHouseObject* auctionHouse = sAuctionMgr.GetAuctionsMap(auctionHouseEntry);

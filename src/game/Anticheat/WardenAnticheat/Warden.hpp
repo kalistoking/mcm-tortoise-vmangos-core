@@ -35,6 +35,7 @@
 #include <vector>
 #include <memory>
 #include <mutex>
+#include <atomic>
 
 enum WardenOpcodes
 {
@@ -145,6 +146,10 @@ class Warden
         // true when we have not loaded a module and are using maiev
         bool m_maiev;
 
+        // highest character level on the account, as last listed by the character screen. written by the
+        // world thread, read by the warden thread
+        std::atomic<uint32> m_accountMaxLevel { 0 };
+
         // true if client has used click to move at any point since starting game
         mutable bool m_hasUsedClickToMove = false;
 
@@ -180,6 +185,8 @@ class Warden
 
         // set pending character enum packet (to be sent once we are satisfied that Warden is loaded)
         virtual void SetCharEnumPacket(WorldPacket&& packet) = 0;
+
+        void SetAccountMaxLevel(uint32 level) { m_accountMaxLevel = level; }
 
         virtual void GetPlayerInfo(std::string& clock, std::string& fingerprint, std::string& hypervisors,
             std::string& renderer, std::string& proxifier) const = 0;

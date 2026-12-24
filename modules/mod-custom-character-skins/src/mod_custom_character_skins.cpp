@@ -34,9 +34,7 @@ namespace
         SpellCastResult OnCheckCast(Spell* spell, bool /*strict*/) const override
         {
             Player* player = spell->GetCaster() ? spell->GetCaster()->ToPlayer() : nullptr;
-            if (!player)
-                return SPELL_FAILED_BAD_TARGETS;
-            if (!player->IsInCombat() && !player->IsTaxiFlying())
+            if (!player || !(player->IsInCombat() || player->IsBeingTeleported() || player->GetDeathState() == CORPSE || player->IsMoving()))
                 return SPELL_CAST_OK;
             player->GetSession()->SendNotification("You cannot use this right now.");
             return SPELL_FAILED_DONT_REPORT;
@@ -57,17 +55,8 @@ namespace
                 ChatHandler(player).SendSysMessage("This skin is not supported by your character's gender.");
                 return false;
             }
-            // the skin the character had before any token, so a refund can put it back (not when it already wears a token skin)
-            uint8 const current = player->GetByteValue(PLAYER_BYTES, 0);
-            bool wearsToken = false;
-            for (auto const& entry : g_skins)
-            {
-                uint8 const tokenSkin = player->GetGender() == GENDER_MALE ? entry.second.male : entry.second.female;
-                if (tokenSkin && current == tokenSkin)
-                    wearsToken = true;
-            }
-            if (!wearsToken || !GetPlayerVariable(player, PlayerVariables::OriginalSkinByte))
-                SetPlayerVariable(player, PlayerVariables::OriginalSkinByte, std::to_string(current));
+            // the skin worn before the token, for the refund
+            SetPlayerVariable(player, PlayerVariables::OriginalSkinByte, std::to_string(player->GetByteValue(PLAYER_BYTES, 0)));
             player->SetByteValue(PLAYER_BYTES, 0, skin);
             player->SetDisplayId(15435);
             if (skin == 6 && player->GetRace() == RACE_UNDEAD)

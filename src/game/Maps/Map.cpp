@@ -3181,7 +3181,7 @@ int Map::RunScriptStep(ScriptAction const& step, bool& playerGone)
 }
 
 // A held step and every pending step of the same started script move later together, so their gaps stay: one second (one ms on the
-// millisecond schedule), never still due. HOLD_WHILE_PLAYER_GONE gives up after 10 minutes of one absence (a hold gap over 5 s is a new absence).
+// millisecond schedule), never still due. HOLD_WHILE_PLAYER_GONE gives up after Scripts.HoldPlayerGoneMaxMs (10 minutes) of one absence (a hold gap over 5 s is a new absence).
 void Map::HoldScriptSteps(ScriptAction const& step, bool playerGone, uint64_t nowMs)
 {
     uint64_t holdSince = nowMs;
@@ -3201,7 +3201,8 @@ void Map::HoldScriptSteps(ScriptAction const& step, bool playerGone, uint64_t no
             if (q.second.IsSameScript(step.script->id, step.sourceGuid, step.targetGuid))
                 consider(q.second);
         holdSince = oldest ? oldest : nowMs;
-        if (nowMs - holdSince >= 600000)
+        uint32 const holdMaxMs = sWorld.getConfig(CONFIG_UINT32_SCRIPTS_HOLD_PLAYER_GONE_MAX_MS);
+        if (holdMaxMs && nowMs - holdSince >= holdMaxMs)
         {
             sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Script %u of map %u was dropped: the player it waited for has been out of the world for %u seconds.", step.script->id, GetId(), uint32((nowMs - holdSince) / 1000));
             TerminateScript(step);
@@ -3927,17 +3928,9 @@ bool Map::GetWalkHitPosition(GenericTransport* transport, float srcX, float srcY
         return false;
     }
 
-    if (t == 0)
-    {
-        return false;
-    }
-
-    // We hit a wall - calculate new endposition
-    if ((t < 1) && (t > 0))
-    {
-        for (int i = 0; i < 3; ++i)
-            endPosition[i] = point[i] + (endPosition[i] - point[i]) * t;
-    }
+    // Tortoise keeps the full end point and only pushes it half a yard off the wall that was hit
+    for (int i = 0; i < 3; ++i)
+        endPosition[i] += hitNormal[i] * 0.5f;
 
     if (dtStatusFailed(navMeshQuery->closestPointOnPoly(visited[visitedCount - 1], endPosition, endPosition, nullptr)))
         return false;
@@ -4036,7 +4029,8 @@ bool Map::GetWalkRandomPosition(GenericTransport* transport, float &x, float &y,
     if (transport)
         transport->CalculatePassengerOffset(point[2], point[0], point[1]);
 
-    if (navMeshQuery)
+    // Without a usable navmesh answer the point is taken straight from the circle (Tortoise)
+    bool const mmapsCorrect = navMeshQuery && [&]() -> bool
     {
         // ATTENTION : Positions are Y,Z,X
         float closestPoint[3] = { 0.0f, 0.0f, 0.0f };
@@ -4067,10 +4061,10 @@ bool Map::GetWalkRandomPosition(GenericTransport* transport, float &x, float &y,
         for (int i = 0; i < 3; ++i)
             endPosition[i] += hitNormal[i] * 0.5f;
         result = navMeshQuery->closestPointOnPoly(visited[visitedCount - 1], endPosition, endPosition, nullptr);
-        if (dtStatusFailed(result) || !MaNGOS::IsValidMapCoord(endPosition[2], endPosition[0], endPosition[1]))
-            return false;
-    }
-    else
+        return !dtStatusFailed(result) && MaNGOS::IsValidMapCoord(endPosition[2], endPosition[0], endPosition[1]);
+    }();
+
+    if (!mmapsCorrect)
     {
         Geometry::GetNearPoint2DAroundPosition(point[2], point[0], endPosition[2], endPosition[0], radius, frand(0, M_PI_F * 2));
         endPosition[1] = point[1];

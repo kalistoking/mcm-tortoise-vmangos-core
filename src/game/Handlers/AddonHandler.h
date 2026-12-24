@@ -34,7 +34,8 @@ class AddonHandler
         AddonHandler();
         ~AddonHandler();
                                                             //built addon packet
-        bool BuildAddonPacket(WorldPacket* Source, WorldPacket* Target);
+        // fingerprint: out, the id this client carries in its Blizzard addon flags, or the new one the reply gives it
+        bool BuildAddonPacket(WorldPacket* Source, WorldPacket* Target, uint32& fingerprint);
 };
 #define sAddOnHandler MaNGOS::Singleton<AddonHandler>::Instance()
 #endif

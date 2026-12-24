@@ -30,6 +30,7 @@
 #include "WorldPacket.h"
 #include "WorldSession.h"
 #include "World.h"
+#include "ServerTools.h"
 #include "ObjectMgr.h"
 #include "ObjectGuid.h"
 #include "SpellMgr.h"
@@ -690,6 +691,9 @@ uint32 Unit::DealDamageWithoutThreat(Unit* pVictim, uint32 damage, CleanDamage c
 
 uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDamage, DamageEffectType damagetype, SpellSchoolMask damageSchoolMask, SpellEntry const* spellProto, bool durabilityLoss, Spell* spell, bool reflected)
 {
+    if (pVictim && pVictim->IsPlayer() && static_cast<Player*>(pVictim)->m_disableGeneralDamage)
+        return 0;
+
     if (pVictim)
     {
         ScriptRegistry<UnitScript>::ForEachEnabledHook(UNITHOOK_ON_DAMAGE, [&](UnitScript* script)
@@ -724,9 +728,7 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
 #endif
             RemoveSpellsCausingAura(SPELL_AURA_MOD_STEALTH);
 
-        // feign death does not break from environmental damage, tested on classic
-        if (damagetype != SELF_DAMAGE)
-            RemoveSpellsCausingAura(SPELL_AURA_FEIGN_DEATH);
+        RemoveSpellsCausingAura(SPELL_AURA_FEIGN_DEATH);
 
         if (pVictim->IsPlayer() && !pVictim->IsMounted() && !pVictim->IsStandingUp())
         {
@@ -743,18 +745,10 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
         if (pVictim == this)
             return false;
 
-        if (spell)
-        {
-            if (spell->IsTriggeredByProc())
-                return false;
+        if (spell && spell->IsTriggeredByProc())
+            return false;
 
-            // Baron Rivendare's Unholy Aura should not put players in combat.
-            if (spellProto && spellProto->IsAreaOfEffectSpell() && spell->IsTriggeredByPermanentAura() &&
-                !IsCharmerOrOwnerPlayerOrPlayerItself() && pVictim->IsCharmerOrOwnerPlayerOrPlayerItself())
-                return false;
-        }
-
-        if (spellProto && spellProto->HasAura(SPELL_AURA_DAMAGE_SHIELD))
+        if (spellProto && (spellProto->HasAttribute(SPELL_ATTR_EX_NO_THREAT) || spellProto->HasAura(SPELL_AURA_DAMAGE_SHIELD)))
             return false;
 
         if (damagetype == DOT)
@@ -931,7 +925,7 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
 
         if (damagetype != DOT && damagetype != SELF_DAMAGE)
         {
-            if (!GetVictim() && IsPlayer())
+            if (!GetVictim())
             {
                 // if not have main target then attack state with target (including AI call)
                 // start melee attacks only after melee hit
@@ -1017,7 +1011,7 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
                 {
                     if (spell->m_spellInfo->HasChannelInterruptFlag(AURA_INTERRUPT_DAMAGE_CHANNEL_DURATION))
                     {
-                        if (pVictim != this && pVictim->IsPlayer())                //don't shorten the duration of channeling if you damage yourself
+                        if (pVictim != this)                //don't shorten the duration of channeling if you damage yourself
                             spell->DelayedChannel();
                     }
                     else if (spell->m_spellInfo->HasChannelInterruptFlag(AURA_INTERRUPT_DAMAGE_CANCELS))
@@ -1026,7 +1020,7 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
                         pVictim->InterruptSpell(CURRENT_CHANNELED_SPELL);
                     }
                 }
-                else if (spell->getState() == SPELL_STATE_DELAYED && pVictim->IsPlayer())
+                else if (spell->getState() == SPELL_STATE_DELAYED)
                     // break channeled spell in delayed state on damage
                 {
                     sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "Spell %u canceled at damage!", spell->m_spellInfo->Id);
@@ -1232,6 +1226,9 @@ void Unit::Kill(Unit* pVictim, SpellEntry const* spellProto, bool durabilityLoss
     if (pVictim != this) // The one who has the fatal blow
         ProcDamageAndSpell(ProcSystemArguments(pVictim, PROC_FLAG_KILL, PROC_FLAG_HEARTBEAT, PROC_EX_NONE, 0, 0));
 
+        if (Player* pKiller = ToPlayer())
+            sServerTools.OnNpcKilled(pKiller, pVictim);
+
     DEBUG_FILTER_LOG(LOG_FILTER_DAMAGE, "DealDamageAttackStop");
 
     bool const damageFromSpiritOfRedemptionTalent = (spellProto && spellProto->Id == 27965);
@@ -1364,8 +1361,8 @@ void Unit::Kill(Unit* pVictim, SpellEntry const* spellProto, bool durabilityLoss
             pCreatureVictim->UpdateCombatWithZoneState(false);
 
             pCreatureVictim->DeleteThreatList();
-            if (CreatureInfo const* cinfo = pCreatureVictim->GetCreatureInfo())
-                if (cinfo->loot_id || cinfo->gold_max > 0)
+            if (pCreatureVictim->GetCreatureInfo())
+                if (pCreatureVictim->GetCurrentLootId() || pCreatureVictim->GetGoldMax() > 0)
                     pCreatureVictim->SetFlag(UNIT_DYNAMIC_FLAGS, UNIT_DYNFLAG_LOOTABLE);
 
             if (pPlayerTap && (pCreatureVictim->IsGuard() || pCreatureVictim->HasStaticFlag(CREATURE_STATIC_FLAG_PVP_ENABLING)))
@@ -1521,13 +1518,13 @@ void Unit::CalculateMeleeDamage(Unit* pVictim, uint32 damage, CalcDamageInfo* da
         float fdamage = CalculateDamage(damageInfo->attackType, false, i);
         // Add melee damage bonus
         fdamage = MeleeDamageBonusDone(damageInfo->target, fdamage, damageInfo->attackType, nullptr, EFFECT_INDEX_0, DIRECT_DAMAGE, 1, nullptr, i == 0);
-        subDamage.damage = rand_dither(damageInfo->target->MeleeDamageBonusTaken(this, rand_dither(fdamage), damageInfo->attackType, nullptr, EFFECT_INDEX_0, DIRECT_DAMAGE, 1, nullptr, i == 0));
+        subDamage.damage = uint32(damageInfo->target->MeleeDamageBonusTaken(this, fdamage, damageInfo->attackType, nullptr, EFFECT_INDEX_0, DIRECT_DAMAGE, 1, nullptr, i == 0));
 
         // Calculate armor reduction
         if (subDamage.damageSchoolMask == SPELL_SCHOOL_MASK_NORMAL)
         {
             damageInfo->cleanDamage += subDamage.damage;
-            subDamage.damage = rand_ditheru(CalcArmorReducedDamage(damageInfo->target, subDamage.damage));
+            subDamage.damage = uint32(CalcArmorReducedDamage(damageInfo->target, subDamage.damage));
             damageInfo->cleanDamage -= subDamage.damage;
         }
 
@@ -1995,7 +1992,7 @@ void Unit::TriggerDamageShields(Unit* pVictim)
             //CalcAbsorbResist(pVictim, SpellSchools(spellProto->School), SPELL_DIRECT_DAMAGE, damage, &absorb, &resist);
             //damage-=absorb + resist;
 
-            uint32 damage = rand_ditheru(fdamage);
+            uint32 damage = fdamage > 0 ? uint32(fdamage) : 0;
             pVictim->DealDamageMods(this, damage, nullptr);
 
             auto spellDamageShieldPacket = std::make_unique<WorldPackets::Combat::SpellDamageShield>();
@@ -2117,7 +2114,7 @@ void Unit::CalculateDamageAbsorbAndResist(SpellCaster* pCaster, SpellSchoolMask 
     if (canResist || (resistanceChance < 0))
     {
         float const multiplier = RollMagicResistanceMultiplierOutcomeAgainst(resistanceChance, schoolMask, damagetype, spellProto);
-        *resist = rand_dither(int64(damage) * multiplier);
+        *resist = int32(int64(damage) * multiplier);
         remainingDamage -= *resist;
     }
     else
@@ -2230,11 +2227,11 @@ void Unit::CalculateDamageAbsorbAndResist(SpellCaster* pCaster, SpellSchoolMask 
                 if (Player* modOwner = GetSpellModOwner())
                     modOwner->ApplySpellMod((*i)->GetId(), SPELLMOD_MULTIPLE_VALUE, manaMultiplier, spell);
 
-                int32 maxAbsorb = rand_dither(GetPower(POWER_MANA) / manaMultiplier);
+                int32 maxAbsorb = int32(GetPower(POWER_MANA) / manaMultiplier);
                 if (currentAbsorb > maxAbsorb)
                     currentAbsorb = maxAbsorb;
 
-                int32 manaReduction = rand_dither(currentAbsorb * manaMultiplier);
+                int32 manaReduction = int32(currentAbsorb * manaMultiplier);
                 ApplyPowerMod(POWER_MANA, manaReduction, false);
             }
 
@@ -2562,7 +2559,7 @@ float Unit::CalculateDamage(WeaponAttackType attType, bool normalized, uint8 ind
     if (max_damage == 0.0f)
         max_damage = 5.0f;
 
-    return frand(min_damage, max_damage);
+    return urand(uint32(min_damage), std::max(uint32(min_damage), uint32(max_damage)));
 }
 
 void Unit::SendMeleeAttackStart(Unit const* pVictim) const
@@ -4271,32 +4268,11 @@ void Unit::RemoveAuraTypeOnDeath(AuraType auraType)
 
 void Unit::RemoveAllAurasOnDeath()
 {
-    // Auras that track their target for the caster (SPELL_AURA_MOD_STALKED,
-    // i.e. Hunter's Mark) end when the tracking caster dies. Other
-    // caster-owned single-target auras retain their existing death behavior.
-    SingleCastSpellTargetMap& singleTargets = GetSingleCastSpellTargets();
-    for (SingleCastSpellTargetMap::iterator itr = singleTargets.begin(); itr != singleTargets.end();)
-    {
-        SpellEntry const* spellInfo = itr->first;
-        if (!spellInfo->HasAura(SPELL_AURA_MOD_STALKED))
-        {
-            ++itr;
-            continue;
-        }
-
-        ObjectGuid const targetGuid = itr->second;
-        singleTargets.erase(itr);
-        if (IsInWorld())
-            if (Unit* target = GetMap()->GetUnit(targetGuid))
-                target->RemoveAurasByCasterSpell(spellInfo->Id, GetObjectGuid(), AURA_REMOVE_BY_DEATH);
-        itr = singleTargets.begin();
-    }
-
     // used just after dieing to remove all visible auras
     // and disable the mods for the passive ones
     for (SpellAuraHolderMap::iterator iter = m_spellAuraHolders.begin(); iter != m_spellAuraHolders.end();)
     {
-        if (!iter->second->IsPassive() && !iter->second->IsDeathPersistent())
+        if (!iter->second->IsPassive() && !iter->second->IsDeathPersistent() && !(iter->second->IsDungeonDeathPersistent() && GetMap() && GetMap()->IsDungeon()))
         {
             RemoveSpellAuraHolder(iter->second, AURA_REMOVE_BY_DEATH);
             iter = m_spellAuraHolders.begin();
@@ -5494,6 +5470,8 @@ uint32 Unit::GetSpellRank(SpellEntry const* spellInfo) const
  */
 float Unit::SpellDamageBonusTaken(SpellCaster const* pCaster, SpellEntry const* spellProto, SpellEffectIndex effectIndex, float pdamage, DamageEffectType damagetype, uint32 stack, Spell* spell) const
 {
+    pdamage = std::trunc(pdamage);
+
     if (!spellProto || !pCaster || damagetype == DIRECT_DAMAGE || spellProto->HasAttribute(SPELL_ATTR_EX4_IGNORE_DAMAGE_TAKEN_MODIFIERS))
         return pdamage;
 
@@ -5514,11 +5492,11 @@ float Unit::SpellDamageBonusTaken(SpellCaster const* pCaster, SpellEntry const* 
     takenFlatMod = SpellBonusWithCoeffs(spellProto, effectIndex, 0, takenFlatMod, damagetype, false, pCaster, spell) * int32(stack);
 
     if ((takenFlatMod < 0) && (-takenFlatMod > (pdamage / 2)))
-        takenFlatMod = -(pdamage / 2);
+        takenFlatMod = -std::trunc(pdamage / 2);
 
     // use float as more appropriate for negative values and percent applying
     float tmpDamage = (pdamage + takenFlatMod) * takenTotalMod;
-    float damage = tmpDamage > 0 ? tmpDamage : 0;
+    float damage = tmpDamage > 0 ? std::round(tmpDamage) : 0;
 
     // Module hook (module system); its whole-number result
     // replaces the core's only when a module changed it.
@@ -5691,6 +5669,8 @@ bool Unit::IsSpellCrit(Unit const* pVictim, SpellEntry const* spellProto, SpellS
  */
 float Unit::SpellHealingBonusTaken(SpellCaster const* pCaster, SpellEntry const* spellProto, SpellEffectIndex effectIndex, float healamount, DamageEffectType damagetype, uint32 stack, Spell* spell) const
 {
+    healamount = std::trunc(healamount);
+
     float takenTotalMod = 1.0f;
 
     // Healing taken percent
@@ -5705,7 +5685,7 @@ float Unit::SpellHealingBonusTaken(SpellCaster const* pCaster, SpellEntry const*
     // No heal amount for this class spells
     if (spellProto->DmgClass == SPELL_DAMAGE_CLASS_NONE)
     {
-        healamount = healamount * takenTotalMod;
+        healamount = std::trunc(healamount * takenTotalMod);
         return healamount < 0 ? 0 : healamount;
     }
 
@@ -5751,11 +5731,11 @@ float Unit::SpellHealingBonusTaken(SpellCaster const* pCaster, SpellEntry const*
     takenFlatMod = SpellBonusWithCoeffs(spellProto, effectIndex, 0, takenFlatMod, damagetype, false, pCaster, spell) * int32(stack);
 
     if ((takenFlatMod < 0) && (-takenFlatMod > (healamount / 2)))
-        takenFlatMod = -(healamount / 2);
+        takenFlatMod = -std::trunc(healamount / 2);
 
     // use float as more appropriate for negative values and percent applying
     float heal = (healamount + takenFlatMod) * takenTotalMod;
-    heal = heal < 0 ? 0 : heal;
+    heal = heal < 0 ? 0 : std::round(heal);
 
     // Module hook (module system); its whole-number result
     // replaces the core's only when a module changed it.
@@ -6060,6 +6040,8 @@ bool Unit::IsTotalImmune() const
  */
 float Unit::MeleeDamageBonusTaken(SpellCaster const* pCaster, float pdamage, WeaponAttackType attType, SpellEntry const* spellProto, SpellEffectIndex effectIndex, DamageEffectType damagetype, uint32 stack, Spell* spell, bool flat)
 {
+    pdamage = std::trunc(pdamage);
+
     if (!pCaster)
         return pdamage;
 
@@ -6134,7 +6116,7 @@ float Unit::MeleeDamageBonusTaken(SpellCaster const* pCaster, float pdamage, Wea
     float tmpDamage = (pdamage + TakenFlat * int32(stack)) * TakenPercent;
 
     // bonus result can be negative
-    float damage = tmpDamage > 0 ? tmpDamage : 0;
+    float damage = tmpDamage > 0 ? std::trunc(tmpDamage) : 0;
 
     // Module hook (module system); its whole-number result
     // replaces the core's only when a module changed it.
@@ -6359,7 +6341,7 @@ void Unit::SetInCombatState(uint32 combatTimer, Unit* pEnemy)
         auto pCreature = ToCreature();
         // an escort under a script that is returning to its fight start keeps it, as the escort AI does
         if (!(pCreature->HasScriptEscort() && pCreature->GetMotionMaster()->GetCurrentMovementGeneratorType() == HOME_MOTION_TYPE))
-            pCreature->SetCombatStartPosition(GetPositionX(), GetPositionY(), GetPositionZ());
+            pCreature->SetCombatStartPosition(GetPositionX(), GetPositionY(), GetPositionZ(), GetOrientation());
         // before OnEnterCombat, so the lines of the creature's aggro events carry the pull clock of a boss
         if (ServerTrace::On())
             ServerTrace::CombatEnter(pCreature, pEnemy);
@@ -6890,10 +6872,6 @@ bool Unit::IsVisibleForOrDetect(WorldObject const* pDetector, WorldObject const*
     if (m_visibility == VISIBILITY_OFF)
         return false;
 
-    // Hunter's Mark makes target always visible to caster.
-    if (HasAuraTypeByCaster(SPELL_AURA_MOD_STALKED, pDetector->GetObjectGuid()))
-        return true;
-
     // raw invisibility
     bool invisible = m_invisibilityMask != 0;
 
@@ -6947,7 +6925,7 @@ bool Unit::IsVisibleForOrDetect(WorldObject const* pDetector, WorldObject const*
         return pDetectorPlayer != nullptr && pDetectorPlayer->IsInVisibleList(this);
 
     // Special cases
-    if (pDetectorUnit && !pDetectorUnit->CanDetectStealthOf(this, GetDistance3dToCenter(viewPoint), alert))
+    if (pDetectorUnit && !pDetectorUnit->CanDetectStealthOf(this, GetDistance(viewPoint), alert))
          return false;
 
     // Now check if target is visible with LoS
@@ -7080,6 +7058,10 @@ bool Unit::CanDetectStealthOf(Unit const* target, float distance, bool* alert) c
         return false;
 
     if (distance < 1.5f) // collision
+        return true;
+
+    // Hunter's Mark: the marker sees through stealth at any range (but not through invisibility, as in Tortoise)
+    if (target->HasAuraTypeByCaster(SPELL_AURA_MOD_STALKED, GetObjectGuid()))
         return true;
 
     if (distance > sWorld.getConfig(IsPlayer() ? CONFIG_FLOAT_MAX_PLAYERS_STEALTH_DETECT_RANGE : CONFIG_FLOAT_MAX_CREATURES_STEALTH_DETECT_RANGE))
@@ -9510,7 +9492,8 @@ void Unit::ProcDamageAndSpellFor(bool isVictim, Unit* pTarget, ProcSystemArgumen
 
         // prevent delayed procs from removing auras applied after the proc happened
         // fixes Frostbite being removed by the Frostbolt that applied it
-        if (itr.second->GetAuraApplyTime() >= data.procTime && (isVictim && pTarget->GetObjectGuid() == itr.second->GetCasterGuid() || !isVictim && GetObjectGuid() == itr.second->GetCasterGuid()))
+        // only deferred processing (Spell.ProcDelay) can meet an aura applied after the event
+        if (sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY) && itr.second->GetAuraApplyTime() >= data.procTime && (isVictim && pTarget->GetObjectGuid() == itr.second->GetCasterGuid() || !isVictim && GetObjectGuid() == itr.second->GetCasterGuid()))
             continue;
 
         // Aura that applies a modifier with charges. Gere? otherwise.
@@ -11206,6 +11189,11 @@ CreatureAI* Unit::AI() const
 
 SpellAuraHolder* Unit::AddAura(uint32 spellId, uint32 addAuraFlags, Unit* pCaster)
 {
+    return AddAura(spellId, addAuraFlags, pCaster, nullptr);
+}
+
+SpellAuraHolder* Unit::AddAura(uint32 spellId, uint32 addAuraFlags, Unit* pCaster, int32* bp0, int32* bp1, int32* bp2)
+{
     if (IsDeleted() || (pCaster && pCaster->IsDeleted()))
         return nullptr;
 
@@ -11242,7 +11230,8 @@ SpellAuraHolder* Unit::AddAura(uint32 spellId, uint32 addAuraFlags, Unit* pCaste
                 eff == SPELL_EFFECT_APPLY_AURA  ||
                 eff == SPELL_EFFECT_PERSISTENT_AREA_AURA)
         {
-            Aura* aur = CreateAura(spellInfo, SpellEffectIndex(i), nullptr, holder, this, pCaster);
+            int32* const basePoints = i == 0 ? bp0 : (i == 1 ? bp1 : bp2);
+            Aura* aur = CreateAura(spellInfo, SpellEffectIndex(i), basePoints, holder, this, pCaster);
             if (addAuraFlags & ADD_AURA_POSITIVE)
                 aur->SetPositive(true);
             else if (addAuraFlags & ADD_AURA_NEGATIVE)

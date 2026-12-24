@@ -32,6 +32,7 @@ void AddSC_dragons_of_nightmare();
 void AddSC_go_scripts();
 void AddSC_event_fireworks();
 void AddSC_npcs_special();
+void AddSC_easter_egg();
 void AddSC_Totems();
 void AddSC_scourge_invasion();
 
@@ -272,6 +273,7 @@ void AddScripts()
     AddSC_go_scripts();
     AddSC_event_fireworks();
     AddSC_npcs_special();
+    AddSC_easter_egg();
     AddSC_Totems();
     AddSC_scourge_invasion();
 

@@ -395,7 +395,8 @@ class Spell
         GameObject* const m_casterGo = nullptr;
 
     protected:
-        void SendLoot(ObjectGuid guid, LootType loottype, LockType lockType);
+        // true when a game object was used on the way, so its AI already heard of it
+        bool SendLoot(ObjectGuid guid, LootType loottype, LockType lockType);
         bool IgnoreItemRequirements() const;                // some item use spells have unexpected reagent data
         void UpdateOriginalCasterPointer();
         bool ShouldRemoveStealthAuras() const;
@@ -565,6 +566,7 @@ class Spell
 
         Position m_castPosition;
         bool m_IsTriggeredSpell = false;
+        bool m_goDummyScriptStarted = false;                // EffectDummy on a game object started the spell's DB script
 
         // if need this can be replaced by Aura copy
         // we can't store original aura link to prevent access to deleted auras

@@ -406,7 +406,7 @@ struct boss_four_horsemen_shared : public ScriptedAI
         }
         else if (m_bShieldWall2 && m_creature->GetHealthPercent() < 20.0f)
         {
-            if (m_creature->IsSpellReady(sSpellMgr.GetSpellEntry(SPELL_SHIELDWALL)))
+            if (CanCastSpell(m_creature, sSpellMgr.GetSpellEntry(SPELL_SHIELDWALL), false) == SPELL_CAST_OK)
             {
                 if (m_bShieldWall1Cooldown <= 0)
                     DoCastSpellIfCan(m_creature, SPELL_SHIELDWALL);

@@ -37,9 +37,11 @@ namespace VMAP
     class MapRayCallback
     {
     public:
-        MapRayCallback(ModelInstance* val): prims(val), hit(false) {}
+        MapRayCallback(ModelInstance* val, bool isLosCheck): prims(val), hit(false), los(isLosCheck) {}
         bool operator()(G3D::Ray const& ray, uint32 entry, float& distance, bool pStopAtFirstHit = true, bool ignoreM2Model = false)
         {
+            if (los && (prims[entry].flags & MOD_NOT_IN_LOS))
+                return false;
             bool result = prims[entry].intersectRay(ray, distance, pStopAtFirstHit, ignoreM2Model);
             if (result)
                 hit = true;
@@ -197,10 +199,10 @@ namespace VMAP
     Else, pMaxDist is not modified and returns false;
     */
 
-    bool StaticMapTree::getIntersectionTime(G3D::Ray const& pRay, float& pMaxDist, bool pStopAtFirstHit, bool ignoreM2Model) const
+    bool StaticMapTree::getIntersectionTime(G3D::Ray const& pRay, float& pMaxDist, bool pStopAtFirstHit, bool ignoreM2Model, bool isLosCheck) const
     {
         float distance = pMaxDist;
-        MapRayCallback intersectionCallBack(iTreeValues);
+        MapRayCallback intersectionCallBack(iTreeValues, isLosCheck);
         iTree.intersectRay(pRay, intersectionCallBack, distance, pStopAtFirstHit, ignoreM2Model);
         if (intersectionCallBack.didHit())
             pMaxDist = distance;
@@ -218,7 +220,7 @@ namespace VMAP
             return true;
         // direction with length of 1
         G3D::Ray ray = G3D::Ray::fromOriginAndDirection(pos1, (pos2 - pos1) / maxDist);
-        return !getIntersectionTime(ray, maxDist, true, ignoreM2Model);
+        return !getIntersectionTime(ray, maxDist, true, ignoreM2Model, true);
     }
     //=========================================================
     /**

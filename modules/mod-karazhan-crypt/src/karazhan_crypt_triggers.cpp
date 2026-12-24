@@ -15,58 +15,21 @@ void DoAfterTime(Player* player, uint32 p_time, Functor&& function)
 }
 
 #define KARAZHAN_CRYPT_KEY 51356
-#define KARAZHAN_GATE_RESET 1
 
+// The keyed open shuts itself: UseDoorOrButton(10) puts the gate in GO_ACTIVATED with a 10 s cooldown, and
+// GameObject::Update resets it when that runs out (177203 has a 10 s autoclose on every world).
 bool GOHello_karazhan_crypt_gate(Player* pPlayer, GameObject* pGo)
 {
     if (pPlayer->HasItemCount(KARAZHAN_CRYPT_KEY, 1))
     {
         pGo->UseDoorOrButton(10);
         pPlayer->HandleEmote(EMOTE_ONESHOT_KNEEL);
-
-        if (GameObjectAI* gAI = pGo->AI())
-            gAI->SetData(KARAZHAN_GATE_RESET, 1);
     }
     else
         pPlayer->GetSession()->SendNotification("Requires Karazhan Crypt Key.");
 
     return true;
 }
-
-struct karazhan_crypt_gate : public GameObjectAI
-{
-    explicit karazhan_crypt_gate(GameObject* pGo) : GameObjectAI(pGo) {}
-    uint32 BackTimer = 0;
-
-    virtual void UpdateAI(uint32 const uiDiff) override
-    {
-        if (BackTimer != 0)
-        {
-            if (BackTimer < uiDiff)
-            {
-                BackTimer = 0;
-                me->ResetDoorOrButton();
-            }
-            else
-            {
-                BackTimer -= uiDiff;
-                if (BackTimer == 0)
-                {
-                    me->ResetDoorOrButton();
-                }
-            }
-        }
-    }
-
-    virtual void SetData(uint32 id, uint32 value) override
-    {
-        if (id == KARAZHAN_GATE_RESET)
-            BackTimer = 25 * IN_MILLISECONDS;
-        GameObjectAI::SetData(id, value);
-    }
-};
-
-GameObjectAI* GetAI_karazhan_crypt_gate(GameObject* Obj) { return new karazhan_crypt_gate(Obj); }
 
 struct tomb_bat_event_trigger : public GameObjectAI
 {
@@ -172,7 +135,6 @@ void AddSC_karazhan_crypt_triggers()
     newscript = new Script;
     newscript->Name = "karazhan_crypt_gate";
     newscript->pGOHello = &GOHello_karazhan_crypt_gate;
-    newscript->GOGetAI = &GetAI_karazhan_crypt_gate;
     newscript->RegisterSelf();
 }
 

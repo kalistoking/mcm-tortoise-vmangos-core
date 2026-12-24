@@ -883,7 +883,7 @@ private:
             percent -= std::min(percent, (percent / 3.0f) * (int32(caster->GetDistance2d(target)) / 10));
 
         float const multiplier = (percent / 100.0f) * 5.0f;
-        aura->GetModifier()->m_amount = (caster != target ? caster->GetManaRegen() : caster->GetRegenMPPerSpirit()) * multiplier;
+        aura->GetModifier()->m_amount = std::trunc((caster != target ? caster->GetManaRegen() : caster->GetRegenMPPerSpirit()) * multiplier);
         target->UpdateManaRegen();
     }
 };

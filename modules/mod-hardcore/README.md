@@ -44,7 +44,8 @@ relations of 81030 come with the world copy; no row of them is changed.
   awarded when hardcore mode starts and swapped for Immortal at the top level.
 - Shop refunds: a hardcore death (the status becomes Dead) and the
   deletion of a hardcore character (`MCM_HOOK_CHAR_DELETE`) pay every unrefunded purchase of the
-  character back into `shop_coins` and set `shop_logs.refunded`.
+  character back into `shop_coins` and set `shop_logs.refunded`; eggs (item 92010) follow the egg
+  rules (never opened: full price, opened but not refunded: 40 tokens, refunded: nothing).
 
 ## Not ported
 

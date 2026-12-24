@@ -581,7 +581,7 @@ void instance_naxxramas::OnObjectCreate(GameObject* pGo)
 
         // -- Millitary wing
         case GO_MILI_GOTH_ENTRY_GATE:
-            UpdateBossGate(pGo, m_auiEncounter[TYPE_RAZUVIOUS]);
+            UpdateAutomaticBossEntranceDoor(pGo, m_auiEncounter[TYPE_RAZUVIOUS]);
             break;
         case GO_MILI_GOTH_EXIT_GATE:
             UpdateBossGate(pGo, m_auiEncounter[TYPE_GOTHIK]);

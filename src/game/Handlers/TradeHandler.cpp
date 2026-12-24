@@ -23,6 +23,7 @@
 #include "WorldPacket.h"
 #include "WorldSession.h"
 #include "World.h"
+#include "ServerTools.h"
 #include "Log.h"
 #include "Opcodes.h"
 #include "Player.h"
@@ -269,6 +270,9 @@ static void clearAcceptTradeMode(Item **myItems, Item **hisItems)
 
 void WorldSession::HandleAcceptTradeOpcode(WorldPackets::Trade::AcceptTrade const& /*packet*/)
 {
+    if (IsFingerprintBanned() || IsSuspicious())
+        return;
+
     TradeData* my_trade = _player->m_trade;
     if (!my_trade)
         return;
@@ -491,12 +495,16 @@ void WorldSession::HandleAcceptTradeOpcode(WorldPackets::Trade::AcceptTrade cons
             {
                 if (!item->GetGuidValue(ITEM_FIELD_GIFTCREATOR).IsEmpty())
                     item->SetGuidValue(ITEM_FIELD_GIFTCREATOR, _player->GetObjectGuid());
+                sServerTools.LogItem(_player, item, LogItemAction::Traded);
+                sServerTools.LogItem(trader, item, LogItemAction::TradeReceived);
                 _player->MoveItemFromInventory(item->GetBagSlot(), item->GetSlot(), true);
             }
             if (Item* item = hisItems[i])
             {
                 if (!item->GetGuidValue(ITEM_FIELD_GIFTCREATOR).IsEmpty())
                     item->SetGuidValue(ITEM_FIELD_GIFTCREATOR, trader->GetObjectGuid());
+                sServerTools.LogItem(trader, item, LogItemAction::Traded);
+                sServerTools.LogItem(_player, item, LogItemAction::TradeReceived);
                 trader->MoveItemFromInventory(item->GetBagSlot(), item->GetSlot(), true);
             }
         }
@@ -566,6 +574,9 @@ void WorldSession::HandleUnacceptTradeOpcode(NullClientPacket const& /*packet*/)
 
 void WorldSession::HandleBeginTradeOpcode(NullClientPacket const& /*packet*/)
 {
+    if (IsFingerprintBanned())
+        return;
+
     TradeData* my_trade = _player->m_trade;
     if (!my_trade)
         return;
@@ -591,6 +602,9 @@ void WorldSession::HandleCancelTradeOpcode(NullClientPacket const& /*packet*/)
 
 void WorldSession::HandleInitiateTradeOpcode(WorldPackets::Trade::InitiateTrade const& packet)
 {
+    if (IsFingerprintBanned())
+        return;
+
     if (GetPlayer()->m_trade)
         return;
 

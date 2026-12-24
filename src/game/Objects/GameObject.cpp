@@ -32,6 +32,7 @@
 #include "Opcodes.h"
 #include "WorldPacket.h"
 #include "World.h"
+#include "ServerTools.h"
 #include "Database/DatabaseEnv.h"
 #include "LootMgr.h"
 #include "GridNotifiers.h"
@@ -750,8 +751,8 @@ uint32 GameObjectData::ComputeRespawnDelay(uint32 respawnDelay) const
 {
     if (spawn_flags & SPAWN_FLAG_RANDOM_RESPAWN_TIME)
         respawnDelay = uint32(float(respawnDelay * urand(90, 110)) / 100.f);
-    if (spawn_flags & SPAWN_FLAG_DYNAMIC_RESPAWN_TIME && sWorld.GetActiveSessionCount() > BLIZZLIKE_REALM_POPULATION)
-        respawnDelay = uint32(float(respawnDelay * BLIZZLIKE_REALM_POPULATION) / float(sWorld.GetActiveSessionCount()));
+    if (spawn_flags & SPAWN_FLAG_DYNAMIC_RESPAWN_TIME && sWorld.GetActiveSessionCount() > sWorld.getConfig(CONFIG_UINT32_DYNAMIC_SCALING_POP))
+        respawnDelay = uint32(float(respawnDelay * sWorld.getConfig(CONFIG_UINT32_DYNAMIC_SCALING_POP)) / float(sWorld.GetActiveSessionCount()));
     return respawnDelay;
 }
 
@@ -1725,6 +1726,8 @@ void GameObject::Use(Unit* user)
             {
                 case GO_READY:                              // ready for loot
                 {
+                    sServerTools.OnFishingAttempt(player);
+
                     // 1) skill must be >= base_zone_skill
                     // 2) if skill == base_zone_skill => 5% chance
                     // 3) chance is linear dependence from (base_zone_skill-skill)

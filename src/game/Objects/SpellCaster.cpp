@@ -1166,7 +1166,7 @@ float SpellCaster::SpellCriticalHealingBonus(SpellEntry const* spellProto, uint3
         if (Unit const* pUnit = ToUnit())
         {
             uint32 creatureTypeMask = pVictim->GetCreatureTypeMask();
-            crit_bonus = crit_bonus * pUnit->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_CRIT_PERCENT_VERSUS, creatureTypeMask);
+            crit_bonus = std::trunc(crit_bonus * pUnit->GetTotalAuraMultiplierByMiscMask(SPELL_AURA_MOD_CRIT_PERCENT_VERSUS, creatureTypeMask));
         }
     }
 
@@ -1327,7 +1327,7 @@ float SpellCaster::CalcArmorReducedDamage(Unit const* pVictim, uint32 const dama
     if (tmpvalue > 0.75f)
         tmpvalue = 0.75f;
 
-    newdamage = damage - (damage * tmpvalue);
+    newdamage = uint32(std::round(damage - (damage * tmpvalue)));
 
     return (newdamage > 1) ? newdamage : 1;
 }
@@ -1350,11 +1350,12 @@ float SpellCaster::CalculateSpellEffectValue(Unit const* target, SpellEntry cons
     int32 baseDice = int32(spellProto->EffectBaseDice[effect_index]);
     float basePointsPerLevel = spellProto->EffectRealPointsPerLevel[effect_index];
     float randomPointsPerLevel = spellProto->EffectDicePerLevel[effect_index];
-    float value = effBasePoints
+    // Whole numbers throughout, as in Tortoise
+    int32 value = effBasePoints
                        ? *effBasePoints - baseDice
                        : spellProto->EffectBasePoints[effect_index];
 
-    value += level * basePointsPerLevel;
+    value += int32(level * basePointsPerLevel);
     int32 randomPoints = int32(spellProto->EffectDieSides[effect_index] + level * randomPointsPerLevel);
     float comboDamage = spellProto->EffectPointsPerComboPoint[effect_index];
 
@@ -1378,7 +1379,7 @@ float SpellCaster::CalculateSpellEffectValue(Unit const* target, SpellEntry cons
 
     // random damage
     if (comboDamage != 0 && pPlayer && target && (target->GetObjectGuid() == pPlayer->GetComboTargetGuid()))
-        value += comboDamage * comboPoints;
+        value += int32(comboDamage * comboPoints);
 
     if (pUnit)
     {
@@ -1404,12 +1405,14 @@ float SpellCaster::CalculateSpellEffectValue(Unit const* target, SpellEntry cons
         spellProto->Effect[effect_index] != SPELL_EFFECT_WEAPON_PERCENT_DAMAGE &&
         spellProto->Effect[effect_index] != SPELL_EFFECT_KNOCK_BACK &&
         (spellProto->Effect[effect_index] != SPELL_EFFECT_APPLY_AURA || spellProto->EffectApplyAuraName[effect_index] != SPELL_AURA_MOD_DECREASE_SPEED))
-        value *= 0.25f * std::exp(int32(GetLevel()) * (70 - int32(spellProto->spellLevel)) / 1000.0f);
+        value = int32(value * 0.25f * std::exp(int32(GetLevel()) * (70 - int32(spellProto->spellLevel)) / 1000.0f));
     return value;
 }
 
 void SpellCaster::CalculateSpellDamage(SpellNonMeleeDamage* damageInfo, float damage, SpellEntry const* spellInfo, SpellEffectIndex effectIndex, WeaponAttackType attackType, Spell* spell, bool crit)
 {
+    damage = std::trunc(damage);
+
     SpellSchoolMask damageSchoolMask = GetSchoolMask(damageInfo->school);
     Unit* pVictim = damageInfo->target;
     if (!pVictim)
@@ -1467,7 +1470,7 @@ void SpellCaster::CalculateSpellDamage(SpellNonMeleeDamage* damageInfo, float da
     }
     else
         damage = 0;
-    damageInfo->damage = rand_ditheru(damage);
+    damageInfo->damage = damage > 0 ? uint32(damage) : 0;
 }
 
 /**
@@ -1476,6 +1479,8 @@ void SpellCaster::CalculateSpellDamage(SpellNonMeleeDamage* damageInfo, float da
  */
 float SpellCaster::MeleeDamageBonusDone(Unit const* pVictim, float pdamage, WeaponAttackType attType, SpellEntry const* spellProto, SpellEffectIndex effectIndex, DamageEffectType damagetype, uint32 stack, Spell* spell, bool flat)
 {
+    pdamage = std::trunc(pdamage);
+
     if (!pVictim || pdamage == 0)
         return pdamage;
 
@@ -1601,7 +1606,7 @@ float SpellCaster::MeleeDamageBonusDone(Unit const* pVictim, float pdamage, Weap
     else if (APbonus || DoneFlat)
     {
         bool normalized = spellProto ? spellProto->HasEffect(SPELL_EFFECT_NORMALIZED_WEAPON_DMG) : false;
-        DoneTotal += APbonus / 14.0f * GetAPMultiplier(attType, normalized);
+        DoneTotal += std::trunc(APbonus / 14.0f * GetAPMultiplier(attType, normalized));
 
         // for weapon damage based spells we still have to apply damage done percent mods
         // (that are already included into pdamage) to not-yet included DoneFlat
@@ -1640,7 +1645,7 @@ float SpellCaster::MeleeDamageBonusDone(Unit const* pVictim, float pdamage, Weap
     }
 
     // bonus result can be negative
-    return tmpDamage > 0 ? tmpDamage : 0;
+    return tmpDamage > 0 ? std::trunc(tmpDamage) : 0;
 }
 
 /**
@@ -1649,6 +1654,8 @@ float SpellCaster::MeleeDamageBonusDone(Unit const* pVictim, float pdamage, Weap
  */
 float SpellCaster::SpellHealingBonusDone(Unit const* pVictim, SpellEntry const* spellProto, SpellEffectIndex effectIndex, float healamount, DamageEffectType damagetype, uint32 stack, Spell* spell)
 {
+    healamount = std::trunc(healamount);
+
     Unit* pUnit = ToUnit();
 
     // For totems get healing bonus from owner
@@ -1733,7 +1740,7 @@ float SpellCaster::SpellHealingBonusDone(Unit const* pVictim, SpellEntry const* 
             modOwner->ApplySpellMod(spellProto->Id, damagetype == DOT ? SPELLMOD_DOT : SPELLMOD_DAMAGE, heal, spell);
     }
 
-    return heal < 0 ? 0 : heal;
+    return heal < 0 ? 0 : std::trunc(heal);
 }
 
 // Spell power a pet takes from its owner's ranged attack power, granted by auras on the pet or on the owner.
@@ -1795,6 +1802,9 @@ float SpellCaster:: SpellBaseHealingBonusDone(SpellSchoolMask schoolMask)
  */
 float SpellCaster::SpellDamageBonusDone(Unit const* pVictim, SpellEntry const* spellProto, SpellEffectIndex effectIndex, float pdamage, DamageEffectType damagetype, uint32 stack, Spell* spell)
 {
+    // Damage and healing pass between the bonus stages as whole numbers (Tortoise)
+    pdamage = std::trunc(pdamage);
+
     if (!spellProto || !pVictim || damagetype == DIRECT_DAMAGE)
         return pdamage;
 
@@ -1973,7 +1983,7 @@ float SpellCaster::SpellDamageBonusDone(Unit const* pVictim, SpellEntry const* s
             modOwner->ApplySpellMod(spellProto->Id, damagetype == DOT ? SPELLMOD_DOT : SPELLMOD_DAMAGE, tmpDamage, spell);
     }
 
-    return tmpDamage > 0 ? tmpDamage : 0;
+    return tmpDamage > 0 ? std::trunc(tmpDamage) : 0;
 }
 
 int32 SpellCaster::SpellBaseDamageBonusDone(SpellSchoolMask schoolMask)
@@ -2029,7 +2039,7 @@ float SpellCaster::SpellBonusWithCoeffs(SpellEntry const* spellProto, SpellEffec
         if (caster)
         {
             WeaponAttackType attackType = spellProto->IsSpellRequiresRangedAP() ? RANGED_ATTACK : BASE_ATTACK;
-            benefit = caster->GetTotalAttackPowerValue(attackType) + ap_benefit;
+            benefit = std::trunc(caster->GetTotalAttackPowerValue(attackType)) + std::trunc(ap_benefit);
         }
         else
             benefit = 0;
@@ -2064,10 +2074,10 @@ float SpellCaster::SpellBonusWithCoeffs(SpellEntry const* spellProto, SpellEffec
             }
         }
 
-        total += benefit * coeff * lvlPenalty;
+        total = std::trunc(total) + std::trunc(std::trunc(benefit) * coeff * lvlPenalty);
     }
 
-    return total;
+    return std::trunc(total);
 };
 
 void SpellCaster::DealDamageMods(Unit* victim, uint32& damage, uint32* absorb)

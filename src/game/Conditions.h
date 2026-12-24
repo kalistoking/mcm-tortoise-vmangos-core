@@ -284,6 +284,7 @@ enum ConditionSource                                        // From where was th
     CONDITION_FROM_AREATRIGGER      = 10,                   // Used to check a condition from areatrigger_teleport table
     CONDITION_FROM_QUEST            = 11,                   // Used to check a condition from quest_template
     CONDITION_FROM_SPELL_TARGET     = 14,                   // Used to check a condition from spell_target_condition (module); 12 and 13 are reserved
+    CONDITION_FROM_QUEST_RELATION   = 17,                   // Used to check a condition from quest_relation_condition
 };
 
 enum ConditionRequirement

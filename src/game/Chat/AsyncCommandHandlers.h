@@ -73,6 +73,12 @@ struct PInfoData
     std::string m_wardenRenderer;
     std::string m_wardenProxifier;
     bool m_hasUsedClickToMove = false;
+
+    // fingerprint and analysis
+    uint32 m_fingerprint = 0;
+    bool m_fingerprintBanned = false;
+    bool m_suspicious = false;
+    uint64 m_extendedFingerprint = 0;
 };
 
 class WorldSession;

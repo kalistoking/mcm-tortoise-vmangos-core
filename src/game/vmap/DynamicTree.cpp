@@ -155,13 +155,12 @@ struct DynamicTreeIntersectionCallback
 {
     bool did_hit;
     DynamicTreeIntersectionCallback() : did_hit(false) {}
-    // Returns true if traversal shoul stop
+    // As in Tortoise the last object asked decides: a ray through several cells that hits in one of them
+    // and passes another object later counts as not hit
     bool operator()(const G3D::Ray& r, GameObjectModel const& obj, float& distance, bool stopAtFirst, bool ignoreM2Model)
     {
-        const bool hit = obj.intersectRay(r, distance, stopAtFirst, ignoreM2Model);
-        if (hit)
-            did_hit = true;
-        return stopAtFirst && hit;
+        did_hit = obj.intersectRay(r, distance, true, ignoreM2Model);
+        return did_hit;
     }
     bool didHit() const { return did_hit; }
 };

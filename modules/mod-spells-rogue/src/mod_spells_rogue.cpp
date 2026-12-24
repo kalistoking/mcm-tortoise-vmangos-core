@@ -601,10 +601,7 @@ struct spell_rogue_rupture_spell : public SpellScript
             return;
 
         int32 bonus = int32(comboPoints * bonusPerComboPoint);
-        // Shim: the core's Unit::AddAura has no base points argument; the trigger is cast on the rogue with the
-        // base points and its holder is looked up afterwards.
-        player->CastCustomSpell(player, triggerSpellId, &bonus, nullptr, nullptr, true);
-        if (SpellAuraHolder* holder = player->GetSpellAuraHolder(triggerSpellId))
+        if (SpellAuraHolder* holder = player->AddAura(triggerSpellId, ADD_AURA_POSITIVE, player, &bonus))
         {
             holder->SetAuraMaxDuration(duration);
             holder->SetAuraDuration(duration);

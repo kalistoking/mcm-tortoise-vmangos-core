@@ -215,9 +215,9 @@ bool npc_escortAI::IsPlayerOrGroupInRange() const
                     continue;
 
                 numberOnline++;
-                // a member whose quest is no longer incomplete counts as gone
+                // a member who no longer has the quest counts as gone
                 if (!pMember->IsAlive() || !m_creature->IsWithinDistInMap(pMember, m_MaxPlayerDistance) ||
-                        (m_pQuestForEscort && pMember->GetQuestStatus(m_pQuestForEscort->GetQuestId()) != QUEST_STATUS_INCOMPLETE))
+                        (m_pQuestForEscort && !pMember->IsCurrentQuest(m_pQuestForEscort->GetQuestId())))
                     numberOfDeadOrIgnored++;
             }
             return numberOfDeadOrIgnored >= numberOnline;

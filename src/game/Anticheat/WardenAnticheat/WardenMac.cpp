@@ -71,7 +71,8 @@ void WardenMac::Update()
         auto stmt = LogsDatabase.CreateStatement(fingerprintUpdate,
             "INSERT INTO system_fingerprint_usage (fingerprint, account, ip, realm) VALUES(?, ?, ?, ?)");
 
-        stmt.addUInt32(0); // fingerprint not implemented
+        WorldSession const* const owner = sWorld.FindSession(m_accountId);
+        stmt.addUInt32(owner ? owner->GetFingerprint() : 0);
         stmt.addUInt32(m_accountId);
         stmt.addString(m_sessionIP);
         stmt.addUInt32(realmID);

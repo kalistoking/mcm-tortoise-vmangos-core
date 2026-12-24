@@ -26,6 +26,10 @@
 #include "Policies/Singleton.h"
 #include <string>
 #include <memory>
+#include <map>
+#include <mutex>
+#include <vector>
+#include <set>
 #include "nonstd/shared_mutex.hpp"
 
 enum AccountOpResult
@@ -114,6 +118,23 @@ class AccountMgr
         void Update(uint32 diff);
         void LoadIPBanList(std::unique_ptr<QueryResult> result, bool silent=false);
         void LoadAccountBanList(bool silent=false);
+
+        // client fingerprints: the banned ones, and the ones whose accounts are banned as they show up
+        void LoadFingerprintBanList();
+        // drops the oldest log rows of a fingerprint beyond the configured history length
+        void CleanupFingerprintHistory(uint32 fingerprint);
+        // the hardware print each account logged in with last
+        void LoadExtendedFingerprints();
+        void SetExtendedFingerprint(uint32 accountId, uint64 extendedPrint);
+        uint64 GetExtendedFingerprint(uint32 accountId) const;
+        std::vector<uint32> GetAccountsWithExtendedFingerprint(uint64 extendedPrint) const;
+        bool IsFingerprintBanned(uint32 fingerprint) const;
+        void BanFingerprint(uint32 fingerprint, uint32 unbandate);
+        void UnbanFingerprint(uint32 fingerprint);
+        void AddAutobanFingerprint(uint32 fingerprint);
+        void RemoveAutobanFingerprint(uint32 fingerprint);
+        void AddFingerprint(uint32 fingerprint, std::string const& accountName);
+        bool BanAccountsWithFingerprint(uint32 fingerprint, uint32 durationSecs, std::string reason, std::string const& author);
         void BanIP(std::string const& ip, uint32 unbandate);
         void UnbanIP(std::string const& ip);
         void BanAccount(uint32 account, uint32 unbandate) { m_accountBanned[account] = unbandate; }
@@ -137,6 +158,12 @@ class AccountMgr
     protected:
         std::map<uint32, std::string> m_accountWarnings;
         uint32 m_banlistUpdateTimer;
+        uint32 m_fingerprintAutobanTimer = 0;
+        mutable std::mutex m_fingerprintMutex;
+        std::map<uint32, uint32> m_fingerprintBanned;                       // fingerprint -> unban time
+        std::set<uint32> m_fingerprintAutoban;
+        std::map<uint32, uint64> m_extendedFingerprints;                  // account -> hardware print
+        std::map<uint32, std::set<std::string>> m_fingerprintAccounts;      // accounts seen since the start
         std::map<std::string, uint32> m_ipBanned;
         mutable nonstd::shared_mutex m_ipBannedMutex;
         std::map<uint32, uint32> m_accountBanned;

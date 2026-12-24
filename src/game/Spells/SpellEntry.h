@@ -960,6 +960,11 @@ class SpellEntry
             return alive || HasAttribute(SPELL_ATTR_EX2_ALLOW_DEAD_TARGET);
         }
 
+        bool IsDeathPersistentDungeonSpell() const
+        {
+            return Custom & SPELL_CUSTOM_DEATH_DUNGEON_PERSISTENT;
+        }
+
         bool IsDeathPersistentSpell() const
         {
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_8_4

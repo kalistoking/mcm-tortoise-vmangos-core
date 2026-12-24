@@ -32,6 +32,7 @@
 #include "ConfusedMovementGenerator.h"
 #include "MapPersistentStateMgr.h"
 #include "World.h"
+#include "ServerTools.h"
 #include "Anticheat.h"
 #include "packet_builder.h"
 #include "MovementPacketSender.h"
@@ -1102,6 +1103,9 @@ void WorldSession::HandleMoverRelocation(Unit* pMover, MovementInfo& movementInf
         movementInfo.AddMovementFlag(MOVEFLAG_ROOT);
 
     pMover->m_movementInfo = movementInfo;
+
+    if (Player* pMovingPlayer = pMover->ToPlayer())
+        sServerTools.OnMovement(pMovingPlayer);
 
     if (pMover->m_movementInfo.HasMovementFlag(MOVEFLAG_ONTRANSPORT))
     {

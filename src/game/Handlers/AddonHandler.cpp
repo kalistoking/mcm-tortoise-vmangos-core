@@ -20,7 +20,10 @@
  */
 
 #include "AddonHandler.h"
+#include "World.h"
 #include "Database/DatabaseEnv.h"
+#include "Util.h"
+#include "Utilities/Random.h"
 #include "Opcodes.h"
 #include "WorldPacket.h"
 #include "Log.h"
@@ -49,7 +52,44 @@ enum AddonStatus
     ADDON_STATUS_HIDDEN  = 2,
 };
 
-bool AddonHandler::BuildAddonPacket(WorldPacket* sourcePacket, WorldPacket* targetPacket)
+namespace
+{
+    // One byte of the client fingerprint is kept in the flags of each of these addons. A byte of a fingerprint is never
+    // 0x00, 0x01 or 0x02: the client gives those flags their own meaning.
+    char const* const fingerprintAddons[] = { "Blizzard_BindingUI", "Blizzard_InspectUI", "Blizzard_MacroUI", "Blizzard_RaidUI" };
+
+    int FingerprintAddonIndex(std::string const& name)
+    {
+        for (int i = 0; i < 4; ++i)
+            if (name == fingerprintAddons[i])
+                return i;
+        return -1;
+    }
+
+    bool FingerprintValid(uint32 fingerprint)
+    {
+        for (int i = 0; i < 4; ++i)
+            if (uint8(fingerprint >> (8 * i)) <= 0x02)
+                return false;
+        return true;
+    }
+
+    uint32 GenerateFingerprint()
+    {
+        for (;;)
+        {
+            uint32 fingerprint = 0;
+            for (int i = 0; i < 4; ++i)
+                fingerprint |= uint32(urand(0x03, 0xFF)) << (8 * i);
+
+            if (sWorld.getConfig(CONFIG_BOOL_SEA_NETWORK) ||
+                !LogsDatabase.PQuery("SELECT 1 FROM `system_fingerprint_usage` WHERE `fingerprint` = %u LIMIT 1", fingerprint))
+                return fingerprint;
+        }
+    }
+}
+
+bool AddonHandler::BuildAddonPacket(WorldPacket* sourcePacket, WorldPacket* targetPacket, uint32& fingerprint)
 {
     ByteBuffer decompressedPacket;
     uLongf addonRealSize;
@@ -114,6 +154,28 @@ bool AddonHandler::BuildAddonPacket(WorldPacket* sourcePacket, WorldPacket* targ
         *targetPacket << uint8(0);
 #endif
 
+        // the fingerprint the client already carries, if it carries a whole one
+        size_t const addonsStart = decompressedPacket.rpos();
+        uint32 carried = 0;
+        while (decompressedPacket.rpos() < decompressedPacket.size())
+        {
+            std::string addonName;
+            uint8 flags;
+            uint32 modulusCRC;
+            uint32 urlCRC;
+
+            decompressedPacket >> addonName;
+            decompressedPacket >> flags >> modulusCRC >> urlCRC;
+
+            int const index = FingerprintAddonIndex(addonName);
+            if (index >= 0)
+                carried |= uint32(flags) << (8 * index);
+        }
+        decompressedPacket.rpos(addonsStart);
+
+        bool const fingerprintFound = FingerprintValid(carried);
+        fingerprint = fingerprintFound ? carried : GenerateFingerprint();
+
         while (decompressedPacket.rpos() < decompressedPacket.size())
         {
             std::string addonName;
@@ -128,9 +190,15 @@ bool AddonHandler::BuildAddonPacket(WorldPacket* sourcePacket, WorldPacket* targ
 
             if (addonName.find("Blizzard") != std::string::npos) // hide standard addons
             {
+                int const index = FingerprintAddonIndex(addonName);
+                // InfoProvided is stored by the client as the addon's flags: the fingerprint byte goes there
+                uint8 const infoProvided = index >= 0 ? uint8(fingerprint >> (8 * index)) : 1;
+                // a new fingerprint needs the key with it, or the client does not save it
+                bool const newByte = index >= 0 && !fingerprintFound;
+
                 *targetPacket << uint8(ADDON_STATUS_HIDDEN);
-                *targetPacket << uint8(1);  // InfoProvided
-                if (modulusCRC != correctModulusCRC)
+                *targetPacket << uint8(infoProvided);
+                if (modulusCRC != correctModulusCRC || newByte)
                 {
                     *targetPacket << uint8(1);  // KeyProvided
                     targetPacket->append(tdata, sizeof(tdata)); // KeyData

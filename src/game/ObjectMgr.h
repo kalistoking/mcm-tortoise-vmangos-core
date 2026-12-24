@@ -909,6 +909,14 @@ class ObjectMgr
         void LoadGameobjectInvolvedRelations();
         void LoadCreatureQuestRelations();
         void LoadCreatureInvolvedRelations();
+        // quest_relation_condition: loaded after the relations and the conditions
+        void LoadQuestRelationConditions();
+        uint32 GetQuestRelationCondition(bool isGameObject, uint32 entry, uint32 quest) const
+        {
+            auto const& conditions = isGameObject ? m_goQuestRelationConditions : m_creatureQuestRelationConditions;
+            auto const itr = conditions.find(std::make_pair(entry, quest));
+            return itr != conditions.end() ? itr->second : 0;
+        }
 
         bool LoadMangosStrings(DatabaseType& db, char const* table, int32 min_value, int32 max_value, bool extra_content);
         bool LoadMangosStrings() { return LoadMangosStrings(WorldDatabase,"mangos_string",MIN_MANGOS_STRING_ID,MAX_MANGOS_STRING_ID, false); }
@@ -927,6 +935,7 @@ class ObjectMgr
         void LoadCreatureTemplates();
         void LoadCreatureTemplate(uint32 entry);
         void LoadCreatureUnitFlagResiduals(uint32 entry = 0);
+        void LoadCreatureTypeFlags(uint32 entry = 0);
         void LoadCreatureTemplateStats();
         void CheckCreatureTemplate(CreatureInfo* cInfo);
         CreatureInfo const* GetCreatureTemplate(uint32 id) const
@@ -1577,6 +1586,8 @@ class ObjectMgr
         ExclusiveQuestGroupsMap m_ExclusiveQuestGroups;
 
         QuestRelationsMap       m_CreatureQuestRelations;
+        std::map<std::pair<uint32, uint32>, uint32> m_creatureQuestRelationConditions;   // (creature entry, quest) -> condition id
+        std::map<std::pair<uint32, uint32>, uint32> m_goQuestRelationConditions;         // (gameobject entry, quest) -> condition id
         QuestRelationsMap       m_CreatureQuestInvolvedRelations;
         QuestRelationsMap       m_GOQuestRelations;
         QuestRelationsMap       m_GOQuestInvolvedRelations;

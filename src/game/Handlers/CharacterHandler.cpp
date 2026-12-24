@@ -27,6 +27,7 @@
 #include "Opcodes.h"
 #include "Log.h"
 #include "World.h"
+#include "ServerTools.h"
 #include "ObjectMgr.h"
 #include "Player.h"
 #include "Guild.h"
@@ -46,6 +47,8 @@
 #include "ScriptObjects.h"
 #include "Mcm/McmHooks.h"
 #include "CharacterCreation.h"
+#include "Bag.h"
+#include <unordered_map>
 
 class LoginQueryHolder : public SqlQueryHolder
 {
@@ -153,7 +156,13 @@ void WorldSession::HandleCharEnum(std::unique_ptr<QueryResult> result)
             uint32 guidlow = (*result)[0].GetUInt32();
             uint32 level   = (*result)[10].GetUInt32();
             if (m_characterMaxLevel < level)
+            {
                 m_characterMaxLevel = level;
+                if (m_warden)
+                    m_warden->SetAccountMaxLevel(level);
+            }
+
+            sServerTools.ScheduleDumpAtCharEnum(guidlow, level);
 
             sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "Build enum data for char guid %u from account %u.", guidlow, GetAccountId());
             if (Player::BuildEnumData(result, &data))
@@ -252,6 +261,13 @@ void WorldSession::HandleCharDeleteOpcode(WorldPackets::Character::CharDelete co
         SendPacket(std::move(response));
     };
 
+    // can't delete a character that is being dumped
+    if (sServerTools.IsCharacterLocked(packet.guid.GetCounter()))
+    {
+        sendResponse(CHAR_DELETE_FAILED);
+        return;
+    }
+
     // can't delete loaded character
     if (ObjectAccessor::FindPlayerNotInWorld(packet.guid))
         return;
@@ -297,7 +313,8 @@ void WorldSession::HandleCharDeleteOpcode(WorldPackets::Character::CharDelete co
 void WorldSession::HandlePlayerLoginOpcode(WorldPackets::Character::PlayerLogin const& packet)
 {
     if ((!sWorld.getConfig(CONFIG_BOOL_WORLD_AVAILABLE) && GetSecurity() == SEC_PLAYER) ||
-        PlayerLoading() || GetPlayer() != nullptr || !packet.guid.IsPlayer())
+        PlayerLoading() || GetPlayer() != nullptr || !packet.guid.IsPlayer() ||
+        sServerTools.IsCharacterLocked(packet.guid.GetCounter()))   // being dumped
     {
         auto loginFailedPacket = std::make_unique<WorldPackets::Character::CharacterLoginFailed>();
         loginFailedPacket->result = 1;
@@ -331,6 +348,49 @@ void WorldSession::LoginPlayer(ObjectGuid loginPlayerGuid)
     }
     m_playerLoading = true;
     CharacterDatabase.DelayQueryHolderUnsafe(&chrHandler, &CharacterHandler::HandlePlayerLoginCallback, holder);
+}
+
+// First login of a transferred character: item stacks and money are capped (Transfer.*). Soulbound and account bound items stay.
+static void ApplyTransferLimits(Player* player)
+{
+    std::unordered_map<uint32, uint32> itemCounts;
+    auto countItem = [&itemCounts](Item const* item)
+    {
+        if (item)
+            itemCounts[item->GetEntry()] += item->GetCount();
+    };
+    auto countSlots = [player, &countItem](uint8 first, uint8 last)
+    {
+        for (uint8 slot = first; slot < last; ++slot)
+            countItem(player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot));
+    };
+    auto countBags = [player, &countItem](uint8 first, uint8 last)
+    {
+        for (uint8 bag = first; bag < last; ++bag)
+            for (uint8 slot = 0; slot < MAX_BAG_SIZE; ++slot)
+                countItem(player->GetItemByPos(bag, slot));
+    };
+    countSlots(EQUIPMENT_SLOT_START, BANK_SLOT_BAG_END);
+    countSlots(KEYRING_SLOT_START, KEYRING_SLOT_END);
+    countBags(INVENTORY_SLOT_BAG_START, INVENTORY_SLOT_BAG_END);
+    countBags(BANK_SLOT_BAG_START, BANK_SLOT_BAG_END);
+
+    uint32 const maxStack = sWorld.getConfig(CONFIG_UINT32_MAX_ITEM_STACK_TRANSFERRED);
+    for (auto const& itr : itemCounts)
+    {
+        ItemPrototype const* proto = sObjectMgr.GetItemPrototype(itr.first);
+        if (!proto || proto->Bonding == BIND_WHEN_PICKED_UP || proto->Bonding == BIND_ACCOUNT)
+            continue;
+        if (itr.second > maxStack)
+            player->DestroyItemCount(itr.first, itr.second - maxStack, true);
+    }
+
+    uint64 const maxMoney = uint64(sWorld.getConfig(CONFIG_UINT32_MAX_GOLD_TRANSFERRED)) * GOLD;
+    if (player->GetMoney() > maxMoney)
+    {
+        player->LogModifyMoney(int32(int64(maxMoney) - int64(player->GetMoney())), "TransferRemoval");
+        player->SetMoney(uint32(maxMoney));
+    }
 }
 
 void WorldSession::HandlePlayerLogin(LoginQueryHolder *holder)
@@ -535,6 +595,11 @@ void WorldSession::HandlePlayerLogin(LoginQueryHolder *holder)
     //sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "Player %s added to Map.",pCurrChar->GetName());
 
     pCurrChar->SendInitialPacketsAfterAddToMap();
+    if (pCurrChar->HasCustomFlag(CUSTOM_PLAYER_FLAG_WAS_TRANSFERRED))
+    {
+        ApplyTransferLimits(pCurrChar);
+        pCurrChar->RemoveCustomFlag(CUSTOM_PLAYER_FLAG_WAS_TRANSFERRED);
+    }
     if (alreadyOnline)
         pCurrChar->SendInitWorldStates(pCurrChar->GetCachedZoneId());
 

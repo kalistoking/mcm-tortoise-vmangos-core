@@ -8,6 +8,7 @@
 namespace mod_zone_westfall
 {
     void AddSC_westfall();
+    bool AddWestfallSchedulers();
 }
 
 void Addmod_zone_westfallScripts()
@@ -19,5 +20,8 @@ void Addmod_zone_westfallScripts()
         return;
     }
     mod_zone_westfall::AddSC_westfall();
-    sLog.outString("[mod-zone-westfall] Westfall's scripts registered from the module");
+    if (mod_zone_westfall::AddWestfallSchedulers())
+        sLog.outString("[mod-zone-westfall] Westfall's scripts and schedulers registered from the module");
+    else
+        sLog.outString("[mod-zone-westfall] a Westfall scheduler was refused (see the error above); the scripts are registered");
 }

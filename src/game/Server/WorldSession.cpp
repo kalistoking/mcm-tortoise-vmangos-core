@@ -26,6 +26,7 @@
 #include "Opcodes.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
+#include "Anticheat/AccountAnalyser.hpp"
 #include "Player.h"
 #include "ObjectMgr.h"
 #include "Group.h"
@@ -81,6 +82,7 @@ WorldSession::WorldSession(uint32 id, std::shared_ptr<WorldSocket> sock, Account
     m_charactersCount(std::numeric_limits<uint32>::max()), m_characterMaxLevel(0), m_lastPubChannelMsgTime(0), m_moveRejectTime(0), m_masterPlayer(nullptr), m_receivedPacketType{},
     m_floodPacketsCount{}, m_tutorials{}
 {
+    m_analyser = std::make_unique<AccountAnalyser>(this);
     m_remoteIpAddress = sock ? sock->GetRemoteIpString() : "<BOT>";
 }
 
@@ -530,6 +532,10 @@ bool WorldSession::Update(PacketFilter& updater)
     //logout procedure should happen only in World::UpdateSessions() method!!!
     if (updater.ProcessLogout())
     {
+        // the history is asked for before the system information of this login is logged
+        m_analyser->LoadFromDB();
+        m_analyser->Update();
+
         if (m_bot != nullptr && m_bot->state == PB_STATE_OFFLINE)
         {
             LogoutPlayer(sPlayerBotMgr.IsSavingAllowed());

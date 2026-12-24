@@ -33,6 +33,7 @@
 #include "Item.h"
 #include "Player.h"
 #include "World.h"
+#include "ServerTools.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
 #include "Opcodes.h"
@@ -42,6 +43,8 @@
 #include "TransactionLog.h"
 #include "Database/DatabaseImpl.h"
 #include "Mcm/McmHookCall.h"
+#include <mutex>
+#include <unordered_map>
 
 void WorldSession::SendMailResult(uint32 mailId, MailResponseType mailAction, MailResponseResult mailError, uint32 equipError, uint32 item_guid, uint32 item_count)
 {
@@ -110,6 +113,29 @@ public:
     }
 };
 
+// Mails sent per account in the current hour, against MailMaxPerHour.
+static std::mutex s_sentMailLock;
+static std::unordered_map<uint32 /*accountId*/, uint32> s_sentMails;
+static time_t s_sentMailsReset = 0;
+
+static uint32 GetSentMailCount(uint32 accountId)
+{
+    std::lock_guard<std::mutex> guard(s_sentMailLock);
+    time_t const now = time(nullptr);
+    if (now >= s_sentMailsReset)
+    {
+        s_sentMails.clear();
+        s_sentMailsReset = now + HOUR;
+    }
+    return s_sentMails[accountId];
+}
+
+static void CountSentMail(uint32 accountId)
+{
+    std::lock_guard<std::mutex> guard(s_sentMailLock);
+    ++s_sentMails[accountId];
+}
+
 /**
  * Handles the Packet sent by the client when sending a mail.
  *
@@ -135,9 +161,20 @@ void WorldSession::HandleSendMail(WorldPackets::Mail::SendMail const& packet)
         return;
     }
 
+    if (IsSuspicious())
+        return;
+
     if (HasTrialRestrictions())
     {
         SendMailResult(0, MAIL_SEND, MAIL_ERR_DISABLED_FOR_TRIAL_ACC);
+        return;
+    }
+
+    if (GetSentMailCount(GetAccountId()) >= sWorld.getConfig(CONFIG_UINT32_MAIL_MAX_PER_HOUR)
+        && GetAccountMaxLevel() < sWorld.getConfig(CONFIG_UINT32_HIGH_LEVEL_CHARACTER))
+    {
+        SendMailResult(0, MAIL_SEND, MAIL_ERR_RECIPIENT_CAP_REACHED);
+        ChatHandler(this).SendSysMessage("You have sent too many mails recently. Please try again at a later time.");
         return;
     }
 
@@ -381,6 +418,8 @@ void WorldSession::HandleSendMailCallback(WorldSession::AsyncMailSendRequest* re
 
     loadedPlayer->ModifyMoney(-int32(reqmoney));
 
+    CountSentMail(GetAccountId());
+
     MailDraft draft(req->subject, req->body);
 
     if (!req->COD && (req->money || item))
@@ -411,6 +450,7 @@ void WorldSession::HandleSendMailCallback(WorldSession::AsyncMailSendRequest* re
                     req->receiver.GetString().c_str(), receiverAccount);
             }
 
+            sServerTools.LogItem(loadedPlayer, item, LogItemAction::Mailed);
             loadedPlayer->MoveItemFromInventory(item->GetBagSlot(), item->GetSlot(), true);
             CharacterDatabase.BeginTransaction(loadedPlayer->GetGUIDLow());
             item->DeleteFromInventoryDB();                  // deletes item from character's inventory
@@ -696,6 +736,7 @@ void WorldSession::HandleMailTakeItem(WorldPackets::Mail::MailTakeItem const& pa
 
         uint32 count = it->GetCount();                      // save counts before store and possible merge with deleting
         it->SetState(ITEM_UNCHANGED);                       // need to set this state, otherwise item cannot be removed later, if necessary
+        sServerTools.LogItem(loadedPlayer, it, LogItemAction::MailReceived);
         loadedPlayer->MoveItemToInventory(dest, it, true);
 
         CharacterDatabase.BeginTransaction(loadedPlayer->GetGUIDLow());

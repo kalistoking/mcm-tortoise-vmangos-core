@@ -286,85 +286,23 @@ SpellProcEventTriggerCheck Unit::IsTriggeredAtSpellProcEvent(Unit* pVictim, Spel
     if (spellProto->SpellIconID == 108 && spellProto->SpellVisual == 2759 && m_extraAttacks)
         return SPELL_PROC_TRIGGER_FAILED;
 
-    // Don't proc weapons on Sap
-    if (spellProto->Id == 14076 || spellProto->Id == 14094 || spellProto->Id == 14095)
+    // Blind procs nothing but these three (Tortoise)
+    if (procSpell && procSpell->Id == 2094 && spellProto->Id != 52535 && spellProto->Id != 52536 && spellProto->Id != 52537)
         return SPELL_PROC_TRIGGER_FAILED;
 
-    // [TODO]
-    // Delete all these spells, and manage it via the DB (spell_proc_event)
+    if (holder->GetAuraScript())
+        if (auto result = holder->GetAuraScript()->OnCheckProc(this, pVictim, holder, procSpell, procFlag, procExtra, attType, isVictim))
+            return result.value();
+
     if (procSpell && !(procExtra & PROC_EX_CAST_END))
     {
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_8_4
-        // Eye for an Eye
-        if (spellProto->Id == 9799 || spellProto->Id == 25988)
-        {
-#if SUPPORTED_CLIENT_BUILD <= CLIENT_BUILD_1_9_4
-            // World of Warcraft Client Patch 1.10.0 (2006-03-28)
-            // - Eye for an Eye - This talent can now trigger while you are mounted.
-            if (IsMounted())
-                return SPELL_PROC_TRIGGER_FAILED;
-
-            // World of Warcraft Client Patch 1.10.0 (2006-03-28)
-            // - If a paladin avoids damage with Divine Shield, Eye for an Eye will
-            //   not react.
-            if (!((procFlag & PROC_FLAG_TAKE_HARMFUL_SPELL) && (procExtra & (PROC_EX_CRITICAL_HIT | PROC_EX_IMMUNE))))
-                return SPELL_PROC_TRIGGER_FAILED;
-#else
-            if (!((procFlag & PROC_FLAG_TAKE_HARMFUL_SPELL) && (procExtra & PROC_EX_CRITICAL_HIT)))
-                return SPELL_PROC_TRIGGER_FAILED;
-#endif
-        }
-#endif
-        // Improved Lay on Hands
-        if (spellProto->SpellIconID == 79 && spellProto->SpellFamilyName == SPELLFAMILY_PALADIN)
-        {
-            if (procSpell->SpellFamilyName == SPELLFAMILY_PALADIN && procSpell->SpellIconID == 79 && procSpell->Category == 56 && !isVictim)
-                return SPELL_PROC_TRIGGER_OK;
-            else
-                return SPELL_PROC_TRIGGER_FAILED;
-        }
         // Wrath of Cenarius - Spell Blasting
-        if (spellProto->Id == 25906)
-        {
-            // Should be able to proc when negative magical effect lands on a target.
-            if (!isVictim && (procSpell->DmgClass == SPELL_DAMAGE_CLASS_MAGIC) && !procSpell->IsPositiveSpell() && (procExtra & (PROC_EX_NORMAL_HIT | PROC_EX_CRITICAL_HIT)) && !(procSpell->IsSpellAppliesAura() && (procFlag & PROC_FLAG_DEAL_HARMFUL_PERIODIC)))
-            {
-                if (roll_chance_f((float)spellProto->procChance))
-                    return SPELL_PROC_TRIGGER_OK;
-                else
-                    return SPELL_PROC_TRIGGER_ROLL_FAILED;
-            }
-        }
-#if SUPPORTED_CLIENT_BUILD <= CLIENT_BUILD_1_10_2
-        // World of Warcraft Client Patch 1.11.0 (2006-06-20)
-        // - Vengeance: Seal of Command critical hits can now trigger this ability
-        if ((procSpell->Id == 20424) && (spellProto->SpellIconID == 84))
-            return SPELL_PROC_TRIGGER_FAILED;
-#endif
-        // DRUID
-        // Omen of Clarity
-        if (spellProto->Id == 16864)
-        {
-            if (!procSpell && (procFlag & (PROC_FLAG_DEAL_MELEE_SWING | PROC_FLAG_DEAL_MELEE_ABILITY)))
-            {
-                if (roll_chance_u(10))
-                    return SPELL_PROC_TRIGGER_OK;
-                else
-                    return SPELL_PROC_TRIGGER_ROLL_FAILED;
-            }
-            return SPELL_PROC_TRIGGER_FAILED;
-        }
-        // PRIEST
-        // Inspiration
-        if (spellProto->SpellIconID == 79 && spellProto->SpellFamilyName == SPELLFAMILY_PRIEST)
-        {
-            if (procSpell->IsFitToFamily<SPELLFAMILY_PRIEST, CF_PRIEST_PRAYER_OF_HEALING, CF_PRIEST_HEAL,
-                CF_PRIEST_FLASH_HEAL, CF_PRIEST_FLASH_HEAL2, CF_PRIEST_GREATER_HEAL>() &&
-                procExtra & PROC_EX_CRITICAL_HIT && procFlag & PROC_FLAG_DEAL_HELPFUL_SPELL)
-                return SPELL_PROC_TRIGGER_OK;
-            else
-                return SPELL_PROC_TRIGGER_FAILED;
-        }
+        if (spellProto->Id == 25906 && procSpell->SpellFamilyName == SPELLFAMILY_PALADIN &&
+            (procSpell->IsDirectDamageSpell() || procSpell->HasAura(SPELL_AURA_PERIODIC_DAMAGE) ||
+            procSpell->HasAura(SPELL_AURA_PERIODIC_DAMAGE_PERCENT) || procSpell->HasAura(SPELL_AURA_PERIODIC_LEECH) ||
+            procSpell->HasAura(SPELL_AURA_PERIODIC_HEALTH_FUNNEL)))
+            return roll_chance_u(spellProto->procChance) ? SPELL_PROC_TRIGGER_OK : SPELL_PROC_TRIGGER_ROLL_FAILED;
+
         // SPELL_AURA_ADD_TARGET_PROC
         // Chance of proc calculated after.
         if (spellProto->EffectApplyAuraName[0] == SPELL_AURA_ADD_TARGET_TRIGGER)
@@ -386,42 +324,7 @@ SpellProcEventTriggerCheck Unit::IsTriggeredAtSpellProcEvent(Unit* pVictim, Spel
             return SPELL_PROC_TRIGGER_FAILED;
         }
 
-        // World of Warcraft Client Patch 1.10.0 (2006-03-28)
-        // - Execute - This ability will now work with Sweeping Strikes again. If
-        //   the second victim is below 20 % health, they will be hit with the full
-        //   Execute amount.If the second victim is not below 20 % health, they
-        //   will be hit with normal melee swing damage.
-        // - Whirlwind - When this ability is used with Sweeping Strikes, it will
-        //   burn only one charge of Sweeping Strikes and will generate only one
-        //   additional attack.
-#if SUPPORTED_CLIENT_BUILD <= CLIENT_BUILD_1_9_4
-        // Sweeping Strikes
-        if (spellProto->Id == 12292 || spellProto->Id == 18765)
-        {
-            // Never proc for Execute.
-            if (procSpell->SpellIconID == 1648)
-                return SPELL_PROC_TRIGGER_FAILED;
-
-            // Proc for every Whirlwind hit.
-            if (procSpell->SpellIconID == 83)
-                return SPELL_PROC_TRIGGER_OK;
-
-            if (procSpell->IsDirectDamageSpell() && (procFlag & (PROC_FLAG_DEAL_MELEE_SWING | PROC_FLAG_DEAL_MELEE_ABILITY)))
-                return SPELL_PROC_TRIGGER_OK;
-        }
-#endif
-
-        // SHAMAN
-        // Elemental Mastery
-        // Do not consume aura if spell did not benefit from crit chance bonus.
-        // Can happen if aura was cast after damaging spell was already launched.
-        if (spellProto->Id == 16166 && (procExtra & PROC_EX_NORMAL_HIT))
-            return SPELL_PROC_TRIGGER_FAILED;
     }
-
-    if (holder->GetAuraScript())
-        if (auto result = holder->GetAuraScript()->OnCheckProc(this, pVictim, holder, procSpell, procFlag, procExtra, attType, isVictim))
-            return result.value();
 
     // Get proc Event Entry
     spellProcEvent = sSpellMgr.GetSpellProcEvent(spellProto->Id);
@@ -454,8 +357,11 @@ SpellProcEventTriggerCheck Unit::IsTriggeredAtSpellProcEvent(Unit* pVictim, Spel
         return SPELL_PROC_TRIGGER_FAILED;
 
     // In most cases req get honor or XP from kill
-    if ((EventProcFlag & PROC_FLAG_KILL) && IsPlayer())
+    if ((EventProcFlag & procFlag & PROC_FLAG_KILL) && IsPlayer())
     {
+        if (!pVictim)
+            return SPELL_PROC_TRIGGER_FAILED;
+
         bool allow = ((Player*)this)->IsHonorOrXPTarget(pVictim);
         if (!allow)
             return SPELL_PROC_TRIGGER_FAILED;
@@ -466,9 +372,9 @@ SpellProcEventTriggerCheck Unit::IsTriggeredAtSpellProcEvent(Unit* pVictim, Spel
         return SPELL_PROC_TRIGGER_FAILED;
 
     // Check if current equipment allows aura to proc
-    if (!isVictim && IsPlayer() && !spellProto->HasAttribute(SPELL_ATTR_EX3_NO_PROC_EQUIP_REQUIREMENT))
+    if (!isVictim && IsPlayer())
     {
-        if (spellProto->EquippedItemClass == ITEM_CLASS_WEAPON)
+        if (spellProto->EquippedItemClass == ITEM_CLASS_WEAPON && !spellProto->HasAttribute(SPELL_ATTR_EX3_NO_PROC_EQUIP_REQUIREMENT))
         {
             Item *item = nullptr;
             if (attType == BASE_ATTACK)
@@ -618,7 +524,7 @@ SpellAuraProcResult Unit::HandleDummyAuraProc(Unit* pVictim, uint32 amount, uint
                         return SPELL_AURA_PROC_FAILED;
 
                     // return damage % to attacker but < 50% own total health
-                    basepoints[0] = rand_dither(triggerAmount * int32(originalAmount) / 100);
+                    basepoints[0] = int32(triggerAmount * int32(originalAmount) / 100);
                     if (basepoints[0] > (int32)GetMaxHealth() / 2)
                         basepoints[0] = (int32)GetMaxHealth() / 2;
 
@@ -670,7 +576,7 @@ SpellAuraProcResult Unit::HandleDummyAuraProc(Unit* pVictim, uint32 amount, uint
                     {
                         if (pVictim->GetHealthPercent() <= 20.0f && target->GetHealthPercent() <= 20.0f)  // If Both Target A and target B is less or equal than 20% do full damage
                         {
-                            basepoints[0] = rand_ditheru(amount * 100 / CalcArmorReducedDamage(pVictim, 100));
+                            basepoints[0] = uint32(amount * 100 / CalcArmorReducedDamage(pVictim, 100));
                             triggered_spell_id = 12723; // Note this SS id deals 1 damage by itself (Cannot crit)
                         }
                         else if (pVictim->GetHealthPercent() <= 20.0f)    // If only Target A is less or equal than 20% and target B is over 20% do Basic attack damage
@@ -679,14 +585,14 @@ SpellAuraProcResult Unit::HandleDummyAuraProc(Unit* pVictim, uint32 amount, uint
                         }
                         else // Full damage on anything else (Shouldn't really ever be used) since execute can only be used less or equal than 20% anyway.
                         {
-                            basepoints[0] = rand_ditheru(amount * 100 / CalcArmorReducedDamage(pVictim, 100));
+                            basepoints[0] = uint32(amount * 100 / CalcArmorReducedDamage(pVictim, 100));
                             triggered_spell_id = 12723; // Note this SS id deals 1 damage by itself (Cannot crit)
                         }
                     }
                     else // Full damage on anything else
 #endif
                     {
-                        basepoints[0] = rand_ditheru(amount * 100 / CalcArmorReducedDamage(pVictim, 100));
+                        basepoints[0] = uint32(amount * 100 / CalcArmorReducedDamage(pVictim, 100));
                         triggered_spell_id = 12723; // Note this SS id deals 1 damage by itself (Cannot crit)
                     }
 
@@ -876,7 +782,7 @@ SpellAuraProcResult Unit::HandleDummyAuraProc(Unit* pVictim, uint32 amount, uint
                     return SPELL_AURA_PROC_FAILED;
 
                 // mana reward
-                basepoints[0] = rand_dither(triggerAmount * GetMaxPower(POWER_MANA) / 100);
+                basepoints[0] = int32(triggerAmount * GetMaxPower(POWER_MANA) / 100);
                 target = this;
                 triggered_spell_id = 29442;
                 break;
@@ -889,7 +795,7 @@ SpellAuraProcResult Unit::HandleDummyAuraProc(Unit* pVictim, uint32 amount, uint
 
                 // mana cost save
                 int32 cost = procSpell->manaCost + procSpell->ManaCostPercentage * GetCreateMana() / 100;
-                basepoints[0] = rand_dither(cost * triggerAmount / 100);
+                basepoints[0] = int32(cost * triggerAmount / 100);
                 if (basepoints[0] <= 0)
                     return SPELL_AURA_PROC_FAILED;
 
@@ -918,7 +824,7 @@ SpellAuraProcResult Unit::HandleDummyAuraProc(Unit* pVictim, uint32 amount, uint
                         return SPELL_AURA_PROC_FAILED;
 
                     // heal amount
-                    basepoints[0] = rand_dither(triggerAmount * amount / 100);
+                    basepoints[0] = int32(triggerAmount * amount / 100);
 
                     // don't heal for 0
                     if (basepoints[0] < 1)
@@ -999,7 +905,7 @@ SpellAuraProcResult Unit::HandleDummyAuraProc(Unit* pVictim, uint32 amount, uint
                         return SPELL_AURA_PROC_FAILED;
 
                      // Reconstitute damage before armor reduction
-                    basepoints[0] = rand_ditheru(amount * 100 / CalcArmorReducedDamage(pVictim, 100));
+                    basepoints[0] = uint32(amount * 100 / CalcArmorReducedDamage(pVictim, 100));
 
                     triggered_spell_id = 22482;
                     break;
@@ -1081,7 +987,7 @@ SpellAuraProcResult Unit::HandleDummyAuraProc(Unit* pVictim, uint32 amount, uint
                     damagePoint = pVictim->SpellDamageBonusTaken(this, dummySpell, EFFECT_INDEX_0, damagePoint, SPELL_DIRECT_DAMAGE);
                 }
 
-                CastCustomSpell(pVictim, spellId, rand_dither(damagePoint), {}, {}, true, nullptr, triggeredByAura);
+                CastCustomSpell(pVictim, spellId, int32(damagePoint), {}, {}, true, nullptr, triggeredByAura);
                 // Seal of Righteousness can proc weapon enchants. mechanic removed in 2.1.0
                 ((Player*)this)->CastItemCombatSpell(pVictim, BASE_ATTACK);
                 return SPELL_AURA_PROC_OK;                                // no hidden cooldown
@@ -1359,7 +1265,7 @@ SpellAuraProcResult Unit::HandleProcTriggerSpellAuraProc(Unit* pVictim, uint32 a
                         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Unit::HandleProcTriggerSpell: Spell %u not handled in BR", auraSpellInfo->Id);
                         return SPELL_AURA_PROC_FAILED;
                 }
-                basepoints[0] = rand_dither(amount * triggerAmount / 100 / 3);
+                basepoints[0] = int32(amount * triggerAmount / 100 / 3);
                 target = this;
             }
             break;
@@ -1453,7 +1359,7 @@ SpellAuraProcResult Unit::HandleProcTriggerSpellAuraProc(Unit* pVictim, uint32 a
                         damagePoint = pVictim->SpellDamageBonusTaken(this, auraSpellInfo, triggeredByAura->GetEffIndex(), damagePoint, SPELL_DIRECT_DAMAGE);
                     }
 
-                    CastCustomSpell(pVictim, spellId, rand_dither(damagePoint), {}, {}, true, nullptr, triggeredByAura);
+                    CastCustomSpell(pVictim, spellId, int32(damagePoint), {}, {}, true, nullptr, triggeredByAura);
                     // Seal of Righteousness can proc weapon enchants. mechanic removed in 2.1.0
                     static_cast<Player*>(this)->CastItemCombatSpell(pVictim, BASE_ATTACK);
                     return SPELL_AURA_PROC_OK;                                // no hidden cooldown
@@ -1629,25 +1535,12 @@ SpellAuraProcResult Unit::HandleProcTriggerSpellAuraProc(Unit* pVictim, uint32 a
         case 14157: // Ruthlessness
         {
             // Need add combopoint AFTER finishing move (or they get dropped in finish phase)
-            if (!sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY))
+            if (Spell* spell = GetCurrentSpell(CURRENT_GENERIC_SPELL))
             {
-                if (Spell* spell = GetCurrentSpell(CURRENT_GENERIC_SPELL))
-                {
-                    if (Unit* pTarget = spell->m_targets.getUnitTarget())
-                    {
-                        m_Events.AddLambdaEventAtOffset([me = this, targetGuid = pTarget->GetObjectGuid(), trigger_spell_id]()
-                        {
-                            if (!me->IsInWorld() || !me->IsAlive())
-                                return;
-                            if (Unit* pTarget = me->GetMap()->GetUnit(targetGuid))
-                                me->CastSpell(pTarget, trigger_spell_id, true);
-                        }, BATCHING_INTERVAL);
-                    }
-                    return SPELL_AURA_PROC_OK;
-                }
-                return SPELL_AURA_PROC_FAILED;
+                spell->AddTriggeredSpell(trigger_spell_id);
+                return SPELL_AURA_PROC_OK;
             }
-            break;
+            return SPELL_AURA_PROC_FAILED;
         }
     }
 
@@ -1702,7 +1595,7 @@ SpellAuraProcResult Unit::HandleProcTriggerDamageAuraProc(Unit* pVictim, uint32 
     float fdamage = CalculateSpellEffectValue(pVictim, spellInfo, triggeredByAura->GetEffIndex());
     fdamage = SpellDamageBonusDone(pVictim, spellInfo, triggeredByAura->GetEffIndex(), fdamage, SPELL_DIRECT_DAMAGE);
     fdamage = pVictim->SpellDamageBonusTaken(this, spellInfo, triggeredByAura->GetEffIndex(), fdamage, SPELL_DIRECT_DAMAGE);
-    damageInfo.damage = rand_ditheru(fdamage);
+    damageInfo.damage = fdamage > 0 ? uint32(fdamage) : 0;
     damageInfo.target->CalculateAbsorbResistBlock(this, &damageInfo, spellInfo);
     DealDamageMods(damageInfo.target, damageInfo.damage, &damageInfo.absorb);
     SendSpellNonMeleeDamageLog(&damageInfo);

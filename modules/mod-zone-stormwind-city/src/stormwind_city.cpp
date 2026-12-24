@@ -17,7 +17,7 @@
 /* ScriptData
 SDName: Stormwind_City
 SD%Complete: 100
-SDComment: Quest support: 1640, 1447, 4185, 11223 (DB support required for spell 42711)
+SDComment: Quest support: 434, 1447, 1640, 4185
 SDCategory: Stormwind City
 EndScriptData */
 
@@ -25,6 +25,10 @@ EndScriptData */
 npc_bartleby
 npc_dashel_stonefist
 npc_lady_katrana_prestor
+npc_tyrion
+npc_lord_gregor_lescovar
+npc_tyrion_spybot
+npc_master_wood
 EndContentData */
 
 #include "scriptPCH.h"
@@ -77,8 +81,9 @@ struct npc_bartlebyAI : public ScriptedAI
         {
             uiDamage = 0;
 
-            if (pDoneBy->GetTypeId() == TYPEID_PLAYER)
-                ((Player*)pDoneBy)->AreaExploredOrEventHappens(QUEST_BEAT);
+            // the dealer's owner is credited: a pet's or a charmed unit's blow counts for its player
+            if (Player* pPlayer = pDoneBy->GetCharmerOrOwnerPlayerOrPlayerItself())
+                pPlayer->AreaExploredOrEventHappens(QUEST_BEAT);
 
             EnterEvadeMode();
         }
@@ -93,7 +98,8 @@ bool QuestAccept_npc_bartleby(Player* pPlayer, Creature* pCreature, const Quest*
     if (pQuest->GetQuestId() == QUEST_BEAT)
     {
         pCreature->SetFactionTemplateId(FACTION_ENEMY);
-        ((npc_bartlebyAI*)pCreature->AI())->AttackStart(pPlayer);
+        if (npc_bartlebyAI* pBartlebyAI = dynamic_cast<npc_bartlebyAI*>(pCreature->AI()))
+            pBartlebyAI->AttackStart(pPlayer);
     }
     return true;
 }
@@ -219,7 +225,7 @@ struct npc_dashel_stonefistAI : public ScriptedAI
     {
         if (m_questFightStarted)
         {
-            if (uiDamage > m_creature->GetHealth() || m_creature->GetHealthPercent() < 20.0f)
+            if (uiDamage >= m_creature->GetHealth() || m_creature->GetHealthPercent() < 20.0f)
             {
                 uiDamage = 0;
 
@@ -437,6 +443,17 @@ bool QuestAccept_npc_dashel_stonefist(Player* pPlayer, Creature* pCreature, cons
         npc_dashel_stonefistAI* dashelStonefistAI = dynamic_cast<npc_dashel_stonefistAI*>(pCreature->AI());
         if (dashelStonefistAI)
         {
+            // thug 1 first: if it cannot come, nothing of the fight has been changed and Dashel is reset as he stands
+            Creature* pThug1 = pCreature->SummonCreature(NPC_OLD_TOWN_THUG, -8676.075195f, 443.744019f, 99.632210f, 3.981758f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 30000);
+
+            if (!pThug1 || !pThug1->AI())
+            {
+                if (pThug1)
+                    static_cast<TemporarySummon*>(pThug1)->UnSummon();
+                dashelStonefistAI->Reset();
+                return true;
+            }
+
             // On official in some cases: he didn't say this phrase. I am not sure if it was a bug or a random feature.
             // Dashel says: Now you're gonna get it good, "PlayerName".
             DoScriptText(SAY_PROGRESS_1_DAS, pCreature, pPlayer);
@@ -447,12 +464,7 @@ bool QuestAccept_npc_dashel_stonefist(Player* pPlayer, Creature* pCreature, cons
 
             dashelStonefistAI->m_playerGuid = pPlayer->GetObjectGuid();
 
-            // spawn thugs and make them focus player.
-            Creature* pThug1 = pCreature->SummonCreature(NPC_OLD_TOWN_THUG, -8676.075195f, 443.744019f, 99.632210f, 3.981758f, TEMPSUMMON_TIMED_OR_DEAD_DESPAWN, 30000);
-
-            if (!pThug1 || !pThug1->AI())
-                return false;
-
+            // the thugs focus the player
             dashelStonefistAI->m_thugs[0] = pThug1->GetObjectGuid();
 
             pThug1->AI()->AttackStart(pPlayer);
@@ -521,7 +533,8 @@ bool GossipSelect_npc_lady_katrana_prestor(Player* pPlayer, Creature* pCreature,
             break;
         case GOSSIP_ACTION_INFO_DEF+3:
             pPlayer->CLOSE_GOSSIP_MENU();
-            pPlayer->AreaExploredOrEventHappens(4185);
+            if (pPlayer->GetQuestStatus(4185) == QUEST_STATUS_INCOMPLETE)
+                pPlayer->AreaExploredOrEventHappens(4185);
             break;
     }
     return true;
@@ -621,6 +634,7 @@ struct npc_lord_gregor_lescovarAI : public npc_escortAI
 
     uint32 m_uiEventTimer;
     uint8 m_uiEventPhase;
+    uint32 m_uiPlayerMissingTimer;
     ObjectGuid m_guidGuard1;
     ObjectGuid m_guidGuard2;
     ObjectGuid m_guidMarzon;
@@ -634,6 +648,8 @@ struct npc_lord_gregor_lescovarAI : public npc_escortAI
 
         m_uiEventTimer = 0;
         m_uiEventPhase = 0;
+        // as the escort base's own check: the first a second after the start, then every 5 s
+        m_uiPlayerMissingTimer = 1000;
     }
 
     void RespawnInvolvedCreatures()
@@ -652,8 +668,30 @@ struct npc_lord_gregor_lescovarAI : public npc_escortAI
             pPriestress->Respawn();
     }
 
-    void JustDied(Unit* /*pKiller*/) override
+    // True while the player's incomplete 434 still waits for Lescovar's kill. The kill credit is given before JustDied runs, so a Lescovar
+    // the escort player killed is no longer owed, while the lost check's call (the player away or dead) finds it owed.
+    static bool IsLescovarKillOwed(Player const* pPlayer)
     {
+        Quest const* pQuest = sObjectMgr.GetQuestTemplate(QUEST_THE_ATTACK);
+        QuestStatusData const* pStatus = pPlayer->GetQuestStatusData(QUEST_THE_ATTACK);
+        if (!pQuest || !pStatus || pStatus->m_status != QUEST_STATUS_INCOMPLETE)
+            return false;
+        for (uint32 i = 0; i < QUEST_OBJECTIVES_COUNT; ++i)
+            if (pQuest->ReqCreatureOrGOId[i] == int32(NPC_LORD_GREGOR_LESCOVAR) && pStatus->m_creatureOrGOcount[i] < pQuest->ReqCreatureOrGOCount[i])
+                return true;
+        return false;
+    }
+
+    void JustDied(Unit* pKiller) override
+    {
+        // The escort base clears the player's escort mark and fails the escort's quest (434) when not completed. Killed by the escort player
+        // first, Lescovar leaves 434 waiting for Marzon's kill: only the mark goes, the quest stays open.
+        Player* pPlayer = HasEscortState(STATE_ESCORT_ESCORTING) ? GetPlayerForEscort() : nullptr;
+        if (pPlayer && !IsLescovarKillOwed(pPlayer))
+            pPlayer->SetEscortingGuid(ObjectGuid());
+        else
+            npc_escortAI::JustDied(pKiller);
+
         if (m_creature->GetFactionTemplateId() == FACTION_ENEMYY)
             m_creature->SetFactionTemplateId(FACTION_NORMAL_LESCOVAR);
 
@@ -697,7 +735,9 @@ struct npc_lord_gregor_lescovarAI : public npc_escortAI
             DoScriptText(SAY_GREGOR_6, m_creature);
             pMarzon->AI()->AttackStart(pAttacker);
         }
+        // phase 13 within a second, wherever the timer stood (none ran before point 13)
         m_uiEventPhase = 13;
+        m_uiEventTimer = 1000;
     }
 
     void SummonedCreatureDespawn(Creature* pSummoned) override
@@ -743,6 +783,8 @@ struct npc_lord_gregor_lescovarAI : public npc_escortAI
                 SetEscortPaused(true);
                 break;
             case 20:
+                // not killed in the kill window: 434 is failed (only an incomplete quest), so it can be taken again
+                pPlayer->GroupEventFailHappens(QUEST_THE_ATTACK);
                 m_creature->SetFactionTemplateId(FACTION_NORMAL_LESCOVAR);
                 if (Creature* pMarzon = m_creature->GetMap()->GetCreature(m_guidMarzon))
                 {
@@ -868,8 +910,10 @@ struct npc_lord_gregor_lescovarAI : public npc_escortAI
                         if (Creature* pMarzon = m_creature->GetMap()->GetCreature(m_guidMarzon))
                           if (pMarzon->IsInCombat() && pMarzon->GetVictim() && !m_creature->IsInCombat())
                               m_creature->AI()->AttackStart(pMarzon->GetVictim());
+                        m_uiEventTimer = 1000;
                         break;
                     case 13:
+                        m_uiEventTimer = 1000;
                         if (Player* pPlayer = GetPlayerForEscort())
                         {
                             if (pPlayer->IsDead())
@@ -880,6 +924,9 @@ struct npc_lord_gregor_lescovarAI : public npc_escortAI
                                     if (!pMarzon->IsDead() && pMarzon->GetFactionTemplateId() == FACTION_ENEMYY)
                                         pMarzon->SetFactionTemplateId(FACTION_NORMAL_MARZON);
                                 RespawnInvolvedCreatures();
+                                // once: the scene is over, the lost check ends the escort
+                                m_uiEventPhase = 0;
+                                m_uiEventTimer = 0;
                             }
                         }
                         if (!m_creature->IsInCombat())
@@ -894,6 +941,23 @@ struct npc_lord_gregor_lescovarAI : public npc_escortAI
         if (Creature* pMarzon = m_creature->GetMap()->GetCreature(m_guidMarzon))
           if (pMarzon && pMarzon->IsDead() && pMarzon->GetFactionTemplateId() == FACTION_ENEMYY)
               pMarzon->SetFactionTemplateId(FACTION_NORMAL_MARZON);
+
+        // the escort base finds no lost player when none is found (a log-out): a missing escort player counts as lost here
+        if (HasEscortState(STATE_ESCORT_ESCORTING) && !HasEscortState(STATE_ESCORT_RETURNING) && !m_creature->IsInCombat())
+        {
+            if (m_uiPlayerMissingTimer <= uiDiff)
+            {
+                m_uiPlayerMissingTimer = 5000;
+                if (!GetPlayerForEscort())
+                {
+                    JustDied(nullptr);
+                    ResetEscort();
+                    return;
+                }
+            }
+            else
+                m_uiPlayerMissingTimer -= uiDiff;
+        }
 
         npc_escortAI::UpdateAI(uiDiff);
 
@@ -958,40 +1022,32 @@ struct npc_tyrion_spybotAI : public npc_escortAI
         if (m_guidTyrion && m_guidLordGregor && m_guidGuard1 && m_guidGuard2)
             return true;
 
-        // m_guidPriestress
+        // the priestess, Tyrion and Lord Gregor must be found
         if (!m_guidPriestress)
-            if (Creature* pPriestress = GetClosestCreatureWithEntry(m_creature, NPC_PRIESTRESS, VISIBLE_RANGE))
-            {
-                if (!pPriestress)
-                    return false;
-                else if (pPriestress->GetEntry() != NPC_PRIESTRESS)
-                    return false;
-                else
-                    m_guidPriestress = pPriestress->GetObjectGuid();
-            }
+        {
+            Creature* pPriestress = GetClosestCreatureWithEntry(m_creature, NPC_PRIESTRESS, VISIBLE_RANGE);
+            if (!pPriestress)
+                return false;
+            m_guidPriestress = pPriestress->GetObjectGuid();
+        }
 
-        // m_guidTyrion
         if (!m_guidTyrion)
-            if (Creature* pTyrion = GetClosestCreatureWithEntry(m_creature, NPC_TYRION, VISIBLE_RANGE))
-            {
-                if (!pTyrion)
-                    return false;
-                else if (pTyrion->GetEntry() != NPC_TYRION)
-                    return false;
-                else
-                    m_guidTyrion = pTyrion->GetObjectGuid();
-            }
+        {
+            Creature* pTyrion = GetClosestCreatureWithEntry(m_creature, NPC_TYRION, VISIBLE_RANGE);
+            if (!pTyrion)
+                return false;
+            m_guidTyrion = pTyrion->GetObjectGuid();
+        }
 
-        // Lord Gregor
         if (!m_guidLordGregor)
-            if (Creature* pGregor = GetClosestCreatureWithEntry(m_creature, NPC_LORD_GREGOR_LESCOVAR, VISIBLE_RANGE))
-            {
-                if (!pGregor)
-                    return false;
-                else if (!pGregor->IsAlive())
-                    pGregor->Respawn();
-                m_guidLordGregor = pGregor->GetObjectGuid();
-            }
+        {
+            Creature* pGregor = GetClosestCreatureWithEntry(m_creature, NPC_LORD_GREGOR_LESCOVAR, VISIBLE_RANGE);
+            if (!pGregor)
+                return false;
+            if (!pGregor->IsAlive())
+                pGregor->Respawn();
+            m_guidLordGregor = pGregor->GetObjectGuid();
+        }
         // Stormwind Royal Guards (Garden)
         if (!m_guidGuard1 || !m_guidGuard2)
         {
@@ -1000,6 +1056,9 @@ struct npc_tyrion_spybotAI : public npc_escortAI
 
             if (lGardenStormwindRoyalGuards.empty())
                 return true;
+
+            // the grid gives the guards in its own order, which a guard's walk can change: the lower guid is the first guard
+            lGardenStormwindRoyalGuards.sort([](Creature const* a, Creature const* b) { return a->GetGUIDLow() < b->GetGUIDLow(); });
 
             for (const auto pRoyalGuard : lGardenStormwindRoyalGuards)
             {
@@ -1125,10 +1184,10 @@ struct npc_tyrion_spybotAI : public npc_escortAI
                     case 7:
                         if (Player* pPlayer = GetPlayerForEscort())
                             if (Creature* gregor = m_creature->GetMap()->GetCreature(m_guidLordGregor))
-                                if (npc_lord_gregor_lescovarAI* pGregorEscortAI = dynamic_cast<npc_lord_gregor_lescovarAI*>(gregor->AI()))
+                                if (npc_lord_gregor_lescovarAI* pGregorEscortAI = gregor->IsAlive() ? dynamic_cast<npc_lord_gregor_lescovarAI*>(gregor->AI()) : nullptr)
                                 {
                                     pGregorEscortAI->SetMaxPlayerDistance(200.0f);
-                                    pGregorEscortAI->Start(false, pPlayer->GetGUID());
+                                    pGregorEscortAI->Start(false, pPlayer->GetGUID(), sObjectMgr.GetQuestTemplate(QUEST_THE_ATTACK));
                                     pGregorEscortAI->m_guidGuard1 = m_guidGuard1;
                                     pGregorEscortAI->m_guidGuard2 = m_guidGuard2;
                                     pGregorEscortAI->m_guidTyrion = m_guidTyrion;
@@ -1183,9 +1242,10 @@ bool GossipHello_npc_tyrion(Player* pPlayer, Creature* pCreature)
 
 bool QuestAccept_npc_tyrion(Player* pPlayer, Creature* pCreature, const Quest* pQuest)
 {
+    // a running event gets no second start (the core has added the quest already and ignores the return)
     if (npc_tyrionAI* ptyrionAI = dynamic_cast<npc_tyrionAI*>(pCreature->AI()))
         if (ptyrionAI->m_IsEventRunning)
-            return false;
+            return true;
 
     if (pQuest->GetQuestId() == QUEST_THE_ATTACK)
     {
@@ -1195,7 +1255,7 @@ bool QuestAccept_npc_tyrion(Player* pPlayer, Creature* pCreature, const Quest* p
             {
                 DoScriptText(SAY_SPYBOT, TyrionSpyBot);
                 pSpybotEscortAI->SetMaxPlayerDistance(200.0f);
-                pSpybotEscortAI->Start(false, pPlayer->GetGUID(), nullptr, false, false);
+                pSpybotEscortAI->Start(false, pPlayer->GetGUID(), pQuest, false, false);
                 pCreature->RemoveFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER);
                 if (npc_tyrionAI* ptyrionAI = dynamic_cast<npc_tyrionAI*>(pCreature->AI()))
                     ptyrionAI->m_IsEventRunning = true;
@@ -1224,10 +1284,29 @@ struct npc_master_woodAI : public ScriptedAI
     }
 
     uint32 m_uiRudeCount;
+    uint32 m_uiQuietTimer;
 
     void Reset() override
     {
         m_uiRudeCount = 0;
+        m_uiQuietTimer = 0;
+    }
+
+    void UpdateAI(const uint32 uiDiff) override
+    {
+        // a quiet minute after the last /rude clears the count
+        if (m_uiQuietTimer)
+        {
+            if (m_uiQuietTimer <= uiDiff)
+            {
+                m_uiRudeCount = 0;
+                m_uiQuietTimer = 0;
+            }
+            else
+                m_uiQuietTimer -= uiDiff;
+        }
+
+        ScriptedAI::UpdateAI(uiDiff);
     }
 
     void ReceiveEmote(Player* pPlayer, uint32 emote) override
@@ -1239,6 +1318,7 @@ struct npc_master_woodAI : public ScriptedAI
                 case TEXTEMOTE_RUDE:
                 {
                     m_uiRudeCount++;
+                    m_uiQuietTimer = 60000;
                     switch (m_uiRudeCount)
                     {
                         case 1:

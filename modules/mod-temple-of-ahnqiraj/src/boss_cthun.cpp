@@ -953,7 +953,7 @@ struct giant_eye_tentacleAI : public cthunPortalTentacle
                 if (Player* target = SelectRandomAliveNotStomach(m_pInstance)) {
                     // need to check if we can cast before doing so, because if we update target
                     // after initiating the cast, the cast animation dissapear for some reason
-                    if (m_creature->IsSpellReady(sSpellMgr.GetSpellEntry(SPELL_GREEN_EYE_BEAM))) {
+                    if (CanCastSpell(target, sSpellMgr.GetSpellEntry(SPELL_GREEN_EYE_BEAM), false) == SPELL_CAST_OK) {
                         beamTargetGuid = target->GetObjectGuid();
                         m_creature->SetTargetGuid(target->GetObjectGuid());
                         m_creature->SetFacingToObject(target);
@@ -1553,6 +1553,11 @@ struct cthunAI : public ScriptedAI
     {
         // Despawn will happen EYE_DEAD_TO_BODY_EMERGE_DELAY time after eye death
         if (pCreature->GetEntry() == NPC_EYE_OF_C_THUN) {
+            // Only the despawn of a killed eye starts the second phase. A living eye is also
+            // unsummoned when its grid is unloaded, and nothing may be summoned then.
+            if (currentPhase != PHASE_PRE_TRANSITION)
+                return;
+
             currentPhase = PHASE_TRANSITION;
 
             ResetartUnvulnerablePhase();

@@ -176,7 +176,11 @@ struct npc_reginald_windsorAI : ScriptedAI
     bool GreetPlayer;
     bool QuestAccepted;
     bool m_bRoweKnows;
+    bool m_bFlagsTaken;
     uint32 FinalTimer;
+    uint32 UnmountTimer;
+    uint32 SaluteTimer;
+    uint32 GreetTimer;
     uint32 GuardTimer[6];
     uint32 m_uiDespawnTimer;
     ObjectGuid m_squireRoweGuid;
@@ -187,6 +191,8 @@ struct npc_reginald_windsorAI : ScriptedAI
     void Reset() override {}
     void ResetCreature() override;
     void JustDied(Unit* pKiller) override;
+    void UndoScene();
+    void FailScene();
     void PokeRowe();
     void CompleteQuest();
     void EndScene();

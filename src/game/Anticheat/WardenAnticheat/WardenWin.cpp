@@ -23,11 +23,14 @@
 
 #include "Warden.hpp"
 #include "WardenWin.hpp"
+#include "Anticheat/AccountAnalyser.hpp"
 #include "WardenModuleMgr.hpp"
 #include "WardenScanMgr.hpp"
 #include "WardenScan.hpp"
 #include "../Anticheat.h"
 #include "World.h"
+#include "AccountMgr.h"
+#include "Language.h"
 #include "WorldSession.h"
 #include "Util.h"
 #include "Log.h"
@@ -39,6 +42,9 @@
 #include "Errors.h"
 #include "Utilities/Random.h"
 
+#include <algorithm>
+#include <cstring>
+#include <functional>
 #include <string>
 #include <vector>
 #include <memory>
@@ -74,7 +80,6 @@ static constexpr struct ClientOffsets
 
     // EndScene memory scan
     uint32 g_theGxDevicePtr;
-    uint32 g_gxDevicePtr_OfsApiKind;
     uint32 OfsDevice2;
     uint32 OfsDevice3;
     uint32 OfsDevice4;
@@ -95,7 +100,7 @@ static constexpr struct ClientOffsets
         0x226E0,
         0xBEC94C,
         0xC60AD0,
-        0xB804E0, 0x1FC, 0x3890, 0x0, 0xA8,
+        0xB804E0, 0x3890, 0x0, 0xA8,
         0xC598DC, 0x228, 0x08,
         0xBBEFC8
     },
@@ -106,7 +111,7 @@ static constexpr struct ClientOffsets
         0x22580,
         0xC01BBC,
         0xC74844,
-        0xB95818, 0x1FC, 0x38A0, 0x0, 0xA8,
+        0xB95818, 0x38A0, 0x0, 0xA8,
         0xC6EBF4, 0x228, 0x08,
         0xBD4260
     },
@@ -117,7 +122,7 @@ static constexpr struct ClientOffsets
         0x226A0,
         0xC213E4,
         0xC9470C,
-        0xBB4E98, 0x1FC, 0x38A0, 0x0, 0xA8,
+        0xBB4E98, 0x38A0, 0x0, 0xA8,
         0xC8E64C, 0x228, 0x08,
         0xBF3A94
     },
@@ -128,7 +133,7 @@ static constexpr struct ClientOffsets
         0x2BDF0,
         0xC6F4CC,
         0xCE4BD0,
-        0xC02F48, 0x1FC, 0x38A8, 0x0, 0xA8,
+        0xC02F48, 0x38A8, 0x0, 0xA8,
         0xCDCB8C, 0x228, 0x08,
         0xC41B44
     },
@@ -139,7 +144,7 @@ static constexpr struct ClientOffsets
         0x2C010,
         0xC7B2A4,
         0xCF0BC8,
-        0xC0ED38, 0x1FC, 0x38A8, 0x0, 0xA8,
+        0xC0ED38, 0x38A8, 0x0, 0xA8,
         0xCE897C, 0x228, 0x08,
         0xC4D890
     },
@@ -150,7 +155,7 @@ static constexpr struct ClientOffsets
         0x2C010,
         0xC7B2A4,
         0xCF0BC8,
-        0xC0ED38, 0x1FC, 0x38A8, 0x0, 0xA8,
+        0xC0ED38, 0x38A8, 0x0, 0xA8,
         0xCE897C, 0x228, 0x08,
         0xC4D890
     },
@@ -161,7 +166,7 @@ static constexpr struct ClientOffsets
         0x2C010,
         0xC7F9C4,
         0xCF52E8,
-        0xC133E0, 0x1FC, 0x38A8, 0x0, 0xA8,
+        0xC133E0, 0x38A8, 0x0, 0xA8,
         0xCED09C, 0x228, 0x08,
         0xC51FB0
     }
@@ -505,6 +510,68 @@ bool ValidateEndSceneHook(std::vector<uint8> const& code)
 }
 }
 
+namespace
+{
+    // KUSER_SHARED_DATA, mapped at the same address in every Windows process
+    constexpr uint32 UserSharedData = 0x7FFE0000;
+    constexpr uint32 UserSharedDataNtMajorVersion = 0x026C;
+    constexpr uint32 UserSharedDataNtMinorVersion = 0x0270;
+    constexpr uint32 UserSharedDataSize = 0x03C8;    // up to and including QpcData
+    constexpr uint32 UserSharedDataChunk = 0xEE;
+
+    template <typename T>
+    T SharedValue(std::vector<uint8> const& data, uint32 offset)
+    {
+        T value = 0;
+        memcpy(&value, &data[offset], sizeof(value));
+        return value;
+    }
+
+    char const* OsVersionName(uint32 major, uint32 minor)
+    {
+        if (major == 5)
+            return "WinXP";
+        if (major == 6 && minor == 0)
+            return "Vista";
+        if (major == 6 && minor == 1)
+            return "Win7";
+        if (major == 6 && (minor == 2 || minor == 3))
+            return "Win8";
+        if (major >= 10)
+            return "Win10Up";
+        return "None";
+    }
+}
+
+std::shared_ptr<Scan const> WardenWin::MakeSharedDataScan(uint32 offset)
+{
+    uint32 const size = std::min(UserSharedDataSize - offset, UserSharedDataChunk);
+
+    return std::make_shared<WindowsMemoryScan>(UserSharedData + offset, size,
+    // checker
+    [offset, size](Warden const* warden, ByteBuffer& buff)
+    {
+        auto const wardenWin = const_cast<WardenWin*>(reinterpret_cast<WardenWin const*>(warden));
+
+        if (!!buff.read<uint8>())
+        {
+            sLog.OutWarden(wardenWin, LOG_LVL_BASIC, "Failed to read shared user data");
+            return false;
+        }
+
+        wardenWin->m_sharedData.resize(UserSharedDataSize);
+        buff.read(&wardenWin->m_sharedData[offset], size);
+        wardenWin->m_sharedDataRead = offset + size;
+
+        if (wardenWin->m_sharedDataRead < UserSharedDataSize)
+            wardenWin->EnqueueScans({ MakeSharedDataScan(wardenWin->m_sharedDataRead) });
+        else
+            wardenWin->m_sharedDataCaptured = true;
+
+        return false;
+    }, "Datascan", ScanFlags::InitialLogin | ScanFlags::PriorityScan, 0, UINT16_MAX);
+}
+
 void WardenWin::LoadScriptedScans()
 {
     // sys info locate phase 2
@@ -590,7 +657,7 @@ void WardenWin::LoadScriptedScans()
         {
             sLog.OutWarden(wardenWin, LOG_LVL_BASIC, "Failed to read warden->SysInfo");
 
-            return true;
+            return false;
         }
 
         // borrow this memory temporarily
@@ -630,7 +697,7 @@ void WardenWin::LoadScriptedScans()
         {
             sLog.OutWarden(wardenWin, LOG_LVL_BASIC, "Failed to read s_moduleInterface");
 
-            return true;
+            return false;
         }
 
         wardenWin->m_wardenAddress = buff.read<uint32>();
@@ -841,7 +908,7 @@ void WardenWin::LoadScriptedScans()
         return !found;
     }, sizeof(uint8) + sizeof(uint32) + Crypto::Hash::SHA1::Digest::size() + sizeof(uint32) + sizeof(uint8), sizeof(uint8),
     "Warden Memory Read check",
-    ScanFlags::None, 0, UINT16_MAX));
+    ScanFlags::AdvancedScan, 0, UINT16_MAX));
 
     // end scene hook check 1
     static constexpr uint8 endSceneReadSize = 16u;
@@ -881,7 +948,7 @@ void WardenWin::LoadScriptedScans()
 
         return false;
     }, sizeof(uint8) + sizeof(uint8) + sizeof(uint32) + sizeof(uint8), sizeof(uint8) + endSceneReadSize,
-    "EndScene hook check stage 1", ScanFlags::None, 0, UINT16_MAX);
+    "EndScene hook check stage 1", ScanFlags::AdvancedScan, 0, UINT16_MAX);
 
     sWardenScanMgr.AddWindowsScan(endSceneHookCheck1);
 
@@ -1003,68 +1070,6 @@ void WardenWin::LoadScriptedScans()
     }, sizeof(uint8) + sizeof(uint8) + sizeof(uint32) + sizeof(uint8), sizeof(uint8) + sizeof(uint32),
     "EndScene locate stage 2", ScanFlags::OffsetsInitialized, 0, UINT16_MAX);
 
-    // Check whenever the user is using OpenGL or Direct3D
-    auto const endSceneLocate15 = std::make_shared<WindowsScan>(
-    // builder
-    [](Warden const* warden, std::vector<std::string>&, ByteBuffer& scan)
-    {
-        auto const wardenWin = reinterpret_cast<WardenWin const*>(warden);
-        auto const offsets = GetClientOffets(wardenWin->m_clientBuild);
-
-        if (!offsets)
-            return;
-
-        scan << static_cast<uint8>(wardenWin->GetModule()->opcodes[READ_MEMORY] ^ wardenWin->GetXor())
-             << static_cast<uint8>(0)
-             << wardenWin->m_endSceneAddress + offsets->g_gxDevicePtr_OfsApiKind
-             << static_cast<uint8>(sizeof(uint32));
-    },
-    // checker
-    [endSceneLocate2](Warden const* warden, ByteBuffer& buff)
-    {
-        auto const wardenWin = const_cast<WardenWin*>(reinterpret_cast<WardenWin const*>(warden));
-
-        auto const result = buff.read<uint8>();
-
-        if (!!result)
-        {
-            sLog.OutWarden(wardenWin, LOG_LVL_BASIC, "Failed to read g_theGxDevicePtr->renderingApiKind");
-            return true;
-        }
-
-        uint32 rendering_api_int = buff.read<uint32>();
-        nonstd::optional<ClientRenderingApi> rendering_api {};
-        switch (rendering_api_int) // sanity check user provided value (might be invalid)
-        {
-            case 0:
-                rendering_api = ClientRenderingApi::OpenGL;
-                break;
-            case 1:
-                rendering_api = ClientRenderingApi::Direct3D;
-                break;
-        }
-        if (!rendering_api.has_value())
-        {
-            sLog.OutWarden(wardenWin, LOG_LVL_BASIC, "Failed to determine API rendering type");
-            return true;
-        }
-        wardenWin->m_renderingApi = rendering_api;
-
-        if (wardenWin->m_renderingApi == ClientRenderingApi::Direct3D)
-        {
-            // immediately request second stage
-            wardenWin->EnqueueScans({ endSceneLocate2 });
-        }
-        else
-        {
-            // We are not able to determine the endSceneAddress for OpenGL (because nobody reverse engineered it yet)
-            wardenWin->m_endSceneAddress = 0;
-        }
-
-        return false;
-    }, sizeof(uint8) + sizeof(uint8) + sizeof(uint32) + sizeof(uint8), sizeof(uint8) + sizeof(uint32),
-    "EndScene locate stage 1.5", ScanFlags::OffsetsInitialized | ScanFlags::InitialLogin, 0, UINT16_MAX);
-
     // stage 1: Resolve g_theGxDevicePtr next stages will dereference a pointer chain to find the endSceneAddress (a common hooking pointer for bots)
     auto const endSceneLocate1 = std::make_shared<WindowsScan>(
     // builder
@@ -1082,7 +1087,7 @@ void WardenWin::LoadScriptedScans()
             << static_cast<uint8>(sizeof(uint32));
     },
     // checker
-    [endSceneLocate15, endSceneLocate2](Warden const* warden, ByteBuffer& buff)
+    [endSceneLocate2](Warden const* warden, ByteBuffer& buff)
     {
         auto const wardenWin = const_cast<WardenWin*>(reinterpret_cast<WardenWin const*>(warden));
 
@@ -1092,12 +1097,11 @@ void WardenWin::LoadScriptedScans()
         {
             sLog.OutWarden(wardenWin, LOG_LVL_BASIC, "Failed to read g_theGxDevicePtr");
 
-            return true;
+            return false;
         }
 
         // We are executing the chain again. endSceneAddress is not fully resolved at this point.
         wardenWin->m_endSceneFound = false;
-        wardenWin->m_renderingApi.reset();
         buff.read(reinterpret_cast<uint8*>(&wardenWin->m_endSceneAddress), sizeof(wardenWin->m_endSceneAddress));
 
         // if for some reason we get nullptr, abort
@@ -1107,10 +1111,8 @@ void WardenWin::LoadScriptedScans()
             return true;
         }
 
-        auto const offsets = GetClientOffets(wardenWin->m_clientBuild);
-
         // immediately request next scan in this chain.
-        wardenWin->EnqueueScans({ endSceneLocate15 });
+        wardenWin->EnqueueScans({ endSceneLocate2 });
 
         return false;
     }, sizeof(uint8) + sizeof(uint8) + sizeof(uint32) + sizeof(uint8), sizeof(uint8) + sizeof(uint32),
@@ -1177,6 +1179,27 @@ void WardenWin::LoadScriptedScans()
     }, sizeof(uint8) + sizeof(uint8) + sizeof(uint32) + sizeof(uint8),
        sizeof(uint8) + sizeof(float) + sizeof(float) + sizeof(float),
         "Click To Move Position", ScanFlags::OffsetsInitialized, 0, UINT16_MAX));
+
+    // windows version, followed by the rest of the shared user data for the hardware fingerprint
+    sWardenScanMgr.AddWindowsScan(std::make_shared<WindowsMemoryScan>(UserSharedData + UserSharedDataNtMajorVersion,
+        UserSharedDataNtMinorVersion - UserSharedDataNtMajorVersion + sizeof(uint32),
+    // checker
+    [](Warden const* warden, ByteBuffer& buff)
+    {
+        auto const wardenWin = const_cast<WardenWin*>(reinterpret_cast<WardenWin const*>(warden));
+
+        if (!!buff.read<uint8>())
+        {
+            sLog.OutWarden(wardenWin, LOG_LVL_BASIC, "Failed to read Windows version");
+            return false;
+        }
+
+        wardenWin->m_winMajorVersion = buff.read<uint32>();
+        wardenWin->m_winMinorVersion = buff.read<uint32>();
+        wardenWin->EnqueueScans({ MakeSharedDataScan(0) });
+
+        return false;
+    }, "WinVersionGet", ScanFlags::InitialLogin | ScanFlags::PriorityScan, 0, UINT16_MAX));
 
     // maiev string hashing
     sWardenScanMgr.AddWindowsScan(std::make_shared<WindowsStringHashScan>());
@@ -1271,25 +1294,6 @@ WardenWin::WardenWin(WorldSession* session, BigNumber const& K) :
     memset(&m_sysInfo, 0, sizeof(m_sysInfo));
 }
 
-std::string const& ClientRenderingApiToString(ClientRenderingApi client_rendering_api)
-{
-    switch (client_rendering_api)
-    {
-    case ClientRenderingApi::Direct3D:
-    {
-        static std::string txt = "Direct3D";
-        return txt;
-    }
-    case ClientRenderingApi::OpenGL:
-    {
-        static std::string txt = "OpenGL";
-        return txt;
-    }
-    default:
-        MANGOS_ASSERT(false);
-    }
-}
-
 // read the dx9 EndScene binary code to look for bad stuff
 void WardenWin::ValidateEndScene(std::vector<uint8> const& code)
 {
@@ -1354,6 +1358,9 @@ ScanFlags WardenWin::GetScanFlags() const
     if (m_offsetsInitialized)
         scanFlags = scanFlags | ScanFlags::OffsetsInitialized;
 
+    if (m_accountMaxLevel >= sWorld.getConfig(CONFIG_UINT32_AC_WARDEN_MINIMUM_ADVANCED_LEVEL))
+        scanFlags = scanFlags | ScanFlags::AdvancedScan;
+
     return scanFlags;
 }
 
@@ -1410,36 +1417,22 @@ void WardenWin::Update()
         return;
     }
 
-    // 'lpMaximumApplicationAddress' should never be zero if the structure has been read
-    if (!m_sysInfoSaved && !!m_sysInfo.lpMaximumApplicationAddress)
+    // the character list is held back until the shared user data has been captured
+    if (!m_sysInfoSaved && m_sharedDataCaptured)
     {
-        auto activeProcCount = 0;
-        for (auto i = 0; i < 8 * sizeof(m_sysInfo.dwActiveProcessorMask); ++i)
-            if (!!(m_sysInfo.dwActiveProcessorMask & (1 << i)))
-                ++activeProcCount;
+        SaveSystemFingerprint();
 
-        LogsDatabase.BeginTransaction();
+        WorldSession* const session = sWorld.FindSession(m_accountId);
+        if (session && sAccountMgr.IsFingerprintBanned(session->GetFingerprint()))
+        {
+            session->SetFingerprintBanned();
+            char message[128] = {};
+            snprintf(message, sizeof(message), "Account %s logins from client with banned fingerpint.", session->GetUsername().c_str());
+            sWorld.SendGMText(LANG_GM_ANNOUNCE_COLOR, "Fingerprint", message);
+        }
 
-        static SqlStatementID fingerprintUpdate;
-
-        auto stmt = LogsDatabase.CreateStatement(fingerprintUpdate,
-            "INSERT INTO `system_fingerprint_usage` (`fingerprint`, `account`, `ip`, `realm`, `architecture`, `cputype`, `activecpus`, `totalcpus`, `pagesize`) "
-            "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)");
-
-        stmt.addUInt32(0); // fingerprint not implemented
-        stmt.addUInt32(m_accountId);
-        stmt.addString(m_sessionIP);
-        stmt.addUInt32(realmID);
-        stmt.addString(ArchitectureString(m_sysInfo.oemInfo.wProcessorArchitecture));
-        stmt.addString(CPUTypeAndRevision(m_sysInfo.dwProcessorType, m_sysInfo.wProcessorRevision));
-        stmt.addUInt32(activeProcCount);
-        stmt.addUInt32(m_sysInfo.dwNumberOfProcessors);
-        stmt.addUInt32(m_sysInfo.dwPageSize);
-        stmt.Execute();
-
-        LogsDatabase.CommitTransaction();
-
-        //_session->CleanupFingerprintHistory();
+        if (session)
+            sAccountMgr.CleanupFingerprintHistory(session->GetFingerprint());
 
         m_sysInfoSaved = true;
 
@@ -1457,6 +1450,110 @@ void WardenWin::Update()
             m_charEnum.clear();
         }
     }
+}
+
+void WardenWin::SaveSystemFingerprint()
+{
+    // the system info comes from the warden module, which may not have answered
+    bool const hasSysInfo = !!m_sysInfo.lpMaximumApplicationAddress;
+
+    uint32 const timeZoneBias = SharedValue<uint32>(m_sharedData, 0x0020);
+    uint32 const timeZoneId = SharedValue<uint32>(m_sharedData, 0x0240);
+    uint32 const largePageMinimum = SharedValue<uint32>(m_sharedData, 0x0244);
+    uint32 const suiteMask = SharedValue<uint32>(m_sharedData, 0x02D0);
+    uint32 const mitigationPolicies = SharedValue<uint8>(m_sharedData, 0x02D5);
+    uint32 const numberPhysicalPages = SharedValue<uint32>(m_sharedData, 0x02E8);
+    uint32 const sharedDataFlags = SharedValue<uint32>(m_sharedData, 0x02F0);
+    uint64 const testRetInstruction = SharedValue<uint64>(m_sharedData, 0x02F8);
+    uint64 const qpcFrequency = SharedValue<uint64>(m_sharedData, 0x0300);
+    uint64 const qpcSystemTimeIncrement = SharedValue<uint64>(m_sharedData, 0x0358);
+    uint32 const enclaveFeatureMask = SharedValue<uint32>(m_sharedData, 0x036C);
+    uint32 const unparkedProcessorCount = SharedValue<uint32>(m_sharedData, 0x03C0);
+    uint32 const qpcData = SharedValue<uint16>(m_sharedData, 0x03C6);
+
+    uint32 activeProcCount = 0;
+    if (hasSysInfo)
+    {
+        for (auto i = 0u; i < 8 * sizeof(m_sysInfo.dwActiveProcessorMask); ++i)
+            if (!!(m_sysInfo.dwActiveProcessorMask & (1u << i)))
+                ++activeProcCount;
+    }
+    else
+        activeProcCount = unparkedProcessorCount;
+
+    uint32 const totalCpus = hasSysInfo ? uint32(m_sysInfo.dwNumberOfProcessors) : activeProcCount;
+    uint32 const pageSize = hasSysInfo ? uint32(m_sysInfo.dwPageSize) : 4096u;
+
+    std::string const architecture = hasSysInfo ? std::string(ArchitectureString(m_sysInfo.oemInfo.wProcessorArchitecture)) : "x86";
+    std::string const cpuType = hasSysInfo ? std::string(CPUTypeAndRevision(m_sysInfo.dwProcessorType, m_sysInfo.wProcessorRevision)) : "N/A";
+
+    AnalysisInfo sample;
+    WorldSession const* const owner = sWorld.FindSession(m_accountId);
+    sample.fingerprint = owner ? owner->GetFingerprint() : 0;
+    sample.ipAddress = m_sessionIP;
+    sample.cpuType = cpuType;
+    sample.activeCpus = activeProcCount;
+    sample.totalCpus = totalCpus;
+    sample.pageSize = pageSize;
+    sample.timeZoneBias = timeZoneBias;
+    sample.suiteMask = suiteMask;
+    sample.mitPolicies = mitigationPolicies;
+    sample.numPhysicalPages = numberPhysicalPages;
+    sample.sharedDataFlags = sharedDataFlags;
+    sample.unparkedCpuCount = unparkedProcessorCount;
+    sample.enclaveMask = enclaveFeatureMask;
+    sample.qpcData = qpcData;
+    sample.useCpuData = hasSysInfo;
+    sample.useExtendedData = pageSize != 0;
+    std::size_t const extendedHash = sample.GetHash();
+
+    // the analyser judges it on the world thread
+    sWorld.GetMessager().AddMessage([sample, accountId = m_accountId, sessionGuid = m_sessionGuid](World* world)
+    {
+        if (WorldSession* session = world->FindSession(accountId))
+        {
+            if (session->GetGUID() != sessionGuid)
+                return;
+            session->GetAnalyser().GetCurrentSample() = sample;
+            session->GetAnalyser().Initialize();
+        }
+    });
+
+    static SqlStatementID fingerprintUpdate;
+
+    auto stmt = LogsDatabase.CreateStatement(fingerprintUpdate,
+        "INSERT INTO `system_fingerprint_usage` (`fingerprint`, `account`, `ip`, `realm`, `architecture`, `cputype`, `activecpus`, `totalcpus`, `pagesize`, "
+        "`timezoneBias`, `largepageMinimum`, `suiteMask`, `mitigationPolicies`, `numberPhysicalPages`, `sharedDataFlags`, `testRestInstruction`, "
+        "`qpcFrequency`, `qpcSystemTimeIncrement`, `unparkedProcessorCount`, `enclaveFeatureMask`, `qpcData`, `timeZoneId`, `osVersion`, `extendedHash`) "
+        "VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+
+    WorldSession const* const saved = sWorld.FindSession(m_accountId);
+    stmt.addUInt32(saved ? saved->GetFingerprint() : 0);
+    stmt.addUInt32(m_accountId);
+    stmt.addString(m_sessionIP);
+    stmt.addUInt32(realmID);
+    stmt.addString(architecture);
+    stmt.addString(cpuType);
+    stmt.addUInt32(activeProcCount);
+    stmt.addUInt32(totalCpus);
+    stmt.addUInt32(pageSize);
+    stmt.addUInt32(timeZoneBias);
+    stmt.addUInt32(largePageMinimum);
+    stmt.addUInt32(suiteMask);
+    stmt.addUInt32(mitigationPolicies);
+    stmt.addUInt32(numberPhysicalPages);
+    stmt.addUInt32(sharedDataFlags);
+    stmt.addUInt32(uint32(testRetInstruction));      // stored as 32 bits, like Tortoise
+    stmt.addUInt32(uint32(qpcFrequency));
+    stmt.addUInt32(uint32(qpcSystemTimeIncrement));
+    stmt.addUInt32(unparkedProcessorCount);
+    stmt.addUInt32(enclaveFeatureMask);
+    stmt.addUInt32(qpcData);
+    stmt.addUInt32(timeZoneId);
+    stmt.addString(OsVersionName(m_winMajorVersion, m_winMinorVersion));
+    stmt.addUInt64(extendedHash);
+    // written at once: the history cleanup counts this row
+    stmt.DirectExecute();
 }
 
 void WardenWin::SetCharEnumPacket(WorldPacket&& packet)
@@ -1514,24 +1611,11 @@ void WardenWin::GetPlayerInfo(std::string& clock, std::string& fingerprint, std:
     if (m_hypervisors.length() > 0)
         hypervisors = "Hypervisor(s) found: " + m_hypervisors;
 
-    if (m_renderingApi.has_value())
-    {
-        std::stringstream s;
-        s << "Renderer: " << ClientRenderingApiToString(m_renderingApi.value());
-        renderer = s.str();
-    }
-    else
-    {
-        std::stringstream s;
-        s << "Renderer: Unknown";
-        renderer = s.str();
-    }
-
     if (m_endSceneFound)
     {
         std::stringstream s;
-        s << " (EndScene: 0x" << std::hex << m_endSceneAddress << ")";
-        renderer += s.str();
+        s << "EndScene: 0x" << std::hex << m_endSceneAddress;
+        renderer = s.str();
     }
 
     if (m_proxifierFound)

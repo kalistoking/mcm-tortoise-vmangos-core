@@ -20,6 +20,7 @@
  */
 
 #include "AccountMgr.h"
+#include "Anticheat/AccountAnalyser.hpp"
 #include "Database/DatabaseEnv.h"
 #include "Database/DatabaseImpl.h"
 #include "ObjectAccessor.h"
@@ -201,6 +202,9 @@ void AccountMgr::Load()
     LoadAccountBanList();
     LoadIPBanList(LoginDatabase.Query(LOAD_IP_BANS_QUERY));
     LoadAccountWarnings();
+    LoadFingerprintBanList();
+    LoadExtendedFingerprints();
+    AccountAnalyser::CheckExtendedHashes();
 }
 
 AccountTypes AccountMgr::GetSecurity(uint32 accountId)
@@ -325,6 +329,21 @@ void AccountMgr::Update(uint32 diff)
     }
     else
         m_banlistUpdateTimer -= diff;
+
+    if (m_fingerprintAutobanTimer < diff)
+    {
+        m_fingerprintAutobanTimer = 1 * MINUTE * IN_MILLISECONDS;
+
+        std::set<uint32> autoban;
+        {
+            std::lock_guard<std::mutex> lock(m_fingerprintMutex);
+            autoban = m_fingerprintAutoban;
+        }
+        for (uint32 fingerprint : autoban)
+            BanAccountsWithFingerprint(fingerprint, 0, "Fingerprint Autoban", "");
+    }
+    else
+        m_fingerprintAutobanTimer -= diff;
 }
 
 void AccountMgr::LoadIPBanList(std::unique_ptr<QueryResult> result, bool silent)
@@ -437,7 +456,7 @@ bool AccountMgr::IsAccountBanned(uint32 acc) const
 
 void AccountMgr::LoadAccountWarnings()
 {
-    std::unique_ptr<QueryResult> result(LoginDatabase.Query("SELECT `id`, `banreason` FROM `account_banned` WHERE `active` = 0 && (`banreason` LIKE \"WARN:%\") ORDER BY `bandate`"));
+    std::unique_ptr<QueryResult> result(LoginDatabase.PQuery("SELECT `id`, `banreason` FROM `account_banned` WHERE `active` = 0 && (`banreason` LIKE \"WARN:%%\") && `bandate` > UNIX_TIMESTAMP(NOW() - INTERVAL %u DAY) ORDER BY `bandate`", sWorld.getConfig(CONFIG_UINT32_ACCOUNT_SHOW_WARNING_AGE)));
 
     if (!result)
         return;
@@ -591,4 +610,160 @@ void AccountMgr::UpdateAccountData(uint32 accountId, std::string const& username
     data.m_email = email;
     data.m_verifiedEmail = verifiedEmail;
     data.m_security = security;
+}
+
+void AccountMgr::LoadFingerprintBanList()
+{
+    std::lock_guard<std::mutex> lock(m_fingerprintMutex);
+    m_fingerprintBanned.clear();
+    m_fingerprintAutoban.clear();
+
+    if (auto result = LoginDatabase.Query("SELECT `fingerprint`, `unbandate`, `bandate` FROM `fingerprint_banned` WHERE (`unbandate` > UNIX_TIMESTAMP() OR `bandate` = `unbandate`)"))
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            uint32 const unbandate = fields[1].GetUInt32();
+            m_fingerprintBanned[fields[0].GetUInt32()] = unbandate == fields[2].GetUInt32() ? 0xFFFFFFFF : unbandate;
+        }
+        while (result->NextRow());
+    }
+
+    if (auto result = LoginDatabase.Query("SELECT `fingerprint` FROM `fingerprint_autoban`"))
+    {
+        do
+        {
+            m_fingerprintAutoban.insert(result->Fetch()[0].GetUInt32());
+        }
+        while (result->NextRow());
+    }
+}
+
+void AccountMgr::CleanupFingerprintHistory(uint32 fingerprint)
+{
+    auto result = LogsDatabase.PQuery("SELECT COUNT(*) FROM `system_fingerprint_usage` WHERE `fingerprint` = %u", fingerprint);
+    if (!result)
+        return;
+
+    uint32 const count = result->Fetch()[0].GetUInt32();
+    uint32 const history = sWorld.getConfig(CONFIG_UINT32_FINGERPRINT_HISTORY);
+    if (count > history)
+        LogsDatabase.PExecute("DELETE FROM `system_fingerprint_usage` WHERE `fingerprint` = %u ORDER BY `time` ASC LIMIT %u", fingerprint, count - history);
+}
+
+void AccountMgr::LoadExtendedFingerprints()
+{
+    std::lock_guard<std::mutex> lock(m_fingerprintMutex);
+    m_extendedFingerprints.clear();
+
+    if (auto result = LogsDatabase.Query("SELECT `account`, `extendedHash` FROM `system_fingerprint_usage` GROUP BY `account` ORDER BY `time` DESC"))
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            m_extendedFingerprints[fields[0].GetUInt32()] = fields[1].GetUInt64();
+        }
+        while (result->NextRow());
+    }
+}
+
+void AccountMgr::SetExtendedFingerprint(uint32 accountId, uint64 extendedPrint)
+{
+    std::lock_guard<std::mutex> lock(m_fingerprintMutex);
+    m_extendedFingerprints[accountId] = extendedPrint;
+}
+
+uint64 AccountMgr::GetExtendedFingerprint(uint32 accountId) const
+{
+    std::lock_guard<std::mutex> lock(m_fingerprintMutex);
+    auto const it = m_extendedFingerprints.find(accountId);
+    return it != m_extendedFingerprints.end() ? it->second : 0;
+}
+
+std::vector<uint32> AccountMgr::GetAccountsWithExtendedFingerprint(uint64 extendedPrint) const
+{
+    std::lock_guard<std::mutex> lock(m_fingerprintMutex);
+    std::vector<uint32> accounts;
+    for (auto const& itr : m_extendedFingerprints)
+        if (itr.second == extendedPrint)
+            accounts.push_back(itr.first);
+    return accounts;
+}
+
+bool AccountMgr::IsFingerprintBanned(uint32 fingerprint) const
+{
+    std::lock_guard<std::mutex> lock(m_fingerprintMutex);
+    auto const it = m_fingerprintBanned.find(fingerprint);
+    return it != m_fingerprintBanned.end() && it->second >= time(nullptr);
+}
+
+void AccountMgr::BanFingerprint(uint32 fingerprint, uint32 unbandate)
+{
+    std::lock_guard<std::mutex> lock(m_fingerprintMutex);
+    m_fingerprintBanned[fingerprint] = unbandate;
+}
+
+void AccountMgr::UnbanFingerprint(uint32 fingerprint)
+{
+    std::lock_guard<std::mutex> lock(m_fingerprintMutex);
+    m_fingerprintBanned.erase(fingerprint);
+}
+
+void AccountMgr::AddAutobanFingerprint(uint32 fingerprint)
+{
+    std::lock_guard<std::mutex> lock(m_fingerprintMutex);
+    m_fingerprintAutoban.insert(fingerprint);
+}
+
+void AccountMgr::RemoveAutobanFingerprint(uint32 fingerprint)
+{
+    std::lock_guard<std::mutex> lock(m_fingerprintMutex);
+    m_fingerprintAutoban.erase(fingerprint);
+}
+
+void AccountMgr::AddFingerprint(uint32 fingerprint, std::string const& accountName)
+{
+    std::lock_guard<std::mutex> lock(m_fingerprintMutex);
+    m_fingerprintAccounts[fingerprint].insert(accountName);
+}
+
+bool AccountMgr::BanAccountsWithFingerprint(uint32 fingerprint, uint32 durationSecs, std::string reason, std::string const& author)
+{
+    reason = std::to_string(fingerprint) + " - " + reason;
+
+    std::set<std::string> names;
+    {
+        std::lock_guard<std::mutex> lock(m_fingerprintMutex);
+        auto const it = m_fingerprintAccounts.find(fingerprint);
+        if (it != m_fingerprintAccounts.end())
+            names = it->second;
+    }
+
+    // the accounts the usage log has seen with it; the log and the accounts are in different databases
+    if (auto result = LogsDatabase.PQuery("SELECT DISTINCT `account` FROM `system_fingerprint_usage` WHERE `fingerprint` = %u", fingerprint))
+    {
+        do
+        {
+            uint32 const accountId = result->Fetch()[0].GetUInt32();
+            if (auto account = LoginDatabase.PQuery("SELECT `username` FROM `account` WHERE `id` = %u", accountId))
+            {
+                std::string username = account->Fetch()[0].GetCppString();
+                if (normalizeString(username))
+                    names.insert(username);
+            }
+        }
+        while (result->NextRow());
+    }
+
+    bool banned = false;
+    for (std::string const& name : names)
+    {
+        uint32 const id = GetId(name);
+        if (!id || IsAccountBanned(id))
+            continue;
+
+        sWorld.BanAccount(BAN_ACCOUNT, name, durationSecs, reason, author);
+        banned = true;
+    }
+    return banned;
 }

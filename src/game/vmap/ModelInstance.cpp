@@ -169,7 +169,7 @@ namespace VMAP
         if (info.hitModel->GetLiquidLevel(pModel, zDist))
         {
             // calculate world height (zDist in model coords):
-            liqHeight = (Vector3(pModel.x, pModel.y, zDist) * iInvRot * iScale + iPos).z;
+            liqHeight = (zDist - pModel.z) * iScale + p.z;
             return true;
         }
         return false;
@@ -218,6 +218,9 @@ namespace VMAP
             return false;
         }
         spawn.name = std::string(nameBuff, nameLen);
+        // as in Tortoise: the sides of the broken gates do not block sight
+        if (spawn.name == "brokengateside01.m2" || spawn.name == "brokengateside02.m2")
+            spawn.flags |= MOD_NOT_IN_LOS;
         return true;
     }
 

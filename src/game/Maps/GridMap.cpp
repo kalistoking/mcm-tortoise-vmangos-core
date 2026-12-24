@@ -286,7 +286,7 @@ bool GridMap::isHole(int row, int col) const
 float GridMap::getHeightFromFloat(float x, float y) const
 {
     if (!m_V8 || !m_V9)
-        return INVALID_HEIGHT_VALUE;
+        return m_gridHeight;
 
     x = MAP_RESOLUTION * (32 - x / SIZE_OF_GRIDS);
     y = MAP_RESOLUTION * (32 - y / SIZE_OF_GRIDS);
@@ -297,9 +297,6 @@ float GridMap::getHeightFromFloat(float x, float y) const
     y -= y_int;
     x_int &= (MAP_RESOLUTION - 1);
     y_int &= (MAP_RESOLUTION - 1);
-
-    if (isHole(x_int, y_int))
-        return INVALID_HEIGHT_VALUE;
 
     // Height stored as: h5 - its v8 grid, h1-h4 - its v9 grid
     // +--------------> X
@@ -817,9 +814,7 @@ float TerrainInfo::GetHeightStatic(float x, float y, float z, bool useVmaps/*=tr
     float mapHeight = VMAP_INVALID_HEIGHT_VALUE;            // Store Height obtained by maps
     float vmapHeight = VMAP_INVALID_HEIGHT_VALUE;           // Store Height obtained by vmaps (in "corridor" of z (or slightly above z)
 
-    float z2 = z;
-    if (maxSearchDist != MAX_FALL_DISTANCE) // do not search up for falling case
-        z2 += 2.0f;
+    float z2 = z + 2.0f;
 
     // find raw .map surface under Z coordinates (or well-defined above)
     if (GridMap* gmap = const_cast<TerrainInfo*>(this)->GetGrid(x, y))
@@ -843,10 +838,6 @@ float TerrainInfo::GetHeightStatic(float x, float y, float z, bool useVmaps/*=tr
             if (vmapHeight <= INVALID_HEIGHT)
                 vmapHeight = vmgr->getHeight(GetMapId(), x, y, z2, 10000.0f);
 
-            // look upwards
-            if (vmapHeight <= INVALID_HEIGHT && mapHeight > z2 && std::abs(z2 - mapHeight) > 30.f)
-                vmapHeight = vmgr->getHeight(GetMapId(), x, y, z2, -maxSearchDist);
-
             // still not found, look near terrain height
             if (vmapHeight <= INVALID_HEIGHT && mapHeight > INVALID_HEIGHT && z2 < mapHeight)
                 vmapHeight = vmgr->getHeight(GetMapId(), x, y, mapHeight + 2.0f, DEFAULT_HEIGHT_SEARCH);
@@ -862,7 +853,7 @@ float TerrainInfo::GetHeightStatic(float x, float y, float z, bool useVmaps/*=tr
             // we have mapheight and vmapheight and must select more appropriate
 
             // we are already under the surface or vmap height above map height
-            if (z + 1.0f  < mapHeight || vmapHeight > mapHeight)
+            if (z < mapHeight || vmapHeight > mapHeight)
                 return vmapHeight;
             return mapHeight;                               // better use .map surface height
         }
@@ -874,9 +865,17 @@ float TerrainInfo::GetHeightStatic(float x, float y, float z, bool useVmaps/*=tr
 }
 
 
-inline bool IsOutdoorWMO(uint32 mogpFlags)
+inline bool IsOutdoorWMO(uint32 mogpFlags, uint32 groupId, int32 rootId, uint32 mapId)
 {
-    return (mogpFlags & 0x8000) != 0;
+    // Warsong Gulch entrances count as outdoors
+    if (groupId == 19307 || groupId == 19343)
+        mogpFlags = 0x2a05;
+
+    // Alterac Valley tunnels and towers count as outdoors
+    if (mapId == 30 && (rootId == 0 || rootId == 4013 || rootId == 4193 || rootId == 4293))
+        mogpFlags = 0x2805;
+
+    return (mogpFlags & 0xf000) != 0x2000;
 }
 
 bool TerrainInfo::IsOutdoors(float x, float y, float z) const
@@ -888,7 +887,7 @@ bool TerrainInfo::IsOutdoors(float x, float y, float z) const
     if (!GetAreaInfo(x, y, z, mogpFlags, adtId, rootId, groupId))
         return true;
 
-    return IsOutdoorWMO(mogpFlags);
+    return IsOutdoorWMO(mogpFlags, groupId, rootId, GetMapId());
 }
 
 bool TerrainInfo::GetAreaInfo(float x, float y, float z, uint32& flags, int32& adtId, int32& rootId, int32& groupId) const
@@ -936,15 +935,17 @@ uint16 TerrainInfo::GetAreaFlag(float x, float y, float z, bool* isOutdoors) con
     {
         if (GridMap* gmap = const_cast<TerrainInfo*>(this)->GetGrid(x, y))
             areaflag = gmap->getArea(x, y);
-        // this used while not all *.map files generated (instances)
         else
+            areaflag = 0;
+        // as in Tortoise: the map's own area where the grid has none (instances without a .map file)
+        if (!areaflag)
             areaflag = AreaEntry::GetFlagByMapId(GetMapId());
     }
 
     if (isOutdoors)
     {
         if (haveAreaInfo)
-            *isOutdoors = IsOutdoorWMO(mogpFlags);
+            *isOutdoors = IsOutdoorWMO(mogpFlags, groupId, rootId, GetMapId());
         else
             *isOutdoors = true;
     }
@@ -1125,7 +1126,7 @@ float TerrainInfo::GetWaterOrGroundLevel(float x, float y, float z, float* pGrou
         GridMapLiquidData liquid_status;
 
         GridMapLiquidStatus res = getLiquidStatus(x, y, ground_z, MAP_ALL_LIQUIDS, &liquid_status);
-        return std::max(res ? (swim ? liquid_status.level - 2.0f : liquid_status.level) : ground_z, ground_z);
+        return res ? (swim ? liquid_status.level - 2.0f : liquid_status.level) : ground_z;
     }
 
     return VMAP_INVALID_HEIGHT_VALUE;
@@ -1201,6 +1202,8 @@ float TerrainInfo::GetWaterLevel(float x, float y, float z, float* pGround /*= n
     {
         // we need ground level (including grid height version) for proper return water level in point
         float ground_z = GetHeightStatic(x, y, z, true, DEFAULT_WATER_SEARCH);
+        // a tiny offset, as in Tortoise, against trouble with the water level
+        ground_z += 0.00001f;
         if (pGround)
             *pGround = ground_z;
 

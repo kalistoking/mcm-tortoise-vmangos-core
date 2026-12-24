@@ -57,14 +57,6 @@ struct WIN_SYSTEM_INFO {
 
 static_assert(sizeof(WIN_SYSTEM_INFO) == 0x24, "WIN_SYSTEM_INFO wrong size");
 
-enum class ClientRenderingApi
-{
-    OpenGL,
-    Direct3D, // DirectX 9.0c in vanilla wow
-};
-
-std::string const& ClientRenderingApiToString(ClientRenderingApi client_rendering_api);
-
 class WardenWin final : public Warden
 {
     private:
@@ -75,6 +67,13 @@ class WardenWin final : public Warden
         WIN_SYSTEM_INFO m_sysInfo;
 
         bool m_sysInfoSaved;
+
+        // copy of the client's shared user data page, read in chunks after login
+        std::vector<uint8> m_sharedData;
+        uint32 m_sharedDataRead = 0;
+        uint32 m_winMajorVersion = 0;
+        uint32 m_winMinorVersion = 0;
+        bool m_sharedDataCaptured = false;
         bool m_proxifierFound;
 
         std::string m_hypervisors;
@@ -87,12 +86,13 @@ class WardenWin final : public Warden
 
         bool m_endSceneFound;
         uint32 m_endSceneAddress; // will change with each EndScene stage (pointer dereference chain). Only valid when m_endSceneFound is true.
-        nonstd::optional<ClientRenderingApi> m_renderingApi;
-
 
         bool m_offsetsInitialized;
 
         void ValidateEndScene(std::vector<uint8> const& code);
+
+        static std::shared_ptr<Scan const> MakeSharedDataScan(uint32 offset);
+        void SaveSystemFingerprint();
 
         virtual ScanFlags GetScanFlags() const;
 

@@ -24,6 +24,7 @@
 #include "WorldPacket.h"
 #include "WorldSession.h"
 #include "World.h"
+#include "ServerTools.h"
 #include "Opcodes.h"
 #include "ObjectMgr.h"
 #include "Chat.h"
@@ -248,6 +249,14 @@ void WorldSession::HandleChatMessageOpcode(WorldPackets::Chat::ChatMessage const
         }
     }
 
+    if (packet.lang != LANG_ADDON && packet.type != CHAT_MSG_PARTY && _player &&
+        _player->GetLevel() < sWorld.getConfig(CONFIG_UINT32_CHAT_MIN_LEVEL) &&
+        GetAccountMaxLevel() < sWorld.getConfig(CONFIG_UINT32_HIGH_LEVEL_CHARACTER))
+    {
+        ChatHandler(this).SendSysMessage("You cannot talk yet.");
+        return;
+    }
+
     /** Enable various spam chat detections */
     if (packet.lang != LANG_ADDON)
     {
@@ -317,7 +326,9 @@ void WorldSession::HandleChatMessageOpcode(WorldPackets::Chat::ChatMessage const
                         }
                     }
 
-                    chn->Say(playerPointer->GetObjectGuid(), packet.message.c_str(), packet.lang);
+                    AntispamInterface* filter = packet.lang != LANG_ADDON ? sAnticheatMgr->GetAntispam() : nullptr;
+                    if (!filter || filter->processMessage(packet.message, packet.lang, packet.type, playerPointer, packet.whisperTargetOrChannel))
+                        chn->Say(playerPointer->GetObjectGuid(), packet.message.c_str(), packet.lang);
                     SetLastPubChanMsgTime(time(nullptr));
 
                     if (packet.lang != LANG_ADDON && chn->HasFlag(Channel::ChannelFlags::CHANNEL_FLAG_GENERAL))
@@ -452,6 +463,12 @@ void WorldSession::HandleChatMessageOpcode(WorldPackets::Chat::ChatMessage const
                     SendWrongFactionNotice();
                     return;
                 }
+                if (!sServerTools.CanWhisper(GetAccountId(), player->GetObjectGuid().GetCounter(), GetAccountMaxLevel()))
+                {
+                    ChatHandler(this).SendSysMessage("You have whispered too many different players too quickly.");
+                    ChatHandler(this).SendSysMessage("Please wait a while before whispering any additional players.");
+                    return;
+                }
                 if (/*player->GetZoneId() != masterPlr->GetZoneId() && */masterPlr->GetLevel() < sWorld.getConfig(CONFIG_UINT32_WHISP_DIFF_ZONE_MIN_LEVEL))
                 {
                     ChatHandler(this).SendSysMessage("You cannot whisper yet.");
@@ -472,9 +489,12 @@ void WorldSession::HandleChatMessageOpcode(WorldPackets::Chat::ChatMessage const
                         allowSendWhisper = true;
                 }
 
+                // with a banned fingerprint the whisper is confirmed to the sender and not delivered
+                bool const deliver = !IsFingerprintBanned() || masterPlr->IsGameMaster() || player == masterPlr;
+
                 if (masterPlr->IsGameMaster() || allowSendWhisper)
                 {
-                    masterPlr->Whisper(packet.message.c_str(), packet.lang, player);
+                    masterPlr->Whisper(packet.message.c_str(), packet.lang, player, deliver);
 
                     // A module listens to whispers and party chat for one thing only:
                     // somebody calling an errand off. Everything else it is told

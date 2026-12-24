@@ -77,6 +77,7 @@ class Item;
 class Object;
 class Player;
 class Unit;
+class AccountAnalyser;
 class WorldPacket;
 class WorldSocket;
 class QueryResult;
@@ -161,6 +162,8 @@ enum AntifloodOpcodeExecutionSpeed
 enum AccountFlags
 {
     ACCOUNT_FLAG_MUTED_FROM_PUBLIC_CHANNELS     = 0x1,
+    ACCOUNT_FLAG_SHOW_SUSPICIOUS                = 0x40, // game master gets the suspicious activity reports
+    ACCOUNT_FLAG_PASSWORD_CHANGE_REWARD         = 0x100, // the next password change mails PasswordChangeRewardItem
 };
 
 //class to deal with packet processing
@@ -337,8 +340,17 @@ class WorldSession
         void InitCheatData(Player* pPlayer);
         MovementAnticheat* GetCheatData();
         void ProcessAnticheatAction(char const* detector, char const* reason, uint32 cheatAction, uint32 banSeconds = 0 /* Perm ban */);
-        uint32 GetFingerprint() const { return 0; } // TODO
-        void CleanupFingerprintHistory() {} // TODO
+        uint32 GetFingerprint() const { return m_fingerprint; }
+        void SetFingerprint(uint32 fingerprint) { m_fingerprint = fingerprint; }
+        // set when the system information arrives from a client whose fingerprint is banned
+        void SetFingerprintBanned() { m_fingerprintBanned = true; }
+        bool IsFingerprintBanned() const { return m_fingerprintBanned; }
+        // the account analyser: what it knows about the computer behind this session
+        AccountAnalyser& GetAnalyser() { return *m_analyser; }
+        // a suspicious session cannot trade, mail, use the auction house, sell or destroy items
+        void MarkSuspicious() { m_suspicious = true; }
+        void UnmarkSuspicious() { m_suspicious = false; }
+        bool IsSuspicious() const { return m_suspicious; }
         bool HasUsedClickToMove() const;
 
         // Movement
@@ -911,6 +923,10 @@ class WorldSession
         bool m_inQueue;                                     // session wait in auth.queue
         bool m_playerLoading;                               // code processed in LoginPlayer
         bool m_playerLogout;                                // code processed in LogoutPlayer
+        uint32 m_fingerprint = 0;
+        bool m_fingerprintBanned = false;
+        bool m_suspicious = false;
+        std::unique_ptr<AccountAnalyser> m_analyser;
         bool m_headless = false;                            // driven by a module, no socket
         bool m_headlessStopped = false;                     // the module has ended this headless session
         bool m_playerRecentlyLogout;

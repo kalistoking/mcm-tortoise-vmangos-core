@@ -47,7 +47,14 @@ void HomeMovementGenerator<Creature>::_setTargetLocation(Creature & owner)
     float o = 0.0f;
     bool setFacing = false;
     // at apply we can select more nice return points base at current movegen
-    if (owner.GetMotionMaster()->empty() || !owner.GetMotionMaster()->top()->GetResetPosition(owner, x, y, z))
+    if (owner.HasScriptEscort())
+    {
+        // an escort under a script goes back to where its fight began, then goes on from there
+        owner.GetCombatStartPosition(x, y, z);
+        o = owner.GetCombatStartOrientation();
+        setFacing = true;
+    }
+    else if (owner.GetMotionMaster()->empty() || !owner.GetMotionMaster()->top()->GetResetPosition(owner, x, y, z))
     {
         owner.GetRespawnCoord(x, y, z, &o);
         setFacing = true;

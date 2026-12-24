@@ -119,9 +119,9 @@ struct DarkmoonFaire : WorldEvent
     void Update() override;
     void Enable() override;
     void Disable() override;
+    uint32 GetNextUpdateDelay() override;
 
 private:
-    uint32 FindMonthFirstMonday(bool& foireAlly, struct tm *timeinfo);
     DarkmoonState GetDarkmoonState();
 };
 
@@ -148,6 +148,7 @@ struct FireworksShow : WorldEvent
     void Update() override;
     void Enable() override;
     void Disable() override;
+    uint32 GetNextUpdateDelay() override { return 60 - uint32(time(nullptr) % 60); }
 
 private:
     bool IsHourBeginning(uint8 minutes = FIREWORKS_DURATION) const;
@@ -160,6 +161,7 @@ struct ToastingGoblets : WorldEvent
     void Update() override;
     void Enable() override;
     void Disable() override;
+    uint32 GetNextUpdateDelay() override { return 60 - uint32(time(nullptr) % 60); }
 
 private:
     bool ShouldEnable() const;

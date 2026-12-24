@@ -74,4 +74,14 @@ namespace McmTw
         s->pendingSkillRestores.erase(it);
         fn();
     }
+    // Every skill still waiting to come back, before the character is saved.
+    template<class T> void RunPendingSkillRestores(T* p)
+    {
+        ObjectState* s = const_cast<ObjectState*>(StateIfAny(p));
+        if (!s) return;
+        std::map<uint16, std::function<void()>> pending;
+        pending.swap(s->pendingSkillRestores);
+        for (auto const& restore : pending)
+            restore.second();
+    }
 }

@@ -269,8 +269,8 @@ BindIP = "0.0.0.0"
 #
 #    CharacterDatabaseCleanup.Enable
 #        Perform character db cleanups on start up
-#        Default: 1 (Enable)
-#                 0 (Disabled)
+#        Default: 0 (Disabled)
+#                 1 (Enable)
 #
 #    CharacterDatabaseCleanup.Flags
 #        What to be scheduled for cleanup automatically on maintenance day.
@@ -417,19 +417,19 @@ ProcessPriority = 1
 Compression.Level = 1
 Compression.Update.Size = 128
 Compression.Movement.Count = 300
-PlayerLimit = 100
-PlayerHardLimit = 0
-LoginQueue.GracePeriodSecs = 0
-LoginPerTick = 0
+PlayerLimit = 0
+PlayerHardLimit = 4000
+LoginQueue.GracePeriodSecs = 300
+LoginPerTick = 8
 CharacterScreenMaxIdleTime = 900
 SaveRespawnTimeImmediately = 1
-MaxOverspeedPings = 2
+MaxOverspeedPings = 15
 GridUnload = 0
 GridCleanUpDelay = 300000
 CleanupTerrain = 1
 MapUpdateInterval = 100
 ChangeWeatherInterval = 1200000
-PlayerSave.Interval = 900000
+PlayerSave.Interval = 60000
 PlayerSave.Stats.MinLevel = 0
 PlayerSave.Stats.SaveOnlyOnLogout = 1
 Terrain.Preload.Continents = 0
@@ -443,9 +443,9 @@ DetectPosCollision = 1
 TargetPosRecalculateRange = 1.5
 UpdateUptimeInterval = 10
 MaxCoreStuckTime = 0
-BanListReloadTimer = 120
+BanListReloadTimer = 5
 AddonChannel = 1
-CharacterDatabaseCleanup.Enable = 1
+CharacterDatabaseCleanup.Enable = 0
 CharacterDatabaseCleanup.Flags = 7
 ReusableGuidPoolSize = 100000
 
@@ -1284,13 +1284,16 @@ PerformanceLog.SlowPacketBroadcast = 0
 #        Default: 1800000 = 30 min
 #
 #    Spell.EffectDelay
-#        Delay in milliseconds before most spell effects are processed.
-#        Default: 400
+#        Batching delay for the few spells that need their effects processed late. Tortoise has none.
+#        Default: 0
 #
 #    Spell.ProcDelay
-#        Delay in milliseconds before processing procs. Spells triggered by aura procs also seem
-#        to be subject to a batching delay, so we double the procs delay to recreate the effect.
-#        Default: 800
+#        Delay in milliseconds before processing procs. Tortoise processes them at once.
+#        Default: 0
+#
+#    Spells.CCDelay
+#        Delay in milliseconds before crowd control lands on a player, and before a charge starts.
+#        Default: 200
 #
 #    BeepAtStart
 #        Beep when mangosd finishes loading.
@@ -1316,6 +1319,12 @@ PerformanceLog.SlowPacketBroadcast = 0
 
 GameType = 6
 RealmZone = 1
+
+#    NiHao
+#        The realm serves the China region: the easter egg also drops the two clouds (81239, 81240) and reads the
+#        shop prices of rows locked to China instead of Europe.
+#        Default: 0
+NiHao = 0
 TimeZoneOffset = 0
 DBC.Locale = 255
 DeclinedNames = 0
@@ -1352,7 +1361,7 @@ Instance.IgnoreRaid = 0
 Instance.ResetTimeHour = 4
 Instance.UnloadDelay = 1800000
 Instance.PerHourLimit = 5
-Item.InstantSaveQuality = 6
+Item.InstantSaveQuality = 4
 Item.PreventDataMining = 0
 Quests.LowLevelHideDiff = -1
 Quests.HighLevelHideDiff = -1
@@ -1375,9 +1384,9 @@ PetUnsummonAtMount = 0
 PetDefaultLoyalty = 1
 PlayerCommands = 1
 Event.Announce = 0
-AutoBroadcast.Timer = 1800000
-Spell.EffectDelay = 400
-Spell.ProcDelay = 800
+AutoBroadcast.Timer = 2400000
+Spell.EffectDelay = 0
+Spell.ProcDelay = 0
 BeepAtStart = 1
 ShowProgressBars = 0
 WaitAtStartupError = 5 # consider fixing your actual problem before changing this value!
@@ -1683,7 +1692,7 @@ GuidReserveSize.GameObject = 1000
 #    Antiflood.Sanction
 #        Sanction applied to a player if sending too many packets
 #        See enum CheatAction for all flags
-#        Default: 8 - Kick
+#        Default: 0
 #
 ###################################################################################################################
 
@@ -1693,7 +1702,7 @@ ChatStrictLinkChecking.Kick = 0
 ChatFlood.MessageCount = 10
 ChatFlood.MessageDelay = 1
 ChatFlood.MuteTime = 10
-Channel.SilentlyGMJoin = 0
+Channel.SilentlyGMJoin = 1
 Channel.StrictLatinInGeneral = 0
 WorldChan.MinLevel = 1
 WorldChan.Cooldown = 0
@@ -1708,7 +1717,7 @@ PublicChansMute.BypassLevel = 20
 WhisperRestriction = 0
 SayMinLevel = 1
 SayEmoteMinLevel = 1
-Antiflood.Sanction = 8
+Antiflood.Sanction = 0
 
 ###################################################################################################
 # WARDEN SETTINGS
@@ -1731,6 +1740,10 @@ Antiflood.Sanction = 8
 #    Warden.NumScans
 #        Number of Warden memory checks that are sent to the client each cycle.
 #        Default:     10
+#
+#    Warden.MinimumAdvancedLevel
+#        Advanced checks are only sent to accounts whose highest character has at least this level.
+#        Default:     18
 #
 #    Warden.ClientResponseDelay
 #        Time (in seconds) before client gets disconnected for not responding.
@@ -1769,6 +1782,69 @@ Warden.WinEnabled = 0
 Warden.OSXEnabled = 0
 Warden.PlayersOnly = 0
 Warden.NumScans = 10
+Warden.MinimumAdvancedLevel = 18
+
+# Account analyser and fingerprint log
+#    FingerprintHistory
+#        Rows of the hardware fingerprint log kept per fingerprint.
+#        Default: 30
+#
+FingerprintHistory = 30
+#    Analysis.StopOnCorrectExtendedData
+#        A login whose hardware print the account has used before is not judged further.
+#        Default: 0
+#
+Analysis.StopOnCorrectExtendedData = 0
+#    Analysis.DoSharedDataDetailedReport
+#        Weigh every hardware attribute that differs instead of the print as a whole.
+#        Default: 0
+#
+Analysis.DoSharedDataDetailedReport = 0
+#    Analysis.AllowRelaxedIp
+#        An account with a trusted address is not judged.
+#        Default: 1
+#
+Analysis.AllowRelaxedIp = 1
+#    Analysis.AutomaticMark
+#        Mark a session over the threshold as suspicious (no trade, mail, auction house, selling, destroying).
+#        Default: 0
+#
+Analysis.AutomaticMark = 0
+#    Analysis.TrustedIpPercentageLogins
+#        Share of the logins that makes an address trusted.
+#        Default: 25
+#
+Analysis.TrustedIpPercentageLogins = 25
+#    Analysis.NoFingerPrintMatchWeight
+#        Weight of a fingerprint the account has not used.
+#        Default: 150
+#
+Analysis.NoFingerPrintMatchWeight = 150
+#    Analysis.NoExtendedDataMatchWeight
+#        Weight of a new hardware print.
+#        Default: 150
+#
+Analysis.NoExtendedDataMatchWeight = 150
+#    Analysis.NoCpuDataWeight
+#        Weight of a client that sends no processor data.
+#        Default: 10
+#
+Analysis.NoCpuDataWeight = 10
+#    Analysis.NoCpuDataMatchWeight
+#        Weight of a new processor.
+#        Default: 150
+#
+Analysis.NoCpuDataMatchWeight = 150
+#    Analysis.NoExtendedDataWeight
+#        Weight of a client that sends no hardware data.
+#        Default: 10
+#
+Analysis.NoExtendedDataWeight = 10
+#    Analysis.WarningThreshold
+#        Rating from which a login counts as suspicious.
+#        Default: 300
+#
+Analysis.WarningThreshold = 300
 Warden.ClientResponseDelay = 30
 Warden.ScanFrequency = 15
 Warden.DefaultPenalty = 0
@@ -2457,7 +2533,7 @@ Anticheat.Botting.MinTurnsAbnormal = 5
 Anticheat.Botting.Penalty = 3
 
 # Time to wait for movement change ack
-Movement.PendingAckResponseTime = 4000
+Movement.PendingAckResponseTime = 2000
 
 ###################################################################################################################
 # GAME MASTER SETTINGS
@@ -2551,11 +2627,11 @@ Movement.PendingAckResponseTime = 4000
 #
 ###################################################################################################################
 
-GM.LoginState = 2
-GM.Visible = 2
-GM.AcceptTickets = 2
-GM.Chat = 2
-GM.WhisperingTo = 2
+GM.LoginState = 1
+GM.Visible = 0
+GM.AcceptTickets = 1
+GM.Chat = 1
+GM.WhisperingTo = 1
 GM.InGMList.Level = 3
 GM.InWhoList.Level = 3
 GM.LogTrade = 1
@@ -2581,13 +2657,13 @@ ServerTrace.Enable = 0
 #                      Default: none
 
 ServerTrace.BossEntries =
-GM.StartLevel = 1
-GM.LowerSecurity = 0
+GM.StartLevel = 60
+GM.LowerSecurity = 1
 GM.CreditOnDie = 1
 GM.AllowTrades = 1
-GM.AllowPublicChannels = 0
+GM.AllowPublicChannels = 1
 GMTickets.Enable = 1
-GMTickets.MinLevel = 0
+GMTickets.MinLevel = 1
 GMTickets.Admin.Security = 7
 GM.CheatGod = 1
 
@@ -2646,7 +2722,7 @@ Visibility.GroupMode = 0
 Visibility.Distance.Continents = 250
 Visibility.Distance.Continents.Min = 60
 Visibility.Distance.Instances = 250
-Visibility.Distance.BG = 532
+Visibility.Distance.BG = 533
 Visibility.Distance.InFlight = 120
 Visibility.Distance.Grey.Unit = 1
 Visibility.Distance.Grey.Object = 10
@@ -3389,3 +3465,145 @@ DynamicRespawn.AffectLevelBelow = 60
 DynamicRespawn.PlayersThreshold = 4
 DynamicRespawn.PlayersMaxLevelDiff = 5
 
+###################################################################################################
+# OPTIONS OF THE TORTOISE SERVER
+#
+#    Spells.CCDelay
+#        Milliseconds before a crowd control spell lands on a player; also the delay of a charge.
+#        Default: 200
+#
+#    MailMaxPerHour
+#    Account.HighLevelCharacter
+#        Mails an account may send per hour. Accounts with a character of Account.HighLevelCharacter
+#        or higher are exempt from this and from Chat.MinLevel.
+#        Default: 3, 30
+#
+#    Chat.MinLevel
+#        Level needed to talk (party chat and addon messages are free).
+#        Default: 5
+#
+#    WhisperTargets.MaxTargets
+#    WhisperTargets.BypassLevel
+#    WhisperTargets.DecayTime
+#        How many different players an account may start whispering to, the account level that lifts
+#        the limit, and the seconds after which a target is forgotten. MaxTargets 0 = no limit.
+#        Default: 15, 40, 1800
+#
+#    PasswordChangeRewardItem
+#        Item mailed to every character of an account flagged 0x100 when it changes its password.
+#        Default: 13342
+#
+#    Transfer.MaxGold
+#    Transfer.MaxItemStack
+#        Limits applied at the first login of a character with customFlags 0x20 (transferred).
+#        Gold, and items of one kind (soulbound and account bound items are not touched).
+#        Default: 300000, 50
+#
+#    AutoRestart.MaxServerUptime
+#    AutoRestart.HourMin
+#    AutoRestart.HourMax
+#        Restart (15 minutes notice) once the uptime in seconds is exceeded and the hour is inside the
+#        window. MaxServerUptime 0 = never.
+#        Default: 259200, 4, 6
+#
+#    DynamicScaling.PopulationStart
+#        Above this many players, spawns flagged for dynamic respawn respawn faster.
+#        Default: 2500
+#
+#    GM.StartOnGMIsland
+#        New characters of GM accounts start on GM Island without starting items.
+#        Default: 1
+#
+###################################################################################################
+
+Spells.CCDelay = 200
+MailMaxPerHour = 3
+Account.HighLevelCharacter = 30
+Chat.MinLevel = 5
+WhisperTargets.MaxTargets = 15
+WhisperTargets.BypassLevel = 40
+WhisperTargets.DecayTime = 1800
+PasswordChangeRewardItem = 13342
+Transfer.MaxGold = 300000
+Transfer.MaxItemStack = 50
+AutoRestart.MaxServerUptime = 259200
+AutoRestart.HourMin = 4
+AutoRestart.HourMax = 6
+DynamicScaling.PopulationStart = 2500
+GM.StartOnGMIsland = 1
+
+###################################################################################################
+# Server tools of the Tortoise server
+#
+#    AutoPDump.MinCharLevel / AutoPDump.DeleteAfterDays / PDumpDir
+#        Characters above the level are dumped to PDumpDir at most once a week (at the character list).
+#    ItemRestoreLog.MinQuality / ItemRestoreLog.QuestItems
+#        Items logged to `character_item_logs` (.itemlog) for restores.
+#    BackupCharacterInventory
+#        Copy `character_inventory` to `character_inventory_copy` at the honor maintenance.
+#    Suspicious.*
+#        Reports to game masters who asked with .sus notify on.
+#
+###################################################################################################
+
+PDumpDir = "pdump"
+AutoPDump.MinCharLevel = 30
+AutoPDump.DeleteAfterDays = 60
+ItemRestoreLog.MinQuality = 3
+ItemRestoreLog.QuestItems = 0
+BackupCharacterInventory = 0
+Suspicious.Enable = 1
+Suspicious.Movement.Enable = 1
+Suspicious.Fishing.Enable = 1
+Suspicious.Npckilling.Enable = 1
+Suspicious.Movement.MovementSpeedThreshold = 100
+
+###################################################################################################
+# Chat spam filter (channel messages; word lists in the logon database, antispam_* tables)
+#
+#    Antispam.Enable / Antispam.BanEnable (one hour ban at DetectThreshold detections)
+#    Antispam.MaxRestrictionLevel       only characters up to this level are checked
+#    Antispam.OriginalNormalizeMask / Antispam.FullyNormalizeMask
+#    Antispam.ScoreThreshold / Antispam.ChatMask / Antispam.RepeatCount / Antispam.MessageBlockSize
+#    Antispam.UpdateTimer               (ms) history and mutes are dropped this often
+#    Antispam.FrequencyTime / Antispam.FrequencyCount
+#
+###################################################################################################
+
+Antispam.Enable = 1
+Antispam.BanEnable = 0
+Antispam.MaxRestrictionLevel = 20
+Antispam.OriginalNormalizeMask = 0
+Antispam.FullyNormalizeMask = 0
+Antispam.ScoreThreshold = 4
+Antispam.ChatMask = 0
+Antispam.DetectThreshold = 3
+Antispam.RepeatCount = 5
+Antispam.UpdateTimer = 60000
+Antispam.MessageBlockSize = 5
+Antispam.FrequencyTime = 3
+Antispam.FrequencyCount = 3
+
+###################################################################################################
+# HTTPS API for character transfers (POST /transfer/init, /transfer/proceed; header X-API-Key)
+#
+#    HttpApi.Enable / HttpApi.BindIP / HttpApi.BindPort
+#    HttpApi.TransferKey                  required; there is no built-in key
+#    Api.CertificatePath / ApiPrivateKeyPath
+#    HttpApi.TransferAccountCreatedBefore (unix time) only older accounts may transfer away
+#
+###################################################################################################
+
+HttpApi.Enable = 0
+HttpApi.BindIP = "127.0.0.1"
+HttpApi.BindPort = 50000
+HttpApi.TransferKey = ""
+Api.CertificatePath = "turtle.cer"
+ApiPrivateKeyPath = "turtle.pkey"
+HttpApi.TransferAccountCreatedBefore = 1696122966
+
+#    Scripts.HoldPlayerGoneMaxMs: longest wait of a held script for a player who is gone (ms, 0 = no cap)
+Scripts.HoldPlayerGoneMaxMs = 600000
+
+#    Account.ShowWarningAge: days an account warning is still shown to the player at login
+Account.ShowWarningAge = 3

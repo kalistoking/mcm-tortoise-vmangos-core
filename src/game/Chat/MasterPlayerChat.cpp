@@ -38,14 +38,15 @@ void MasterPlayer::UpdateSpeakTime()
 }
 
 
-void MasterPlayer::Whisper(char const* text, uint32 language, MasterPlayer* receiver)
+void MasterPlayer::Whisper(char const* text, uint32 language, MasterPlayer* receiver, bool deliver)
 {
     if (language != LANG_ADDON)                             // if not addon data
         language = LANG_UNIVERSAL;                          // whispers should always be readable
 
     WorldPacket data;
     ChatHandler::BuildChatPacket(data, CHAT_MSG_WHISPER, text, Language(language), GetChatTag(), GetObjectGuid(), GetName());
-    receiver->GetSession()->SendPacket(&data);
+    if (deliver)
+        receiver->GetSession()->SendPacket(&data);
 
     // not send confirmation for addon messages
     if (language != LANG_ADDON)

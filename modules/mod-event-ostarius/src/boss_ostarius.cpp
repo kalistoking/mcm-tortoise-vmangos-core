@@ -18,23 +18,27 @@ Player* GetNearbyEnemyPlayer(Unit* self, const float& dist)
     return self->FindNearestHostilePlayer(dist);
 }
 
-// Attempts to find randomy nearby enemy player.
-Player* GetRandomNearbyEnemyPlayer(Unit* self, const float& dist, uint8 attempt = 0)
+// A random alive, unfriendly player within dist, at least minDist2d away on the ground and in line of sight, or
+// nullptr when there is none. The draw is made among those players only, so nobody else around can make it miss.
+Player* GetRandomNearbyEnemyPlayer(Unit* self, const float& dist, float minDist2d = 0.0f)
 {
-    ++attempt;
+    std::vector<Player*> candidates;
+    for (auto const& ref : self->GetMap()->GetPlayers())
+    {
+        Player* player = ref.getSource();
+        if (!player || !player->IsInWorld() || !player->IsAlive())
+            continue;
+        if (!self->IsWithinDistInMap(player, dist) || self->IsFriendlyTo(player) || !self->IsWithinLOSInMap(player))
+            continue;
+        if (minDist2d > 0.0f && player->GetDistance2d(self) < minDist2d)
+            continue;
+        candidates.push_back(player);
+    }
 
-    if (attempt > 10)
+    if (candidates.empty())
         return nullptr;
 
-    Unit* random = self->SelectRandomUnfriendlyTarget(nullptr, dist);
-    if (!random)
-        return nullptr;
-
-    // Recurse until we select a player (missing MaNGOS func to do this...)
-    if (!random->IsPlayer())
-        return GetRandomNearbyEnemyPlayer(self, dist, attempt);
-
-    return random->ToPlayer();
+    return candidates[urand(0, uint32(candidates.size()) - 1)];
 }
 
 void DeleteObject(WorldObject* object, std::vector<ObjectGuid> &list)
@@ -47,7 +51,43 @@ void DeleteObject(WorldObject* object, std::vector<ObjectGuid> &list)
     object->DeleteLater();
 }
 
-static time_t lastOstariusSummonTime = 0;
+// The lockout lives in the pedestal bunny: Ostarius can be summoned only while the bunny lives. A summon kills it with a
+// 7-day respawn, saved in the characters DB at once, so the lockout outlives a restart; a reset respawns it.
+constexpr float PEDESTAL_BUNNY_RANGE_NEAR = 50.f;  // from the pedestal or the pedestal NPC
+constexpr float PEDESTAL_BUNNY_RANGE_FAR = 300.f;  // from the boss
+
+// The nearest bunny in any state (FindNearestCreature finds a living one or a corpse, never a despawned one).
+Creature* FindPedestalBunny(WorldObject const* source, float range)
+{
+    std::list<Creature*> bunnies;
+    source->GetCreatureListWithEntryInGrid(bunnies, NPC_PEDESTAL_BUNNY, range);
+
+    Creature* nearest = nullptr;
+    for (Creature* bunny : bunnies)
+        if (!nearest || source->GetDistance(bunny) < source->GetDistance(nearest))
+            nearest = bunny;
+
+    return nearest;
+}
+
+// Starts the lockout: the bunny dies with the given respawn delay, and its respawn time is saved now.
+void LockOstarius(Creature* bunny, uint32 respawnDelay)
+{
+    if (!bunny || !bunny->IsAlive())
+        return;
+
+    bunny->SetRespawnDelay(respawnDelay);
+    bunny->SetDeathState(JUST_DIED);
+    bunny->SaveRespawnTime();
+}
+
+// Ends the lockout: a dead bunny respawns at once (Creature::Respawn clears its saved respawn time).
+void UnlockOstarius(WorldObject const* source, float range)
+{
+    if (Creature* bunny = FindPedestalBunny(source, range))
+        if (!bunny->IsAlive())
+            bunny->Respawn();
+}
 
 struct boss_ostariusAI : public ScriptedAI
 {
@@ -138,10 +178,16 @@ struct boss_ostariusAI : public ScriptedAI
 
     void OnRemoveFromWorld() override
     {
-        if (m_creature->IsAlive())
-            lastOstariusSummonTime = 0;
-
         DespawnSummons();
+    }
+
+    void EnterEvadeMode() override
+    {
+        ScriptedAI::EnterEvadeMode();
+
+        // The encounter failed: the lockout ends. A grid going idle evades a corpse too, and a kill keeps the lockout.
+        if (me->IsAlive())
+            UnlockOstarius(me, PEDESTAL_BUNNY_RANGE_FAR);
     }
 
     void JustRespawned() override
@@ -230,9 +276,12 @@ struct boss_ostariusAI : public ScriptedAI
         PlaySound(me, SOUND_DEATH, true);
         me->MonsterSendTextToZone(DEATH_TEXT, CHAT_MSG_MONSTER_YELL);
 
-        // Kill pedestal bunny. Acts as a respawn timer for boss (when can be summoned again).
-        if (Creature* bunny = me->FindNearestCreature(NPC_PEDESTAL_BUNNY, 300.f, true))
-            bunny->SetDeathState(JUST_DIED);
+        // The summon killed the bunny already; one alive again (a GM reset) dies with its spawn's own respawn delay.
+        if (Creature* bunny = me->FindNearestCreature(NPC_PEDESTAL_BUNNY, PEDESTAL_BUNNY_RANGE_FAR, true))
+        {
+            CreatureData const* data = bunny->GetCreatureData();
+            LockOstarius(bunny, data ? data->GetRandomRespawnTime() : bunny->GetRespawnDelay());
+        }
     }
 
     void MakeNormal()
@@ -483,7 +532,8 @@ struct boss_ostariusAI : public ScriptedAI
         // Stomp and Earthquake every 10% HP loss.
         if (m_lastHealthPercent - me->GetHealthPercent() >= 10.f)
         {
-            if (DoCastSpellIfCan(me->GetVictim(), SPELL_STOMP) == CAST_OK)
+            // Triggered: the first step comes while the boss still carries its stun flag until the unroot.
+            if (DoCastSpellIfCan(me->GetVictim(), SPELL_STOMP, CF_TRIGGERED) == CAST_OK)
             {
                 DoCast(me, SPELL_EARTHQUAKE, true);
                 m_lastHealthPercent = me->GetHealthPercent();
@@ -502,22 +552,11 @@ struct boss_ostariusAI : public ScriptedAI
         // Chain Lighting a far away target, but within their casting range.
         if (m_chainLightningTimer < diff)
         {
-            // WTB built-in functions for this :sob:. MaNGOS is lacking them... Messy, but oh well.
-            for (uint8 i = 0; i < 20; ++i)
-            {
-                if (Player* target = GetRandomNearbyEnemyPlayer(me, 30.f))
-                {
-                    // Target must be more than 15yrds away (we ideally want to target a caster).
-                    if (target->GetDistance2d(me) < 15.0f)
-                        continue;
+            // Target must be more than 15yrds away (we ideally want to target a caster).
+            if (Player* target = GetRandomNearbyEnemyPlayer(me, 30.f, 15.0f))
+                DoCast(target, SPELL_CHAIN_LIGHTNING, true);
 
-                    DoCast(target, SPELL_CHAIN_LIGHTNING, true);
-
-                    break;
-                }
-            }
-
-            // Reset timer even if our 20-attempt search fails.
+            // Reset timer even if no player is in reach.
             // Static so players can learn to avoid.
             m_chainLightningTimer = 15000;
         }
@@ -760,6 +799,7 @@ struct mob_uldum_sentryAI : public ScriptedAI
     uint32 AoE_Timer{};
     uint32 Breath_Timer{};
     bool canBreath{};
+    bool teleportVisualDone{};
 
     void SetDefaults()
     {
@@ -773,7 +813,6 @@ struct mob_uldum_sentryAI : public ScriptedAI
         me->ForceValuesUpdateAtIndex(UNIT_FIELD_BOUNDINGRADIUS);
 
         me->AddAura(SPELL_ROOT_FOREVER); // core support for NPC rooting broken?
-        DoCast(me, SPELL_TELEPORT_VISUAL);
 
         AoE_Timer = urand(0, 8000);
         Breath_Timer = 0;
@@ -793,6 +832,14 @@ struct mob_uldum_sentryAI : public ScriptedAI
 
     void UpdateAI(const uint32 diff) override
     {
+        // The AI is built before the summon is added to the map, so the arrival visual waits for the first update.
+        // Triggered: the sentry's own stun flag would refuse it otherwise.
+        if (!teleportVisualDone)
+        {
+            DoCast(me, SPELL_TELEPORT_VISUAL, true);
+            teleportVisualDone = true;
+        }
+
         if (AoE_Timer < diff)
         {
             if (Unit* randomTarget = GetRandomNearbyEnemyPlayer(me, 200.f))
@@ -979,7 +1026,7 @@ struct npc_uldum_pedestalAI : public ScriptedAI
                     me->MonsterSay(PED_TEXT_2);
                     PlaySound(me, SOUND_PED_TEXT_2);
                     m_events.ScheduleEvent(PEDESTAL_EVENT_INTRO_3, Seconds(6));
-                    DoCast(nullptr, 25425, true);
+                    DoCastSpellIfCan(m_creature, 25425, CF_TRIGGERED);
                     break;
                 }
                 case PEDESTAL_EVENT_INTRO_3:
@@ -1017,7 +1064,7 @@ struct npc_uldum_pedestalAI : public ScriptedAI
                     else
                     {
                         TogglePedestal();
-                        lastOstariusSummonTime = 0;
+                        UnlockOstarius(me, PEDESTAL_BUNNY_RANGE_NEAR);
                     }
 
                     me->DespawnOrUnsummon();
@@ -1069,6 +1116,19 @@ constexpr auto QUEST_GATES_OF_ULDUM_A = 40106;
 constexpr auto QUEST_ULDUM_AWAITS_H = 40114;
 constexpr auto OSTARIUS_ENTRY = 80935;
 
+// An encounter runs: Ostarius lives near the pedestal, or a pedestal NPC has started its intro.
+bool IsOstariusInProgress(GameObject const* pGo)
+{
+    if (pGo->FindNearestCreature(OSTARIUS_ENTRY, 150.f, true))
+        return true;
+
+    if (Creature* pedestalNpc = pGo->FindNearestCreature(80970, 150.f, true))
+        if (auto pedestalAI = dynamic_cast<npc_uldum_pedestalAI*>(pedestalNpc->AI()))
+            return pedestalAI->IsStarted();
+
+    return false;
+}
+
 bool GossipHelloGO_pedestal_of_uldum(Player* player, GameObject* pGo)
 {
     bool showQuestMenu = false;
@@ -1095,20 +1155,15 @@ bool GossipHelloGO_pedestal_of_uldum(Player* player, GameObject* pGo)
     }
 
 
-    // Pedestal bunny is killed when Ostarius dies and has a 7-day respawn timer. Acts as an easy
-    // way to control when the boss is eligible to be spawned again.
+    // The pedestal bunny is the lockout: killed with a 7-day respawn when the encounter starts, respawned by a reset.
 
-    auto ostarius = pGo->FindNearestCreature(OSTARIUS_ENTRY, 150.f, true);
-    auto pedestalNpc = pGo->FindNearestCreature(80970, 150.f, true);
-
-    bool isInProgress = ostarius || (pedestalNpc && dynamic_cast<npc_uldum_pedestalAI*>(pedestalNpc->AI())
-        && dynamic_cast<npc_uldum_pedestalAI*>(pedestalNpc->AI())->IsStarted());
+    bool isInProgress = IsOstariusInProgress(pGo);
 
     //check if we already have an active event..
     if ((player->GetQuestStatus(QUEST_GATES_OF_ULDUM_A) == QUEST_STATUS_COMPLETE || player->GetQuestStatus(QUEST_ULDUM_AWAITS_H) == QUEST_STATUS_COMPLETE) &&
         player->GetGroup() && player->GetGroup()->GetMembersCount() >= 20)
     {
-        if (pGo->FindNearestCreature(PEDESTAL_BUNNY, 10.f, true) && !isInProgress && ((lastOstariusSummonTime + 7 * DAY) < sWorld.GetGameTime()))
+        if (pGo->FindNearestCreature(PEDESTAL_BUNNY, 10.f, true) && !isInProgress)
             player->PrepareQuestMenu(pGo->GetObjectGuid());
         else
             player->ADD_GOSSIP_ITEM(GOSSIP_ICON_INTERACT_1, "<Pedestal is regaining energy...>", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF + 1);
@@ -1126,7 +1181,7 @@ bool GossipSelectGO_pedestal_of_uldum(Player* player, GameObject* pGo, uint32 ui
         {
             if (player->IsGameMaster())
             {
-                lastOstariusSummonTime = 0;
+                UnlockOstarius(pGo, PEDESTAL_BUNNY_RANGE_NEAR);
                 player->GetSession()->SendNotification("Ostarius cooldown has been reset.");
             }
             else
@@ -1170,7 +1225,11 @@ bool QuestAcceptGO_pedestal_of_uldum(Player* player, GameObject* pGo, const Ques
         else
             second_item_added = true;
 
-        if (!first_item_added || !second_item_added || ((lastOstariusSummonTime + 7 * DAY) > sWorld.GetGameTime()))
+        // Refused while the lockout runs (the bunny dead) or an encounter is still in progress (an evaded Ostarius stands
+        // until his despawn, the bunny already alive again).
+        Creature* bunny = pGo->FindNearestCreature(PEDESTAL_BUNNY, 10.f, true);
+
+        if (!first_item_added || !second_item_added || !bunny || IsOstariusInProgress(pGo))
         {
             player->RemoveQuest(40107);
             player->RemoveQuest(40115);
@@ -1183,7 +1242,7 @@ bool QuestAcceptGO_pedestal_of_uldum(Player* player, GameObject* pGo, const Ques
         // Summon pedestal NPC to start encounter RP phase.
         if (Creature* c = pGo->SummonCreature(80970, -9619.19f, -2815.02f, 10.8949f, 2.23f, TEMPSUMMON_TIMED_COMBAT_OR_DEAD_DESPAWN, 120000))
         {
-            lastOstariusSummonTime = sWorld.GetGameTime();
+            LockOstarius(bunny, 7 * DAY);
 
             if (auto pedestalAI = dynamic_cast<npc_uldum_pedestalAI*>(c->AI()))
                 pedestalAI->Start();

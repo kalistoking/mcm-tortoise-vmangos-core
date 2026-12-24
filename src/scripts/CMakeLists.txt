@@ -232,6 +232,7 @@ set (SCRIPTS_SRCS
     spells/spell_warlock.cpp
     spells/spell_warrior.cpp
     world/areatrigger_scripts.cpp
+    world/easter_egg.cpp
     world/elemental_invasions.cpp
     world/fireworks_show.cpp
     world/go_scripts.cpp

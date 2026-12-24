@@ -19,6 +19,7 @@
 
 #include "DBCStores.h"
 #include "Log.h"
+#include "Database/DatabaseEnv.h"
 #include "ProgressBar.h"
 #include "SharedDefines.h"
 #include "ObjectGuid.h"
@@ -369,6 +370,39 @@ void LoadDBCStores(std::string const& dataPath)
     for (uint32 i = 1; i < sTaxiPathNodeStore.GetNumRows(); ++i)
         if (TaxiPathNodeEntry const* entry = sTaxiPathNodeStore.LookupEntry(i))
             sTaxiPathNodesByPath[entry->path].set(entry->index, entry);
+
+    // world `taxipathnode` rows replace or add single nodes of the client paths; the lowest id wins a slot
+    static std::map<std::pair<uint32, uint32>, TaxiPathNodeEntry> taxiNodeOverrides;
+    if (std::unique_ptr<QueryResult> nodeResult = WorldDatabase.Query("SELECT `id`, `pathId`, `nodeIndex`, `mapId`, `x`, `y`, `z`, `flags`, `delay` FROM `taxipathnode` ORDER BY `id`"))
+    {
+        do
+        {
+            Field* fields = nodeResult->Fetch();
+            TaxiPathNodeEntry entry{};
+            entry.path = fields[1].GetUInt32();
+            entry.index = fields[2].GetUInt32();
+            entry.mapid = fields[3].GetUInt32();
+            entry.x = fields[4].GetFloat();
+            entry.y = fields[5].GetFloat();
+            entry.z = fields[6].GetFloat();
+            entry.actionFlag = fields[7].GetUInt32();
+            entry.delay = fields[8].GetUInt32();
+            if (!entry.path || !sTaxiPathStore.LookupEntry(entry.path) || entry.index == uint32(-1))
+            {
+                sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `taxipathnode`: row %u has invalid path %u or node index %u, skipped", fields[0].GetUInt32(), entry.path, entry.index);
+                continue;
+            }
+
+            auto const slot = taxiNodeOverrides.emplace(std::make_pair(entry.path, entry.index), entry);
+            if (!slot.second)
+                continue;
+
+            TaxiPathNodeList& path = sTaxiPathNodesByPath[entry.path];
+            if (path.size() <= entry.index)
+                path.resize(entry.index + 1);
+            path.set(entry.index, &slot.first->second);
+        } while (nodeResult->NextRow());
+    }
 
     // Initialize global taxinodes mask
     // include existing nodes that have at least single not spell base (scripted) path

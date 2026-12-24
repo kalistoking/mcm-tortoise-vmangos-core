@@ -11,24 +11,7 @@ namespace mod_gilneas_city
 
 struct instance_gilneas_city : public ScriptedInstance
 {
-    explicit instance_gilneas_city(Map* p_Map) : ScriptedInstance(p_Map)
-    {
-        Initialize();
-    };
-
-    uint64 m_uiCeliaGUID;
-    uint64 m_uiLordMortimerGUID;
-    uint64 m_uiHarlowFamilyChestGUID;
-
-    std::vector<Player*> randomPlayers;
-
-    void Initialize()
-    {
-		randomPlayers.clear();
-        m_uiCeliaGUID = 0;
-        m_uiLordMortimerGUID = 0;
-        m_uiHarlowFamilyChestGUID = 0;
-	}
+    explicit instance_gilneas_city(Map* p_Map) : ScriptedInstance(p_Map) {}
 
     void OnPlayerEnter(Player* pPlayer)
     {
@@ -40,9 +23,6 @@ struct instance_gilneas_city : public ScriptedInstance
 
     void OnCreatureEnterCombat(Creature* pCreature) override
     {
-        if (pCreature->IsAlive() && !pCreature->IsInCombat())
-            pCreature->SetInCombatWithZone();
-
         switch (pCreature->GetEntry())
         {
         case NPC_MATTHIAS_HOLTZ:
@@ -97,77 +77,10 @@ struct instance_gilneas_city : public ScriptedInstance
             pCreature->MonsterYell("It... it was pointless after all... This cannot be the way I fall...");
             break;
         case NPC_CELIA_HARLOW:
-            DoRespawnGameObject(m_uiHarlowFamilyChestGUID, HOUR * IN_MILLISECONDS);
             pCreature->PlayDirectSound(60399);
             pCreature->MonsterYell("All of our progress, our influence... What a pointless end...");
             break;
         }
-    }
-
-    void OnCreatureCreate(Creature* pCreature)
-    {
-        switch (pCreature->GetEntry())
-        {
-            case NPC_CELIA_HARLOW:
-			    m_uiCeliaGUID = pCreature->GetGUID();
-			    break;
-            case NPC_LORD_MORTIMER:
-                m_uiLordMortimerGUID = pCreature->GetGUID();
-                break;
-        }
-    }
-
-    uint64 GetData64(uint32 uiType)
-    {
-        switch (uiType)
-        {
-            case DATA_CELIA:
-                return m_uiCeliaGUID;
-            case DATA_LORD_MORTIMER:
-                return m_uiLordMortimerGUID;
-            default:
-                return 0;
-        }
-    }
-
-    void OnObjectCreate(GameObject* pGo)
-    {
-        switch (pGo->GetEntry())
-        {
-			case GO_HARLOW_FAMILY_CHEST:
-				m_uiHarlowFamilyChestGUID = pGo->GetGUID();
-				break;
-		}
-	}
-
-    std::vector<Player*> GetRandomPlayers(int8 count)
-    {
-        Map::PlayerList const& playerList = GetMap()->GetPlayers();
-        randomPlayers.clear();
-        if (!playerList.isEmpty())
-        {
-            for (const auto& itr : playerList)
-            {
-                if (Player* pPlayer = itr.getSource())
-                {
-                    randomPlayers.push_back(pPlayer);
-                }
-            }
-        }
-
-        auto seed = std::chrono::system_clock::now().time_since_epoch().count();
-        std::shuffle(randomPlayers.begin(), randomPlayers.end(), std::default_random_engine(seed));
-
-        if (randomPlayers.size() < count)
-        {
-            randomPlayers.resize(randomPlayers.size());
-        }
-        else
-        {
-            randomPlayers.resize(count);
-        }
-
-        return randomPlayers;
     }
 };
 

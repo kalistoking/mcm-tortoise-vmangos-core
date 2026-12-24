@@ -30,7 +30,11 @@ void npc_reginald_windsorAI::ResetCreature()
     m_squireRoweGuid.Clear();
 
     m_uiDespawnTimer = 5 * MINUTE * IN_MILLISECONDS;
-    Timer = 3000;
+    Timer = 0;
+    UnmountTimer = 0;
+    SaluteTimer = 0;
+    GreetTimer = 0;
+    m_bFlagsTaken = false;
     Tick = 0;
     playerGUID = 0;
     GreetPlayer = false;
@@ -59,8 +63,73 @@ void npc_reginald_windsorAI::ResetCreature()
 
 void npc_reginald_windsorAI::JustDied(Unit* /*pKiller*/)
 {
+    UndoScene();
     PokeRowe();
     m_creature->DespawnOrUnsummon(7 * MINUTE * IN_MILLISECONDS);
+}
+
+// What a scene broken before its end leaves behind: Bolvar's and Katrana's flags (taken at tick 50,
+// given back at tick 76) and Marcus at the gate (moved at tick 2, respawned at tick 29).
+void npc_reginald_windsorAI::UndoScene()
+{
+    if (m_bFlagsTaken)
+    {
+        if (Creature* Bolvar = m_creature->FindNearestCreature(NPC_BOLVAR_FORDRAGON, 150.0f))
+            Bolvar->SetUInt32Value(UNIT_NPC_FLAGS, Bolvar->GetCreatureInfo()->npc_flags);
+        if (Creature* Katrana = m_creature->FindNearestCreature(NPC_KATRANA_PRESTOR, 150.0f))
+            Katrana->SetUInt32Value(UNIT_NPC_FLAGS, Katrana->GetCreatureInfo()->npc_flags);
+        m_bFlagsTaken = false;
+    }
+
+    if (Tick >= 3 && Tick <= 29)
+    {
+        if (Creature* General = m_creature->FindNearestCreature(NPC_MARCUS_JONATHAN, 150.0f))
+        {
+            General->ForcedDespawn();
+            General->Respawn();
+        }
+    }
+}
+
+// Bolvar died in the fight: the elite guards turn back, Bolvar respawns, Anduin walks home,
+// and Windsor leaves without the credit.
+void npc_reginald_windsorAI::FailScene()
+{
+    for (uint64 guid : DragsGUIDs)
+    {
+        if (!guid)
+            break;
+        if (Creature* crea = m_creature->GetMap()->GetCreature(guid))
+        {
+            if (crea->IsAlive() && crea->GetEntry() == NPC_ONYXIA_ELITE_GUARD)
+            {
+                crea->UpdateEntry(NPC_STORMWIND_ROYAL_GUARD);
+                crea->AIM_Initialize();
+                crea->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
+                if (crea->AI())
+                    crea->AI()->EnterEvadeMode();
+            }
+        }
+    }
+
+    if (Creature* Bolvar = m_creature->FindNearestCreature(NPC_BOLVAR_FORDRAGON, 150.0f, false))
+        Bolvar->Respawn();
+
+    if (Creature* Anduin = m_creature->FindNearestCreature(NPC_ANDUIN_WRYNN, 150.0f))
+    {
+        float X = 0.0f;
+        float Y = 0.0f;
+        float Z = 0.0f;
+        float orientation = 0.0f;
+        Anduin->GetRespawnCoord(X, Y, Z, &orientation);
+        Anduin->GetMotionMaster()->MovePoint(0, X, Y, Z, MOVE_NONE, 0, orientation);
+    }
+
+    PhaseFinale = false;
+    BeginQuest = false;
+    UndoScene();
+    PokeRowe();
+    m_creature->DespawnOrUnsummon();
 }
 
 void npc_reginald_windsorAI::PokeRowe()
@@ -70,7 +139,7 @@ void npc_reginald_windsorAI::PokeRowe()
         // let Squire Rowe know he can allow players to proceed with quest now
         if (auto pRowe = m_creature->GetMap()->GetCreature(m_squireRoweGuid))
         {
-            if (auto pRoweAI = static_cast<npc_squire_roweAI*>(pRowe->AI()))
+            if (auto pRoweAI = dynamic_cast<npc_squire_roweAI*>(pRowe->AI()))
             {
                 pRoweAI->ResetCreature();
                 m_bRoweKnows = true;
@@ -87,8 +156,11 @@ void npc_reginald_windsorAI::CompleteQuest()
         {
             for (GroupReference* pRef = jGroup->GetFirstMember(); pRef != nullptr; pRef = pRef->next())
             {
-                if (pRef->getSource()->GetQuestStatus(QUEST_THE_GREAT_MASQUERADE) == QUEST_STATUS_INCOMPLETE)
-                    pRef->getSource()->CompleteQuest(QUEST_THE_GREAT_MASQUERADE);
+                Player* pMember = pRef->getSource();
+                if (!pMember || !pMember->IsAtGroupRewardDistance(m_creature))
+                    continue;
+                if (pMember->GetQuestStatus(QUEST_THE_GREAT_MASQUERADE) == QUEST_STATUS_INCOMPLETE)
+                    pMember->CompleteQuest(QUEST_THE_GREAT_MASQUERADE);
             }
         }
         else
@@ -135,11 +207,25 @@ void npc_reginald_windsorAI::EndScene()
 
 void npc_reginald_windsorAI::UpdateAI_corpse(uint32 const uiDiff)
 {
-    if (!PhaseFinale)
+    if (!PhaseFinale && !TheEnd)
         return;
+
+    if (!PhaseFinale)
+    {
+        // the first pass ran: only Rowe's poke is left
+        if (FinalTimer < uiDiff)
+        {
+            PokeRowe();
+            TheEnd = false;
+        }
+        else
+            FinalTimer -= uiDiff;
+        return;
+    }
 
     if (FinalTimer < uiDiff)
     {
+        PhaseFinale = false;
         float X = 0.0f;
         float Y = 0.0f;
         float Z = 0.0f;
@@ -166,15 +252,6 @@ void npc_reginald_windsorAI::UpdateAI_corpse(uint32 const uiDiff)
     }
     else
         FinalTimer -= uiDiff;
-
-    if (TheEnd)
-    {
-        if (FinalTimer < uiDiff)
-        {
-            PokeRowe();
-            TheEnd = false;
-        }
-    }
 }
 
 uint32 GetRandomGuardText()
@@ -239,14 +316,18 @@ void npc_reginald_windsorAI::SpellHit(SpellCaster* /*pCaster*/, SpellEntry const
 
 void npc_reginald_windsorAI::UpdateAI(uint32 const uiDiff)
 {
-    // in case of idle / afk players
-    if (m_uiDespawnTimer < uiDiff)
+    // in case of idle / afk players; never in the fight
+    if (!PhaseFinale)
     {
-        PokeRowe();
-        m_creature->DespawnOrUnsummon();
+        if (m_uiDespawnTimer < uiDiff)
+        {
+            UndoScene();
+            PokeRowe();
+            m_creature->DespawnOrUnsummon();
+        }
+        else
+            m_uiDespawnTimer -= uiDiff;
     }
-    else
-        m_uiDespawnTimer -= uiDiff;
 
     for (int i = 0; i < 6; i++)
     {
@@ -267,9 +348,10 @@ void npc_reginald_windsorAI::UpdateAI(uint32 const uiDiff)
         }
     }
 
+    // the arrival: each step has its own timer (the unmount 2 s, the salute 5 s after it, the greet 2 s after that)
     if (unmountReginald)
     {
-        if (Timer <= uiDiff) {
+        if (UnmountTimer <= uiDiff) {
             unmountReginald = false;
             if (Creature* pMercutio = m_creature->FindNearestCreature(NPC_MERCUTIO, 10.0f))
             {
@@ -277,36 +359,35 @@ void npc_reginald_windsorAI::UpdateAI(uint32 const uiDiff)
                 pMercutio->GetMotionMaster()->MovePoint(MERCUTIO_END_POINT, -9148.395508f, 371.322174f, 90.543655f);
             }
             GreetPlayer = true;
-            Timer = 5000;
+            SaluteTimer = 5000;
         } else
-            Timer -= uiDiff;
+            UnmountTimer -= uiDiff;
     }
 
-    if (Begin)
+    // GreetPlayer is set only after the arrival point was reached (MovementInform), so the salute needs no distance test:
+    // the pathed move to wp0 may end a few yards off it, on a lower floor
+    if (Begin && GreetPlayer)
     {
-        if (m_creature->GetDistance2d(WindsorWaypoints[0].x, WindsorWaypoints[0].y) < 2.0f)
+        if (SaluteTimer <= uiDiff)
         {
-            if (Timer <= uiDiff)
-            {
-                Begin = false;
-                m_creature->SetWalk(true);
-                m_creature->SetSpeedRate(MOVE_WALK, 1.0f);
+            Begin = false;
+            m_creature->SetWalk(true);
+            m_creature->SetSpeedRate(MOVE_WALK, 1.0f);
 
-                if (Creature* pRowe = m_creature->FindNearestCreature(NPC_ROWE, 50.0f))
-                    pRowe->HandleEmote(EMOTE_ONESHOT_SALUTE);
+            if (Creature* pRowe = m_creature->FindNearestCreature(NPC_ROWE, 50.0f))
+                pRowe->HandleEmote(EMOTE_ONESHOT_SALUTE);
 
-                Timer = 2000;
-            }
-            else
-                Timer -= uiDiff;
+            GreetTimer = 2000;
         }
+        else
+            SaluteTimer -= uiDiff;
     }
 
     if (!BeginQuest)
     {
-        if (GreetPlayer)
+        if (GreetPlayer && !Begin)
         {
-            if (Timer <= uiDiff)
+            if (GreetTimer <= uiDiff)
             {
                 Player* pPlayer = GetPlayer();
                 if (pPlayer)
@@ -318,7 +399,7 @@ void npc_reginald_windsorAI::UpdateAI(uint32 const uiDiff)
                 GreetPlayer = false;
             }
             else
-                Timer -= uiDiff;
+                GreetTimer -= uiDiff;
         }
         return;
     }
@@ -510,6 +591,7 @@ void npc_reginald_windsorAI::UpdateAI(uint32 const uiDiff)
                 Bolvar->RemoveFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER | UNIT_NPC_FLAG_GOSSIP);
             if (Creature* Onyxia = m_creature->FindNearestCreature(NPC_KATRANA_PRESTOR, 150.0f))
                 Onyxia->RemoveFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER | UNIT_NPC_FLAG_GOSSIP);
+            m_bFlagsTaken = true;
             Timer = 4000;
             break;
         case 51:
@@ -617,6 +699,10 @@ void npc_reginald_windsorAI::UpdateAI(uint32 const uiDiff)
                 GetCreatureListWithEntryInGrid(DragListe, Onyxia, NPC_STORMWIND_ROYAL_GUARD, 25.0f);
                 for (const auto& itr : DragListe)
                 {
+                    if (!itr->IsAlive())
+                        continue;
+                    if (Var >= 10)
+                        break;
                     DragsGUIDs[Var] = itr->GetGUID();
                     itr->UpdateEntry(NPC_ONYXIA_ELITE_GUARD);
                     itr->AIM_Initialize();
@@ -646,8 +732,7 @@ void npc_reginald_windsorAI::UpdateAI(uint32 const uiDiff)
                 if (Creature* Bolvar = m_creature->FindNearestCreature(NPC_BOLVAR_FORDRAGON, 150.0f))
                 {
                     Bolvar->SetFactionTemporary(FACTION_BOLVAR_COMBAT, TEMPFACTION_RESTORE_COMBAT_STOP);
-                    int Var = 0;
-                    while (DragsGUIDs[Var] && Var < 9)
+                    for (int Var = 0; Var < 10 && DragsGUIDs[Var]; ++Var)
                     {
                         if (Creature* crea = me->GetMap()->GetCreature(DragsGUIDs[Var]))
                         {
@@ -658,7 +743,6 @@ void npc_reginald_windsorAI::UpdateAI(uint32 const uiDiff)
                             Bolvar->SetInCombatWith(crea);
                             crea->SetInCombatWith(Bolvar);
                         }
-                        Var++;
                     }
                 }
             }
@@ -694,9 +778,10 @@ void npc_reginald_windsorAI::UpdateAI(uint32 const uiDiff)
 
                 DoScriptText(SAY_BOLVAR5, Bolvar);
                 Bolvar->SetWalk(true);
-                Bolvar->SetFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER);
+                Bolvar->SetUInt32Value(UNIT_NPC_FLAGS, Bolvar->GetCreatureInfo()->npc_flags);
                 Bolvar->SetStandState(UNIT_STAND_STATE_KNEEL);
             }
+            m_bFlagsTaken = false;
             Timer = 1000;
             break;
         case 77:
@@ -760,6 +845,11 @@ void npc_reginald_windsorAI::UpdateAI(uint32 const uiDiff)
                     }
                 }
             }
+            else
+            {
+                FailScene();
+                return;
+            }
         }
         Tick++;
     }
@@ -784,7 +874,7 @@ void npc_reginald_windsorAI::MovementInform(uint32 uiType, uint32 uiPointId)
         }
 
         unmountReginald = true;
-        Timer = 2000;
+        UnmountTimer = 2000;
         return;
     }
 }
@@ -808,7 +898,7 @@ bool QuestAccept_npc_reginald_windsor(Player* pPlayer, Creature* pCreature, Ques
 
 bool GossipHello_npc_reginald_windsor(Player* pPlayer, Creature* pCreature)
 {
-    if (auto pWindsorEventAI = static_cast<npc_reginald_windsorAI*>(pCreature->AI()))
+    if (auto pWindsorEventAI = dynamic_cast<npc_reginald_windsorAI*>(pCreature->AI()))
     {
         if (pPlayer == pWindsorEventAI->GetPlayer() && pWindsorEventAI->QuestAccepted)
             pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, 8256, GOSSIP_SENDER_MAIN, GOSSIP_ACTION_INFO_DEF);
@@ -825,11 +915,16 @@ bool GossipSelect_npc_reginald_windsor(Player* pPlayer, Creature* pCreature, uin
     switch (uiAction)
     {
     case GOSSIP_ACTION_INFO_DEF:
-        if (auto pWindsorEventAI = static_cast<npc_reginald_windsorAI*>(pCreature->AI()))
+        if (auto pWindsorEventAI = dynamic_cast<npc_reginald_windsorAI*>(pCreature->AI()))
         {
-            pWindsorEventAI->BeginQuest = true;
-            DoScriptText(SAY_WINDSOR12, pCreature);
-            pCreature->SetUInt32Value(UNIT_NPC_FLAGS, 0);
+            // only the escort's player, and only while Windsor waits for the word
+            if (pPlayer == pWindsorEventAI->GetPlayer() && pWindsorEventAI->QuestAccepted && !pWindsorEventAI->BeginQuest)
+            {
+                pWindsorEventAI->BeginQuest = true;
+                pWindsorEventAI->m_uiDespawnTimer = 30 * MINUTE * IN_MILLISECONDS;
+                DoScriptText(SAY_WINDSOR12, pCreature);
+                pCreature->SetUInt32Value(UNIT_NPC_FLAGS, 0);
+            }
         }
         pPlayer->CLOSE_GOSSIP_MENU();
         break;
@@ -900,7 +995,7 @@ void npc_squire_roweAI::UpdateAI(uint32 const uiDiff)
                 ++m_uiStep;
                 break;
             case 2:
-                m_creature->SummonGameObject(GO_FLARE_OF_JUSTICE, -9095.839844f, 411.178986f, 92.244499f, 2.303830f, 0.0f, 0.0f, 0.913545f, 0.406738f, 10 * IN_MILLISECONDS);
+                m_creature->SummonGameObject(GO_FLARE_OF_JUSTICE, -9095.839844f, 411.178986f, 92.244499f, 2.303830f, 0.0f, 0.0f, 0.913545f, 0.406738f, 10); // seconds: the flare stays 10 s
                 m_creature->GetMotionMaster()->MovePoint(3, RoweWaypoints[0].x, RoweWaypoints[0].y, RoweWaypoints[0].z);
                 m_uiTimer = 1500;
                 ++m_uiStep;
@@ -912,7 +1007,7 @@ void npc_squire_roweAI::UpdateAI(uint32 const uiDiff)
                     WindsorSummon.z,
                     WindsorSummon.o, TEMPSUMMON_MANUAL_DESPAWN, 1.5 * HOUR * IN_MILLISECONDS, true))
                 {
-                    auto pWindsorAI = static_cast<npc_reginald_windsorAI*>(pWindsor->AI());
+                    auto pWindsorAI = dynamic_cast<npc_reginald_windsorAI*>(pWindsor->AI());
 
                     if (pWindsorAI)
                     {
@@ -926,7 +1021,9 @@ void npc_squire_roweAI::UpdateAI(uint32 const uiDiff)
                     pWindsor->Mount(MOUNT_WINDSOR);
                     pWindsor->SetWalk(false);
                     pWindsor->SetSpeedRate(MOVE_RUN, 1.0f);
-                    pWindsor->GetMotionMaster()->MovePoint(REGINALD_WINDSOR_END_POINT, WindsorWaypoints[0].x, WindsorWaypoints[0].y, WindsorWaypoints[0].z, MOVE_PATHFINDING);
+                    // A straight ride along the road: the navmesh has no floor on the gate's pavement, so a
+                    // pathfinding ride ends on the ground under it.
+                    pWindsor->GetMotionMaster()->MovePoint(REGINALD_WINDSOR_END_POINT, WindsorWaypoints[0].x, WindsorWaypoints[0].y, WindsorWaypoints[0].z, MOVE_NONE);
                     pWindsor->RemoveFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER);
                 }
                 ++m_uiStep;
@@ -951,7 +1048,7 @@ bool GossipHello_npc_squire_rowe(Player* pPlayer, Creature* pCreature)
     if (pPlayer->GetQuestStatus(QUEST_STORMWIND_RENDEZVOUS) == QUEST_STATUS_COMPLETE &&
         pPlayer->GetQuestStatus(QUEST_THE_GREAT_MASQUERADE) != QUEST_STATUS_COMPLETE)
     {
-        auto pSquireRoweAI = static_cast<npc_squire_roweAI*>(pCreature->AI());
+        auto pSquireRoweAI = dynamic_cast<npc_squire_roweAI*>(pCreature->AI());
 
         if (!pSquireRoweAI)
             return true;
@@ -979,12 +1076,16 @@ bool GossipSelect_npc_squire_rowe(Player* pPlayer, Creature* pCreature, uint32 /
     case GOSSIP_ACTION_INFO_DEF:
         if (pPlayer->GetQuestStatus(QUEST_STORMWIND_RENDEZVOUS) == QUEST_STATUS_COMPLETE)
         {
-            if (auto pSquireRoweAI = static_cast<npc_squire_roweAI*>(pCreature->AI()))
+            if (auto pSquireRoweAI = dynamic_cast<npc_squire_roweAI*>(pCreature->AI()))
             {
-                pSquireRoweAI->m_bEventProcessed = true;
-                pSquireRoweAI->m_playerGuid = pPlayer->GetObjectGuid();
-                pCreature->SetWalk(false);
-                pCreature->RemoveFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP);
+                // a page opened before another player's signal: no second Windsor
+                if (!pSquireRoweAI->m_bWindsorUp && !pSquireRoweAI->m_bEventProcessed)
+                {
+                    pSquireRoweAI->m_bEventProcessed = true;
+                    pSquireRoweAI->m_playerGuid = pPlayer->GetObjectGuid();
+                    pCreature->SetWalk(false);
+                    pCreature->RemoveFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP);
+                }
             }
         }
 

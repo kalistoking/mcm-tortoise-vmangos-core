@@ -125,6 +125,17 @@ namespace
         McmTw::ReportScriptBoot();
     }
 
+    // a logout inside a skill restore's delay would save the skill as lost: the player's events are dropped unrun
+    class TwPlayerScript : public PlayerScript
+    {
+    public:
+        TwPlayerScript() : PlayerScript("mod_tortoise_db_scripts_player", { PLAYERHOOK_ON_BEFORE_LOGOUT }) {}
+        void OnBeforeLogout(Player* player) override
+        {
+            McmTw::RunPendingSkillRestores(player);
+        }
+    };
+
     class TwWorldScript : public WorldScript
     {
     public:
@@ -383,4 +394,5 @@ void Addmod_tortoise_db_scriptsScripts()
 {
     RegisterExtensions();
     new TwWorldScript();
+    new TwPlayerScript();
 }

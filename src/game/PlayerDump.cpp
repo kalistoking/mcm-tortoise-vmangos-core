@@ -62,6 +62,11 @@ static DumpTable dumpTables[] =
     { "item_instance",                    DTT_ITEM       }, //                  <- item guids
     { "item_loot",                        DTT_ITEM_LOOT  }, //                  <- item guids
     { "item_text",                        DTT_ITEM_TEXT  },
+    { "character_transmogs",              DTT_CHAR_TABLE },
+    { "character_titles",                 DTT_CHAR_TABLE },
+    { "character_spell_dual_spec",        DTT_CHAR_TABLE },
+    { "character_forgotten_skills",       DTT_CHAR_TABLE },
+    { "character_variables",              DTT_CHAR_VARIABLE },
     { NULL,                               DTT_CHAR_TABLE }, // end marker
 };
 
@@ -316,6 +321,9 @@ void PlayerDumpWriter::DumpTableContent(std::string& dump, uint32 guid, char con
             fieldname = "id";
             guids = &texts;
             break;
+        case DTT_CHAR_VARIABLE:
+            fieldname = "lowGuid";
+            break;
         default:
             fieldname = "guid";
             break;
@@ -519,6 +527,7 @@ DumpReturn PlayerDumpReader::LoadDump(std::string const& file, uint32 account, s
         switch (type)
         {
             case DTT_CHAR_TABLE:
+            case DTT_CHAR_VARIABLE:
                 if (!changenth(line, 1, newguid))           // character_*.guid update
                     ROLLBACK(DUMP_FILE_BROKEN);
                 break;

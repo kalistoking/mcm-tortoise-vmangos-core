@@ -27,6 +27,8 @@
 #include "World.h"
 #include "ObjectMgr.h"
 #include "Player.h"
+#include "Creature.h"
+#include "GameObject.h"
 #include "GossipDef.h"
 #include "QuestDef.h"
 #include "ObjectAccessor.h"
@@ -497,17 +499,20 @@ uint32 WorldSession::GetDialogStatus(Player* pPlayer, Object* questgiver, uint32
 
     QuestRelationsMapBounds rbounds;                        // QuestRelations (quest-giver)
     QuestRelationsMapBounds irbounds;                       // InvolvedRelations (quest-finisher)
+    WorldObject const* pGiver = nullptr;
 
     switch (questgiver->GetTypeId())
     {
         case TYPEID_UNIT:
         {
+            pGiver = static_cast<Creature*>(questgiver);
             rbounds = sObjectMgr.GetCreatureQuestRelationsMapBounds(questgiver->GetEntry());
             irbounds = sObjectMgr.GetCreatureQuestInvolvedRelationsMapBounds(questgiver->GetEntry());
             break;
         }
         case TYPEID_GAMEOBJECT:
         {
+            pGiver = static_cast<GameObject*>(questgiver);
             rbounds = sObjectMgr.GetGOQuestRelationsMapBounds(questgiver->GetEntry());
             irbounds = sObjectMgr.GetGOQuestInvolvedRelationsMapBounds(questgiver->GetEntry());
             break;
@@ -553,6 +558,9 @@ uint32 WorldSession::GetDialogStatus(Player* pPlayer, Object* questgiver, uint32
         Quest const* pQuest = sObjectMgr.GetQuestTemplate(quest_id);
 
         if (!pQuest || !pQuest->IsActive())
+            continue;
+
+        if (!pPlayer->SatisfyQuestRelationCondition(pGiver, pGiver->GetMap(), quest_id))
             continue;
 
         QuestStatus status = pPlayer->GetQuestStatus(quest_id);

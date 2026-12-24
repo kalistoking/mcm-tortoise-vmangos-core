@@ -695,6 +695,7 @@ enum PlayerRestState
 enum CustomPlayerFlags : uint32
 {
     CUSTOM_PLAYER_FLAG_HC_SENT_INFERNO_INVITE = 0x02,
+    CUSTOM_PLAYER_FLAG_WAS_TRANSFERRED        = 0x20, // set by a transfer tool; the next login applies Transfer.*
 };
 
 struct ResurrectionData
@@ -1144,6 +1145,8 @@ class Player final: public Unit
         bool IsActiveQuest(uint32 questId) const;        // can be taken or taken
         bool IsCurrentQuest(uint32 questId, uint8 completedOrNot = 0) const;
         Quest const* GetNextQuest(ObjectGuid guid, Quest const* pQuest);
+        // quest_relation_condition: false when the starter relation carries a condition this player fails
+        bool SatisfyQuestRelationCondition(WorldObject const* pGiver, Map const* pGiverMap, uint32 questId) const;
         bool CanSeeStartQuest(Quest const* pQuest) const;
         bool CanTakeQuest(Quest const* pQuest, bool msg, bool skipStatusCheck = false) const;
         bool CanAddQuest(Quest const* pQuest, bool msg) const;
@@ -1217,6 +1220,7 @@ class Player final: public Unit
         uint32 GetTotalDeaths() const { return m_totalDeaths; }
         bool HasCustomFlag(CustomPlayerFlags flag) const { return (m_customFlags & flag) == flag; }
         void SetCustomFlag(CustomPlayerFlags flag) { m_customFlags |= flag; }
+        void RemoveCustomFlag(CustomPlayerFlags flag) { m_customFlags &= ~flag; }
         // `characters`.`extra_flags` bits a module keeps (saved with the character)
         bool HasExtraFlag(uint32 flag) const { return (m_ExtraFlags & flag) != 0; }
         void SetExtraFlag(uint32 flag, bool on) { if (on) m_ExtraFlags |= flag; else m_ExtraFlags &= ~flag; }
@@ -1548,7 +1552,6 @@ class Player final: public Unit
         bool CanDualWield() const { return m_canDualWield; }
         void SetCanDualWield(bool value) { m_canDualWield = value; }
 
-        void UpdateDamageDonePercent(uint32 school);
         void ApplyStatBuffMod(Stats stat, float val, bool apply) { ApplyModSignedFloatValue((val > 0 ? PLAYER_FIELD_POSSTAT0 + stat : PLAYER_FIELD_NEGSTAT0 + stat), val, apply); }
         void ApplyStatPercentBuffMod(Stats stat, float val, bool apply)
         {
@@ -1746,6 +1749,8 @@ class Player final: public Unit
         void UpdateArea(uint32 newArea);
         uint32 GetCachedZoneId() const { return m_zoneUpdateId; }
         uint32 GetCachedAreaId() const { return m_areaUpdateId; }
+        // Gurubashi Arena (Tortoise): the battle ring 2177, with checkOutsideArea also the arena 1741
+        bool InGurubashiArena(bool checkOutsideArea) const { return GetAreaId() == 2177 || (checkOutsideArea && GetAreaId() == 1741); }
 
         GridReference<Player>& GetGridRef() { return m_gridRef; }
         MapReference &GetMapRef() { return m_mapRef; }
@@ -2278,6 +2283,7 @@ class Player final: public Unit
 
         // todo: -maybe move UpdateDuelFlag+DuelComplete to independent DuelHandler.
         DuelInfo* m_duel;
+        bool m_disableGeneralDamage = false;                // takes no damage for 2 s after a duel (Tortoise)
         bool IsInDuelWith(Player const* player) const { return m_duel && m_duel->opponent == player && m_duel->startTime != 0; }
         void UpdateDuelFlag(time_t currTime);
         void CheckDuelDistance(time_t currTime);

@@ -262,8 +262,19 @@ float Unit::GetAttackPowerFromStrengthAndAgility(bool ranged, float strength, fl
                 val2 = level * 2.0f + strength + agility - 20.0f;
                 break;
             case CLASS_HUNTER:
+            {
                 val2 = level * 2.0f + strength + agility - 20.0f;
+
+                // Lightning Reflexes: melee attack power from agility, highest rank only
+                static constexpr std::pair<uint32, float> lightningReflexes[] =
+                    { { 19168, 0.20f }, { 19180, 0.40f }, { 19181, 0.60f }, { 24296, 0.80f }, { 24297, 1.00f } };
+                float share = 0.0f;
+                for (auto const& rank : lightningReflexes)
+                    if (rank.second > share && HasAura(rank.first))
+                        share = rank.second;
+                val2 += agility * share;
                 break;
+            }
             case CLASS_SHAMAN:
                 val2 = level * 2.0f + strength * 2.0f    - 20.0f;
                 break;
@@ -767,6 +778,10 @@ bool Creature::UpdateStats(Stats stat)
 
     SetStat(stat, int32(value));
 
+    // only a pet's health, power, armor and attack power follow its stats
+    if (!IsPet())
+        return true;
+
     switch (stat)
     {
         case STAT_STRENGTH:
@@ -861,19 +876,14 @@ void Creature::UpdateResistances(uint32 school)
 
 void Creature::UpdateArmor()
 {
-    float dynamic = GetStat(STAT_AGILITY); // 1 agility = 1 armor for creatures
-
-    m_auraModifiersGroup[UNIT_MOD_ARMOR][TOTAL_VALUE] += dynamic;
     int32 value = GetTotalResistanceValue(SPELL_SCHOOL_NORMAL);
-
     SetArmor(value);
-    m_auraModifiersGroup[UNIT_MOD_ARMOR][TOTAL_VALUE] -= dynamic;
 }
 
 void Creature::UpdateMaxHealth()
 {
     UnitMods unitMod = UNIT_MOD_HEALTH;
-    float stamina = GetStat(STAT_STAMINA) - GetCreateStat(STAT_STAMINA);
+    float stamina = IsPet() ? GetStat(STAT_STAMINA) - GetCreateStat(STAT_STAMINA) : 0.0f;
 
     float value = GetModifierValue(unitMod, BASE_VALUE);
     if (IsPet())
@@ -888,7 +898,7 @@ void Creature::UpdateMaxHealth()
 void Creature::UpdateMaxPower(Powers power)
 {
     UnitMods unitMod = UnitMods(UNIT_MOD_POWER_START + power);
-    float intellect = (power == POWER_MANA) ? GetStat(STAT_INTELLECT) - GetCreateStat(STAT_INTELLECT) : 0.0f;
+    float intellect = (power == POWER_MANA && IsPet()) ? GetStat(STAT_INTELLECT) - GetCreateStat(STAT_INTELLECT) : 0.0f;
 
     float value  = GetModifierValue(unitMod, BASE_VALUE);
     if (IsPet())
@@ -941,21 +951,6 @@ void Creature::UpdateAttackPowerAndDamage(bool ranged)
     // attack power mods are split into positive and negative field
     float attackPowerModPositive = GetAttackPowerModifierValue(unitMod, AP_MOD_POSITIVE_FLAT);
     float attackPowerModNegative = GetAttackPowerModifierValue(unitMod, AP_MOD_NEGATIVE_FLAT);
-
-    // Only apply AP bonus from stats when different than default value,
-    // as the stats are already taken into account in the base AP values.
-    if (GetCreateStat(STAT_STRENGTH) != GetStat(STAT_STRENGTH) ||
-        GetCreateStat(STAT_AGILITY) != GetStat(STAT_AGILITY))
-    {
-        float defaultAPBonus = GetAttackPowerFromStrengthAndAgility(ranged, GetCreateStat(STAT_STRENGTH), GetCreateStat(STAT_AGILITY));
-        float currentAPBonus = GetAttackPowerFromStrengthAndAgility(ranged, GetStat(STAT_STRENGTH), GetStat(STAT_AGILITY));
-
-        float modFromStats = (currentAPBonus - defaultAPBonus);
-        if (modFromStats > 0.0f)
-            attackPowerModPositive += modFromStats;
-        else
-            attackPowerModNegative += modFromStats;
-    }
 
     SetInt32Value(index, (int32)baseAttackPower);               //UNIT_FIELD_(RANGED)_ATTACK_POWER field
     SetInt16Value(index_mod, 0, (int16)attackPowerModPositive); //UNIT_FIELD_(RANGED)_ATTACK_POWER_MODS field (positive)

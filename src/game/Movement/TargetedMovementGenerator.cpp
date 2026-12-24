@@ -142,7 +142,10 @@ void ChaseMovementGenerator<T>::_setTargetLocation(T &owner)
         // off the mesh, at a wall or ledge); it then leaves the target's own position in x, y, z
         // and the chase paths there, as Tortoise does. Giving up instead kept the chaser standing
         // and its target "unreachable", so its AI stopped updating.
-        if (!i_target->GetRandomAttackPoint(&owner, x, y, z))
+        // In reach but with no line of sight: aim at the target's own side of it, not at a random one.
+        if (losChecked)
+            i_target->GetNearPoint(&owner, x, y, z, owner.GetObjectBoundingRadius(), 0.0f, i_target->GetAngle(&owner));
+        else if (!i_target->GetRandomAttackPoint(&owner, x, y, z))
             traceFog("fog_nopoint", x, y, z);
     }
     // prevent redundant micro-movement for pets, other followers.
@@ -389,6 +392,19 @@ bool ChaseMovementGenerator<T>::Update(T &owner, uint32 const&  time_diff)
             }
         }
 
+        // A melee chaser that stands in reach behind an obstacle moves again.
+        m_losRepathTimer.Update(time_diff);
+        if (m_losRepathTimer.Passed())
+        {
+            m_losRepathTimer.Reset(1000);
+            if (owner.IsCreature() && !m_fOffset && !owner.HasUnitState(UNIT_STATE_ALLOW_LOS_ATTACK) &&
+                owner.CanReachWithMeleeAutoAttack(i_target.getTarget()) && !owner.IsWithinLOSInMap(i_target.getTarget()))
+            {
+                m_bRecalculateTravel = true;
+                owner.GetMotionMaster()->SetNeedAsyncUpdate();
+            }
+        }
+
         // Mobs should chase you infinitely if you stop and wait every few seconds.
         m_leashExtensionTimer.Update(time_diff);
         if (m_leashExtensionTimer.Passed())
@@ -431,6 +447,9 @@ void ChaseMovementGenerator<T>::DoBackMovement(T &owner, Unit* target)
 
     // Don't move beyond attack range.
     if (!owner.CanReachWithMeleeAutoAttackAtPosition(target, x, y, z, 0.0f))
+        return;
+
+    if (!owner.IsWithinLOSAtPosition(x, y, z, target->GetPositionX(), target->GetPositionY(), target->GetPositionZ(), true, target->GetCollisionHeight()))
         return;
 
     m_bIsSpreading = true;

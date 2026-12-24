@@ -67,6 +67,10 @@ public:
 
     virtual void addMessage(std::string const& msg, uint32 type, PlayerPointer from, PlayerPointer to) {}
 
+    // Channel message about to be posted: false holds it back, the filter posts it itself.
+    virtual bool processMessage(std::string const& msg, uint32 language, uint32 type, PlayerPointer from, std::string const& channelName) { return true; }
+    virtual void update(uint32 diff) {}
+
     virtual bool isMuted(uint32 accountId, bool checkChatType = false, uint32 chatType = 0) const { return false; }
     virtual void mute(uint32 accountId) {}
     virtual void unmute(uint32 accountId) {}
@@ -106,7 +110,7 @@ private:
 
 public:
     // Antispam wrappers
-    AntispamInterface* GetAntispam() const { return nullptr; }
+    AntispamInterface* GetAntispam() const;
     bool CanWhisper(AccountPersistentData const& data, MasterPlayer* player) { return true; }
 
     static AnticheatManager* instance();

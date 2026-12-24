@@ -310,6 +310,7 @@ class Creature : public Unit
         CreatureDataAddon const* GetCreatureAddon() const { return m_creatureDataAddon; };
 
         static uint32 ChooseDisplayId(CreatureInfo const* cinfo, CreatureData const* data = nullptr, CreatureDataAddon const* addon = nullptr, GameEventCreatureData const* eventData = nullptr, float* scale = nullptr);
+        static float GetTemplateScale(CreatureInfo const* cinfo);
 
         std::string const& GetAIName() const;
         std::string GetScriptName() const;
@@ -330,6 +331,9 @@ class Creature : public Unit
 
         Loot loot;
         bool lootForPickPocketed;
+        uint32 m_lootIdOverride = 0;
+        uint32 m_goldMinOverride = 0;
+        uint32 m_goldMaxOverride = 0;
         bool lootForBody;
         bool lootForSkin;
         uint32 skinningForOthersTimer; // If == 0, then everyone can skin
@@ -346,6 +350,12 @@ class Creature : public Unit
         // true when the player was on the raid map when this creature died (kept in the creature's keyed store "core.players-at-death", not in a member)
         bool WasPlayerPresentAtDeath(Player const* player) const;
         void SetLootRecipient(Unit* unit);
+        // GM loot helper: this creature drops another creature's loot table and money
+        void SetLootIdOverride(uint32 lootId) { m_lootIdOverride = lootId; }
+        void SetGoldOverride(uint32 min, uint32 max) { m_goldMinOverride = min; m_goldMaxOverride = max; }
+        uint32 GetCurrentLootId() const { return m_lootIdOverride ? m_lootIdOverride : GetCreatureInfo()->loot_id; }
+        uint32 GetGoldMin() const { return m_goldMinOverride ? m_goldMinOverride : GetCreatureInfo()->gold_min; }
+        uint32 GetGoldMax() const { return m_goldMaxOverride ? m_goldMaxOverride : GetCreatureInfo()->gold_max; }
         void AllLootRemovedFromCorpse();
         Player* GetOriginalLootRecipient() const;           // ignore group changes/etc, not for looting
         bool IsTappedBy(Player const* player) const;
@@ -522,7 +532,8 @@ class Creature : public Unit
             return m_charmInfo->GetCharmSpell(pos)->GetAction();
         }
 
-        void SetCombatStartPosition(float x, float y, float z) { m_combatStartX = x; m_combatStartY = y; m_combatStartZ = z; }
+        void SetCombatStartPosition(float x, float y, float z, float o = 0.0f) { m_combatStartX = x; m_combatStartY = y; m_combatStartZ = z; m_combatStartO = o; }
+        float GetCombatStartOrientation() const { return m_combatStartO; }
         void GetCombatStartPosition(float &x, float &y, float &z) const
         { x = m_combatStartX; y = m_combatStartY; z = m_combatStartZ; }
 
@@ -761,6 +772,7 @@ class Creature : public Unit
         float m_combatStartX;
         float m_combatStartY;
         float m_combatStartZ;
+        float m_combatStartO;
 
         Position m_homePosition;
 

@@ -8,9 +8,6 @@ namespace mod_gilneas_city
 
 enum
 {
-	DATA_CELIA = 1,
-	DATA_LORD_MORTIMER = 2,
-
     NPC_MATTHIAS_HOLTZ = 61419,
     NPC_JUDGE_SUTHERLAND = 61421,
     NPC_DUSTIVAN_BLACKOWL = 61422,
@@ -29,8 +26,6 @@ enum
     SPELL_CORRUPTION = 11671,
     SPELL_HOLY_STRIKE = 2495,
     SPELL_CONSECRATION = 20924,
-
-    GO_HARLOW_FAMILY_CHEST = 2020027,
 };
 
 } // namespace mod_gilneas_city

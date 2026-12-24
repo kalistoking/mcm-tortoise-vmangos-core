@@ -558,7 +558,7 @@ SpellAuraHolder* CreateSpellAuraHolder(SpellEntry const* spellproto, Unit* targe
 void Aura::SetModifier(AuraType t, float a, uint32 pt, int32 miscValue)
 {
     m_modifier.m_auraname = t;
-    m_modifier.m_amount = a;
+    m_modifier.m_amount = std::trunc(a);           // an aura amount is a whole number
     m_modifier.m_miscvalue = miscValue;
     m_modifier.periodictime = pt;
 }
@@ -1524,7 +1524,7 @@ void Aura::TriggerSpell()
                             lRage = 100;
                         target->ModifyPower(POWER_RAGE, -lRage);
                         float FRTriggerBasePoints = lRage * LifePerRage / 10;
-                        target->CastCustomSpell(target, 22845, rand_dither(FRTriggerBasePoints), {}, {}, true, nullptr, this);
+                        target->CastCustomSpell(target, 22845, int32(FRTriggerBasePoints), {}, {}, true, nullptr, this);
                         return;
                     }
                     default:
@@ -1750,12 +1750,14 @@ void Aura::HandleAuraDummy(bool apply, bool Real)
                 {
                     case 2584:                              // Waiting to Resurrect
                     {
-                        // for cases where aura would re-apply and player is no longer in BG
-                        if (Unit* caster = GetCaster())
+                        if (Player* player = target->ToPlayer())
                         {
-                            if (Player* player = caster->ToPlayer())
-                                if (!player->InBattleGround())
-                                    player->RemoveAurasDueToSpell(2584);
+                            target->CombatStop();
+                            target->GetHostileRefManager().deleteReferences();
+
+                            // for cases where aura would re-apply and player is no longer in BG
+                            if (!player->InBattleGround() && !player->InGurubashiArena(true))
+                                player->RemoveAurasDueToSpell(2584);
                         }
                         return;
                     }
@@ -1786,12 +1788,6 @@ void Aura::HandleAuraDummy(bool apply, bool Real)
                         }
                         return;
                     }
-                    case 11920:                             // Net Guard
-                    {
-                        if (Creature* pCaster = ToCreature(GetCaster()))
-                            pCaster->GetThreatManager().modifyThreatPercent(target, -50);
-                        return;
-                    }
                     case 12623:                             // Suppression
                     {
                         if (Creature* pCreature = target->ToCreature())
@@ -1818,32 +1814,10 @@ void Aura::HandleAuraDummy(bool apply, bool Real)
                         }
                         return;
                     }
-                    case 13910: // Force Create Elemental Totem
-                    {
-                        if (Player* pPlayer = ToPlayer(target))
-                        {
-                            if (Unit* caster = GetCaster())
-                                DoScriptText(5428, caster, pPlayer);
-
-                            // Create Elemental Totem
-                            pPlayer->CastSpell(pPlayer, 13909, false);
-                        }
-                        return;
-                    }
                     case 16739: // Orb of Deception (before patch 1.7)
                     {
                         return HandleAuraTransform(apply, Real);
                     }
-                    case 21094: // Separation Anxiety (Majordomo Executus)
-                    case 23487: // Separation Anxiety (Garr)
-                    {
-                        // expected to tick with 5 sec period (tick part see in Aura::PeriodicTick)
-                        m_isPeriodic = true;
-                        m_modifier.periodictime = 5 * IN_MILLISECONDS;
-                        m_periodicTimer = m_modifier.periodictime;
-                        return;
-                    }
-                    case 21051: // Melodious Rapture Visual (DND)
                     case 21827: // Frostwolf Aura DND
                     case 21863: // Alterac Ram Aura DND
                     {
@@ -1884,12 +1858,17 @@ void Aura::HandleAuraDummy(bool apply, bool Real)
                         m_modifier.periodictime = 3000;
                         break;
                     }
-                    case 24984: // Murloc Critter Dance
-                    case 25165:
-                    {
-                        target->HandleEmoteCommand(EMOTE_STATE_DANCE);
-                        break;
-                    }
+                }
+                break;
+            }
+            case SPELLFAMILY_WARRIOR:
+            {
+                // Retaliation also sets off Die by the Sword
+                if (GetId() == 20230)
+                {
+                    Unit* caster = GetCaster();
+                    if (caster && caster->HasSpell(45584))
+                        caster->CastSpell(caster, 45589, true);
                 }
                 break;
             }
@@ -2000,11 +1979,7 @@ void Aura::HandleAuraDummy(bool apply, bool Real)
                         caster->CastSpell(target, 11828, true, caster->ToPlayer()->GetItemByGuid(GetCastItemGuid()), this);
                 break;
             case 12479:                                     // Hex of Jammal'an
-                if (Unit* caster = GetCaster())
-                {
-                    caster->CastSpell(target, 12480, true, nullptr, this);
-                    caster->CastSpell(target, 12483, true, nullptr, this);
-                }
+                target->CastSpell(target, 12480, true, nullptr, this);
                 return;
             case 12774:                                     // (DND) Belnistrasz Idol Shutdown Visual
             {
@@ -2134,8 +2109,6 @@ void Aura::HandleAuraDummy(bool apply, bool Real)
             switch (GetId())
             {
                 case 6606:                                  // Self Visual - Sleep Until Cancelled (DND)
-                case 16093:
-                case 14915:
                 {
                     if (apply)
                     {
@@ -2740,7 +2713,10 @@ void Aura::HandleAuraModShapeshift(bool apply, bool Real)
         target->RemoveSpellsCausingAura(SPELL_AURA_MOD_SHAPESHIFT, GetHolder());
 
         if (!(ssEntry->flags1 & SHAPESHIFT_FLAG_STANCE))
+        {
+            target->RemoveSpellsCausingAura(SPELL_AURA_WATER_WALK, GetHolder());
             target->RemoveAurasWithInterruptFlags(AURA_INTERRUPT_SHAPESHIFTING_CANCELS, GetId());
+        }
 
         if (PowerType != POWER_MANA)
         {
@@ -2959,11 +2935,14 @@ void Aura::HandleAuraTransform(bool apply, bool Real)
                     sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Aura::HandleAuraTransform - Unknown creature id (%d) (only need its display_id) for spell %d.", m_modifier.m_miscvalue, GetId());
                 }
                 else
-                    display_id = Creature::ChooseDisplayId(ci, nullptr, nullptr, nullptr, &mod_x);   // Will use the default display id here
+                    display_id = Creature::ChooseDisplayId(ci);   // Will use the default display id here
 
                 // creature case, need to update equipment
                 if (ci && target->IsCreature())
+                {
                     ((Creature*)target)->LoadEquipment(ci->equipment_id, true);
+                    mod_x = Creature::GetTemplateScale(ci);
+                }
             }
 
             if (display_id)
@@ -3521,6 +3500,8 @@ void Aura::HandleModCharm(bool apply, bool Real)
 
         if (Creature* pCreatureTarget = target->ToCreature())
         {
+            pCreatureTarget->SetReactState(charmInfo->GetReactState());
+
             if (pCreatureTarget->AI() && pCreatureTarget->AI()->SwitchAiAtControl())
                 pCreatureTarget->AIM_Initialize();
 
@@ -3553,6 +3534,9 @@ void Aura::HandleModCharm(bool apply, bool Real)
                 pPlayer->GetSession()->DoLootRelease(lootGuid);
 
             pPlayer->SetControlledBy(caster);
+            // Chains of Kel'Thuzad: the charmed player also uses its helpful spells
+            if (caster->IsCreature() && GetId() == 28410 && pPlayer->AI())
+                pPlayer->AI()->enablePositiveSpells = true;
         }
         target->UpdateControl();
 
@@ -3678,7 +3662,6 @@ void Aura::HandleModCharm(bool apply, bool Real)
                 caster && caster->IsValidAttackTarget(pCreatureTarget))
             {
                 pCreatureTarget->AttackedBy(caster);
-                pCreatureTarget->AddThreat(caster, pCreatureTarget->GetMaxHealth(), false, GetSpellProto()->GetSpellSchoolMask(), GetSpellProto());
             }
         }
         else if (pPlayerTarget)
@@ -3818,12 +3801,22 @@ void Aura::HandleAuraModStun(bool apply, bool Real)
         if (GetSpellProto()->GetSpellSchoolMask() & SPELL_SCHOOL_MASK_FROST)
             target->ModifyAuraState(AURA_STATE_FROZEN, apply);
 
+        if (!inCharge)
+        {
+            target->SetRooted(true);
+
+            // rooting stops the movement, so the facing is sent after it
+            if (target->IsCreature())
+                target->SetFacingTo(target->GetOrientation());
+        }
+
         target->AddUnitState(inCharge ? UNIT_STATE_PENDING_STUNNED : UNIT_STATE_STUNNED);
         target->SetTargetGuid(ObjectGuid());
         target->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_STUNNED);
 
         // it appears that spell casts get interrupted even if they don't have the flag
         //target->InterruptSpellsWithInterruptFlags(SPELL_INTERRUPT_FLAG_STUN, target->GetObjectGuid() == GetCasterGuid() ? GetId() : 0);
+        target->CastStop(target->GetObjectGuid() == GetCasterGuid() ? GetId() : 0);
         if (target->GetObjectGuid() != GetCasterGuid())
             target->InterruptNonMeleeSpells(false);
 
@@ -3837,9 +3830,6 @@ void Aura::HandleAuraModStun(bool apply, bool Real)
             if (ObjectGuid lootGuid = targetPlayer->GetLootGuid())
                 targetPlayer->GetSession()->DoLootRelease(lootGuid);
         }
-
-        if (!inCharge)
-            target->SetRooted(true);
     }
     else
     {
@@ -4183,7 +4173,7 @@ void Aura::HandleModThreat(bool apply, bool Real)
     }
 
     if (level_diff > 0)
-        m_modifier.m_amount += multiplier * level_diff;
+        m_modifier.m_amount = std::trunc(m_modifier.m_amount + multiplier * level_diff);
 
     if (target->GetTypeId() == TYPEID_PLAYER)
         for (int8 x = 0; x < MAX_SPELL_SCHOOL; x++)
@@ -4519,6 +4509,19 @@ void Aura::HandleAuraProcTriggerSpell(bool apply, bool Real)
                 GetHolder()->SetAuraCharges(6);
             break;
         }
+        // Seal of Command hands over to the seal twisting helper when it runs out by itself
+        case 20375:
+        case 20915:
+        case 20918:
+        case 20919:
+        case 20920:
+        {
+            if (apply)
+                GetTarget()->RemoveAurasDueToSpell(33006);
+            else if (m_removeMode == AURA_REMOVE_BY_DEFAULT)
+                GetTarget()->AddAura(33006, ADD_AURA_POSITIVE, GetTarget());
+            break;
+        }
         default:
             break;
     }
@@ -4643,7 +4646,7 @@ void Aura::HandlePeriodicHeal(bool apply, bool /*Real*/)
         //   amount of bonus healing you have during the duration of the periodic
         //   spell will have no impact on how much it heals for.
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_10_2
-        m_modifier.m_amount = caster->SpellHealingBonusDone(target, GetSpellProto(), GetEffIndex(), m_modifier.m_amount, DOT, GetStackAmount());
+        m_modifier.m_amount = std::trunc(caster->SpellHealingBonusDone(target, GetSpellProto(), GetEffIndex(), m_modifier.m_amount, DOT, GetStackAmount()));
 #endif
     }
 }
@@ -4745,7 +4748,7 @@ void Aura::HandlePeriodicDamage(bool apply, bool Real)
         if (!GetCaster())
             return;
 
-        m_modifier.m_amount = CalculateDotDamage();
+        m_modifier.m_amount = std::trunc(CalculateDotDamage());
     }
 #endif
 }
@@ -4772,7 +4775,7 @@ void Aura::HandlePeriodicLeech(bool apply, bool /*Real*/)
         if (!caster)
             return;
 
-        m_modifier.m_amount = caster->SpellDamageBonusDone(GetTarget(), GetSpellProto(), GetEffIndex(), m_modifier.m_amount, DOT, GetStackAmount());
+        m_modifier.m_amount = std::trunc(caster->SpellDamageBonusDone(GetTarget(), GetSpellProto(), GetEffIndex(), m_modifier.m_amount, DOT, GetStackAmount()));
     }
 }
 
@@ -4798,7 +4801,7 @@ void Aura::HandlePeriodicHealthFunnel(bool apply, bool /*Real*/)
         if (!caster)
             return;
 
-        m_modifier.m_amount = caster->SpellDamageBonusDone(GetTarget(), GetSpellProto(), GetEffIndex(), m_modifier.m_amount, DOT, GetStackAmount());
+        m_modifier.m_amount = std::trunc(caster->SpellDamageBonusDone(GetTarget(), GetSpellProto(), GetEffIndex(), m_modifier.m_amount, DOT, GetStackAmount()));
     }
 }
 
@@ -4864,6 +4867,19 @@ void Aura::HandleAuraModResistance(bool apply, bool /*Real*/)
         return;
 
     Unit* target = GetTarget();
+
+    // a weapon-bound resistance change does nothing on a player without a fitting main hand weapon
+    SpellEntry const* weaponProto = GetSpellProto();
+    if (weaponProto->EquippedItemClass == ITEM_CLASS_WEAPON && target->GetTypeId() == TYPEID_PLAYER)
+    {
+        Player* player = static_cast<Player*>(target);
+        Item* item = player->GetWeaponForAttack(BASE_ATTACK, true, true);
+        if (!item || !item->IsFitToSpellRequirements(weaponProto))
+        {
+            m_applied = !apply;
+            return;
+        }
+    }
 
     for (uint32 i = SPELL_SCHOOL_NORMAL; i < MAX_SPELL_SCHOOL; ++i)
     {
@@ -5356,6 +5372,12 @@ void Aura::HandleAuraModCritPercent(bool apply, bool Real)
     if (target->GetTypeId() != TYPEID_PLAYER)
         return;
 
+    // Leader of the Pack gains 1% from a caster with Moonclaw
+    if (apply && GetId() == 24932)
+        if (Unit* caster = GetCaster())
+            if (caster->HasAura(45851))
+                m_modifier.m_amount += 1;
+
     if (GetSpellProto()->EquippedItemClass == -1)
     {
         ((Player*)target)->HandleBaseModValue(CRIT_PERCENTAGE,         FLAT_MOD, m_modifier.m_amount, apply);
@@ -5389,6 +5411,12 @@ void Aura::HandleModSpellCritChance(bool apply, bool Real)
     // spells required only Real aura add/remove
     if (!Real)
         return;
+
+    // Moonkin Aura gains 1% from a caster with Moonclaw
+    if (apply && GetId() == 24907)
+        if (Unit* caster = GetCaster())
+            if (caster->HasAura(45851))
+                m_modifier.m_amount += 1;
 
     GetTarget()->UpdateAllSpellCritChances();
 }
@@ -5570,7 +5598,7 @@ void Aura::HandleModDamageDone(bool apply, bool Real)
         {
             for (int i = 0; i < MAX_ATTACK; ++i)
             {
-                if (Item* pItem = player->GetWeaponForAttack(WeaponAttackType(i), true, true))
+                if (Item* pItem = player->GetWeaponForAttack(WeaponAttackType(i), true, false))
                 {
                     player->_ApplyWeaponDependentAuraDamageMod(pItem, WeaponAttackType(i), this, apply);
                 }
@@ -5604,7 +5632,7 @@ void Aura::HandleModDamageDone(bool apply, bool Real)
             if (m_positive)
                 target->ApplyModUInt32Value(PLAYER_FIELD_MOD_DAMAGE_DONE_POS, m_modifier.m_amount, apply);
             else
-                target->ApplyModInt32Value(PLAYER_FIELD_MOD_DAMAGE_DONE_NEG, m_modifier.m_amount, apply);
+                target->ApplyModUInt32Value(PLAYER_FIELD_MOD_DAMAGE_DONE_NEG, m_modifier.m_amount, apply);
         }
     }
 
@@ -5638,7 +5666,7 @@ void Aura::HandleModDamageDone(bool apply, bool Real)
             for (int i = SPELL_SCHOOL_HOLY; i < MAX_SPELL_SCHOOL; ++i)
             {
                 if ((m_modifier.m_miscvalue & (1 << i)) != 0)
-                    target->ApplyModInt32Value(PLAYER_FIELD_MOD_DAMAGE_DONE_NEG + i, m_modifier.m_amount, apply);
+                    target->ApplyModUInt32Value(PLAYER_FIELD_MOD_DAMAGE_DONE_NEG + i, m_modifier.m_amount, apply);
             }
         }
         Pet* pet = target->GetPet();
@@ -5656,11 +5684,13 @@ void Aura::HandleModDamagePercentDone(bool apply, bool Real)
     // apply item specific bonuses for already equipped weapon
     if (Real)
     {
-        if (Player* player = target->ToPlayer())
+        // while disarmed HandleAuraModDisarm has taken the weapon's bonuses off
+        Player* player = target->ToPlayer();
+        if (player && !target->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_DISARMED))
         {
             for (int i = 0; i < MAX_ATTACK; ++i)
             {
-                if (Item* pItem = player->GetWeaponForAttack(WeaponAttackType(i), true, true))
+                if (Item* pItem = player->GetWeaponForAttack(WeaponAttackType(i), true, false))
                 {
                     player->_ApplyWeaponDependentAuraDamageMod(pItem, WeaponAttackType(i), this, apply);
                 }
@@ -5685,6 +5715,10 @@ void Aura::HandleModDamagePercentDone(bool apply, bool Real)
             target->HandleStatModifier(UNIT_MOD_DAMAGE_MAINHAND, TOTAL_PCT, m_modifier.m_amount, apply);
             target->HandleStatModifier(UNIT_MOD_DAMAGE_OFFHAND, TOTAL_PCT, m_modifier.m_amount, apply);
             target->HandleStatModifier(UNIT_MOD_DAMAGE_RANGED, TOTAL_PCT, m_modifier.m_amount, apply);
+
+            // for show in client
+            if (target->IsPlayer())
+                target->ApplyModSignedFloatValue(PLAYER_FIELD_MOD_DAMAGE_DONE_PCT, m_modifier.m_amount / 100.0f, apply);
         }
         else
         {
@@ -5692,17 +5726,18 @@ void Aura::HandleModDamagePercentDone(bool apply, bool Real)
         }
     }
 
+    // Skip non magic case for speedup
+    if ((m_modifier.m_miscvalue & SPELL_SCHOOL_MASK_MAGIC) == 0)
+        return;
+
     // skip item specific requirements
     if (GetSpellProto()->EquippedItemClass != -1 || GetSpellProto()->EquippedItemInventoryTypeMask != 0)
         return;
 
-    // update display in client
-    if (Player* player = target->ToPlayer())
-    {
-        for (int i = 0; i < MAX_SPELL_SCHOOL; ++i)
-            if (m_modifier.m_miscvalue & (1 << i))
-                player->UpdateDamageDonePercent(i);
-    }
+    // update display in client: as Tortoise shows it, added up and on every magic school
+    if (target->IsPlayer())
+        for (int i = SPELL_SCHOOL_HOLY; i < MAX_SPELL_SCHOOL; ++i)
+            target->ApplyModSignedFloatValue(PLAYER_FIELD_MOD_DAMAGE_DONE_PCT + i, m_modifier.m_amount / 100.0f, apply);
 }
 
 void Aura::HandleModOffhandDamagePercent(bool apply, bool Real)
@@ -5821,6 +5856,9 @@ void Aura::HandleShapeshiftBoosts(bool apply)
         case FORM_AMBIENT:
         case FORM_GHOUL:
         case FORM_SHADOW:
+            if (target->HasSpell(45553))    // Improved Shadowform
+                spellId1 = 45553;
+            break;
         case FORM_STEALTH:
         case FORM_CREATURECAT:
         case FORM_CREATUREBEAR:
@@ -6135,9 +6173,9 @@ void Aura::HandleSchoolAbsorb(bool apply, bool Real)
 
             DoneActualBenefit *= caster->CalculateLevelPenalty(GetSpellProto());
 
-            m_modifier.m_amount += DoneActualBenefit;
+            m_modifier.m_amount += std::trunc(DoneActualBenefit);
 
-            m_modifier.m_amount = rand_dither(m_modifier.m_amount);
+            m_modifier.m_amount = std::trunc(m_modifier.m_amount);
         }
     }
 }
@@ -6189,7 +6227,7 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
                 if (auraType == SPELL_AURA_PERIODIC_DAMAGE)
                     fdamage = data;
                 else
-                    fdamage = target->GetMaxHealth() * data / 100;
+                    fdamage = std::trunc(target->GetMaxHealth() * data / 100);
             }
             else
             {
@@ -6200,7 +6238,7 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
                     fdamage = CalculateDotDamage();
 #endif
                 else
-                    fdamage = target->GetMaxHealth() * (m_modifier.m_amount > 0 ? m_modifier.m_amount : 0) / 100;
+                    fdamage = std::trunc(target->GetMaxHealth() * (m_modifier.m_amount > 0 ? m_modifier.m_amount : 0) / 100);
             }
 
             if (GetAuraScript())
@@ -6223,7 +6261,7 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
             if (GetAuraScript())
             {
                 GetAuraScript()->OnPeriodicDamageCalculateAmount(this, fdamage);
-                fdamage = std::max(fdamage, 0.0f);
+                fdamage = float(rand_ditheru(std::max(fdamage, 0.0f)));   // Tortoise dithers the tick before the taken bonuses
             }
 
             // SpellDamageBonus for magic spells
@@ -6410,7 +6448,7 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
             if (m_modifier.m_auraname == SPELL_AURA_OBS_MOD_HEALTH)
                 fdamage = target->GetMaxHealth() * amount / 100;
             else
-                fdamage = amount;
+                fdamage = float(rand_ditheru(amount));
 
             uint32 pdamage = rand_ditheru(target->SpellHealingBonusTaken(pCaster, spellProto, GetEffIndex(), fdamage, DOT, GetStackAmount()));
 
@@ -6596,10 +6634,12 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
                 break;
 
             // ignore non positive values (can be result apply spellmods to aura damage
-            float fdamage = rand_ditheru(m_modifier.m_amount > 0 ? m_modifier.m_amount : 0);
+            float fdamage = m_modifier.m_amount > 0 ? m_modifier.m_amount : 0;
 
             if (GetAuraScript())
                 GetAuraScript()->OnPeriodicCalculateAmount(this, fdamage);
+
+            fdamage = float(rand_ditheru(fdamage));
 
             DETAIL_FILTER_LOG(LOG_FILTER_PERIODIC_AFFECTS, "PeriodicTick: %s energize %s for %g dmg inflicted by %u",
                               GetCasterGuid().GetString().c_str(), target->GetGuidStr().c_str(), fdamage, GetId());
@@ -6645,7 +6685,7 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
             if (GetAuraScript())
                 GetAuraScript()->OnPeriodicCalculateAmount(this, amount);
 
-            uint32 pdamage = rand_ditheru(target->GetMaxPower(POWER_MANA) * amount / 100);
+            uint32 pdamage = uint32(target->GetMaxPower(POWER_MANA) * amount / 100);
 
             DETAIL_FILTER_LOG(LOG_FILTER_PERIODIC_AFFECTS, "PeriodicTick: %s energize %s for %u mana inflicted by %u",
                               GetCasterGuid().GetString().c_str(), target->GetGuidStr().c_str(), pdamage, GetId());
@@ -6688,7 +6728,7 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
 
             uint32 gain = uint32(-target->ModifyPower(powerType, -rand_dither(fdamage)));
 
-            gain = rand_ditheru(gain * spellProto->EffectMultipleValue[GetEffIndex()]);
+            gain = uint32(gain * spellProto->EffectMultipleValue[GetEffIndex()]);
 
             // maybe has to be sent different to client, but not by SMSG_PERIODICAURALOG
             SpellNonMeleeDamage damageInfo(pCaster, target, spellProto->Id, SpellSchools(spellProto->School));
@@ -6774,10 +6814,6 @@ void Aura::PeriodicDummyTick()
                 case 7054:
                 {
                     uint32 spellRandom = urand(0, 14) + 7038;
-                    // spellRandom contains a random number from 7038 to 7052. But the available spells range from 7038 to 7051 and 7053. So we increase 7052 to 7053
-                    if (spellRandom == 7052)
-                        spellRandom = 7053;
-
                     target->CastSpell(target, spellRandom, true, nullptr, this);
                     // Possibly need cast one of them (but
                     // 7038 Forsaken Skill: Swords
@@ -6799,33 +6835,9 @@ void Aura::PeriodicDummyTick()
                 }
                 case 8067:                                  // Party Time!
                 {
-                    if (target->IsMoving())
-                        target->HandleEmoteCommand(PickRandomValue(EMOTE_ONESHOT_APPLAUD, EMOTE_ONESHOT_CHEER, EMOTE_ONESHOT_CHICKEN, EMOTE_ONESHOT_LAUGH));
-                    else
-                        target->HandleEmoteCommand(PickRandomValue(EMOTE_ONESHOT_APPLAUD, EMOTE_ONESHOT_CHEER, EMOTE_ONESHOT_CHICKEN, EMOTE_ONESHOT_LAUGH, EMOTE_ONESHOT_DANCE));
-                    return;
-                }
-                case 21051: // Melodious Rapture Visual (DND)
-                {
-                    if (Creature* pRat = target->ToCreature())
-                    {
-                        if (pRat->GetMotionMaster()->GetCurrentMovementGeneratorType() != FOLLOW_MOTION_TYPE)
-                        {
-                            // lost track of player
-                            pRat->DespawnOrUnsummon(1);
-                        }
-                    }
-                    return;
-                }
-                case 21094:
-                case 23487:
-                {
-                    if (Unit* caster = GetCaster())
-                    {
-                        float m_radius = GetSpellRadius(sSpellRadiusStore.LookupEntry(spell->EffectRadiusIndex[m_effIndex]));
-                        if (caster->IsAlive() && !caster->IsWithinDistInMap(target, m_radius))
-                            target->CastSpell(target, (spell->Id == 21094 ? 21095 : 23492), true, nullptr); // Spell 21095: Separation Anxiety for Majordomo Executus' adds, 23492: Separation Anxiety for Garr's adds
-                    }
+                    target->CastStop();
+                    target->AttackStop();
+                    target->HandleEmoteCommand(PickRandomValue(EMOTE_ONESHOT_APPLAUD, EMOTE_ONESHOT_CHEER, EMOTE_ONESHOT_CHICKEN, EMOTE_ONESHOT_LAUGH, EMOTE_ONESHOT_DANCE));
                     return;
                 }
                 case 21827:                                 // Frostwolf Aura DND
@@ -6989,7 +7001,7 @@ void Aura::HandleManaShield(bool apply, bool Real)
 
             // DoneActualBenefit *= caster->CalculateLevelPenalty(GetSpellProto());
 
-            m_modifier.m_amount += DoneActualBenefit;
+            m_modifier.m_amount = std::trunc(m_modifier.m_amount + DoneActualBenefit);
         }
     }
 }
@@ -7030,6 +7042,7 @@ SpellAuraHolder::SpellAuraHolder(SpellEntry const* spellproto, Unit* target, Uni
     m_applyTime      = time(nullptr);
     m_isPassive      = IsPassiveSpell(GetId()) || (spellproto->Attributes == SPELL_ATTR_DO_NOT_DISPLAY && spellproto->DurationIndex == 21);
     m_isDeathPersist = spellproto->IsDeathPersistentSpell();
+    m_isDungeonDeathPersist = spellproto->IsDeathPersistentDungeonSpell();
     m_isSingleTarget = spellproto->HasSingleTargetAura();
     m_procCharges    = spellproto->procCharges;
     m_isChanneled    = spellproto->IsChanneledSpell();
@@ -7364,6 +7377,7 @@ void SpellAuraHolder::SetStackAmount(uint32 stackAmount)
                 float amount = m_stackAmount * caster->CalculateSpellEffectValue(target, m_spellProto, SpellEffectIndex(i), &bp);
                 if (m_auraScript)
                     amount = m_auraScript->OnAuraValueCalculate(aur, caster, target, GetSpellProto(), SpellEffectIndex(i), nullptr, amount);
+                amount = std::trunc(amount);
                 // Reapply if amount change
                 if (amount != aur->GetModifier()->m_amount)
                 {

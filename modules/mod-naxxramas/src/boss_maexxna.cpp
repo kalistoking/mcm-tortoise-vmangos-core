@@ -316,6 +316,7 @@ struct boss_maexxnaAI : public ScriptedAI
             if (Player* plr = pTarget->ToPlayer())
             {
                 plr->SetLaunched(true);
+                plr->SetXYSpeed(horizontalSpeed);
             }
 
             pTarget->KnockBack(angle, horizontalSpeed, verticalSpeed);
@@ -522,6 +523,7 @@ struct spell_maexxna_spider_web : public SpellScript
         if (Player* player = target->ToPlayer())
         {
             player->SetLaunched(true);
+            player->SetXYSpeed(horizontalSpeed);
         }
 
         target->KnockBack(angle, horizontalSpeed, verticalSpeed);

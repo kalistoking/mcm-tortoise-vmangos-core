@@ -53,6 +53,7 @@ enum Gossip_Option
     GOSSIP_OPTION_UNLEARNTALENTS    = 16,                   //UNIT_NPC_FLAG_TRAINER             (16) (bonus option for GOSSIP_OPTION_TRAINER)
     GOSSIP_OPTION_UNLEARNPETSKILLS  = 17,                   //UNIT_NPC_FLAG_TRAINER             (16) (bonus option for GOSSIP_OPTION_TRAINER)
     GOSSIP_OPTION_GUILD_BANKER      = 18,                   // no handler in this core: a row naming it opens nothing
+    GOSSIP_OPTION_SEND_PREPARED_QUEST = 20,                 // no menu item: when its condition holds, the quest window opens instead of the gossip window
     GOSSIP_OPTION_MAX
 };
 
@@ -205,6 +206,10 @@ class GossipMenu
         void SetDiscoveredNode() { m_discoveredNode = true; }
         bool IsJustDiscoveredNode() const { return m_discoveredNode; }
 
+        // set by a GOSSIP_OPTION_SEND_PREPARED_QUEST row whose condition held
+        void SetSendPreparedQuest() { m_sendPreparedQuest = true; }
+        bool IsSendPreparedQuest() const { return m_sendPreparedQuest; }
+
         void AddGossipMenuItemData(int32 action_menu, uint32 action_poi, uint32 action_script);
 
         unsigned int MenuItemCount() const
@@ -241,6 +246,7 @@ class GossipMenu
 
         uint32 m_gMenuId;
         bool m_discoveredNode;
+        bool m_sendPreparedQuest;
 
     private:
         WorldSession* m_session;

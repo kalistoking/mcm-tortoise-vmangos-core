@@ -15,6 +15,7 @@
 */
 
 #include "Anticheat.h"
+#include "Antispam.h"
 #include "IO/Multithreading/CreateThread.h"
 #include "Log.h"
 
@@ -49,8 +50,15 @@ AnticheatManager::~AnticheatManager()
             delete warden;
 }
 
+AntispamInterface* AnticheatManager::GetAntispam() const
+{
+    return &sAntispam;
+}
+
 void AnticheatManager::LoadAnticheatData()
 {
+    sAntispam.loadConfig();
+
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_5_1
     sLog.Out(LOG_ANTICHEAT, LOG_LVL_MINIMAL, "");
     sLog.Out(LOG_ANTICHEAT, LOG_LVL_MINIMAL, "Loading warden checks...");

@@ -120,10 +120,8 @@ bool GossipSelect_npc_highlord_demitrian(Player* pPlayer, Creature* pCreature, u
     {
         pPlayer->SEND_GOSSIP_MENU(GOSSIP_TEXTID_DEMITRIAN7, pCreature->GetGUID());
 
-        ItemPosCountVec dest;
-        uint8 msg = pPlayer->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, ITEM_VESSEL_OF_REBIRTH, 1);
-        if (msg == EQUIP_ERR_OK)
-            pPlayer->StoreNewItem(dest, ITEM_VESSEL_OF_REBIRTH, true);
+        // Any bag; a full bag gets "You don't have any space in your bags." and the player can ask again
+        pPlayer->AddItem(ITEM_VESSEL_OF_REBIRTH, 1);
         break;
     }
     case GOSSIP_ACTION_INFO_DEF + 7:
@@ -346,6 +344,7 @@ struct npc_solenorAI : public ScriptedAI
             m_bTransform = false;
             m_uiDespawn_Timer = 0;
             m_uiCastSoulFlame_Timer = 0;
+            m_hunterGuid.Clear();
             break;
         case NPC_SOLENOR_THE_SLAYER:
             if (!m_uiDespawn_Timer)
@@ -355,7 +354,6 @@ struct npc_solenorAI : public ScriptedAI
                 m_creature->AddAura(SPELL_SOUL_FLAME); // apply on spawn in case of instant Freezing Trap
             }
 
-            m_hunterGuid.Clear();
             m_uiDreadfulFright_Timer = urand(10000, 15000);
             m_uiCreepingDoom_Timer = urand(3000, 6000);
             break;
@@ -601,7 +599,9 @@ CreatureAI* GetAI_npc_creeping_doom(Creature* pCreature)
 enum
 {
     SPELL_TENDRILS_OF_AIR = 23009, // KB
-    SPELL_TEARS_OF_THE_WIND_SEEKER = 23011
+    SPELL_TEARS_OF_THE_WIND_SEEKER = 23011,
+
+    BROADCAST_THUNDERAAN_AGGRO = 9572
 };
 
 struct npc_prince_thunderaanAI : public ScriptedAI
@@ -637,7 +637,7 @@ struct npc_prince_thunderaanAI : public ScriptedAI
     {
         if (!engaged)
         {
-            m_creature->MonsterYell("My power is discombobulatingly devastating! It is ludicrous that these mortals even attempt to enter my realm!", 0);
+            m_creature->MonsterYell(BROADCAST_THUNDERAAN_AGGRO);
             engaged = true;
         }
     }
@@ -771,7 +771,7 @@ struct npc_colossusAI : public ScriptedAI
             m_creature->MonsterTextEmote("Colossus lets loose a massive attack", nullptr);
             m_uiColossalSmashEmoteTimer = 0;
         }
-        else
+        else if (m_uiColossalSmashEmoteTimer)
             m_uiColossalSmashEmoteTimer -= uiDiff;
 
         DoMeleeAttackIfReady();
@@ -847,6 +847,11 @@ struct npc_Geologist_LarksbaneAI : public ScriptedAI
     {
         m_creature->SetFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_QUESTGIVER);
         m_creature->SetFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP);
+        for (const auto& guid : lCrystalGUIDs)
+        {
+            if (GameObject* pCrystal = m_creature->GetMap()->GetGameObject(guid))
+                pCrystal->Delete();
+        }
         lCrystalGUIDs.clear();
         uiCurrAction = 0;
         uiNextActionTimer = 0;
@@ -1434,9 +1439,9 @@ struct npc_anachronos_the_ancientAI : public ScriptedAI
     ObjectGuid m_uiPlayerGUID;
     ObjectGuid m_uiTriggerGUID;
 
-    GameObject* go_aq_barrier;
-    GameObject* go_aq_gate_runes;
-    GameObject* go_aq_gate_roots;
+    ObjectGuid go_aq_barrier;
+    ObjectGuid go_aq_gate_runes;
+    ObjectGuid go_aq_gate_roots;
 
     std::list<uint64> m_lQirajiWarriorsList;
 
@@ -1456,9 +1461,9 @@ struct npc_anachronos_the_ancientAI : public ScriptedAI
         m_uiPlayerGUID.Clear();
         m_uiTriggerGUID.Clear();
 
-        go_aq_barrier = nullptr;
-        go_aq_gate_runes = nullptr;
-        go_aq_gate_roots = nullptr;
+        go_aq_barrier.Clear();
+        go_aq_gate_runes.Clear();
+        go_aq_gate_roots.Clear();
 
         AQopen = true;
 
@@ -1509,14 +1514,25 @@ struct npc_anachronos_the_ancientAI : public ScriptedAI
     {
         if (AQ_OPEN_IF_CLOSED == phase)
         {
-            go_aq_barrier = GetClosestGameObjectWithEntry(m_creature, GO_AQ_BARRIER, 200);
-            go_aq_gate_runes = GetClosestGameObjectWithEntry(m_creature, GO_AQ_GATE_RUNES, 200);
-            go_aq_gate_roots = GetClosestGameObjectWithEntry(m_creature, GO_AQ_GATE_ROOTS, 200);
+            go_aq_barrier = GateGuid(GO_AQ_BARRIER);
+            go_aq_gate_runes = GateGuid(GO_AQ_GATE_RUNES);
+            go_aq_gate_roots = GateGuid(GO_AQ_GATE_ROOTS);
         }
 
         AnimateAQGate(go_aq_barrier, phase);
         AnimateAQGate(go_aq_gate_runes, phase);
         AnimateAQGate(go_aq_gate_roots, phase);
+    }
+
+    ObjectGuid GateGuid(uint32 entry) const
+    {
+        GameObject* go = GetClosestGameObjectWithEntry(m_creature, entry, 200);
+        return go ? go->GetObjectGuid() : ObjectGuid();
+    }
+
+    void AnimateAQGate(ObjectGuid const& guid, uint32 phase = AQ_CLOSE)
+    {
+        AnimateAQGate(m_creature->GetMap()->GetGameObject(guid), phase);
     }
 
     void AnimateAQGate(GameObject* go, uint32 phase = AQ_CLOSE)
@@ -1663,7 +1679,6 @@ struct npc_anachronos_the_ancientAI : public ScriptedAI
             if (Creature* target = GetClosestCreatureWithEntry(pSummoned, NPC_KALDOREI_INFANTRY, 40.0f))
             {
                 pSummoned->AddThreat(target, 100.0f);
-                m_creature->GetMotionMaster()->MoveChase(target);
                 pSummoned->AI()->AttackStart(target);
 
                 target->AddThreat(pSummoned, 100.0f);
@@ -2279,11 +2294,19 @@ struct scarab_gongAI : public GameObjectAI
     uint32 eventStep;
     uint32 eventStage;
 
-    GameObject* go_aq_barrier;
-    GameObject* go_aq_gate_runes;
-    GameObject* go_aq_gate_roots;
-    // Invisible AQ barrier
-    GameObject* go_aq_ghost_gate;
+    ObjectGuid go_aq_barrier;
+    ObjectGuid go_aq_gate_runes;
+    ObjectGuid go_aq_gate_roots;
+
+    void OpenGate(ObjectGuid const& guid, uint32 sound)
+    {
+        if (GameObject* go = me->GetMap()->GetGameObject(guid))
+        {
+            go->ResetDoorOrButton();
+            go->UseDoorOrButton();
+        }
+        me->PlayDirectSound(sound);
+    }
 
     void UpdateAI(const uint32 uiDiff) override
     {
@@ -2295,7 +2318,6 @@ struct scarab_gongAI : public GameObjectAI
                 {
                 case STAGE_OPEN_GATES: return HandleOpeningStage();
                 case STAGE_WAR:         return HandleWarStage();
-                case STAGE_RESET:      return ResetAQGates();
                 }
 
             }
@@ -2316,24 +2338,18 @@ struct scarab_gongAI : public GameObjectAI
         switch (eventStep)
         {
         case 0:
-            go_aq_gate_roots->ResetDoorOrButton();
-            go_aq_gate_roots->UseDoorOrButton();
-            me->PlayDirectSound(SOUND_ROOTS_OPEN);
+            OpenGate(go_aq_gate_roots, SOUND_ROOTS_OPEN);
 
             eventTimer = 5000;
             break;
 
         case 1:
-            go_aq_gate_runes->ResetDoorOrButton();
-            go_aq_gate_runes->UseDoorOrButton();
-            me->PlayDirectSound(SOUND_RUNES_OPEN);
+            OpenGate(go_aq_gate_runes, SOUND_RUNES_OPEN);
 
             eventTimer = 8000;
             break;
         case 2:
-            go_aq_barrier->ResetDoorOrButton();
-            go_aq_barrier->UseDoorOrButton();
-            me->PlayDirectSound(SOUND_DOOR_OPEN);
+            OpenGate(go_aq_barrier, SOUND_DOOR_OPEN);
 
             NextStage(10000);
             return;
@@ -2352,18 +2368,25 @@ struct scarab_gongAI : public GameObjectAI
     }
 
 
-    void BeginAQOpeningEvent(Player* player)
+    bool BeginAQOpeningEvent(Player* player)
     {
         if (!player)
-            return;
+            return false;
 
-        go_aq_barrier = GetClosestGameObjectWithEntry(me, GO_AQ_BARRIER, 150);
-        go_aq_gate_runes = GetClosestGameObjectWithEntry(me, GO_AQ_GATE_RUNES, 150);
-        go_aq_gate_roots = GetClosestGameObjectWithEntry(me, GO_AQ_GATE_ROOTS, 150);
-        go_aq_ghost_gate = GetClosestGameObjectWithEntry(me, GO_AQ_GHOST_GATE, 150);
+        GameObject* barrier = GetClosestGameObjectWithEntry(me, GO_AQ_BARRIER, 150);
+        GameObject* runes = GetClosestGameObjectWithEntry(me, GO_AQ_GATE_RUNES, 150);
+        GameObject* roots = GetClosestGameObjectWithEntry(me, GO_AQ_GATE_ROOTS, 150);
 
-        if (!go_aq_barrier || !go_aq_gate_runes || !go_aq_gate_roots || !go_aq_ghost_gate)
-            return;
+        if (!barrier || !runes || !roots || !GetClosestGameObjectWithEntry(me, GO_AQ_GHOST_GATE, 150))
+            return false;
+
+        // Should not be open
+        if (barrier->GetGoState() == GO_STATE_ACTIVE)
+            return false;
+
+        go_aq_barrier = barrier->GetObjectGuid();
+        go_aq_gate_runes = runes->GetObjectGuid();
+        go_aq_gate_roots = roots->GetObjectGuid();
 
         // Abort "Pawn on the Eternal Board" scene if currently active.
         if (Creature* pAnachronos = GetClosestCreatureWithEntry(me, NPC_ANACHRONOS_THE_ANCIENT, 180.0f))
@@ -2375,32 +2398,18 @@ struct scarab_gongAI : public GameObjectAI
             }
         }
 
-        // Should not be open
-        if (go_aq_barrier->GetGoState() == GO_STATE_ACTIVE)
-            return;
-
         // Announce Champion to the world
         sWorld.SendWorldText(GLOBAL_TEXT_CHAMPION, player->GetName());
 
         eventTimer += 1000;
         eventStage = STAGE_OPEN_GATES;
+        return true;
     }
 
     void EventDone()
     {
         NextStage(0);
         eventStage = STAGE_OPEN_GATES;
-    }
-
-    void ResetAQGates()
-    {
-        go_aq_ghost_gate->SetGoState(GO_STATE_READY);
-        go_aq_barrier->SetGoState(GO_STATE_READY);
-        go_aq_gate_runes->SetGoState(GO_STATE_READY);
-        go_aq_gate_roots->ResetDoorOrButton();
-        go_aq_gate_roots->SetGoState(GO_STATE_READY);
-
-        EventDone();
     }
 };
 
@@ -2427,15 +2436,17 @@ bool QuestRewarded_scarab_gong(Player* player, GameObject* go, Quest const* ques
 
     uint32 crystalsAwarded = sObjectMgr.GetSavedVariable(VAR_WE_GONG_BANG_TIMES, 0);
 
-    // Increment number of black crystals given
-    sObjectMgr.SetSavedVariable(VAR_WE_GONG_BANG_TIMES, crystalsAwarded + 1, true);
-
-    // Special case for first to ring the Gong
+    // Special case for first to ring the Gong: the ring counts only once the opening has begun
+    bool counts = crystalsAwarded != 0;
     if (0 == crystalsAwarded)
     {
         if (scarab_gongAI* gongAI = dynamic_cast<scarab_gongAI*>(go->AI()))
-            gongAI->BeginAQOpeningEvent(player);
+            counts = gongAI->BeginAQOpeningEvent(player);
     }
+
+    // Increment number of black crystals given
+    if (counts)
+        sObjectMgr.SetSavedVariable(VAR_WE_GONG_BANG_TIMES, crystalsAwarded + 1, true);
 
     return true;
 }

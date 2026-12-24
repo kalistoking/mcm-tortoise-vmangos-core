@@ -848,39 +848,19 @@ void Spell::CleanupTargetList()
 
 bool Spell::CanDelaySpellDueToBatching() const
 {
-    if (!m_spellInfo->IsSpellWithDelayableEffects())
-        return false;
-
-    // Always!
     if (m_spellInfo->IsEffectDelayMandatory())
         return true;
 
-    // Delay is turned off so don't even set spell as delayed.
-    if (!sWorld.getConfig(CONFIG_UINT32_SPELL_EFFECT_DELAY))
-        return false;
-
-    return !m_IsTriggeredSpell && m_caster->IsPlayer();
+    // As in Tortoise, besides missiles only crowd control aimed at a player lands late
+    return m_spellInfo->IsCCSpell() && m_targets.getUnitTarget() && m_targets.getUnitTarget()->IsPlayer();
 }
 
-uint32 Spell::GetSpellBatchingEffectDelay(SpellCaster const* pTarget, SpellEffectIndex effIndex) const
+uint32 Spell::GetSpellBatchingEffectDelay(SpellCaster const* /*pTarget*/, SpellEffectIndex /*effIndex*/) const
 {
-    // No delay on self.
-    if (pTarget == m_casterUnit && !m_spellInfo->EffectChainTarget[effIndex])
-        return 0;
+    if (m_spellInfo->IsEffectDelayMandatory())
+        return BATCHING_INTERVAL;
 
-    // Fix creatures getting an attack in before Sap applies.
-    if (pTarget->IsCreature() && m_spellInfo->HasAttribute(SPELL_ATTR_EX_ONLY_PEACEFUL_TARGETS))
-        return 0;
-
-    // This tries to recreate the feeling of spell effect execution being done in batches,
-    // by syncing the delay of effects to the world timer so they happen simultaneously.
-    uint32 const delay = sWorld.GetDelayUntilNextSpellBatchingInterval();
-
-    // These spells need to be delayed to work as intended, so force the delay.
-    if (!delay && m_spellInfo->IsEffectDelayMandatory())
-        return sWorld.getConfig(CONFIG_UINT32_SPELL_EFFECT_DELAY) ? sWorld.getConfig(CONFIG_UINT32_SPELL_EFFECT_DELAY) : BATCHING_INTERVAL;
-    
-    return delay;
+    return sWorld.getConfig(CONFIG_UINT32_SPELLS_CCDELAY);
 }
 
 void Spell::AddUnitTarget(Unit* pTarget, SpellEffectIndex effIndex)
@@ -1330,11 +1310,11 @@ void Spell::DoAllEffectOnTarget(TargetInfo *target)
     if (m_healing && unitTarget->IsAlive())
     {
         bool crit = target->isCrit;
-        uint32 addhealth = rand_ditheru(m_healing);
+        uint32 addhealth = uint32(m_healing);
         if (crit)
         {
             procEx |= PROC_EX_CRITICAL_HIT;
-            addhealth = rand_ditheru(pCaster->SpellCriticalHealingBonus(m_spellInfo, m_healing, nullptr));
+            addhealth = uint32(pCaster->SpellCriticalHealingBonus(m_spellInfo, uint32(m_healing), nullptr));
 
 #if SUPPORTED_CLIENT_BUILD <= CLIENT_BUILD_1_9_4
             // If healing crits, we need to update the execute log data.
@@ -5389,7 +5369,7 @@ void Spell::HandleEffects(Unit* pUnitTarget, Item *pItemTarget, GameObject* pGOT
 
     uint8 eff = m_spellInfo->Effect[i];
 
-    damage = CalculateDamage(i, unitTarget) * DamageMultiplier;
+    damage = int32(CalculateDamage(i, unitTarget) * DamageMultiplier);
     if (m_scriptDamageRatio != 1.0f && i == EFFECT_INDEX_0 && !m_spellScript && damage > 0)
         damage = int32(std::min(double(damage) * double(m_scriptDamageRatio), 2147483647.0));
 
@@ -5514,26 +5494,6 @@ SpellCastResult Spell::CheckCast(bool strict)
             if ((m_spellInfo->Attributes & SPELL_ATTR_ONLY_STEALTHED) && !(m_casterUnit->HasStealthAura()))
                 return SPELL_FAILED_ONLY_STEALTHED;
         }
-        
-        if ((m_spellInfo->AuraInterruptFlags & AURA_INTERRUPT_UNDER_WATER_CANCELS))
-        {
-            // Client checks only swimming flag.
-            if (m_caster->IsSwimming())
-                return SPELL_FAILED_ONLY_ABOVEWATER;
-
-            if (m_caster->IsInWater() && (!m_caster->IsPlayer() || static_cast<Player*>(m_caster)->IsInHighLiquid()))
-                return SPELL_FAILED_ONLY_ABOVEWATER;
-        }
-
-        if ((m_spellInfo->AuraInterruptFlags & AURA_INTERRUPT_ABOVE_WATER_CANCELS))
-        {
-            // Client checks only swimming flag.
-            if (!m_caster->IsSwimming())
-                return SPELL_FAILED_ONLY_UNDERWATER;
-
-            if (!m_caster->IsInWater() || (m_caster->IsPlayer() && !static_cast<Player*>(m_caster)->IsInHighLiquid()))
-                return SPELL_FAILED_ONLY_UNDERWATER;
-        }
     }
 
     if (m_caster->IsPlayer() && !((Player*)m_caster)->IsGameMaster() &&
@@ -5585,13 +5545,6 @@ SpellCastResult Spell::CheckCast(bool strict)
                     }
                 }
             }
-        }
-
-        if (m_spellInfo->HasAttribute(SPELL_ATTR_EX2_NO_ACTIVE_PETS) &&
-           (m_casterUnit->GetPetGuid() || m_casterUnit->GetCharmGuid()))
-        {
-            ((Player*)m_casterUnit)->SendPetTameFailure(PETTAME_ANOTHERSUMMONACTIVE);
-            return SPELL_FAILED_DONT_REPORT;
         }
     }
 
@@ -5698,16 +5651,6 @@ SpellCastResult Spell::CheckCast(bool strict)
                     m_targets.setUnitTarget(target);
                 }
             }
-            // Some special spells with non-caster only mode
-            // Fire Shield
-            if (m_spellInfo->SpellFamilyName == SPELLFAMILY_WARLOCK &&
-                    m_spellInfo->SpellIconID == 16)
-                return SPELL_FAILED_BAD_TARGETS;
-            // Arcane Missiles
-            if (m_caster == target &&
-                    m_spellInfo->SpellFamilyName == SPELLFAMILY_MAGE &&
-                    m_spellInfo->SpellFamilyFlags == 0x40800)
-                return SPELL_FAILED_BAD_TARGETS;
         }
 
         // check pet presents
@@ -7554,16 +7497,6 @@ SpellCastResult Spell::CheckItems()
             if (m_IsTriggeredSpell)
                 return SPELL_FAILED_DONT_REPORT;
 
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_5_1
-            if (m_spellInfo->HasAttribute(SPELL_ATTR_EX3_REQUIRES_MAIN_HAND_WEAPON))
-                return SPELL_FAILED_EQUIPPED_ITEM_CLASS_MAINHAND;
-#endif
-
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_9_4
-            if (m_spellInfo->HasAttribute(SPELL_ATTR_EX3_REQUIRES_OFFHAND_WEAPON))
-                return SPELL_FAILED_EQUIPPED_ITEM_CLASS_OFFHAND;
-#endif
-
             return SPELL_FAILED_EQUIPPED_ITEM_CLASS;
 
         }
@@ -7650,7 +7583,7 @@ SpellCastResult Spell::CheckItems()
                         if (!target->IsPlayer())
                             return SPELL_FAILED_BAD_TARGETS;
 
-                        uint32 count = std::max(1, rand_dither(CalculateDamage(SpellEffectIndex(i), target)));
+                        uint32 count = std::max(1, int32(CalculateDamage(SpellEffectIndex(i), target)));
                         ItemPosCountVec dest;
                         uint32 no_space = 0;
                         InventoryResult msg = static_cast<Player*>(target)->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, m_spellInfo->EffectItemType[i], count, &no_space);
@@ -7768,10 +7701,6 @@ SpellCastResult Spell::CheckItems()
                         ItemPrototype const* ammoProto = sObjectMgr.GetItemPrototype(ammo);
                         if (!ammoProto)
                             return SPELL_FAILED_NO_AMMO;
-
-                        if (m_spellInfo->HasAttribute(SPELL_ATTR_NEED_EXOTIC_AMMO) &&
-                           !ammoProto->HasItemFlag(ITEM_FLAG_EXOTIC))
-                            return SPELL_FAILED_NEED_EXOTIC_AMMO;
 
                         if (ammoProto->Class != ITEM_CLASS_PROJECTILE)
                             return SPELL_FAILED_NO_AMMO;
@@ -8722,7 +8651,7 @@ void Spell::OnSpellLaunch()
     }
 
     bool triggerAutoAttack = unitTarget != m_casterUnit && !m_spellInfo->IsPositiveSpell() && !(m_spellInfo->Attributes & SPELL_ATTR_CANCELS_AUTO_ATTACK_COMBAT);
-    m_casterUnit->GetMotionMaster()->MoveCharge(unitTarget, m_delayed ? GetSpellBatchingEffectDelay(unitTarget, SpellEffectIndex(chargeEffectIndex)) : 0, triggerAutoAttack);
+    m_casterUnit->GetMotionMaster()->MoveCharge(unitTarget, sWorld.getConfig(CONFIG_UINT32_SPELLS_CCDELAY), triggerAutoAttack);
 }
 
 bool Spell::HasModifierApplied(SpellModifier* mod)

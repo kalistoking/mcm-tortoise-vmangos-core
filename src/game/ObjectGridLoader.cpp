@@ -347,6 +347,11 @@ ObjectGridUnloader::Visit(GridRefManager<T>& m)
         if (!sWorld.getConfig(CONFIG_BOOL_SAVE_RESPAWN_TIME_IMMEDIATELY))
             obj->SaveRespawnTime();
 
+        // An object summoned by one of the cleanups above is still in the world and was
+        // not cleaned up itself; a temporary summon must inform its summoner before delete.
+        if (obj->IsInWorld() && !obj->IsDeleted())
+            obj->CleanupsBeforeDelete();
+
         // object must be out of world before delete
         obj->RemoveFromWorld();
 

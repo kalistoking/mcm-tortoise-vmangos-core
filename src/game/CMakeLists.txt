@@ -17,6 +17,9 @@
 
 set (game_SRCS
     AccountMgr.cpp
+    ServerTools.cpp
+    HttpApi/TransferApi.cpp
+    HttpApi/TransferApi.h
     AuraRemovalMgr.cpp
     AutoBroadCastMgr.cpp
     Camera.cpp
@@ -67,6 +70,7 @@ set (game_SRCS
     AI/ScriptedPetAI.cpp
     AI/TotemAI.cpp
     Anticheat/Anticheat.cpp
+    Anticheat/Antispam.cpp
     AuctionHouse/AuctionHouseBotMgr.cpp
     AuctionHouse/AuctionHouseMgr.cpp
     Battlegrounds/BattleGround.cpp
@@ -319,7 +323,10 @@ set (game_SRCS
     AI/ScriptedInstance.h
     AI/ScriptedPetAI.h
     AI/TotemAI.h
+    Anticheat/AccountAnalyser.cpp
+    Anticheat/AccountAnalyser.hpp
     Anticheat/Anticheat.h
+    Anticheat/Antispam.h
     Anticheat/MovementAnticheat/MovementAnticheat.cpp
     Anticheat/MovementAnticheat/MovementAnticheat.h
     Anticheat/WardenAnticheat/Warden.cpp

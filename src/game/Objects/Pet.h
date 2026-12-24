@@ -34,7 +34,7 @@ enum PetType
     MAX_PET_TYPE            = 4
 };
 
-#define MAX_PET_STABLES         2
+#define MAX_PET_STABLES         4
 
 // stored in character_pet.slot
 enum PetSaveMode
@@ -252,6 +252,7 @@ class Pet : public Creature
         bool CanLearnPetSpell(uint32 spellId) const;
 
         int32   m_trainingPoints;
+        uint32  m_totalUsedTP = 0;                          // training points spent on the known ranks
         uint32  m_resetTalentsCost;
         time_t  m_resetTalentsTime;
 

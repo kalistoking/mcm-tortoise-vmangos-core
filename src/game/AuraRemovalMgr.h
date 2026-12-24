@@ -35,6 +35,7 @@ struct AuraRemovalEntry
 };
 
 class Player;
+class Unit;
 
 // Handles removal of auras from players on map changes, based on
 // definitions in world-db table instance_buff_removal
@@ -48,6 +49,7 @@ public:                                                 // Initialisation
 
 public:                                                 // Accessors
     void PlayerEnterMap(uint32 mapId, Player* pPlayer);
+    void RemoveForbiddenAuras(uint32 mapId, Unit* pTarget, uint32 team);
 
 private:
     // <map ID, aura ID>

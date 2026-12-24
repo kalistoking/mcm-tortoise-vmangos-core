@@ -374,6 +374,12 @@ void MotionMaster::MoveTargetedHome()
     if (m_owner->HasUnitState(UNIT_STATE_LOST_CONTROL))
         return;
 
+    // An escort under a script goes home to its combat start. Sent home with no fight under way (an evade or a home
+    // move from a script) that is where it stands now, not where an earlier fight began.
+    if (Creature* pEscort = m_owner->ToCreature())
+        if (pEscort->HasScriptEscort() && !pEscort->IsInCombat() && GetCurrentMovementGeneratorType() != HOME_MOTION_TYPE)
+            pEscort->SetCombatStartPosition(pEscort->GetPositionX(), pEscort->GetPositionY(), pEscort->GetPositionZ(), pEscort->GetOrientation());
+
     Clear(false);
 
     Creature* pCreature = m_owner->ToCreature();

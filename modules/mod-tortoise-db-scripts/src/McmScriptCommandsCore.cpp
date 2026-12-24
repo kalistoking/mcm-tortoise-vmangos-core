@@ -1285,6 +1285,8 @@ bool Map::ScriptCommand_StartMapEvent(const TwScriptInfo& script, WorldObject* s
         if (pEscort && target)
         {
             pEscort->SetScriptEscort(target->GetObjectGuid());
+            // home for an evade before any fight
+            pEscort->SetCombatStartPosition(pEscort->GetPositionX(), pEscort->GetPositionY(), pEscort->GetPositionZ(), pEscort->GetOrientation());
             pEscort->SetScriptEscortNoPull((script.startMapEvent.escortFlags & SF_MAPEVENT_NO_PULL) != 0);
             pEscort->SetScriptEscortAssistRange(float((script.startMapEvent.escortFlags & SF_MAPEVENT_ASSIST_RANGE_MASK) >> SF_MAPEVENT_ASSIST_RANGE_SHIFT));
             pEscort->SetCombatStartPosition(pEscort->GetPositionX(), pEscort->GetPositionY(), pEscort->GetPositionZ());   // home for an evade before any fight

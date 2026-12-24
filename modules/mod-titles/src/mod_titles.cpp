@@ -275,6 +275,38 @@ namespace mod_titles
     };
 }
 
+namespace mod_titles
+{
+    // .modify title <id> -- gives the selected player a title (Tortoise HandleModifyTitleCommand)
+    bool HandleModifyTitle(ChatHandler* handler, char* args)
+    {
+        // the selected player, the GM without a selection
+        Player* self = handler->GetSession()->GetPlayer();
+        ObjectGuid const guid = self->GetSelectionGuid();
+        Player* target = guid ? sObjectMgr.GetPlayer(guid) : self;
+        if (!target)
+        {
+            handler->PSendSysMessage("You must select a player.");
+            return false;
+        }
+        AwardTitle(target, uint8(atoi(args)));
+        return true;
+    }
+
+    class TitlesCommands : public CommandScript
+    {
+    public:
+        TitlesCommands() : CommandScript("mod-titles_commands") {}
+        std::vector<ChatCommand> GetCommands() const override
+        {
+            static ChatCommand title("title", SEC_DEVELOPER, false, nullptr, "Syntax: .modify title <id>", nullptr);
+            title.ModuleHandler = &HandleModifyTitle;
+            static ChatCommand modifyTable[] = { title, ChatCommand(nullptr, 0, false, nullptr, "", nullptr) };
+            return { ChatCommand("modify", SEC_DEVELOPER, false, nullptr, "", modifyTable) };
+        }
+    };
+}
+
 void Addmod_titlesScripts()
 {
     if (!sConfig.GetBoolDefault("mod-titles.Enable", true))
@@ -286,5 +318,6 @@ void Addmod_titlesScripts()
     CharacterDatabase.DirectExecute("CREATE TABLE IF NOT EXISTS `character_titles` (`guid` int(10) unsigned NOT NULL DEFAULT 0, `title` int(10) unsigned NOT NULL DEFAULT 0, `active` tinyint(4) NOT NULL DEFAULT 0, PRIMARY KEY (`guid`, `title`)) ENGINE=InnoDB DEFAULT CHARSET=utf8");
     new mod_titles::TitlesPlayer();
     new mod_titles::TitlesWorld();
+    new mod_titles::TitlesCommands();
     sLog.outString("[mod-titles] titles and the title addon registered");
 }

@@ -303,3 +303,4 @@ ServerTrace::SetSink
 =?zero@Vector3@G3D@@SAAEBV12@XZ
 # Lab selector hook (mod-zulgurub registers it, mod-lab calls it): `.lab selector cpp`
 g_labCppSelector
+=?GetRandomRespawnTime@CreatureData@@QEBAIXZ

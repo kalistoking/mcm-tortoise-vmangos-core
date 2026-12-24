@@ -45,6 +45,7 @@
 #include "MapPersistentStateMgr.h"
 #include "BattleGroundMgr.h"
 #include "Util.h"
+#include "DBCStores.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "CellImpl.h"
@@ -264,7 +265,7 @@ Creature::Creature(CreatureSubtype subtype) :
     m_defaultMovementType(IDLE_MOTION_TYPE), m_equipmentId(0), m_creatureStateFlags(CSTATE_REGEN_HEALTH | CSTATE_REGEN_MANA),
     m_AI_locked(false), m_temporaryFactionFlags(TEMPFACTION_NONE),
     m_meleeDamageSchoolMask(SPELL_SCHOOL_MASK_NORMAL), m_originalEntry(0), m_creatureGroup(nullptr),
-    m_combatStartX(0.0f), m_combatStartY(0.0f), m_combatStartZ(0.0f), m_reactState(REACT_DEFENSIVE),
+    m_combatStartX(0.0f), m_combatStartY(0.0f), m_combatStartZ(0.0f), m_combatStartO(0.0f), m_reactState(REACT_DEFENSIVE),
     m_lastLeashExtensionTime(nullptr), m_playerDamageTaken(0), m_nonPlayerDamageTaken(0), m_creatureInfo(nullptr), m_creatureData(nullptr), m_creatureDataAddon(nullptr),
     m_detectionDistance(20.0f), m_callForHelpTimer(0), m_callForHelpDist(5.0f), m_leashDistance(0.0f), m_mountId(0), m_isDeadByDefault(false),
     m_reputationId(-1), m_gossipMenuId(0), m_castingTargetGuid(0)
@@ -883,13 +884,27 @@ void Creature::InitializeReactState()
         SetCreatureReactState(REACT_AGGRESSIVE);
 }
 
+// As in Tortoise: one scale per template, whatever model the creature wears. Without one in the row it is
+// the display scale (not the model scale) of the first display id the client data knows.
+float Creature::GetTemplateScale(CreatureInfo const* cinfo)
+{
+    if (cinfo->display_scale[0])
+        return cinfo->display_scale[0];
+
+    for (int i = 0; i < MAX_DISPLAY_IDS_PER_CREATURE; ++i)
+        if (CreatureDisplayInfoEntry const* displayEntry = sCreatureDisplayInfoStore.LookupEntry(cinfo->display_id[i]))
+            return displayEntry->scale > 0.0f ? displayEntry->scale : DEFAULT_OBJECT_SCALE;
+
+    return DEFAULT_OBJECT_SCALE;
+}
+
 uint32 Creature::ChooseDisplayId(CreatureInfo const* cinfo, CreatureData const* data /*= nullptr*/, CreatureDataAddon const* addon /*= nullptr*/, GameEventCreatureData const* eventData /*=nullptr*/, float* scale /*=nullptr*/)
 {
     // Use creature event display id explicit, override any other static models
     if (eventData && eventData->display_id)
     {
         if (scale)
-            *scale = GetScaleForDisplayId(eventData->display_id);
+            *scale = GetTemplateScale(cinfo);
         return eventData->display_id;
     }
 
@@ -897,7 +912,7 @@ uint32 Creature::ChooseDisplayId(CreatureInfo const* cinfo, CreatureData const* 
     if (addon && addon->display_id)
     {
         if (scale)
-            *scale = GetScaleForDisplayId(addon->display_id);
+            *scale = GetTemplateScale(cinfo);
         return addon->display_id;
     }
 
@@ -948,7 +963,7 @@ uint32 Creature::ChooseDisplayId(CreatureInfo const* cinfo, CreatureData const* 
     uint32 displayId = cinfo->display_id[displayIndex];
 
     if (scale)
-        *scale = cinfo->display_scale[displayIndex] ? cinfo->display_scale[displayIndex] : GetScaleForDisplayId(displayId);
+        *scale = cinfo->display_scale[displayIndex] ? cinfo->display_scale[displayIndex] : GetTemplateScale(cinfo);
 
     return displayId;
 }
@@ -963,6 +978,16 @@ void Creature::Update(uint32 update_diff, uint32 diff)
     {
         ClearCreatureState(CSTATE_INIT_AI_ON_UPDATE);
         AIM_Initialize();
+    }
+
+    // the zone pulse SetInCombatWithZone deferred because the creature was not yet in the world
+    if (HasCreatureState(CSTATE_ZONE_PULSE_ON_UPDATE))
+    {
+        bool const initialPulse = HasCreatureState(CSTATE_ZONE_PULSE_INITIAL);
+        ClearCreatureState(CSTATE_ZONE_PULSE_ON_UPDATE);
+        ClearCreatureState(CSTATE_ZONE_PULSE_INITIAL);
+        if (IsAlive() && IsInWorld())
+            SetInCombatWithZone(initialPulse);
     }
 
     // a group member left combat, see CreatureGroup::OnLeaveCombat
@@ -1821,19 +1846,19 @@ void Creature::GenerateLootForBody(Player* looter, Group const* pGroupTap)
     loot.clear();
     if (!(AI() && AI()->FillLoot(&loot, looter)))
     {
-        if (uint32 lootid = GetCreatureInfo()->loot_id)
+        if (uint32 lootid = GetCurrentLootId())
         {
             loot.SetTeam(pGroupTap ? pGroupTap->GetTeam() : (looter ? looter->GetTeam() : TEAM_NONE));
             loot.FillLoot(lootid, LootTemplates_Creature, looter, false, false, this);
         }
     }
 
-    loot.GenerateMoneyLoot(GetCreatureInfo()->gold_min,GetCreatureInfo()->gold_max);
+    loot.GenerateMoneyLoot(GetGoldMin(), GetGoldMax());
 }
 
 void Creature::GeneratePlayerDependentLoot(Player* looter, Group const* pGroupTap)
 {
-    if (uint32 lootid = GetCreatureInfo()->loot_id)
+    if (uint32 lootid = GetCurrentLootId())
     {
         loot.SetTeam(pGroupTap ? pGroupTap->GetTeam() : looter->GetTeam());
         loot.FillPlayerDependentLoot(looter, false, this);
@@ -1942,7 +1967,9 @@ void Creature::SetInitCreaturePowerType()
     if (pPet && pPet->GetPetType() == HUNTER_PET)
         return;
 
-    if (GetClassLevelStats()->mana > 0)
+    // Turtle decides by the template's lowest mana, also for a pet
+    CreatureClassLevelStats const* pStats = sObjectMgr.GetCreatureTemplateStats(GetCreatureInfo()->entry, GetCreatureInfo()->level_min);
+    if ((pStats ? pStats : GetClassLevelStats())->mana > 0)
         SetByteValue(UNIT_FIELD_BYTES_0, UNIT_BYTES_0_OFFSET_POWER_TYPE, POWER_MANA);
     else
     {
@@ -2477,8 +2504,8 @@ void Creature::SetDeathState(DeathState s)
         {
             if (m_creatureData->spawn_flags & SPAWN_FLAG_RANDOM_RESPAWN_TIME)
                 respawnDelay *= float(urand(90, 110)) / 100.0f;
-            if (m_creatureData->spawn_flags & SPAWN_FLAG_DYNAMIC_RESPAWN_TIME && sWorld.GetActiveSessionCount() > BLIZZLIKE_REALM_POPULATION)
-                respawnDelay *= float(BLIZZLIKE_REALM_POPULATION) / float(sWorld.GetActiveSessionCount());
+            if (m_creatureData->spawn_flags & SPAWN_FLAG_DYNAMIC_RESPAWN_TIME && sWorld.GetActiveSessionCount() > sWorld.getConfig(CONFIG_UINT32_DYNAMIC_SCALING_POP))
+                respawnDelay *= float(sWorld.getConfig(CONFIG_UINT32_DYNAMIC_SCALING_POP)) / float(sWorld.GetActiveSessionCount());
         }
         m_respawnTime = time(nullptr) + respawnDelay;        // respawn delay (spawntimesecs)
 
@@ -3169,6 +3196,16 @@ void Creature::SetInCombatWithZone(bool initialPulse)
     if (!CanHaveThreatList())
     {
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Creature entry %u call SetInCombatWithZone but creature cannot have threat list.", GetEntry());
+        return;
+    }
+
+    // A summon's AI and its spawn event are built before Map::Add: out of the world no threat can be
+    // added while a victim is still set, and the first target selection would evade. Pulse on the first update.
+    if (!IsInWorld())
+    {
+        AddCreatureState(CSTATE_ZONE_PULSE_ON_UPDATE);
+        if (initialPulse)
+            AddCreatureState(CSTATE_ZONE_PULSE_INITIAL);
         return;
     }
 

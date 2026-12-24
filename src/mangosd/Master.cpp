@@ -502,7 +502,8 @@ bool Master::_StartDB()
         !AutoUpdater::ApplyPendingUpdates({
             { "world", &WorldDatabase, sConfig.GetStringDefault("WorldDatabase.Info", "") },
             { "character", &CharacterDatabase, sConfig.GetStringDefault("CharacterDatabase.Info", "") },
-            { "auth", &LoginDatabase, sConfig.GetStringDefault("LoginDatabase.Info", "") } }) ||
+            { "auth", &LoginDatabase, sConfig.GetStringDefault("LoginDatabase.Info", "") },
+            { "logs", &LogsDatabase, sConfig.GetStringDefault("LogsDatabase.Info", "") } }) ||
         !WorldDatabase.CheckRequiredMigrations(MIGRATIONS_WORLD) ||
         !CharacterDatabase.CheckRequiredMigrations(MIGRATIONS_CHARACTERS) ||
         !LoginDatabase.CheckRequiredMigrations(MIGRATIONS_LOGON) ||

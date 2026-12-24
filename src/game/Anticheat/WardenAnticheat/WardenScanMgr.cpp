@@ -289,6 +289,7 @@ void WardenScanMgr::AddWindowsScan(std::shared_ptr<WindowsScan> scan)
 std::vector<std::shared_ptr<Scan const>> WardenScanMgr::GetRandomScans(ScanFlags flags, uint32 build) const
 {
     std::vector<std::shared_ptr<Scan const>> matches;
+    std::vector<std::shared_ptr<Scan const>> priorityMatches;
     matches.reserve(m_scans.size());
 
     // save those scans which match the requested flags
@@ -320,13 +321,21 @@ std::vector<std::shared_ptr<Scan const>> WardenScanMgr::GetRandomScans(ScanFlags
         if (!!(scan->flags & ScanFlags::OffsetsInitialized) && !(flags & ScanFlags::OffsetsInitialized))
             continue;
 
-        matches.push_back(scan);
+        // advanced scans are not sent to low level players
+        if (!!(scan->flags & ScanFlags::AdvancedScan) && !(flags & ScanFlags::AdvancedScan))
+            continue;
+
+        if (!!(scan->flags & ScanFlags::InitialLogin) && !!(scan->flags & ScanFlags::PriorityScan))
+            priorityMatches.push_back(scan);
+        else
+            matches.push_back(scan);
     }
 
     // randomize the order of matching scans
     std::random_device rd;
     std::mt19937 g(rd());
     std::shuffle(matches.begin(), matches.end(), g);
+    matches.insert(matches.begin(), priorityMatches.begin(), priorityMatches.end());
 
     // determine how many of the identified scans we can fit into the client's request and response buffers
     size_t request = 0, reply = 0;

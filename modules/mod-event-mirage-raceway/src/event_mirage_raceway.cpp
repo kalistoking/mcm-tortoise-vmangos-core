@@ -94,30 +94,53 @@ static std::map<uint32 /*raceId*/, std::vector<RaceCheckpoint>> racesCheckpoints
 static std::map<uint32 /*raceId*/, std::vector< RaceCreature>> racesCreatures;
 static std::map<uint32 /*raceId*/, std::vector< RaceGameobject>> racesGameobjects;
 
-static std::map<uint32 /*raceId*/, ObjectGuidSet /*players*/> g_raceGuids;
-
-static std::map<uint32 /*raceId*/, std::map<ObjectGuid /*player*/, std::vector<bool>>> g_raceCheckpoints;
-
-static std::map<uint32 /*npcGuid*/, uint32 /*raceId*/> g_startedRaces;
-
-static uint32 GetStartedRaceForManager(uint32 guid)
+enum
 {
-    auto itr = g_startedRaces.find(guid);
-    if (itr == g_startedRaces.end())
-        return 0;
+    // Object data (index: value):
+    DATA_RACE_RUNNING = 0,  // the manager: 1 while its race runs
+    DATA_RACER = 2,         // the player: the race id while queued, RACER_BASE * race id + his marks while racing
+    RACER_BASE = 1000,
+    RACER_WINNER = 999,     // RACER_BASE * race id + RACER_WINNER: the race's winner, credited when it ends
+};
 
-    return itr->second;
+constexpr float MaxStartDistance = 100.0f;
+
+inline int32 RacingValue(uint32 raceId)
+{
+    return int32(RACER_BASE * raceId);
 }
 
-static bool IsPlayerQueuedForRace(Player* pPlayer)
+// The players on the map whose racer data is at least low and below high, in the map's order.
+static std::vector<Player*> GetPlayersByRacerData(Map* pMap, int32 low, int32 high)
 {
-    for (auto const& itrRace : g_raceGuids)
+    std::vector<Player*> players;
+    for (auto const& itr : pMap->GetPlayers())
     {
-        if (itrRace.second.find(pPlayer->GetObjectGuid()) != itrRace.second.end())
-            return true;
+        if (Player* pPlayer = itr.getSource())
+        {
+            int32 const data = pPlayer->GetScriptData(DATA_RACER);
+            if (data >= low && data < high)
+                players.push_back(pPlayer);
+        }
     }
 
-    return false;
+    return players;
+}
+
+inline std::vector<Player*> GetQueue(Map* pMap, uint32 raceId)
+{
+    return GetPlayersByRacerData(pMap, int32(raceId), int32(raceId) + 1);
+}
+
+inline std::vector<Player*> GetRacers(Map* pMap, uint32 raceId)
+{
+    return GetPlayersByRacerData(pMap, RacingValue(raceId), RacingValue(raceId + 1));
+}
+
+// The racers of every race.
+inline std::vector<Player*> GetAllRacers(Map* pMap)
+{
+    return GetPlayersByRacerData(pMap, RacingValue(RACE_REAL), RacingValue(RACE_TEST + 1));
 }
 
 struct go_race_checkpoint : public GameObjectAI
@@ -127,35 +150,36 @@ struct go_race_checkpoint : public GameObjectAI
     }
 
     uint32 m_point = 0;
+    uint32 m_raceId = 0; // 0: not summoned by a race manager (a world spawn), left alone
+    ObjectGuidSet m_marked;
 
     void UpdateAI(uint32 const uiDiff) override
     {
-        if (g_startedRaces.empty())
+        if (!m_raceId)
+        {
+            GameObjectAI::UpdateAI(uiDiff);
+            return;
+        }
+
+        std::vector<Player*> const racers = GetRacers(me->GetMap(), m_raceId);
+        if (racers.empty())
         {
             // printf("Remove point %u\n", m_point);
             me->AddObjectToRemoveList();
             return;
         }
 
-        for (auto const& itr : g_startedRaces)
+        for (Player* pRacer : racers)
         {
-            uint32 const raceId = itr.second;
-
-            for (auto& itr2 : g_raceCheckpoints[raceId])
+            if (pRacer->IsWithinDist(me, 15.0f) &&
+                m_marked.find(pRacer->GetObjectGuid()) == m_marked.end())
             {
-                if (Player* pRacer = me->GetMap()->GetPlayer(itr2.first))
-                {
-                    if (pRacer->IsWithinDist(me, 15.0f) &&
-                        itr2.second[m_point] == false)
-                    {
-                        printf("%s reaches point %u\n", pRacer->GetName(), m_point);
-                        me->DestroyForPlayer(pRacer);
-                        itr2.second[m_point] = true;
-                    }
-                }
+                printf("%s reaches point %u\n", pRacer->GetName(), m_point);
+                me->DestroyForPlayer(pRacer);
+                m_marked.insert(pRacer->GetObjectGuid());
+                pRacer->SetScriptData(DATA_RACER, pRacer->GetScriptData(DATA_RACER) + 1);
             }
         }
-        
 
         GameObjectAI::UpdateAI(uiDiff);
     }
@@ -267,6 +291,7 @@ struct npc_race_manager : public ScriptedAI
 
     uint32 m_countdownTimer = 0;
     uint32 m_countdownCount = 0;
+    ObjectGuidSet m_starters;
 
     void Reset() override
     {
@@ -278,8 +303,13 @@ struct npc_race_manager : public ScriptedAI
         {
             RaceCheckpoint const& point = racesCheckpoints[raceId][i];
             if (GameObject* pGo = m_creature->SummonGameObject(GO_CHECKPOINT, point.pos.x, point.pos.y, point.pos.z, point.pos.o))
+            {
                 if (go_race_checkpoint* pAI = dynamic_cast<go_race_checkpoint*>(pGo->AI()))
+                {
                     pAI->m_point = i;
+                    pAI->m_raceId = raceId;
+                }
+            }
         }
 
         for (auto const& itr : racesCreatures[raceId])
@@ -299,100 +329,102 @@ struct npc_race_manager : public ScriptedAI
         }
     }
 
-    void StartRace(uint32 raceId)
+    void StartRace()
     {
-        g_startedRaces[m_creature->GetGUIDLow()] = raceId;
-        g_raceCheckpoints[raceId].clear();
+        m_creature->SetScriptData(DATA_RACE_RUNNING, 1);
+        m_creature->SetActiveObjectState(true);
+        m_countdownCount = 0;
+        m_starters.clear();
 
+        RaceCheckpoint const& startPoint = racesCheckpoints[m_raceId][0];
         uint32 count = 1;
-        for (auto const& guid : g_raceGuids[raceId])
+        for (Player* pRacer : GetQueue(m_creature->GetMap(), m_raceId))
         {
-            g_raceCheckpoints[raceId][guid].resize(racesCheckpoints[raceId].size());
-            g_raceCheckpoints[raceId][guid][0] = true; // skip start point
-
-            RaceCheckpoint const& startPoint = racesCheckpoints[raceId][0];
-            Player* pRacer = m_creature->GetMap()->GetPlayer(guid);
             pRacer->CombatStop(true);
             pRacer->RemoveSpellsCausingAura(SPELL_AURA_MOUNTED);
             pRacer->RemoveSpellsCausingAura(SPELL_AURA_TRANSFORM);
-            pRacer->CastSpell(pRacer, GetMountForRacer(pRacer, raceId), true);
-            pRacer->NearLandTo(startPoint.pos.x, startPoint.pos.y + (count % 2 != 0 ? 2 : -2), startPoint.pos.z, M_PI_F * raceId);
+            pRacer->NearLandTo(startPoint.pos.x, startPoint.pos.y + (count % 2 != 0 ? 2 : -2), startPoint.pos.z, M_PI_F * m_raceId);
+            pRacer->CastSpell(pRacer, GetMountForRacer(pRacer, m_raceId), true);
             pRacer->AddAura(SPELL_ROOT_SELF);
             pRacer->GetSession()->SendAreaTriggerMessage("THREE");
             pRacer->PlayDirectMusic(MUSIC_RACE);
+            pRacer->SetScriptData(DATA_RACER, RacingValue(m_raceId));
+            m_starters.insert(pRacer->GetObjectGuid());
             count++;
         }
 
-        SpawnRaceObjects(raceId);
+        SpawnRaceObjects(m_raceId);
         m_countdownTimer = 3000;
     }
 
-    void EndRace(uint32 raceId, bool completeQuest)
+    void EndRace()
     {
         m_creature->MonsterYell("The race has ended!");
 
-        MANGOS_ASSERT(g_startedRaces[m_creature->GetGUIDLow()] == raceId);
-        g_startedRaces.erase(m_creature->GetGUIDLow());
-
-        for (auto const& guid : g_raceGuids[raceId])
+        auto quests = GetQuestsForRace(m_raceId);
+        for (Player* pRacer : GetRacers(m_creature->GetMap(), m_raceId))
         {
-            if (Player* pRacer = m_creature->GetMap()->GetPlayer(guid))
-            {
-                if (completeQuest && pRacer->HasAura(GetMountForRacer(pRacer, raceId)))
-                {
-                    auto quests = GetQuestsForRace(raceId);
-                    pRacer->AreaExploredOrEventHappens(quests.first);
-                    pRacer->AreaExploredOrEventHappens(quests.second);
-                }
+            // Only the winner is credited, and only for his own team's quest
+            if (pRacer->GetScriptData(DATA_RACER) == RacingValue(m_raceId) + RACER_WINNER)
+                pRacer->AreaExploredOrEventHappens(GetMountForRacer(pRacer, m_raceId) == SPELL_GOBLIN_CAR ? quests.first : quests.second);
 
-                pRacer->RemoveAurasDueToSpell(SPELL_GNOME_CAR);
-                pRacer->RemoveAurasDueToSpell(SPELL_GOBLIN_CAR);
-                pRacer->RemoveAurasDueToSpell(SPELL_ROOT_SELF);
-            }
+            pRacer->RemoveAurasDueToSpell(SPELL_GNOME_CAR);
+            pRacer->RemoveAurasDueToSpell(SPELL_GOBLIN_CAR);
+            pRacer->RemoveAurasDueToSpell(SPELL_ROOT_SELF);
+            pRacer->SetScriptData(DATA_RACER, 0);
         }
-        g_raceGuids[raceId].clear();
-        g_raceCheckpoints[raceId].clear();
+
+        m_starters.clear();
+        m_creature->SetScriptData(DATA_RACE_RUNNING, 0);
+        m_creature->SetActiveObjectState(false);
     }
 
     void UpdateAI(uint32 const uiDiff) override
     {
-        uint32 const startedRace = GetStartedRaceForManager(m_creature->GetGUIDLow());
-
         // Check if we can start a race
-        if (!startedRace)
+        if (!m_creature->GetScriptData(DATA_RACE_RUNNING))
         {
-            ObjectGuidSet& racers = g_raceGuids[m_raceId];
-
-            // Remove players not on map from queue
-            for (auto itr = racers.begin(); itr != racers.end();)
+            if (GetQueue(m_creature->GetMap(), m_raceId).size() >= m_requiredPlayers)
             {
-                if ((*itr).IsEmpty() || !m_creature->GetMap()->GetPlayer((*itr)))
-                    itr = racers.erase(itr);
-                else
-                    ++itr;
-            }
+                // The dead, the flying and the far leave the queue
+                for (Player* pPlayer : GetQueue(m_creature->GetMap(), m_raceId))
+                {
+                    if (!pPlayer->IsAlive() ||
+                        pPlayer->GetMotionMaster()->GetCurrentMovementGeneratorType() == FLIGHT_MOTION_TYPE ||
+                        !pPlayer->IsWithinDist(m_creature, MaxStartDistance))
+                        pPlayer->SetScriptData(DATA_RACER, 0);
+                }
 
-            if (racers.size() >= m_requiredPlayers)
-                StartRace(m_raceId);
+                if (GetQueue(m_creature->GetMap(), m_raceId).size() >= m_requiredPlayers)
+                    StartRace();
+            }
         }
         else
         {
-            MANGOS_ASSERT(m_raceId == startedRace);
-            ObjectGuidSet& racers = g_raceGuids[startedRace];
-
-            for (auto const& guid : racers)
+            // A racer who left the map ends the race
+            for (auto const& guid : m_starters)
             {
-                Player* pRacer = m_creature->GetMap()->GetPlayer(guid);
-                if (!pRacer || !pRacer->IsAlive())
+                if (!m_creature->GetMap()->GetPlayer(guid))
                 {
-                    EndRace(startedRace, false);
+                    EndRace();
+                    return;
+                }
+            }
+
+            std::vector<Player*> const racers = GetRacers(m_creature->GetMap(), m_raceId);
+
+            for (Player* pRacer : racers)
+            {
+                if (!pRacer->IsAlive())
+                {
+                    EndRace();
                     return;
                 }
 
                 if (!pRacer->HasAura(SPELL_GNOME_CAR) && !pRacer->HasAura(SPELL_GOBLIN_CAR))
                 {
                     m_creature->MonsterYell("$n cancelled the race!", 0, pRacer);
-                    EndRace(startedRace, false);
+                    EndRace();
                     return;
                 }
             }
@@ -410,11 +442,8 @@ struct npc_race_manager : public ScriptedAI
                     {
                         if (m_countdownTimer <= 2000)
                         {
-                            for (auto const& guid : racers)
-                            {
-                                Player* pRacer = m_creature->GetMap()->GetPlayer(guid);
+                            for (Player* pRacer : racers)
                                 pRacer->GetSession()->SendAreaTriggerMessage("TWO");
-                            }
                             m_countdownCount++;
                         }
                         break;
@@ -423,11 +452,8 @@ struct npc_race_manager : public ScriptedAI
                     {
                         if (m_countdownTimer <= 1000)
                         {
-                            for (auto const& guid : racers)
-                            {
-                                Player* pRacer = m_creature->GetMap()->GetPlayer(guid);
+                            for (Player* pRacer : racers)
                                 pRacer->GetSession()->SendAreaTriggerMessage("ONE");
-                            }
                             m_countdownCount++;
                         }
                         break;
@@ -436,11 +462,8 @@ struct npc_race_manager : public ScriptedAI
                     {
                         if (m_countdownTimer <= 0)
                         {
-                            for (auto const& guid : racers)
-                            {
-                                Player* pRacer = m_creature->GetMap()->GetPlayer(guid);
+                            for (Player* pRacer : racers)
                                 pRacer->GetSession()->SendAreaTriggerMessage("THE RACE HAS BEGUN");
-                            }
                             m_countdownCount++;
                         }
                         break;
@@ -448,169 +471,28 @@ struct npc_race_manager : public ScriptedAI
                 }
             }
 
+            // A racer with every checkpoint marked wins
+            int32 const finish = RacingValue(m_raceId) + int32(racesCheckpoints[m_raceId].size()) - 1;
             bool hasWinner = false;
-            for (auto const& itr : g_raceCheckpoints[m_raceId])
+            for (Player* pRacer : racers)
             {
-                bool winner = true;
-                for (auto const& itr2 : itr.second)
-                {
-                    if (!itr2)
-                    {
-                        winner = false;
-                        break;
-                    }
-                }
-
-                if (winner)
+                if (pRacer->GetScriptData(DATA_RACER) == finish)
                 {
                     hasWinner = true;
-                    if (Player* pRacer = m_creature->GetMap()->GetPlayer(itr.first))
-                    {
-                        m_creature->MonsterYell("$n has won the race!", 0, pRacer);
-                        pRacer->AreaExploredOrEventHappens(QUEST_RACE_AGAINST_TIME);
-                    }
+                    m_creature->MonsterYell("$n has won the race!", 0, pRacer);
+                    pRacer->AreaExploredOrEventHappens(QUEST_RACE_AGAINST_TIME);
+                    pRacer->SetScriptData(DATA_RACER, RacingValue(m_raceId) + RACER_WINNER);
                 }
             }
 
             if (hasWinner)
-                EndRace(startedRace, true);
+                EndRace();
         }
 
         ScriptedAI::UpdateAI(uiDiff);
     }
 
 };
-
-#define GOSSIP_ACTION_JOIN_GOBLIN (GOSSIP_ACTION_INFO_DEF + 1)
-#define GOSSIP_ACTION_JOIN_GNOME (GOSSIP_ACTION_INFO_DEF + 2)
-#define GOSSIP_ACTION_LEAVE_QUEUE (GOSSIP_ACTION_INFO_DEF + 3)
-
-enum
-{
-    NPC_TEXT_DAISY_DEFAULT   = 90250,
-    NPC_TEXT_DOLORES_DEFAULT = 90251,
-    NPC_TEXT_WAITING_GOBLIN  = 90255,
-    NPC_TEXT_WAITING_GNOME   = 90256,
-    NPC_TEXT_RACE_STARTED    = 90257,
-};
-
-bool GossipHello_npc_daisy(Player* pPlayer, Creature* pCreature)
-{
-    uint32 textId = NPC_TEXT_DAISY_DEFAULT;
-
-    if (!GetStartedRaceForManager(pCreature->GetGUIDLow()))
-    {
-        if (!IsPlayerQueuedForRace(pPlayer))
-        {
-            if (g_raceGuids[RACE_REAL].size() < 2)
-            {
-                if (pPlayer->GetQuestRewardStatus(QUEST_GOBLIN_TEST_RACE) &&
-                    pPlayer->GetQuestStatus(QUEST_GOBLIN_REAL_RACE) == QUEST_STATUS_INCOMPLETE)
-                {
-                    textId = NPC_TEXT_WAITING_GOBLIN;
-                    pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "I'll join the Goblin's Team.", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_JOIN_GOBLIN);
-                }
-
-                if (pPlayer->GetQuestRewardStatus(QUEST_GNOME_TEST_RACE) &&
-                    pPlayer->GetQuestStatus(QUEST_GNOME_REAL_RACE) == QUEST_STATUS_INCOMPLETE)
-                {
-                    textId = NPC_TEXT_WAITING_GNOME;
-                    pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "I'll join the Gnome's Team.", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_JOIN_GNOME);
-                }
-            }
-            else
-            {
-                textId = NPC_TEXT_RACE_STARTED;
-            }
-        }
-
-        if ((pPlayer->GetQuestRewardStatus(QUEST_GOBLIN_TEST_RACE) || pPlayer->GetQuestRewardStatus(QUEST_GNOME_TEST_RACE)) &&
-            g_raceGuids[RACE_REAL].find(pPlayer->GetObjectGuid()) != g_raceGuids[RACE_REAL].end())
-        {
-            pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "I want to leave the race queue.", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_LEAVE_QUEUE);
-        }
-    }
-
-    if (pPlayer->GetQuestRewardStatus(QUEST_GOBLIN_TEST_RACE))
-        pPlayer->PrepareQuestMenu(pCreature->GetGUID());
-
-    if (pPlayer->GetQuestRewardStatus(QUEST_GNOME_TEST_RACE))
-        pPlayer->PrepareQuestMenu(pCreature->GetGUID());
-
-    pPlayer->SEND_GOSSIP_MENU(textId, pCreature->GetGUID());
-  
-    return true;
-}
-
-bool GossipSelect_npc_daisy(Player* pPlayer, Creature* pCreature, uint32 /*uiSender*/, uint32 uiAction)
-{
-    if (uiAction == GOSSIP_ACTION_JOIN_GOBLIN)
-    {
-        pCreature->MonsterWhisper("Get ready! Shimmering Flats race event is about to start! Make haste if you wish to attend!", pPlayer);
-        g_raceGuids[RACE_REAL].insert(pPlayer->GetObjectGuid());
-    }
-
-    if (uiAction == GOSSIP_ACTION_JOIN_GNOME)
-    {
-        pCreature->MonsterWhisper("Get ready! Shimmering Flats race event is about to start! Make haste if you wish to attend!", pPlayer);
-        g_raceGuids[RACE_REAL].insert(pPlayer->GetObjectGuid());
-    }
-
-    if (uiAction == GOSSIP_ACTION_LEAVE_QUEUE)
-    {
-        g_raceGuids[RACE_REAL].erase(pPlayer->GetObjectGuid());
-    }
-
-    pPlayer->CLOSE_GOSSIP_MENU();
-    return true;
-}
-
-bool GossipHello_npc_dolores(Player* pPlayer, Creature* pCreature)
-{
-    uint32 textId = NPC_TEXT_DOLORES_DEFAULT;
-
-    if (!IsPlayerQueuedForRace(pPlayer))
-    {
-        if (!GetStartedRaceForManager(pCreature->GetGUIDLow()))
-        {
-            if (!pPlayer->GetQuestRewardStatus(QUEST_GOBLIN_TEST_RACE) &&
-                pPlayer->GetQuestStatus(QUEST_GOBLIN_TEST_RACE) == QUEST_STATUS_INCOMPLETE &&
-                !IsPlayerQueuedForRace(pPlayer))
-                pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "I want to test drive the Goblin team's racecar.", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_JOIN_GOBLIN);
-
-            if (!pPlayer->GetQuestRewardStatus(QUEST_GNOME_TEST_RACE) &
-                pPlayer->GetQuestStatus(QUEST_GNOME_TEST_RACE) == QUEST_STATUS_INCOMPLETE &&
-                !IsPlayerQueuedForRace(pPlayer))
-                pPlayer->ADD_GOSSIP_ITEM(GOSSIP_ICON_CHAT, "I want to test drive the Gnomish team's racecar..", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_JOIN_GNOME);
-        }
-        else
-        {
-            textId = NPC_TEXT_RACE_STARTED;
-        }
-    }
-
-    pPlayer->SEND_GOSSIP_MENU(textId, pCreature->GetGUID());
-    
-    return true;
-}
-
-bool GossipSelect_npc_dolores(Player* pPlayer, Creature* pCreature, uint32 /*uiSender*/, uint32 uiAction)
-{
-    if (uiAction == GOSSIP_ACTION_JOIN_GOBLIN)
-    {
-        pCreature->MonsterWhisper("You are registered for a test race.", pPlayer);
-        g_raceGuids[RACE_TEST].insert(pPlayer->GetObjectGuid());
-    }
-
-    if (uiAction == GOSSIP_ACTION_JOIN_GNOME)
-    {
-        pCreature->MonsterWhisper("You are registered for a test race.", pPlayer);
-        g_raceGuids[RACE_TEST].insert(pPlayer->GetObjectGuid());
-    }
-
-    pPlayer->CLOSE_GOSSIP_MENU();
-    return true;
-}
 
 struct go_speed_up : public GameObjectAI
 {
@@ -620,26 +502,19 @@ struct go_speed_up : public GameObjectAI
 
     void UpdateAI(uint32 const uiDiff) override
     {
-        if (g_startedRaces.empty())
+        std::vector<Player*> const racers = GetAllRacers(me->GetMap());
+        if (racers.empty())
         {
             me->AddObjectToRemoveList();
             return;
         }
 
-        for (auto const& itr : g_startedRaces)
+        for (Player* pRacer : racers)
         {
-            uint32 const raceId = itr.second;
-
-            for (auto const& guid : g_raceGuids[raceId])
+            if (pRacer->IsWithinDist(me, 5.0f))
             {
-                if (Player* pRacer = me->GetMap()->GetPlayer(guid))
-                {
-                    if (pRacer->IsWithinDist(me, 5.0f))
-                    {
-                        pRacer->CastSpell(pRacer, SPELL_SALT_FLATS_RACE_SPEED, true);
-                        me->DestroyForPlayer(pRacer);
-                    }
-                }
+                pRacer->CastSpell(pRacer, SPELL_SALT_FLATS_RACE_SPEED, true);
+                me->DestroyForPlayer(pRacer);
             }
         }
 
@@ -649,7 +524,7 @@ struct go_speed_up : public GameObjectAI
 
 #define INVISIBLE_TRIGGER_ID 14495
 
-struct npc_race_sheep : public ScriptedAI 
+struct npc_race_sheep : public ScriptedAI
 {
     npc_race_sheep(Creature* InCreature) : ScriptedAI(InCreature) {}
 
@@ -660,31 +535,24 @@ struct npc_race_sheep : public ScriptedAI
 
     void UpdateAI(const uint32 deltaTime) override
     {
-        if (g_startedRaces.empty())
+        std::vector<Player*> const racers = GetAllRacers(me->GetMap());
+        if (racers.empty())
         {
             me->DespawnOrUnsummon();
             return;
         }
 
-        for (auto const& itr : g_startedRaces)
+        for (Player* pRacer : racers)
         {
-            uint32 const raceId = itr.second;
-
-            for (auto const& guid : g_raceGuids[raceId])
+            if (pRacer->IsWithinDist(me, 3.0f))
             {
-                if (Player* pRacer = me->GetMap()->GetPlayer(guid))
+                if (!pRacer->HasAura(4079)) // Cloaking
                 {
-                    if (pRacer->IsWithinDist(me, 3.0f))
-                    {
-                        if (!pRacer->HasAura(4079)) // Cloaking
-                        {
-                            pRacer->AddAura(SPELL_SALT_FLATS_RACE_SLOW);
+                    pRacer->AddAura(SPELL_SALT_FLATS_RACE_SLOW);
 
-                            me->CastSpell(me->GetPositionX(), me->GetPositionY(), me->GetPositionZ(), SPELL_SELF_EXPLOSION, true);
-                            me->DespawnOrUnsummon(1000);
-                            return;
-                        }
-                    }
+                    me->CastSpell(me->GetPositionX(), me->GetPositionY(), me->GetPositionZ(), SPELL_SELF_EXPLOSION, true);
+                    me->DespawnOrUnsummon(1000);
+                    return;
                 }
             }
         }
@@ -692,85 +560,6 @@ struct npc_race_sheep : public ScriptedAI
         ScriptedAI::UpdateAI(deltaTime);
     }
 };
-
-struct npc_car_controller : public ScriptedAI
-{
-    npc_car_controller(Creature* InCreature) : ScriptedAI(InCreature)
-    {
-        Reset();
-    }
-
-    ObjectGuid targetGuid;
-
-    uint32 BackTimer;
-    static constexpr uint32 TickInterval = 3 * IN_MILLISECONDS;
-
-    virtual void UpdateAI(const uint32 delta) override
-    {
-        if (BackTimer < delta)
-        {
-            BackTimer = TickInterval;
-
-            if (!targetGuid.IsEmpty())
-            {
-                if (Player* pl = sObjectMgr.GetPlayer(targetGuid))
-                {
-                    me->NearTeleportTo(pl->GetPositionX(), pl->GetPositionY(), pl->GetPositionZ() - 7.0f, 0.0f);
-                }
-            }
-        }
-        else
-        {
-            BackTimer -= delta;
-        }
-    }
-
-    void Reset() override
-    {
-        BackTimer = TickInterval;
-    }
-
-
-    void InformGuid(const ObjectGuid playerGuid, uint32 = 0) override
-    {
-        targetGuid = playerGuid;
-    }
-
-};
-
-struct npc_landing_siteAI : public ScriptedAI
-{
-    npc_landing_siteAI(Creature *c) : ScriptedAI(c)
-    {
-        Reset();
-    }
-
-    void Reset() override
-    {
-        m_creature->EnableMoveInLosEvent();
-    }
-
-    void MoveInLineOfSight(Unit* pWho) override
-    {
-        if (pWho && pWho->IsPlayer()) 
-        {
-            if (Player* player = pWho->ToPlayer())
-            {
-                if (m_creature->IsWithinDistInMap(pWho, 200.0F) && pWho->GetMountID() == 18510 && !pWho->HasAura(130))
-                {
-                    me->MonsterSay("Ugh, another one… Welcome to tha Mirage Raceway, $N!", 0U, pWho);
-                    me->MonsterWhisper("Ya go ahead and talk to Jizzle Grikbot or Gregor Fizzwuzz ta git ya on track in all manner of meanings.", pWho);
-                    me->HandleEmoteCommand(EMOTE_ONESHOT_SALUTE);
-                }
-            }
-        }
-    }
-};
-
-CreatureAI* GetAI_npc_landing_site(Creature* pCreature)
-{
-    return new npc_landing_siteAI(pCreature);
-}
 
 GameObjectAI* GetAI_go_speed_up(GameObject* gameobject)
 {
@@ -792,35 +581,17 @@ CreatureAI* GetAI_npc_dolores_say(Creature* creature)
     return new npc_race_manager(creature, RACE_TEST, 1);
 }
 
-CreatureAI* GetAI_npc_car_controller(Creature* creature)
-{
-    return new npc_car_controller(creature);
-}
-
-bool QuestAccepted_npc_daisy(Player* player, Creature* creature, const Quest* quest)
-{
-    if (quest->GetQuestId() == QUEST_RACE_AGAINST_TIME)
-        creature->MonsterSay(66113);
-       
-    return true;
-}
-
 void AddSC_mirage_raceway()
 {
     Script *newscript;
 
     newscript = new Script;
     newscript->Name = "npc_daisy";
-    newscript->pGossipHello = &GossipHello_npc_daisy;
-    newscript->pGossipSelect = &GossipSelect_npc_daisy;
-    newscript->pQuestAcceptNPC = &QuestAccepted_npc_daisy;
     newscript->GetAI = &GetAI_npc_daisy;
     newscript->RegisterSelf();
 
     newscript = new Script;
     newscript->Name = "npc_dolores";
-    newscript->pGossipHello = &GossipHello_npc_dolores;
-    newscript->pGossipSelect = &GossipSelect_npc_dolores;
     newscript->GetAI = &GetAI_npc_dolores_say;
     newscript->RegisterSelf();
 
@@ -837,16 +608,6 @@ void AddSC_mirage_raceway()
     newscript = new Script;
     newscript->Name = "npc_race_sheep";
     newscript->GetAI = GetAI_npc_race_sheep;
-    newscript->RegisterSelf();
-
-    newscript = new Script;
-    newscript->Name = "npc_landing_site";
-    newscript->GetAI = &GetAI_npc_landing_site;
-    newscript->RegisterSelf();
-
-    newscript = new Script;
-    newscript->Name = "npc_car_controller";
-    newscript->GetAI = &GetAI_npc_car_controller;
     newscript->RegisterSelf();
 }
 

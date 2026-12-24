@@ -425,6 +425,8 @@ struct spell_controlling_steam_tonk : public AuraScript
             console->SetGoState(GO_STATE_READY);
             console->SetLootState(GO_READY);
             console->RemoveFlag(GAMEOBJECT_FLAGS, GO_FLAG_IN_USE);
+            // Summon RC Tank (24934) locked the console with its Activate Object effect; unlock it so the next player can use it
+            console->RemoveFlag(GAMEOBJECT_FLAGS, GO_FLAG_LOCKED);
         }
     }
 };

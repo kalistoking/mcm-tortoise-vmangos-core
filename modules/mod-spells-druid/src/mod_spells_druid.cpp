@@ -616,10 +616,7 @@ struct spell_druid_berserk_form_swap : public AuraScript
                 target->m_Events.AddLambdaEventAtOffset([target, duration]()
                 {
                     int32 healthModSpellBasePoints0 = int32(target->GetMaxHealth() * 0.2f);
-                    // Tortoise Unit::AddAura(spellId, flags, caster, &basePoints0); the core's AddAura has no
-                    // base points, so the aura is cast with a custom base point instead.
-                    target->CastCustomSpell(target, 45709, &healthModSpellBasePoints0, nullptr, nullptr, true, nullptr);
-                    if (SpellAuraHolder* newBerserk = target->GetSpellAuraHolder(45709))
+                    if (SpellAuraHolder* newBerserk = target->AddAura(45709, ADD_AURA_POSITIVE, nullptr, &healthModSpellBasePoints0))
                     {
                         newBerserk->SetAuraDuration(duration);
                         newBerserk->UpdateAuraDuration();

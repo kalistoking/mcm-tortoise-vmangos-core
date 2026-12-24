@@ -1204,6 +1204,7 @@ void ObjectMgr::LoadCreatureTemplates()
     } while (result->NextRow());
 
     LoadCreatureUnitFlagResiduals();
+    LoadCreatureTypeFlags();
     LoadCreatureTemplateStats();
 
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u creature definitions", m_creatureInfoMap.size());
@@ -1249,6 +1250,11 @@ void ObjectMgr::LoadCreatureTemplateStats()
             stats.health = stats.base_health = int32(healthMin + uint32(relative * (healthMax - healthMin)));
             stats.mana = stats.base_mana = int32(manaMin + uint32(relative * (manaMax - manaMin)));
             stats.armor = fields[7].GetInt32();
+            // Turtle creatures have no primary attributes; class values would add agility to armor
+            stats.strength = stats.agility = stats.stamina = stats.intellect = stats.spirit = 0;
+            stats.damage_multiplier = damageMultiplier;
+            stats.pet_health = fields[4].GetInt32();
+            stats.pet_mana = fields[6].GetInt32();
 
             float const meleeMin = fields[8].GetFloat();
             float const meleeMax = fields[9].GetFloat();
@@ -1303,6 +1309,29 @@ void ObjectMgr::LoadCreatureUnitFlagResiduals(uint32 entry)
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u creature unit flag residuals", count);
 }
 
+// `creature_template`.`type_flags` is an optional column (the Turtle conversion adds it): the type flags Turtle sends in the creature
+// query, including bits that no static flag expresses. NULL or an absent column = derived from the static flags.
+void ObjectMgr::LoadCreatureTypeFlags(uint32 entry)
+{
+    std::unique_ptr<QueryResult> col(WorldDatabase.Query("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'creature_template' AND COLUMN_NAME = 'type_flags'"));
+    if (!col)
+        return;
+    std::unique_ptr<QueryResult> rows(WorldDatabase.PQuery("SELECT `entry`, `type_flags` FROM `creature_template` t1 WHERE `type_flags` IS NOT NULL && (%u = 0 || `entry`=%u) && `patch`=(SELECT max(`patch`) FROM `creature_template` t2 WHERE t1.`entry`=t2.`entry` && `patch` <= %u)", entry, entry, sWorld.GetContentPatch()));
+    if (!rows)
+        return;
+    uint32 count = 0;
+    do
+    {
+        Field* f = rows->Fetch();
+        auto itr = m_creatureInfoMap.find(f[0].GetUInt32());
+        if (itr == m_creatureInfoMap.end())
+            continue;
+        itr->second->type_flags = f[1].GetUInt32();
+        ++count;
+    } while (rows->NextRow());
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u creature type flags", count);
+}
+
 void ObjectMgr::LoadCreatureTemplate(uint32 entry)
 {
     //                                                                0        1       2          3            4            5          6            7                 8              9              10             11             12                13                14                15                16                      17                       18                     19                      20                           21                  22            23           24                 25                     26             27      28            29      30            31               32                   33                 34                  35                   36                 37               38                  39                    40          41          42            43           44            45            46              47               48               49               50         51                    52                  53          54          55               56                   57                58                59       60         61               62              63          64               65              66            67           68                      69                    70                71               72               73             74
@@ -1319,6 +1348,7 @@ void ObjectMgr::LoadCreatureTemplate(uint32 entry)
     } while (result->NextRow());
 
     LoadCreatureUnitFlagResiduals(entry);
+    LoadCreatureTypeFlags(entry);
 
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u creature definitions", result->GetRowCount());
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "");
@@ -1598,9 +1628,8 @@ void ObjectMgr::CheckCreatureTemplate(CreatureInfo* cInfo)
         sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Creature (Entry: %u) has a total display probability (%u) that does not match sum of individual probabilities (%u).", cInfo->entry, cInfo->display_total_probability, displaySumProbability);
 
     // use below code for 0-checks for unit_class
-    if (!cInfo->unit_class)
-        sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Creature (Entry: %u) does not have proper unit_class(%u) for creature_template", cInfo->entry, cInfo->unit_class);
-    else if (((1 << (cInfo->unit_class - 1)) & CLASSMASK_ALL_CREATURES) == 0)
+    // unit_class 0 is Turtle's creature without a class, not an error
+    if (cInfo->unit_class && ((1 << (cInfo->unit_class - 1)) & CLASSMASK_ALL_CREATURES) == 0)
         sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Creature (Entry: %u) has invalid unit_class(%u) for creature_template", cInfo->entry, cInfo->unit_class);
 
     if (cInfo->damage_school >= MAX_SPELL_SCHOOL)
@@ -2216,6 +2245,13 @@ void ObjectMgr::LoadCreatureClassLevelStats()
                 if (maxLevel > requiredMaxLevel)
                     requiredMaxLevel = maxLevel;
             } while (result->NextRow());
+        }
+
+        // Turtle gives a few creatures a class without class statistics (0, rogue); theirs come from creature_template_stats
+        if (!unitClass || !WorldDatabase.PQuery("SELECT 1 FROM `creature_classlevelstats` WHERE `class`=%u LIMIT 1", unitClass))
+        {
+            m_CreatureCLSMap[unitClass].resize(std::max(requiredMaxLevel, uint32(CREATURE_MAX_LEVEL)));
+            continue;
         }
 
         result = WorldDatabase.PQuery("SELECT MAX(`level`) FROM `creature_classlevelstats` WHERE `class`=%u", unitClass);
@@ -12857,4 +12893,41 @@ void ObjectMgr::ApplyPremadeSpecTemplateToPlayer(uint32 entry, Player* pPlayer) 
             pPlayer->LearnSpell(spellId, false, (firstRankId == spellId && GetTalentSpellPos(firstRankId)));
         }
     }
+}
+
+void ObjectMgr::LoadQuestRelationConditions()
+{
+    m_creatureQuestRelationConditions.clear();
+    m_goQuestRelationConditions.clear();
+
+    std::unique_ptr<QueryResult> result(WorldDatabase.Query("SELECT `giver_type`, `giver_entry`, `quest`, `condition_id` FROM `quest_relation_condition`"));
+    if (!result)
+        return;
+
+    uint32 count = 0;
+    do
+    {
+        Field* fields = result->Fetch();
+        uint32 const giverType = fields[0].GetUInt32();
+        uint32 const entry = fields[1].GetUInt32();
+        uint32 const quest = fields[2].GetUInt32();
+        uint32 const conditionId = fields[3].GetUInt32();
+
+        if (giverType > 1)
+        {
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `quest_relation_condition` has giver_type %u for entry %u and quest %u, but it is 0 (creature) or 1 (gameobject), skipped.", giverType, entry, quest);
+            continue;
+        }
+
+        if (!conditionId || !sConditionStorage.LookupEntry<ConditionEntry>(conditionId))
+        {
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `quest_relation_condition` has condition %u for entry %u and quest %u, not in `conditions`, skipped.", conditionId, entry, quest);
+            continue;
+        }
+
+        (giverType ? m_goQuestRelationConditions : m_creatureQuestRelationConditions)[std::make_pair(entry, quest)] = conditionId;
+        ++count;
+    } while (result->NextRow());
+
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u quest relation conditions", count);
 }

@@ -74,19 +74,13 @@ class RegularGrid2D
 
         void insert(T const& value)
         {
-            G3D::AABox bounds;
-            BoundsFunc::getBounds(value, bounds);
-            Cell low = Cell::ComputeCell(bounds.low().x, bounds.low().y);
-            Cell high = Cell::ComputeCell(bounds.high().x, bounds.high().y);
-            for (int x = low.x; x <= high.x; ++x)
-            {
-                for (int y = low.y; y <= high.y; ++y)
-                {
-                    Node& node = getGrid(x, y);
-                    node.insert(value);
-                    memberTable.emplace(&value, &node);
-                }
-            }
+            // as in Tortoise: an object is found only through the cell its position lies in
+            G3D::Vector3 pos;
+            PositionFunc::getPosition(value, pos);
+            Cell const cell = Cell::ComputeCell(pos.x, pos.y);
+            Node& node = getGrid(cell.x, cell.y);
+            node.insert(value);
+            memberTable.emplace(&value, &node);
         }
 
         template<class iterator>
@@ -214,10 +208,7 @@ class RegularGrid2D
             {
                 if (Node* node = nodes[cell.x][cell.y])
                 {
-                    float const enter_dist = max_dist;
                     node->intersectRay(ray, intersectCallback, max_dist, stopAtFirst, ignoreM2Model);
-                    if (stopAtFirst && max_dist < enter_dist)
-                        return;
                 }
                 if (cell == last_cell)
                     break;

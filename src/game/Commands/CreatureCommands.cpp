@@ -24,6 +24,7 @@
 #include "Util.h"
 #include "Creature.h"
 #include "CreatureGroups.h"
+#include "LootHelperAI.h"
 #include "TemporarySummon.h"
 #include "Totem.h"
 #include "Mcm/McmLab.h"
@@ -2856,5 +2857,33 @@ bool ChatHandler::HandleEscortClearWpCommand(char *args)
     }
     WorldDatabase.PExecute("DELETE FROM script_waypoint WHERE creature_id=%u", creatureEntry);
     PSendSysMessage("All script_waypoint entries for creature %u have been removed.", creatureEntry);
+    return true;
+}
+
+bool ChatHandler::HandleLootHelperCommand(char* args)
+{
+    Player* activePlayer = m_session->GetPlayer();
+    if (!activePlayer)
+        return false;
+
+    uint32 entry;
+    if (Creature* target = GetSelectedCreature())
+        entry = target->GetEntry();
+    else if (!ExtractUInt32(&args, entry))
+    {
+        PSendSysMessage("Error: no creature selected and no entry provided");
+        return false;
+    }
+
+    Creature* lootHelper = activePlayer->SummonCreature(1001000, activePlayer->GetPositionX(), activePlayer->GetPositionY(),
+        activePlayer->GetPositionZ(), activePlayer->GetOrientation(), TEMPSUMMON_CORPSE_TIMED_DESPAWN, 1000 * 60 * 5);
+    npc_loothelperAI* loothelperAi = lootHelper ? dynamic_cast<npc_loothelperAI*>(lootHelper->AI()) : nullptr;
+    if (!loothelperAi)
+    {
+        PSendSysMessage("System Error: failed to create loot helper");
+        return true;
+    }
+
+    loothelperAi->SetCreatureEntry(entry);
     return true;
 }

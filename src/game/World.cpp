@@ -65,6 +65,8 @@
 #include "GMTicketMgr.h"
 #include "Util.h"
 #include "CharacterDatabaseCleaner.h"
+#include "ServerTools.h"
+#include "HttpApi/TransferApi.h"
 #include "LFGMgr.h"
 #include "AutoBroadCastMgr.h"
 #include "AuctionHouseBotMgr.h"
@@ -214,9 +216,11 @@ void World::Shutdown()
         script->OnShutdown();
     });
 
+    sTransferApi->Stop();
     sPlayerBotMgr.DeleteAll();
     KickAll();                                     // save and kick all players
     UpdateSessions(1);                             // real players unload required UpdateSessions call
+    sServerTools.Stop();
 
     if (m_charDbWorkerThread && m_charDbWorkerThread->joinable())
         m_charDbWorkerThread->join();
@@ -601,7 +605,7 @@ void World::LoadConfigSettings(bool reload)
     setConfig(CONFIG_UINT32_COMPRESSION_UPDATE_SIZE, "Compression.Update.Size", 128);
     setConfig(CONFIG_UINT32_COMPRESSION_MOVEMENT_COUNT, "Compression.Movement.Count", 300);
     setConfig(CONFIG_BOOL_ADDON_CHANNEL, "AddonChannel", true);
-    setConfig(CONFIG_BOOL_CLEAN_CHARACTER_DB, "CharacterDatabaseCleanup.Enable", true);
+    setConfig(CONFIG_BOOL_CLEAN_CHARACTER_DB, "CharacterDatabaseCleanup.Enable", false);
     setConfig(CONFIG_UINT32_CHARDB_CLEANUP_FLAGS, "CharacterDatabaseCleanup.Flags", CharacterDatabaseCleaner::CLEANING_FLAG_CHARACTERS | CharacterDatabaseCleaner::CLEANING_FLAG_PETS | CharacterDatabaseCleaner::CLEANING_FLAG_ITEMS);
     setConfig(CONFIG_UINT32_REUSABLE_GUID_POOL_SIZE, "ReusableGuidPoolSize", 100000);
     setConfig(CONFIG_BOOL_GRID_UNLOAD, "GridUnload", true);
@@ -845,7 +849,7 @@ void World::LoadConfigSettings(bool reload)
     setConfig(CONFIG_BOOL_PET_UNSUMMON_AT_MOUNT,      "PetUnsummonAtMount", false);
     setConfigMinMax(CONFIG_UINT32_PET_DEFAULT_LOYALTY, "PetDefaultLoyalty", 1, 1, 6);
 
-    setConfig(CONFIG_UINT32_ANTIFLOOD_SANCTION,       "Antiflood.Sanction", CHEAT_ACTION_KICK);
+    setConfig(CONFIG_UINT32_ANTIFLOOD_SANCTION,       "Antiflood.Sanction", 0);
 
     setConfig(CONFIG_BOOL_LFG_MATCHMAKING, "LFG.Matchmaking", false);
     setConfig(CONFIG_UINT32_LFG_MATCHMAKING_TIMER, "LFG.MatchmakingTimer", 600);
@@ -1007,7 +1011,7 @@ void World::LoadConfigSettings(bool reload)
 
     setConfig(CONFIG_BOOL_ENABLE_MOVEMENT_EXTRAPOLATION_CHARGE, "Movement.ExtrapolateChargePosition", true);
     setConfig(CONFIG_BOOL_ENABLE_MOVEMENT_EXTRAPOLATION_PET, "Movement.ExtrapolatePetPosition", true);
-    setConfig(CONFIG_UINT32_MOVEMENT_CHANGE_ACK_TIME, "Movement.PendingAckResponseTime", 4000);
+    setConfig(CONFIG_UINT32_MOVEMENT_CHANGE_ACK_TIME, "Movement.PendingAckResponseTime", 2000);
     setConfigMinMax(CONFIG_UINT32_MAX_POINTS_PER_MVT_PACKET, "Movement.MaxPointsPerPacket", 80, 5, 10000);
     setConfigMinMax(CONFIG_UINT32_RELOCATION_VMAP_CHECK_TIMER, "Movement.RelocationVmapsCheckDelay", 0, 0, 2000);
 
@@ -1019,8 +1023,35 @@ void World::LoadConfigSettings(bool reload)
     setConfigMinMax(CONFIG_UINT32_BATTLE_BOT_AUTO_EQUIP, "BattleBot.AutoEquip", PLAYER_BOT_AUTO_EQUIP_RANDOM_GEAR, PLAYER_BOT_AUTO_EQUIP_STARTING_GEAR, PLAYER_BOT_AUTO_EQUIP_PREMADE_GEAR);
     setConfig(CONFIG_UINT32_PARTY_BOT_RANDOM_GEAR_LEVEL_DIFFERENCE, "PartyBot.RandomGearLevelDifference", 10);
 
-    setConfigMinMax(CONFIG_UINT32_SPELL_EFFECT_DELAY, "Spell.EffectDelay", 400, 0, 1000);
-    setConfigMinMax(CONFIG_UINT32_SPELL_PROC_DELAY, "Spell.ProcDelay", 400, 0, 1000);
+    setConfigMinMax(CONFIG_UINT32_SPELL_EFFECT_DELAY, "Spell.EffectDelay", 0, 0, 1000);
+    setConfigMinMax(CONFIG_UINT32_SPELL_PROC_DELAY, "Spell.ProcDelay", 0, 0, 1000);
+    setConfig(CONFIG_UINT32_AUTO_PDUMP_MIN_CHAR_LEVEL, "AutoPDump.MinCharLevel", 30);
+    setConfig(CONFIG_UINT32_AUTO_PDUMP_DELETE_AFTER_DAYS, "AutoPDump.DeleteAfterDays", 60);
+    setConfig(CONFIG_UINT32_ITEM_RESTORE_LOG_QUALITY, "ItemRestoreLog.MinQuality", 3);
+    setConfig(CONFIG_BOOL_ITEM_RESTORE_LOG_QUEST_ITEMS, "ItemRestoreLog.QuestItems", false);
+    setConfig(CONFIG_BOOL_BACKUP_CHARACTER_INVENTORY, "BackupCharacterInventory", false);
+    setConfig(CONFIG_BOOL_SUSPICIOUS_ENABLE, "Suspicious.Enable", true);
+    setConfig(CONFIG_BOOL_SUSPICIOUS_MOVEMENT_ENABLE, "Suspicious.Movement.Enable", true);
+    setConfig(CONFIG_BOOL_SUSPICIOUS_FISHING_ENABLE, "Suspicious.Fishing.Enable", true);
+    setConfig(CONFIG_BOOL_SUSPICIOUS_NPC_KILLED_ENABLE, "Suspicious.Npckilling.Enable", true);
+    setConfig(CONFIG_FLOAT_SUSPICIOUS_MOVEMENT_SPEED, "Suspicious.Movement.MovementSpeedThreshold", 100.0f);
+    setConfig(CONFIG_UINT32_SCRIPTS_HOLD_PLAYER_GONE_MAX_MS, "Scripts.HoldPlayerGoneMaxMs", 10 * 60 * 1000);
+    setConfig(CONFIG_UINT32_ACCOUNT_SHOW_WARNING_AGE, "Account.ShowWarningAge", 3);
+    setConfigMinMax(CONFIG_UINT32_SPELLS_CCDELAY, "Spells.CCDelay", 200, 0, 20000);
+    setConfig(CONFIG_UINT32_MAIL_MAX_PER_HOUR, "MailMaxPerHour", 3);
+    setConfig(CONFIG_UINT32_HIGH_LEVEL_CHARACTER, "Account.HighLevelCharacter", 30);
+    setConfig(CONFIG_UINT32_CHAT_MIN_LEVEL, "Chat.MinLevel", 5);
+    setConfig(CONFIG_UINT32_WHISPER_TARGETS_MAX, "WhisperTargets.MaxTargets", 15);
+    setConfig(CONFIG_UINT32_WHISPER_TARGETS_BYPASS_LEVEL, "WhisperTargets.BypassLevel", 40);
+    setConfig(CONFIG_UINT32_WHISPER_TARGETS_DECAY, "WhisperTargets.DecayTime", 30 * MINUTE);
+    setConfig(CONFIG_UINT32_PASSWORD_CHANGE_REWARD_ITEM, "PasswordChangeRewardItem", 13342);
+    setConfig(CONFIG_UINT32_MAX_GOLD_TRANSFERRED, "Transfer.MaxGold", 300000);
+    setConfig(CONFIG_UINT32_MAX_ITEM_STACK_TRANSFERRED, "Transfer.MaxItemStack", 50);
+    setConfig(CONFIG_UINT32_AUTO_RESTART_MAX_SERVER_UPTIME, "AutoRestart.MaxServerUptime", 3 * DAY);
+    setConfig(CONFIG_UINT32_AUTO_RESTART_HOUR_MIN, "AutoRestart.HourMin", 4);
+    setConfig(CONFIG_UINT32_AUTO_RESTART_HOUR_MAX, "AutoRestart.HourMax", 6);
+    setConfig(CONFIG_UINT32_DYNAMIC_SCALING_POP, "DynamicScaling.PopulationStart", BLIZZLIKE_REALM_POPULATION);
+    setConfig(CONFIG_BOOL_GM_START_ON_GM_ISLAND, "GM.StartOnGMIsland", true);
     setConfigMinMax(CONFIG_UINT32_DEBUFF_LIMIT, "DebuffLimit", 0, 0, 40);
 
     // If max debuff slots is at 0, decide based on patch.
@@ -1261,6 +1292,20 @@ void World::LoadConfigSettings(bool reload)
     setConfig(CONFIG_BOOL_AC_WARDEN_OSX_ENABLED, "Warden.OSXEnabled", false);
     setConfig(CONFIG_BOOL_AC_WARDEN_PLAYERS_ONLY, "Warden.PlayersOnly", false);
     setConfig(CONFIG_UINT32_AC_WARDEN_NUM_SCANS, "Warden.NumScans", 10);
+    setConfig(CONFIG_UINT32_AC_WARDEN_MINIMUM_ADVANCED_LEVEL, "Warden.MinimumAdvancedLevel", 18);
+    setConfig(CONFIG_UINT32_FINGERPRINT_HISTORY, "FingerprintHistory", 30);
+    setConfig(CONFIG_BOOL_SEA_NETWORK, "NiHao", false);
+    setConfig(CONFIG_BOOL_ANALYSIS_STOP_ON_CORRECT_EXTENDED_DATA, "Analysis.StopOnCorrectExtendedData", false);
+    setConfig(CONFIG_BOOL_ANALYSIS_DO_SHARED_DATA_DETAILED_REPORT, "Analysis.DoSharedDataDetailedReport", false);
+    setConfig(CONFIG_BOOL_ANALYSIS_ALLOW_RELAXED_IP, "Analysis.AllowRelaxedIp", true);
+    setConfig(CONFIG_BOOL_ANALYSIS_AUTOMATIC_PUNISHMENT, "Analysis.AutomaticMark", false);
+    setConfig(CONFIG_UINT32_ACCOUNT_TRUSTED_IP_PERCENTAGE, "Analysis.TrustedIpPercentageLogins", 25);
+    setConfig(CONFIG_UINT32_ANALYSIS_NO_FINGERPRINT_MATCH_WEIGHT, "Analysis.NoFingerPrintMatchWeight", 150);
+    setConfig(CONFIG_UINT32_ANALYSIS_NO_EXTENDED_DATA_MATCH_WEIGHT, "Analysis.NoExtendedDataMatchWeight", 150);
+    setConfig(CONFIG_UINT32_ANALYSIS_NO_CPU_DATA_WEIGHT, "Analysis.NoCpuDataWeight", 10);
+    setConfig(CONFIG_UINT32_ANALYSIS_NO_CPU_DATA_MATCH_WEIGHT, "Analysis.NoCpuDataMatchWeight", 150);
+    setConfig(CONFIG_UINT32_ANALYSIS_NO_EXTENDED_DATA_WEIGHT, "Analysis.NoExtendedDataWeight", 10);
+    setConfig(CONFIG_UINT32_ANALYSIS_WARNING_THRESHOLD, "Analysis.WarningThreshold", 300);
     setConfig(CONFIG_UINT32_AC_WARDEN_CLIENT_RESPONSE_DELAY, "Warden.ClientResponseDelay", 30);
     setConfig(CONFIG_UINT32_AC_WARDEN_SCAN_FREQUENCY, "Warden.ScanFrequency", 15);
     setConfigMinMax(CONFIG_UINT32_AC_WARDEN_DEFAULT_PENALTY, "Warden.DefaultPenalty", WARDEN_ACTION_LOG, WARDEN_ACTION_LOG, WARDEN_ACTION_BAN);
@@ -1632,6 +1677,7 @@ void World::SetInitialWorldSettings()
     SetMotd(sConfig.GetStringDefault("Motd", "Welcome to the Massive Network Game Object Server.") + std::string("\n") + std::string(GetPatchName()) + std::string(" is now live!"));
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Conditions ...");
     sObjectMgr.LoadConditions();
+    sObjectMgr.LoadQuestRelationConditions();               // must be after the relations and the conditions
 
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Creature Respawn Data...");     // must be after LoadCreatures()
     sMapPersistentStateMgr.LoadCreatureRespawnTimes();
@@ -1853,6 +1899,8 @@ void World::SetInitialWorldSettings()
     // Update groups with offline leader after delay in seconds
     m_timers[WUPDATE_GROUPS].SetInterval(IN_MILLISECONDS);
 
+    m_timers[WUPDATE_CENSUS].SetInterval(HOUR * IN_MILLISECONDS);
+
     // Initialize static helper structures
     AIRegistry::Initialize();
 
@@ -1878,6 +1926,8 @@ void World::SetInitialWorldSettings()
     LoginDatabase.Execute("DELETE FROM `ip_banned` WHERE `unbandate`<=UNIX_TIMESTAMP() AND `unbandate`<>`bandate`");
 
     sHonorMaintenancer.Initialize();
+    sServerTools.Initialize();
+
     sHonorMaintenancer.DoMaintenance();
 
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Starting Game Event system...");
@@ -1943,6 +1993,7 @@ void World::SetInitialWorldSettings()
     }
 
     sAnticheatMgr->StartWardenUpdateThread();
+    sTransferApi->Start();
 
     m_broadcaster =
         std::make_unique<MovementBroadcaster>(getConfig(CONFIG_UINT32_PACKET_BCAST_THREADS),
@@ -2054,6 +2105,9 @@ void World::ProcessAsyncPackets()
 // Update the World !
 void World::Update(uint32 diff)
 {
+    sAnticheatMgr->GetAntispam()->update(diff);
+    sTransferApi->Update(diff);
+
     m_currentMSTime = WorldTimer::getMSTime();
     m_currentTime = std::chrono::time_point_cast<std::chrono::milliseconds>(Clock::now());
     m_currentDiff = diff;
@@ -2155,6 +2209,28 @@ void World::Update(uint32 diff)
     if (getConfig(CONFIG_UINT32_PERFLOG_SLOW_MAPSYSTEM_UPDATE) && updateMapSystemTime > getConfig(CONFIG_UINT32_PERFLOG_SLOW_MAPSYSTEM_UPDATE))
         sLog.Out(LOG_PERFORMANCE, LOG_LVL_MINIMAL, "Update map system: %ums [%ums for async]", updateMapSystemTime, WorldTimer::getMSTimeDiffToNow(asyncWaitBegin));
 
+    // Turtle records the number of players of each faction once an hour
+    if (m_timers[WUPDATE_CENSUS].Passed())
+    {
+        m_timers[WUPDATE_CENSUS].Reset();
+
+        uint32 alliance = 0, horde = 0;
+        for (auto const& itr : m_sessions)
+        {
+            Player const* player = itr.second->GetPlayer();
+            if (!player || !player->IsInWorld())
+                continue;
+
+            if (player->GetTeamId() == TEAM_HORDE)
+                ++horde;
+            else
+                ++alliance;
+        }
+
+        WorldDatabase.PExecute("INSERT INTO `player_census` (`alliance_players`, `horde_players`, `total_players`, `date_time`) VALUES (%u, %u, %u, NOW())",
+            alliance, horde, alliance + horde);
+    }
+
     // Save internal variables (table variables) : DB update
     if (m_timers[WUPDATE_SAVE_VAR].Passed())
     {
@@ -2222,6 +2298,20 @@ void World::Update(uint32 diff)
     //cleanup unused GridMap objects as well as VMaps
     if (getConfig(CONFIG_BOOL_CLEANUP_TERRAIN))
         sTerrainMgr.Update(diff);
+
+    // Restart after AutoRestart.MaxServerUptime, inside the configured hours, never on the honor maintenance day
+    if (!m_ShutdownTimer && !m_stopEvent &&
+        getConfig(CONFIG_UINT32_AUTO_RESTART_MAX_SERVER_UPTIME) &&
+        getConfig(CONFIG_UINT32_AUTO_RESTART_MAX_SERVER_UPTIME) < GetUptime() &&
+        GetGameDay() != sHonorMaintenancer.GetNextMaintenanceDay())
+    {
+        uint32 const hour = localtime(&m_gameTime)->tm_hour;
+        if (hour >= getConfig(CONFIG_UINT32_AUTO_RESTART_HOUR_MIN) && hour <= getConfig(CONFIG_UINT32_AUTO_RESTART_HOUR_MAX))
+        {
+            sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Restarting server due to exceeding maximum uptime.");
+            ShutdownServ(900, SHUTDOWN_MASK_RESTART, RESTART_EXIT_CODE);
+        }
+    }
 
     // Last: firing first meant a module acted before
     // UpdateSessions, sMapMgr, sBattleGroundMgr and sLFTMgr had run, so every
@@ -2984,6 +3074,7 @@ void World::UpdateResultQueue()
     CharacterDatabase.ProcessResultQueue(getConfig(CONFIG_UINT32_ASYNC_QUERIES_TICK_TIMEOUT));
     WorldDatabase.ProcessResultQueue(getConfig(CONFIG_UINT32_ASYNC_QUERIES_TICK_TIMEOUT));
     LoginDatabase.ProcessResultQueue(getConfig(CONFIG_UINT32_ASYNC_QUERIES_TICK_TIMEOUT));
+    LogsDatabase.ProcessResultQueue(getConfig(CONFIG_UINT32_ASYNC_QUERIES_TICK_TIMEOUT));
 }
 
 void World::UpdateRealmCharCount(uint32 accountId)

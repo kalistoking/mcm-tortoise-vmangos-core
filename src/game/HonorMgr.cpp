@@ -4,6 +4,7 @@
 
 #include "Formulas.h"
 #include "HonorMgr.h"
+#include "ServerTools.h"
 #include "Language.h"
 #include "World.h"
 #include "Creature.h"
@@ -274,6 +275,8 @@ void HonorMaintenancer::DoMaintenance()
 {
     if (!m_markerToStart)
         return;
+
+    sServerTools.BackupCharacterInventory();
 
     // Process all outstanding maintenance periods in a single run, so the
     // server doesn't need multiple restarts to catch up

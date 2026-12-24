@@ -200,6 +200,14 @@ class ChatHandler
         static ChatCommand* getCommandTable();
 
         bool HandleAnticheatCommand(char*);
+        bool HandleAnticheatFingerprintListCommand(char* args);
+        bool HandleAnticheatFingerprintHistoryCommand(char* args);
+        bool HandleAnticheatFingerprintAHistoryCommand(char* args);
+        bool HandleAnticheatHwPrintMarkCommand(char* args);
+        bool HandleAnticheatHwPrintListCommand(char* args);
+        bool HandleAnticheatHwPrintAutobanCommand(char* args);
+        bool HandleLookupHwPrintCommand(char* args);
+        bool HandleMarkSuspiciousCommand(char* args);
         bool HandleReloadAnticheatCommand(char*);
         bool HandleViewLogCommand(char*);
         bool HandleSniffCommand(char*);
@@ -235,6 +243,7 @@ class ChatHandler
         bool HandleDebugExp(char*);
         bool HandleVideoTurn(char*);
         bool HandleDebugLootTableCommand(char*);
+        bool HandleLootHelperCommand(char* args);
         bool HandleDebugItemEnchantCommand(int lootid, uint32 simCount);
         bool HandleServiceDeleteCharacters(char* args);
 
@@ -431,6 +440,8 @@ class ChatHandler
         bool HandleBanAccountCommand(char* args);
         bool HandleBanCharacterCommand(char* args);
         bool HandleBanIPCommand(char* args);
+        bool HandleBanFingerprintCommand(char* args);
+        bool HandleBanFingerprintAutoCommand(char* args);
         bool HandleBanAllIPCommand(char* args);
         bool HandleBanInfoAccountCommand(char* args);
         bool HandleBanInfoCharacterCommand(char* args);
@@ -939,6 +950,8 @@ class ChatHandler
         bool HandleUnBanAccountCommand(char* args);
         bool HandleUnBanCharacterCommand(char* args);
         bool HandleUnBanIPCommand(char* args);
+        bool HandleUnBanFingerprintCommand(char* args);
+        bool HandleUnBanFingerprintAutoCommand(char* args);
 
         bool HandleWpAddCommand(char* args);
         bool HandleWpModifyCommand(char* args);
@@ -1007,6 +1020,15 @@ class ChatHandler
         bool HandleLevelUpCommand(char* args);
         bool HandleShowAreaCommand(char* args);
         bool HandleHideAreaCommand(char* args);
+        bool HandleSuspiciousEnableCommand(char* args);
+        bool HandleSuspiciousMovementEnableCommand(char* args);
+        bool HandleSuspiciousMovementValueCommand(char* args);
+        bool HandleSuspiciousFishingEnableCommand(char* args);
+        bool HandleSuspiciousKilledNpcCommand(char* args);
+        bool HandleSuspiciousWhitelistCommand(char* args);
+        bool HandleSuspiciousNotifyCommand(char* args);
+        bool HandleSuspiciousFishersCommand(char* args);
+        bool HandleItemLogCommand(char* args);
         bool HandleAddItemCommand(char* args);
         bool HandleDeleteItemCommand(char* args);
         bool HandleAddItemSetCommand(char* args);

@@ -336,18 +336,24 @@ void DarkmoonFaire::Update()
 {
     auto event = GetDarkmoonState();
 
+    // Stops first: an object shared by two of these events survives the hand-over only if the
+    // stop of the old owner runs before the start of the new one.
     for (uint16 i : DMFValidEvent)
     {
         if (!sGameEventMgr.IsValidEvent(i))
             continue;
 
-        if (i == event)
-        {
-            if (!sGameEventMgr.IsActiveEvent(i))
-                sGameEventMgr.StartEvent(i, true);
-        }
-        else if (sGameEventMgr.IsActiveEvent(i))
+        if (i != event && sGameEventMgr.IsActiveEvent(i))
             sGameEventMgr.StopEvent(i, true);
+    }
+
+    for (uint16 i : DMFValidEvent)
+    {
+        if (!sGameEventMgr.IsValidEvent(i))
+            continue;
+
+        if (i == event && !sGameEventMgr.IsActiveEvent(i))
+            sGameEventMgr.StartEvent(i, true);
     }
 }
 
@@ -361,35 +367,28 @@ void DarkmoonFaire::Disable()
 
 }
 
-uint32 DarkmoonFaire::FindMonthFirstMonday(bool& foireAlly, struct tm* timeinfo)
+// The game event pass adds a second to the delay it is given; asking for the seconds to the next
+// minute keeps a change of week or of the Wednesday within a minute of the clock.
+uint32 DarkmoonFaire::GetNextUpdateDelay()
 {
-    foireAlly = timeinfo->tm_mon % 2;
-    // 36 = 7*5 + 1 (+1 because tm_mday starts with 1)
-    // tm_wday: days since Sunday [0-6]
-    uint8 firstDayType = (36 - timeinfo->tm_mday + timeinfo->tm_wday) % 7;
-    return (8 - firstDayType) % 7 + 1;
+    return 60 - uint32(time(nullptr) % 60);
 }
 
 DarkmoonState DarkmoonFaire::GetDarkmoonState()
 {
-    bool faireAlly = true;
     time_t rawtime;
     time(&rawtime);
+    struct tm const* timeinfo = localtime(&rawtime);
 
-    struct tm* timeinfo;
-    timeinfo = localtime(&rawtime);
+    int weekOfTheYear = ((timeinfo->tm_yday - timeinfo->tm_wday + 7) / 7) + 1;
 
-    auto firstMonday = FindMonthFirstMonday(faireAlly, timeinfo);
-    auto tm_mday = uint32(timeinfo->tm_mday);
+    // Even week of the year = Horde, otherwise Alliance
+    bool isHorde = weekOfTheYear % 2 == 0;
 
-    if (tm_mday + 3 < firstMonday)
-        return DARKMOON_NONE;
-    if (tm_mday < firstMonday)
-        return faireAlly ? DARKMOON_A2_INSTALLATION : DARKMOON_H2_INSTALLATION;
-    if (tm_mday < firstMonday + 7)
-        return faireAlly ? DARKMOON_A2 : DARKMOON_H2;
+    if (timeinfo->tm_wday == 3) // Wednesday is installation time
+        return isHorde ? DARKMOON_H2_INSTALLATION : DARKMOON_A2_INSTALLATION;
 
-    return DARKMOON_NONE;
+    return isHorde ? DARKMOON_H2 : DARKMOON_A2;
 }
 
 /*

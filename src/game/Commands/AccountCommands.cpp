@@ -24,10 +24,13 @@
 #include "ObjectAccessor.h"
 #include "Language.h"
 #include "AccountMgr.h"
+#include "Anticheat/AccountAnalyser.hpp"
 #include "ObjectMgr.h"
 #include "SystemConfig.h"
 #include "Util.h"
 #include "AsyncCommandHandlers.h"
+#include "Item.h"
+#include "Mail.h"
 #include "Anticheat.h"
 #include "Mcm/McmHookCall.h"
 
@@ -372,6 +375,34 @@ bool ChatHandler::HandleAccountLockCommand(char* args)
     return true;
 }
 
+// An account flagged ACCOUNT_FLAG_PASSWORD_CHANGE_REWARD gets one reward item mailed to each of its characters.
+static void SendPasswordChangeReward(WorldSession* session)
+{
+    if (!session || !(session->GetAccountFlags() & ACCOUNT_FLAG_PASSWORD_CHANGE_REWARD))
+        return;
+
+    ItemPrototype const* itemProto = sObjectMgr.GetItemPrototype(sWorld.getConfig(CONFIG_UINT32_PASSWORD_CHANGE_REWARD_ITEM));
+    if (!itemProto)
+        return;
+
+    std::vector<PlayerCacheData const*> characters;
+    sObjectMgr.GetPlayerDataForAccount(session->GetAccountId(), characters);
+    for (auto const& pChar : characters)
+    {
+        ObjectGuid playerGuid = ObjectGuid(HIGHGUID_PLAYER, pChar->uiGuid);
+        Player* pPlayer = session->GetPlayer() && session->GetPlayer()->GetGUIDLow() == pChar->uiGuid ? session->GetPlayer() : nullptr;
+        if (Item* item = Item::CreateItem(itemProto->ItemId, 1, pPlayer ? pPlayer->GetObjectGuid() : playerGuid))
+        {
+            item->SaveToDB();
+            MailDraft(itemProto->Name1, sObjectMgr.CreateItemText("Thank you for taking account security seriously and changing your password. Here is your reward."))
+                .AddItem(item)
+                .SendMailTo(MailReceiver(pPlayer, playerGuid), MailSender(MAIL_NORMAL, pChar->uiGuid, MAIL_STATIONERY_GM), MAIL_CHECK_MASK_COPIED, 0, 30 * DAY);
+        }
+    }
+    session->SetAccountFlags(session->GetAccountFlags() & ~ACCOUNT_FLAG_PASSWORD_CHANGE_REWARD);
+    LoginDatabase.PExecute("UPDATE `account` SET `flags` = `flags` & ~%u WHERE `id` = %u", uint32(ACCOUNT_FLAG_PASSWORD_CHANGE_REWARD), session->GetAccountId());
+}
+
 bool ChatHandler::HandleAccountPasswordCommand(char* args)
 {
     // allow use from RA, but not from console (not have associated account id)
@@ -414,6 +445,7 @@ bool ChatHandler::HandleAccountPasswordCommand(char* args)
     {
         case AOR_OK:
             SendSysMessage(LANG_COMMAND_PASSWORD);
+            SendPasswordChangeReward(m_session);
             break;
         case AOR_PASS_TOO_LONG:
             SendSysMessage(LANG_PASSWORD_TOO_LONG);
@@ -697,6 +729,76 @@ bool ChatHandler::HandleUnBanCharacterCommand(char* args)
 bool ChatHandler::HandleUnBanIPCommand(char* args)
 {
     return HandleUnBanHelper(BAN_IP, args);
+}
+
+bool ChatHandler::HandleBanFingerprintCommand(char* args)
+{
+    uint32 fingerprint;
+    if (!*args || !ExtractUInt32(&args, fingerprint))
+        return false;
+
+    char* duration = ExtractArg(&args);                     // time string
+    char* cReason = duration ? ExtractArg(&args) : nullptr;
+    if (!cReason)
+        return false;
+
+    uint32 const durationSecs = TimeStringToSecs(duration);
+    std::string const author = GetSession() ? GetSession()->GetPlayerName() : "CONSOLE";
+    std::string reason(cReason);
+    std::string safeReason = reason;
+    std::string safeAuthor = author;
+    LoginDatabase.escape_string(safeReason);
+    LoginDatabase.escape_string(safeAuthor);
+    LoginDatabase.PExecute("REPLACE INTO `fingerprint_banned` (`fingerprint`, `bandate`, `unbandate`, `bannedby`, `banreason`) VALUES (%u, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+%u, '%s', '%s')",
+                           fingerprint, durationSecs, safeAuthor.c_str(), safeReason.c_str());
+    sAccountMgr.BanFingerprint(fingerprint, durationSecs ? uint32(sWorld.GetGameTime() + durationSecs) : 0xFFFFFFFF);
+
+    if (!sAccountMgr.BanAccountsWithFingerprint(fingerprint, durationSecs, reason, author))
+        SendSysMessage("No accounts with that fingerprint found.");
+    PSendSysMessage("Fingerprint %u banned.", fingerprint);
+    return true;
+}
+
+bool ChatHandler::HandleUnBanFingerprintCommand(char* args)
+{
+    uint32 fingerprint;
+    if (!*args || !ExtractUInt32(&args, fingerprint))
+        return false;
+
+    LoginDatabase.PExecute("DELETE FROM `fingerprint_banned` WHERE `fingerprint` = %u", fingerprint);
+    sAccountMgr.UnbanFingerprint(fingerprint);
+    PSendSysMessage("Fingerprint %u unbanned.", fingerprint);
+    return true;
+}
+
+bool ChatHandler::HandleBanFingerprintAutoCommand(char* args)
+{
+    uint32 fingerprint;
+    if (!*args || !ExtractUInt32(&args, fingerprint) || !fingerprint)
+        return false;
+
+    char* cReason = ExtractArg(&args);
+    if (!cReason)
+        return false;
+
+    std::string reason(cReason);
+    LoginDatabase.escape_string(reason);
+    LoginDatabase.PExecute("REPLACE INTO `fingerprint_autoban` (`fingerprint`, `banreason`) VALUES (%u, '%s')", fingerprint, reason.c_str());
+    sAccountMgr.AddAutobanFingerprint(fingerprint);
+    PSendSysMessage("Accounts that connect with fingerprint %u will be banned periodically.", fingerprint);
+    return true;
+}
+
+bool ChatHandler::HandleUnBanFingerprintAutoCommand(char* args)
+{
+    uint32 fingerprint;
+    if (!*args || !ExtractUInt32(&args, fingerprint) || !fingerprint)
+        return false;
+
+    LoginDatabase.PExecute("DELETE FROM `fingerprint_autoban` WHERE `fingerprint` = %u", fingerprint);
+    sAccountMgr.RemoveAutobanFingerprint(fingerprint);
+    PSendSysMessage("Removed fingerprint %u from the auto ban list.", fingerprint);
+    return true;
 }
 
 bool ChatHandler::HandleUnBanHelper(BanMode mode, char* args)
@@ -1268,5 +1370,187 @@ bool ChatHandler::HandleSniffCommand(char* args)
         PSendSysMessage("Disabled packet dump for %s.", pPlayer->GetName());
     }
 
+    return true;
+}
+
+bool ChatHandler::HandleAnticheatFingerprintListCommand(char* args)
+{
+    uint32 fingerprint = 0;
+    if (!ExtractUInt32(&args, fingerprint))
+        return false;
+
+    PSendSysMessage("Listing clients with fingerprint %u:", fingerprint);
+    uint32 count = 0;
+    for (auto const& itr : sWorld.GetAllSessions())
+    {
+        WorldSession* session = itr.second;
+        if (session->GetFingerprint() != fingerprint)
+            continue;
+
+        Player* player = session->GetPlayer();
+        PSendSysMessage("Account: %s ID: %u IP: %s%s%s", session->GetUsername().c_str(), session->GetAccountId(), session->GetRemoteAddress().c_str(),
+            player ? " Player name: " : "", player ? player->GetName() : "");
+        ++count;
+    }
+    PSendSysMessage("End of listing for fingerprint %u.  Found %u matches.", fingerprint, count);
+    return true;
+}
+
+bool ChatHandler::HandleAnticheatFingerprintHistoryCommand(char* args)
+{
+    uint32 fingerprint = 0;
+    if (!ExtractUInt32(&args, fingerprint))
+        return false;
+
+    PSendSysMessage("Listing history for fingerprint %u.  Maximum history length from config: %u", fingerprint, sWorld.getConfig(CONFIG_UINT32_FINGERPRINT_HISTORY));
+
+    uint32 count = 0;
+    if (auto result = LogsDatabase.PQuery("SELECT `account`, `ip`, `realm`, `time` FROM `system_fingerprint_usage` WHERE `fingerprint` = %u ORDER BY `time` DESC", fingerprint))
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            PSendSysMessage("Account ID: %u IP: %s Realm: %u Time: %s", fields[0].GetUInt32(), fields[1].GetCppString().c_str(), fields[2].GetUInt32(), fields[3].GetCppString().c_str());
+            ++count;
+        }
+        while (result->NextRow());
+    }
+    PSendSysMessage("End of history for fingerprint %u.  Found %u matches", fingerprint, count);
+    return true;
+}
+
+bool ChatHandler::HandleAnticheatFingerprintAHistoryCommand(char* args)
+{
+    uint32 accountId = 0;
+    if (!ExtractUInt32(&args, accountId))
+        return false;
+
+    uint32 const history = sWorld.getConfig(CONFIG_UINT32_FINGERPRINT_HISTORY);
+    PSendSysMessage("Listing history for account %u.  Maximum length: %u", accountId, history);
+
+    uint32 count = 0;
+    if (auto result = LogsDatabase.PQuery("SELECT `fingerprint`, `ip`, `realm`, `time` FROM `system_fingerprint_usage` WHERE `account` = %u ORDER BY `time` DESC LIMIT %u", accountId, history))
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            uint32 const fingerprint = fields[0].GetUInt32();
+            PSendSysMessage("Fingerprint: %u%s IP: %s Realm: %u Time: %s", fingerprint, sAccountMgr.IsFingerprintBanned(fingerprint) ? " (BANNED)" : "",
+                fields[1].GetCppString().c_str(), fields[2].GetUInt32(), fields[3].GetCppString().c_str());
+            ++count;
+        }
+        while (result->NextRow());
+    }
+    PSendSysMessage("End of history for account %u.  Found %u matches", accountId, count);
+    return true;
+}
+
+namespace
+{
+    bool ReadHwPrint(char const* args, uint64& extendedPrint)
+    {
+        if (!args || !*args)
+            return false;
+        char* end = nullptr;
+        extendedPrint = std::strtoull(args, &end, 10);
+        return end != args;
+    }
+}
+
+bool ChatHandler::HandleAnticheatHwPrintMarkCommand(char* args)
+{
+    uint64 extendedPrint;
+    if (!ReadHwPrint(args, extendedPrint))
+    {
+        SendSysMessage("Wrongly formatted HWPrint.");
+        return false;
+    }
+
+    AccountAnalyser::MarkExtendedPrint(extendedPrint);
+    PSendSysMessage("Marking Extended Print " UI64FMTD, extendedPrint);
+    return true;
+}
+
+bool ChatHandler::HandleAnticheatHwPrintAutobanCommand(char* args)
+{
+    uint64 extendedPrint;
+    if (!ReadHwPrint(args, extendedPrint))
+    {
+        SendSysMessage("Wrongly formatted HWPrint.");
+        return false;
+    }
+
+    AccountAnalyser::AddAutoBanExtendedPrint(extendedPrint);
+    PSendSysMessage("Added Extended FP autoban on " UI64FMTD, extendedPrint);
+    return true;
+}
+
+bool ChatHandler::HandleAnticheatHwPrintListCommand(char* args)
+{
+    uint64 extendedPrint;
+    if (!ReadHwPrint(args, extendedPrint))
+    {
+        SendSysMessage("Wrongly formatted HWPrint.");
+        return false;
+    }
+
+    PSendSysMessage("Listing logged in clients with extended FP " UI64FMTD ":", extendedPrint);
+    for (auto const& itr : sWorld.GetAllSessions())
+    {
+        WorldSession* session = itr.second;
+        uint64 const hash = session->GetAnalyser().GetCurrentSample().GetHash();
+        if (!hash || hash != extendedPrint)
+            continue;
+
+        Player* player = session->GetPlayer();
+        PSendSysMessage("Found Match for Account ID %u, player %s (GUID %u). IP: %s", session->GetAccountId(),
+            player ? player->GetName() : "<None> (Not logged in)", player ? player->GetGUIDLow() : 0, session->GetRemoteAddress().c_str());
+    }
+    return true;
+}
+
+bool ChatHandler::HandleLookupHwPrintCommand(char* args)
+{
+    uint64 extendedPrint;
+    if (!ReadHwPrint(args, extendedPrint))
+    {
+        SendSysMessage("Wrongly formatted HWPrint.");
+        return false;
+    }
+
+    SendSysMessage("Listing all accounts with hwprint:");
+    for (uint32 accountId : sAccountMgr.GetAccountsWithExtendedFingerprint(extendedPrint))
+        if (auto result = LoginDatabase.PQuery("SELECT `username` FROM `account` WHERE `id` = %u", accountId))
+            PSendSysMessage("Got match on account username %s", result->Fetch()[0].GetCppString().c_str());
+    return true;
+}
+
+bool ChatHandler::HandleMarkSuspiciousCommand(char* args)
+{
+    if (!*args)
+        return false;
+
+    Player* player = GetSelectedPlayer();
+    if (!player)
+    {
+        SendSysMessage(LANG_NO_CHAR_SELECTED);
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    bool value;
+    if (!ExtractOnOff(&args, value))
+    {
+        SendSysMessage(LANG_USE_BOL);
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    if (value)
+        player->GetSession()->MarkSuspicious();
+    else
+        player->GetSession()->UnmarkSuspicious();
+
+    PSendSysMessage("Player is now %s", player->GetSession()->IsSuspicious() ? "SUSPICIOUS" : "NOT SUSPICIOUS");
     return true;
 }

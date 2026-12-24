@@ -301,6 +301,7 @@ struct CreatureInfo
     uint32  static_flags1 = 0;
     uint32  static_flags2 = 0;
     uint32  unit_flags_residual = 0;                // Turtle's template unit_flags that no static flag expresses (SPAWNING, STUNNED, ...), set at spawn; optional column
+    int64   type_flags = -1;                        // creature query type flags sent verbatim (all 32 bits); optional column, -1 (NULL) = derived from static flags
     uint32  flags_extra = 0;
     uint32  script_id = 0;
 
@@ -319,6 +320,9 @@ struct CreatureInfo
 
     uint32 GetTypeFlags() const
     {
+        if (type_flags >= 0)
+            return uint32(type_flags);
+
         uint32 typeFlags = 0;
         if (static_flags1 & CREATURE_STATIC_FLAG_TAMEABLE)
             typeFlags |= CREATURE_TYPEFLAGS_TAMEABLE;
@@ -424,6 +428,11 @@ struct CreatureClassLevelStats
     bool absolute = false;
     float melee_variance = 0.0f;
     float ranged_variance = 0.0f;
+    // the row's damage multiplier, already part of the damage values above; pets apply it to their own formula damage
+    float damage_multiplier = 1.0f;
+    // the row's health_max and mana_max as written, which pets use even where they are below the minimum
+    int32 pet_health = 0;
+    int32 pet_mana = 0;
 
     float Multiplier(float templateValue) const { return absolute ? 1.0f : templateValue; }
     float MeleeVariance(float templateValue) const { return absolute ? melee_variance : templateValue; }
@@ -547,6 +556,8 @@ enum CreatureStateFlag : uint16
     CSTATE_IMPOSED_COOLDOWN      = 0x0400,
     CSTATE_INIT_AI_ON_UPDATE     = 0x0800,
     CSTATE_EVADE_ON_UPDATE       = 0x1000,
+    CSTATE_ZONE_PULSE_ON_UPDATE  = 0x2000,                  // SetInCombatWithZone called before Map::Add
+    CSTATE_ZONE_PULSE_INITIAL    = 0x4000,                  // ... with initialPulse
 };
 
 // Vendors
