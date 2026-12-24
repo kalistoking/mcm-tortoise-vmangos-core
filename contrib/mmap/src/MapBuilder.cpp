@@ -463,10 +463,11 @@ namespace MMAP
 
         navMesh = dtAllocNavMesh();
         printf("[Map %03i] Creating navMesh [maxTiles=%i]\n", mapID, maxTiles);
-        if (!navMesh->init(&navMeshParams))
+        if (dtStatusFailed(navMesh->init(&navMeshParams)))
         {
             printf("[Map %03i] Failed creating navmesh!                   \n", mapID);
             dtFreeNavMesh(navMesh);
+            navMesh = nullptr;
             return;
         }
 
@@ -477,6 +478,7 @@ namespace MMAP
         if (!file)
         {
             dtFreeNavMesh(navMesh);
+            navMesh = nullptr;
             char message[1024];
             snprintf(message, sizeof(message), "[Map %03i] Failed to open %s for writing!             \n", mapID, fileName);
             perror(message);
