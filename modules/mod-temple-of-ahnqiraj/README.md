@@ -15,8 +15,8 @@ Taken from the core:
 - The second move, `git mv` into the namespace `mod_temple_of_ahnqiraj` (the header too, as `mod-dire-maul`'s `dire_maul.h`: its
   classes `TwinsIntroDialogue` and `instance_temple_of_ahnqiraj` have members defined out of class in
   `instance_temple_of_ahnqiraj.cpp`), 12 files: `temple_of_ahnqiraj.h`, `instance_temple_of_ahnqiraj.cpp` (the
-  instance, `at_temple_ahnqiraj`, `spell_aq40_drain_mana`), `boss_bug_trio.cpp`, `boss_cthun.cpp`, `boss_fankriss.cpp`,
-  `boss_huhuran.cpp` (`spell_huhuran_poison_bolt_volley` only), `boss_ouro.cpp`, `boss_sartura.cpp`, `boss_skeram.cpp`,
+  instance, `at_temple_ahnqiraj`, the AQ40 drain mana script, since replaced by spell data), `boss_bug_trio.cpp`, `boss_cthun.cpp`, `boss_fankriss.cpp`,
+  `boss_huhuran.cpp` (its volley script, since replaced by spell data), `boss_ouro.cpp`, `boss_sartura.cpp`, `boss_skeram.cpp`,
   `boss_twinemperors.cpp`, `boss_viscidus.cpp`, `mob_anubisath_sentinel.cpp`. The loader calls their 11 `AddSC_*`
   functions after the five of the first move (Ouro's was in the core's Zul'Gurub block); the module registers 36 script names
   in all.
