@@ -137,6 +137,8 @@ class SocialMgr
         ~SocialMgr();
         // Misc
         void RemovePlayerSocial(uint32 guid);
+        // a deleted character leaves the friend and ignore lists of everyone who is online
+        void RemoveFromAllSocialLists(ObjectGuid guid);
 
         void GetFriendInfo(MasterPlayer* player, uint32 friendGUID, FriendInfo &friendInfo);
         // Packet management
