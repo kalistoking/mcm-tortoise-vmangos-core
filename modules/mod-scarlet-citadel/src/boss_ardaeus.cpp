@@ -55,7 +55,7 @@ public:
     {
         // Call for Help
         m_uiCallForHelp_Timer = 5000; //nsArdaeus::CALLFORHELP_REPEAT_TIMER;
-        m_lSummonedCallForHelpNPCs.clear();
+        DespawnCallForHelpNPCs();   // an evade resets before the boss is home: forgetting them here leaves them up
 
         // Achievement
         m_bAchievementKillFailed = false;
