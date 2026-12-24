@@ -103,8 +103,6 @@ class SpellAuraHolder
         void ApplyAuraModifiers(bool apply, bool real = false);
         void _AddSpellAuraHolder();
         void _RemoveSpellAuraHolder();
-        void HandleSpellSpecificBoosts(bool apply);
-        void HandleCastOnAuraRemoval() const;
         void CleanupTriggeredSpells();
 
         void setDiminishGroup(DiminishingGroup group) { m_AuraDRGroup = group; }
@@ -498,6 +496,12 @@ class Aura
             if (uint32 maxticks = GetAuraMaxTicks())
                 m_periodicTick = maxticks - GetAuraDuration() / m_modifier.periodictime;
         }
+        // a dummy aura that ticks: the first tick comes with the next update, the following ones every periodicMs
+        void SetDummyTick(uint32 periodicMs)
+        {
+            m_isPeriodic = true;
+            m_modifier.periodictime = periodicMs;
+        }
         void SetPeriodicTimer(uint32 periodicTimerMs)
         {
             m_isPeriodic = true;
@@ -570,6 +574,8 @@ class Aura
 
         bool IsLastAuraOnHolder();
         SpellModifier* GetSpellModifier() const { return m_spellmod; }
+        // the aura owns the modifier and frees it with itself
+        void SetSpellModifier(SpellModifier* mod) { m_spellmod = mod; }
         void Heartbeat();
     protected:
         Aura(SpellEntry const* spellproto, SpellEffectIndex eff, int32* currentBasePoints, SpellAuraHolder* holder, Unit* target, Unit* caster = nullptr, Item* castItem = nullptr);

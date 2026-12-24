@@ -261,17 +261,8 @@ void ScriptedAI::SetEquipmentSlots(bool bLoadDefault, int32 uiMainHand, int32 ui
         m_creature->SetUInt32Value(UNIT_VIRTUAL_ITEM_SLOT_DISPLAY + 2, uint32(uiRanged));
 }
 
-// Hacklike storage used for misc creatures that are expected to evade of outside of a certain area.
-// It is assumed the information is found elswehere and can be handled by mangos. So far no luck finding such information/way to extract it.
-enum
-{
-    NPC_BROODLORD   = 12017,
-    NPC_VISCIDUS    = 15299,
-    NPC_SYLVANAS    = 10181,
-    NPC_VARIMATHRAS = 2425
-};
-
-bool ScriptedAI::EnterEvadeIfOutOfCombatArea(uint32 const uiDiff)
+// true once per 2.5 s while the creature has a victim and is not evading: the moment for a script's own leash test
+bool ScriptedAI::IsEvadeCheckDue(uint32 const uiDiff)
 {
     if (m_uiEvadeCheckCooldown < uiDiff)
         m_uiEvadeCheckCooldown = 2500;
@@ -281,46 +272,7 @@ bool ScriptedAI::EnterEvadeIfOutOfCombatArea(uint32 const uiDiff)
         return false;
     }
 
-    if (m_creature->IsInEvadeMode() || !m_creature->GetVictim())
-        return false;
-
-    float fX = m_creature->GetPositionX();
-    float fY = m_creature->GetPositionY();
-    float fZ = m_creature->GetPositionZ();
-
-    // Karazhan: leash to work around the kiting bug
-    if (m_creature->GetMapId() == 532 && m_creature->GetLevel() == 63)
-    {
-        if (m_creature->GetDistance(m_creature->GetHomePosition()) > 120.f)
-        {
-            EnterEvadeMode();
-            return true;
-        }
-        return false;
-    }
-
-    switch(m_creature->GetEntry())
-    {
-        case NPC_BROODLORD:                                 // broodlord (not move down stairs)
-            if (fZ > 448.60f)
-                return false;
-            break;
-        case NPC_VISCIDUS:
-            if (fZ < -30.0f)
-                return false;
-            break;
-        case NPC_SYLVANAS:
-        case NPC_VARIMATHRAS:
-            if (m_creature->GetDistance(fX, fY, fZ) < 120.0f)
-                return false;
-            break;
-        default:
-            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "EnterEvadeIfOutOfCombatArea used for creature entry %u, but does not have any definition.", m_creature->GetEntry());
-            return false;
-    }
-
-    EnterEvadeMode();
-    return true;
+    return !m_creature->IsInEvadeMode() && m_creature->GetVictim();
 }
 
 void ScriptedAI::EnterEvadeIfOutOfHomeArea()

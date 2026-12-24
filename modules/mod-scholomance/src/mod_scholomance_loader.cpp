@@ -24,6 +24,11 @@ namespace mod_scholomance
     void AddSC_instance_scholomance();
 }
 
+namespace mod_scholomance
+{
+    void AddSC_spell_effects();
+}
+
 void Addmod_scholomanceScripts()
 {
     // conf/mod-scholomance.conf: off, nothing is registered -- the world database's names find no script.
@@ -32,6 +37,7 @@ void Addmod_scholomanceScripts()
         sLog.outString("[mod-scholomance] disabled by mod-scholomance.Enable -- no script registered");
         return;
     }
+    mod_scholomance::AddSC_spell_effects();
     if (ModuleCppEnabled("mod-scholomance"))
     {
         mod_scholomance::AddSC_boss_darkmaster_gandling();

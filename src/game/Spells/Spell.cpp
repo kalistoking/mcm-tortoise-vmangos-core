@@ -700,22 +700,9 @@ void Spell::prepareDataForTriggerSystem()
                     m_canTrigger = true;
                 break;
             case SPELLFAMILY_PALADIN:
-                // Seal of Command (example Vengeance proc) | SPELLFAMILY_PALADIN override in spell_mod
-                if (m_spellInfo->Id == 20424)
-                    m_canTrigger = true;
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_9_4
-                // Seal of Righteousness
-                else if (!m_spellInfo->SpellFamilyFlags && m_spellInfo->SpellIconID == 25)
-                    m_canTrigger = true;
-#endif
                 // Holy Shock
-                else if (m_spellInfo->IsFitToFamilyMask<CF_PALADIN_HOLY_SHOCK>())
+                if (m_spellInfo->IsFitToFamilyMask<CF_PALADIN_HOLY_SHOCK>())
                     m_canTrigger = true;
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_8_4
-                // Eye for an Eye triggered spell
-                else if (m_spellInfo->Id == 25997)
-                    m_canTrigger = true;
-#endif
                 break;
             case SPELLFAMILY_PRIEST:
                 // Touch of Weakness / Devouring Plague
@@ -725,6 +712,8 @@ void Spell::prepareDataForTriggerSystem()
             default:
                 break;
         }
+        if (m_spellInfo->Traits & SPELL_TRAIT_CAN_TRIGGER_PROCS)
+            m_canTrigger = true;
     }
 
     // Get data for type of attack and fill base info for trigger
@@ -752,9 +741,8 @@ void Spell::prepareDataForTriggerSystem()
             }
             else // Ranged spell attack
             {
-                // If blind or Expose Weakness, don't add proc flags for typical ranged abilities
-                // proc none
-                if (m_spellInfo->Id == 2094 || m_spellInfo->Id == 23577) {
+                // some abilities raise none of the proc flags of ranged abilities
+                if (m_spellInfo->Traits & SPELL_TRAIT_NO_RANGED_PROC_FLAGS) {
                     m_procAttacker = PROC_FLAG_NONE;
                     m_procVictim = PROC_FLAG_NONE;
                 }
@@ -769,8 +757,7 @@ void Spell::prepareDataForTriggerSystem()
             bool aoe = m_spellInfo->IsAreaOfEffectSpell();
             bool positive = m_spellInfo->IsPositiveSpell();
             // Some spells should be categorized as AoE
-            // Hellfire regularly triggers an AoE spell.
-            if (m_spellInfo->IsFitToFamily<SPELLFAMILY_WARLOCK, CF_WARLOCK_HELLFIRE>() && m_spellInfo->SpellIconID == 937)
+            if (m_spellInfo->Traits & SPELL_TRAIT_PROCS_AS_AOE)
                 aoe = true;
 
             // Check for positive spell. 'Positive' spells include various things such as buffs, but
@@ -1360,15 +1347,11 @@ void Spell::DoAllEffectOnTarget(TargetInfo *target)
         {
             // Some spell expected send main spell info to triggered system
             SpellEntry const* spellInfo = m_spellInfo;
-            switch (m_spellInfo->Id)
+            if (m_spellInfo->Traits & SPELL_TRAIT_PROC_SPELL_IN_BASEPOINTS)
             {
-                //case 19968:                                 // Holy Light triggered heal
-                case 19993:                                 // Flash of Light triggered heal
-                {
-                    // stored in unused spell effect basepoints in main spell code
-                    uint32 spellid = m_currentBasePoints[EFFECT_INDEX_1];
-                    spellInfo = sSpellMgr.GetSpellEntry(spellid);
-                }
+                // stored in unused spell effect basepoints in main spell code
+                uint32 spellid = m_currentBasePoints[EFFECT_INDEX_1];
+                spellInfo = sSpellMgr.GetSpellEntry(spellid);
             }
 
             scriptBeforeProc();
@@ -1468,9 +1451,7 @@ void Spell::DoAllEffectOnTarget(TargetInfo *target)
         procEx = CreateProcExtendMask(&damageInfo, missInfo);
         procVictim |= PROC_FLAG_TAKEN_ANY_DAMAGE;
 
-        // JoR and JoC: Paladin melee spells trigger melee procs instead of magic
-        if ((m_spellInfo->IsFitToFamilyMask<CF_PALADIN_JUDGEMENT_OF_RIGHTEOUSNESS>() && m_spellInfo->SpellIconID == 25) ||
-            (m_spellInfo->SpellFamilyName == SPELLFAMILY_PALADIN && m_spellInfo->SpellIconID == 561 && m_spellInfo->SpellVisual == 0))
+        if (m_spellInfo->Traits & SPELL_TRAIT_MELEE_PROCS)
         {
             procAttacker = PROC_FLAG_DEAL_MELEE_ABILITY;
             procVictim = PROC_FLAG_TAKE_MELEE_ABILITY | PROC_FLAG_TAKEN_ANY_DAMAGE;
@@ -1494,20 +1475,8 @@ void Spell::DoAllEffectOnTarget(TargetInfo *target)
         // Damage is done after procs so it can trigger auras on the victim that affect the caster in case of killing blow.
         pCaster->DealSpellDamage(&damageInfo, true);
 
-        // Stormstrike has a 20% chance to set off Windfury Weapon
-        if ((m_spellInfo->Id == 17364 || m_spellInfo->Id == 45521) && pCaster->IsPlayer())
-        {
-            Player* pPlayer = pCaster->ToPlayer();
-            if (Item* item = pPlayer->GetWeaponForAttack(BASE_ATTACK, true, true))
-            {
-                uint32 const enchantId = item->GetEnchantmentId(TEMP_ENCHANTMENT_SLOT);
-                SpellItemEnchantmentEntry const* pEnchant = sSpellItemEnchantmentStore.LookupEntry(enchantId);
-                if (pEnchant && roll_chance_f(20.0f))
-                    if (SpellEntry const* spellInfo = sSpellMgr.GetSpellEntry(pEnchant->spellid[0]))
-                        if (spellInfo->IsFitToFamily<SPELLFAMILY_SHAMAN, CF_SHAMAN_WINDFURY_WEAPON>())
-                            pPlayer->CastSpell(unitTarget, pEnchant->spellid[0], true, item);
-            }
-        }
+        if (m_spellScript)
+            m_spellScript->OnAfterDamage(this, unitTarget);
     }
     else if (m_canTrigger && (procAttacker || procVictim))
     {
@@ -1716,7 +1685,7 @@ void Spell::DoSpellHitOnUnit(Unit* unit, uint32 effectMask)
             if ((!m_spellInfo->IsPositiveSpell() || m_spellInfo->HasEffect(SPELL_EFFECT_DISPEL)) &&
                     !(pRealCaster->IsGameObject() && unit->IsPlayer()) && // hunter traps should not put you in combat
                     !m_spellInfo->IsFitToFamily<SPELLFAMILY_ROGUE, CF_ROGUE_SAP>() && // Sap handled somewhere else. Without this, sap will remove stealth if the rogue is visible.
-                    (m_spellInfo->Id == 6358 || // Exception to fix succubus seduction.
+                    ((m_spellInfo->Traits & SPELL_TRAIT_HITS_UNSEEN) ||
                      m_caster->IsVisibleForOrDetect(unit, unit, false)))
             {
                 if ((!IsTriggeredByAura() || m_spellInfo->speed || m_spellInfo->HasDirectThreatIncreaseEffect()) &&
@@ -3048,44 +3017,38 @@ void Spell::SetTargetMap(SpellEffectIndex effIndex, uint32 targetMode, UnitList&
             {
                 case SPELL_EFFECT_DUMMY:
                 {
-                    switch (m_spellInfo->Id)
+                    if (m_spellInfo->Traits & SPELL_TRAIT_TARGETS_EDIBLE_CORPSE)
                     {
-                        case 20577:                         // Cannibalize
-                        {
-                            WorldObject* result = FindCorpseUsing<MaNGOS::CannibalizeObjectCheck> ();
+                        WorldObject* result = FindCorpseUsing<MaNGOS::CannibalizeObjectCheck> ();
 
-                            if (result)
+                        if (result)
+                        {
+                            switch (result->GetTypeId())
                             {
-                                switch (result->GetTypeId())
-                                {
-                                    case TYPEID_UNIT:
-                                    case TYPEID_PLAYER:
-                                        targetUnitMap.push_back((Unit*)result);
-                                        break;
-                                    case TYPEID_CORPSE:
-                                        m_targets.setCorpseTarget((Corpse*)result);
-                                        break;
-                                }
+                                case TYPEID_UNIT:
+                                case TYPEID_PLAYER:
+                                    targetUnitMap.push_back((Unit*)result);
+                                    break;
+                                case TYPEID_CORPSE:
+                                    m_targets.setCorpseTarget((Corpse*)result);
+                                    break;
                             }
-                            else
-                            {
-                                // clear cooldown at fail
-                                if (m_caster->IsPlayer())
-                                    m_caster->RemoveSpellCooldown(m_spellInfo, true);
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_5_1
-                                SendCastResult(SPELL_FAILED_NO_EDIBLE_CORPSES);
-#else
-                                SendCastResult(SPELL_FAILED_BAD_IMPLICIT_TARGETS);
-#endif
-                                finish(false);
-                            }
-                            break;
                         }
-                        default:
-                            if (m_targets.getUnitTarget())
-                                targetUnitMap.push_back(m_targets.getUnitTarget());
-                            break;
+                        else
+                        {
+                            // clear cooldown at fail
+                            if (m_caster->IsPlayer())
+                                m_caster->RemoveSpellCooldown(m_spellInfo, true);
+#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_5_1
+                            SendCastResult(SPELL_FAILED_NO_EDIBLE_CORPSES);
+#else
+                            SendCastResult(SPELL_FAILED_BAD_IMPLICIT_TARGETS);
+#endif
+                            finish(false);
+                        }
                     }
+                    else if (m_targets.getUnitTarget())
+                        targetUnitMap.push_back(m_targets.getUnitTarget());
                     // Add AoE target-mask to self, if no target-dest provided already
                     if ((m_targets.m_targetMask & TARGET_FLAG_DEST_LOCATION) == 0)
                         m_targets.setDestination(m_caster->GetPositionX(), m_caster->GetPositionY(), m_caster->GetPositionZ());
@@ -4376,14 +4339,10 @@ void Spell::finish(bool ok)
 
     if (Player* pPlayer = m_caster->ToPlayer())
     {
-        if (!ok && pPlayer->GetClass() == CLASS_WARLOCK)
-        {
-            // Fix a client problem with ritual of doom, by itself it disables
-            // the spell during cast and then the spell stays disabled
-            // Ignore the spell when it's triggered (ritual helper)
-            if (m_spellInfo->Id == 18540 && !m_IsTriggeredSpell && pPlayer->IsSpellReady(m_spellInfo))
-                pPlayer->ToPlayer()->SendClearCooldown(m_spellInfo->Id, pPlayer);
-        }
+        // The client disables some spells during their cast and keeps them disabled when the cast fails
+        if (!ok && !m_IsTriggeredSpell && (m_spellInfo->Traits & SPELL_TRAIT_CLEAR_COOLDOWN_ON_FAIL) &&
+            pPlayer->IsSpellReady(m_spellInfo))
+            pPlayer->SendClearCooldown(m_spellInfo->Id, pPlayer);
 
         if (ok && pPlayer->HasCheatOption(PLAYER_CHEAT_NO_COOLDOWN))
             pPlayer->SendClearCooldown(m_spellInfo->Id, pPlayer);
@@ -4558,9 +4517,7 @@ void Spell::SendSpellStart()
     if (m_spellInfo->IsRangedSpell())
         castFlags |= CAST_FLAG_AMMO;
 
-    // Youfie <Nostalrius> : Sandtrap : no debuff in the combat log before the Sand trap appears
-    // Only non Blizz-like thing: the player casts the spell instead of Kurinaxx; needs to be fixed in the Kurinaxx script when the core supports it
-    if (m_spellInfo->Id == 25648)
+    if (m_spellInfo->Traits & SPELL_TRAIT_START_AS_TRIGGERED)
         castFlags = CAST_FLAG_TRIGGERED;
 
     auto packet = std::make_unique<WorldPackets::Spell::SpellStart>();
@@ -5215,14 +5172,8 @@ void Spell::TakeAmmo()
         return;
 
     // Some ranged attacks dont take any ammo
-    switch (m_spellInfo->Id)
-    {
-        case 2094:  // Blind
-        case 13099: // Net-o-Matic
-        case 13119: // Net-o-Matic
-        case 23577: // Expose Weakness
-            return;
-    }
+    if (m_spellInfo->Traits & SPELL_TRAIT_NO_AMMO)
+        return;
 
     if (m_attackType == RANGED_ATTACK)
     {
@@ -5478,27 +5429,15 @@ SpellCastResult Spell::CheckCast(bool strict)
                 return SPELL_FAILED_MOVING;
         }
 
-        // Loatheb Corrupted Mind spell failed
-        if (!m_CastItem && !m_IsTriggeredSpell)
+        if (!m_CastItem && !m_IsTriggeredSpell && McmHookWanted(MCM_HOOK_SPELL_CHECK_CAST))
         {
-            Unit::AuraList const& auraClassScripts = m_casterUnit->GetAurasByType(SPELL_AURA_OVERRIDE_CLASS_SCRIPTS);
-            for (const auto auraClassScript : auraClassScripts)
-            {
-                if (auraClassScript->GetModifier()->m_miscvalue == 4327)
-                {
-                    if ((m_spellInfo->SpellFamilyName == SPELLFAMILY_DRUID ||
-                         m_spellInfo->SpellFamilyName == SPELLFAMILY_PRIEST ||
-                         m_spellInfo->SpellFamilyName == SPELLFAMILY_SHAMAN ||
-                         m_spellInfo->SpellFamilyName == SPELLFAMILY_PALADIN) &&
-                        (m_spellInfo->IsHealSpell() ||
-                         m_spellInfo->IsDispel() || // don't really care if the target is non-friendly, there's nothing to purge on Loatheb
-                         m_spellInfo->IsFitToFamily<SPELLFAMILY_PRIEST, CF_PRIEST_HOLY_NOVA1>() || // prevent holy nova cast (casted spell is damage part, heal is triggered)
-                         m_spellInfo->IsFitToFamily<SPELLFAMILY_PRIEST, CF_PRIEST_POWER_WORD_SHIELD>())) // prevent PW:Shield cast
-                    {
-                        return SPELL_FAILED_FIZZLE;
-                    }
-                }
-            }
+            McmHookSpellCheckCast mcmHook;
+            McmHookInit(mcmHook, MCM_HOOK_SPELL_CHECK_CAST);
+            mcmHook.result = SPELL_CAST_OK;
+            mcmHook.spell = this;
+            McmFireHook(mcmHook);
+            if (mcmHook.result != SPELL_CAST_OK)
+                return SpellCastResult(mcmHook.result);
         }
     }
 
@@ -5541,12 +5480,12 @@ SpellCastResult Spell::CheckCast(bool strict)
         bool non_caster_target = target != m_caster && !m_spellInfo->IsSpellWithCasterSourceTargetsOnly();
 
         // Outsiders cannot help a player who is in a duel
-        if (target != m_caster && m_casterUnit && m_spellInfo->IsPositiveSpell() && m_spellInfo->Id != 28697)
+        if (target != m_caster && m_casterUnit && m_spellInfo->IsPositiveSpell() && !(m_spellInfo->Traits & SPELL_TRAIT_MAY_HELP_DUELIST))
         {
             Player* casterOwner = m_casterUnit->GetCharmerOrOwnerPlayerOrPlayerItself();
             Player* targetOwner = target->GetCharmerOrOwnerPlayerOrPlayerItself();
             if (casterOwner && targetOwner && casterOwner != targetOwner && targetOwner->m_duel &&
-                (targetOwner->m_duel->startTime || m_spellInfo->Id == 7266) && !casterOwner->IsInDuelWith(targetOwner))
+                (targetOwner->m_duel->startTime || (m_spellInfo->Traits & SPELL_TRAIT_REFUSED_ON_PENDING_DUEL)) && !casterOwner->IsInDuelWith(targetOwner))
                 return SPELL_FAILED_TARGET_DUELING;
         }
 
@@ -6096,10 +6035,11 @@ SpellCastResult Spell::CheckCast(bool strict)
                         return SPELL_FAILED_LEVEL_REQUIREMENT;
 
                     // chests need line of sight; gathering nodes and quest objects are often inside walls
+                    GameObjectTrait const* goTrait = sObjectMgr.GetGameObjectTrait(go->GetEntry());
                     if (go->GetGoType() == GAMEOBJECT_TYPE_CHEST && !m_IsTriggeredSpell &&
                         !(m_spellInfo->AttributesEx2 & SPELL_ATTR_EX2_IGNORE_LINE_OF_SIGHT) &&
                         !go->GetGOInfo()->chest.minSuccessOpens && !go->HasFlag(GAMEOBJECT_FLAGS, GO_FLAG_INTERACT_COND) &&
-                        go->GetEntry() != 160845 && !m_caster->IsWithinLOSInMap(go, false)) // 160845: Dark Coffer
+                        !(goTrait && goTrait->lootIgnoresLos) && !m_caster->IsWithinLOSInMap(go, false))
                         return SPELL_FAILED_LINE_OF_SIGHT;
 
                     // check if its in use only when cast is finished (called from spell::cast() with strict = false)
@@ -6276,7 +6216,7 @@ SpellCastResult Spell::CheckCast(bool strict)
                     return SPELL_FAILED_BAD_TARGETS;
 
                 // mages cannot open portals in battlegrounds
-                if (m_casterUnit->IsPlayer() && m_casterUnit->GetClass() == CLASS_MAGE && m_spellInfo->Id != 45407 &&
+                if (m_casterUnit->IsPlayer() && m_casterUnit->GetClass() == CLASS_MAGE && !(m_spellInfo->Traits & SPELL_TRAIT_BATTLEGROUND_PORTAL) &&
                     static_cast<Player*>(m_casterUnit)->InBattleGround())
                     return SPELL_FAILED_NOT_HERE;
 
@@ -6292,7 +6232,7 @@ SpellCastResult Spell::CheckCast(bool strict)
                     return SPELL_FAILED_BAD_TARGETS;
 
                 Player* target = (Player*)m_targets.getUnitTarget();
-                if (!target || (((Player*)m_caster) == target && m_spellInfo->Id != 7720) || !target->IsInSameRaidWith((Player*)m_caster))
+                if (!target || (((Player*)m_caster) == target && !(m_spellInfo->Traits & SPELL_TRAIT_SUMMON_SELF)) || !target->IsInSameRaidWith((Player*)m_caster))
                     return SPELL_FAILED_BAD_TARGETS;
 
                 // check if our map is dungeon
@@ -6388,24 +6328,9 @@ SpellCastResult Spell::CheckCast(bool strict)
                         if (positive == friendly_dispel)
                             continue;
                     }
-                    if (holder->GetSpellProto()->Dispel == DISPEL_POISON)
-                    {
-                        switch (m_spellInfo->Id)
-                        {
-                            case 7932:       // Anti-Venom
-                                if (holder->GetSpellProto()->spellLevel > 25)
-                                    return SPELL_FAILED_HIGHLEVEL;
-                                break;
-                            case 7933:      // Strong Anti-Venom
-                                if (holder->GetSpellProto()->spellLevel > 35)
-                                    return SPELL_FAILED_HIGHLEVEL;
-                                break;
-                            case 23786:     // Powerful Anti-Venom
-                                if (holder->GetSpellProto()->spellLevel > 60)
-                                    return SPELL_FAILED_HIGHLEVEL;
-                                break;
-                        }
-                    }
+                    if (m_spellInfo->DispelMaxLevel && holder->GetSpellProto()->Dispel == DISPEL_POISON &&
+                        holder->GetSpellProto()->spellLevel > m_spellInfo->DispelMaxLevel)
+                        return SPELL_FAILED_HIGHLEVEL;
                     bFoundOneDispell = true;
                     break;
                 }
@@ -6579,8 +6504,6 @@ SpellCastResult Spell::CheckCast(bool strict)
             }
             case SPELL_AURA_MOD_SHAPESHIFT:
             {
-                if (m_casterUnit && m_casterUnit->HasAura(23397)) // Ustaag <Nostalrius> : Nefarian Warrior Class Call
-                    return SPELL_FAILED_NOT_SHAPESHIFT;
                 if (m_casterUnit)
                 {
                     for (auto const& holderItr : m_casterUnit->GetSpellAuraHolderMap())
@@ -6947,9 +6870,8 @@ bool Spell::CanAutoCast(Unit* target)
     if (m_spellInfo->HasAttribute(SPELL_ATTR_CANCELS_AUTO_ATTACK_COMBAT) && m_casterUnit->GetVictim())
         return false;
 
-    // 2947 - Fire Shield, rank 1 enUS
-    // When set to auto-cast, the Imp will cast this on any party members within 30 yds if they receive a melee attack.
-    if (m_spellInfo->IsFitToFamily<SPELLFAMILY_WARLOCK, CF_WARLOCK_IMP_BUFFS>() && m_spellInfo->SpellVisual == 289)
+    // e.g. the Imp's Fire Shield: on party members only once they are attacked
+    if (m_spellInfo->Traits & SPELL_TRAIT_AUTOCAST_WHEN_ATTACKED)
         if (!target->GetAttackerForHelper())
             return false;
 
@@ -7805,13 +7727,13 @@ void Spell::UpdatePointers()
 
 bool Spell::CheckTargetCreatureType(Unit* target) const
 {
-    if (target->HasAura(8179)) // Totem de glebe absorbe tout (pour dispel le buff quand il absorbe un sort)
-        return true;
+    for (uint32 auraId : sSpellMgr.GetPassCreatureTypeAuras())
+        if (target->HasAura(auraId))
+            return true;
 
     uint32 spellCreatureTargetMask = m_spellInfo->TargetCreatureType;
 
-    // Curse of Doom : not find another way to fix spell target check :/
-    if (m_spellInfo->Id == 603)                             // in 1.12 "Curse of doom" have only 1 rank.
+    if (m_spellInfo->Traits & SPELL_TRAIT_CREATURES_ONLY)
     {
         // not allow cast at player
         if (target->GetCharmerOrOwnerPlayerOrPlayerItself())
@@ -7820,8 +7742,7 @@ bool Spell::CheckTargetCreatureType(Unit* target) const
         spellCreatureTargetMask = 0x7FF;
     }
 
-    // Dismiss Pet and Taming Lesson skipped
-    if (m_spellInfo->Id == 2641 || m_spellInfo->Id == 23356)
+    if (m_spellInfo->Traits & SPELL_TRAIT_ANY_CREATURE_TYPE)
         spellCreatureTargetMask =  0;
 
     if (spellCreatureTargetMask)
@@ -7849,8 +7770,7 @@ bool Spell::CheckTarget(Unit* target, SpellEffectIndex eff)
 {
     if (m_casterUnit && target != m_casterUnit && m_spellInfo->IsPositiveSpell())
     {
-        // steam tonk mortar and mine never hit players
-        if ((m_spellInfo->Id == 27745 || m_spellInfo->Id == 25099) && target->IsPlayer())
+        if ((m_spellInfo->Traits & SPELL_TRAIT_NEVER_HITS_PLAYERS) && target->IsPlayer())
             return false;
 
         // prevent buffing low level players with group wide buffs
@@ -8159,7 +8079,7 @@ SpellCastResult Spell::CanOpenLock(SpellEffectIndex effIndex, uint32 lockId, Ski
     return SPELL_FAILED_BAD_TARGETS;
 }
 
-// Cone width comes from the target mode and, for the narrow and rear cones, the spell visual, as in Tortoise.
+// Cone width comes from the target mode and, for the narrow and rear cones, the spell's traits.
 // A negative angle means everything outside of (2 pi + angle), i.e. a cone behind the caster.
 static float GetConeAngle(SpellEntry const* spellInfo)
 {
@@ -8174,16 +8094,11 @@ static float GetConeAngle(SpellEntry const* spellInfo)
             return M_PI_F / 2;
     }
 
-    switch (spellInfo->SpellVisual)
-    {
-        case 3879:
-            return -5 * M_PI_F / 12;
-        case 7441:
-        case 7619:                                          // Anub'Rekhan's Impale
-            return M_PI_F / 12;
-        default:
-            return 2 * M_PI_F / 3;
-    }
+    if (spellInfo->Traits & SPELL_TRAIT_CONE_BEHIND)
+        return -5 * M_PI_F / 12;
+    if (spellInfo->Traits & SPELL_TRAIT_CONE_NARROW)
+        return M_PI_F / 12;
+    return 2 * M_PI_F / 3;
 }
 
 class SpellNotifierCreatureAndPlayer
@@ -8257,20 +8172,6 @@ public:
         if (!i_originalCaster || !i_castingObject)
             return;
 
-        // Trace only: for Dream Fog's Sleep (24778) one note per candidate unit, naming the test that dropped it (reason) or 0 when kept.
-        Creature* const traceCaster = (ServerTrace::On() && i_spell.m_spellInfo->Id == 24778 && i_originalCaster) ? i_originalCaster->ToCreature() : nullptr;
-
-        auto const traceDrop = [&](Unit* u, uint32 reason)
-        {
-            if (!traceCaster || !u->IsPlayer())
-                return;
-            float const dx = u->GetPositionX() - i_spell.m_targets.m_destX;
-            float const dy = u->GetPositionY() - i_spell.m_targets.m_destY;
-            float const dz = u->GetPositionZ() - i_spell.m_targets.m_destZ;
-            uint32 const centi = uint32(std::min(sqrtf(dx * dx + dy * dy + dz * dz) * 100.0f, 999999.0f));
-            ServerTrace::Note(traceCaster, "fog_aoe", u->GetGUIDLow(), reason * 1000000u + centi);
-        };
-
         for (typename GridRefManager<T>::iterator itr = m.begin(); itr != m.end(); ++itr)
         {
             // The template is only defined for Player and Creature maps. If it is extended
@@ -8281,26 +8182,17 @@ public:
             // there are still more spells which can be casted on dead, but
             // they are no AOE and don't have such a nice SPELL_ATTR flag
             if (!unit->IsInMap(i_originalCaster))
-            {
-                traceDrop(unit, 1);
                 continue;
-            }
 
             if (i_TargetType != SPELL_TARGETS_ALL)
             {
                 bool const forAttack = i_TargetType == SPELL_TARGETS_HOSTILE || i_TargetType == SPELL_TARGETS_NOT_FRIENDLY || i_TargetType == SPELL_TARGETS_AOE_DAMAGE;
                 if (!unit->IsTargetableBy(i_originalCaster, true, false, !forAttack) || !i_spell.m_spellInfo->CanTargetAliveState(unit->IsAlive()))
-                {
-                    traceDrop(unit, 2);
                     continue;
-                }
             }
 
             if (unit->IsCreature() && static_cast<Creature*>(unit)->IsImmuneToAoe())
-            {
-                traceDrop(unit, 3);
                 continue;
-            }
 
             switch (i_TargetType)
             {
@@ -8321,7 +8213,7 @@ public:
                     if (!i_originalCaster->IsFriendlyTo(unit))
                         continue;
 
-                    // Cozy Fire leaves out flagged players, as helping them would
+                    // some area buffs leave out flagged players, as helping them would
                     // flag an unflagged caster.
                     Player const* pCasterPlayer = i_originalCaster->ToPlayer();
                     if (!pCasterPlayer && i_originalCaster->ToGameObject())
@@ -8329,7 +8221,7 @@ public:
                             pCasterPlayer = pOwner->ToPlayer();
 
                     if (pCasterPlayer && unit->IsPlayer() && !pCasterPlayer->IsPvP() && unit->IsPvP() &&
-                        (i_spell.m_spellInfo->Id == 7353 || i_spell.m_spellInfo->Id == 7358))
+                        (i_spell.m_spellInfo->Traits & SPELL_TRAIT_NOT_ON_PVP_BY_UNFLAGGED))
                         continue;
                     if (McmHookWanted(MCM_HOOK_UNIT_CAN_TARGET))
                     {
@@ -8349,10 +8241,7 @@ public:
                 case SPELL_TARGETS_AOE_DAMAGE:
                 {
                     if (i_originalCaster->IsFriendlyTo(unit))
-                    {
-                        traceDrop(unit, 4);
                         continue;
-                    }
 
                     Unit* casterUnit = i_originalCaster->ToUnit();
                     if (!casterUnit && i_originalCaster->ToGameObject())
@@ -8361,17 +8250,11 @@ public:
                     if (casterUnit)
                     {
                         if (!casterUnit->IsValidAttackTarget(unit))
-                        {
-                            traceDrop(unit, 5);
                             continue;
-                        }
 
                         // Negative AoE from non flagged players cannot target other players
                         if (!casterUnit->CanAttackWithoutEnablingPvP(unit))
-                        {
-                            traceDrop(unit, 6);
                             continue;
-                        }
                     }
                     else if (GameObject* gobj = i_originalCaster->ToGameObject())
                     {
@@ -8426,18 +8309,11 @@ public:
             }
 
             if (!inRange)
-            {
-                traceDrop(unit, 7);
                 continue;
-            }
 
             if (!i_spell.m_spellInfo->HasAttribute(SPELL_ATTR_EX2_IGNORE_LINE_OF_SIGHT) && !i_originalCaster->IsWithinLOSInMap(unit))
-            {
-                traceDrop(unit, 8);
                 continue;
-            }
 
-            traceDrop(unit, 0);
             i_data->push_back(unit);
         }
     }
@@ -8643,26 +8519,19 @@ bool Spell::ShouldRemoveStealthAuras() const
     // Stealth must be removed at cast starting (at show channel bar)
     // skip triggered spell (item equip spell casting and other not explicit character casts/item uses)
     if (!m_IsTriggeredSpell && !(m_spellInfo->AttributesEx & SPELL_ATTR_EX_ALLOW_WHILE_STEALTHED)
-        && m_spellInfo->SpellIconID != 250 // Camouflage
-        && m_spellInfo->SpellIconID != 103 // Shadowmeld
-        && m_spellInfo->SpellIconID != 252 // Vanish
-        )
+        && !(m_spellInfo->Traits & SPELL_TRAIT_KEEPS_STEALTH))
     {
-        bool doUnaura = true;
-
-        // Sap
-        if (m_casterUnit->IsPlayer() && m_spellInfo->SpellIconID == 249)
+        if (McmHookWanted(MCM_HOOK_SPELL_BREAKS_STEALTH))
         {
-            // Check for Improved Sap
-            if (m_casterUnit->HasAura(14076))  // Rank 1
-                doUnaura = !roll_chance_u(30);
-            else if (m_casterUnit->HasAura(14094))  // Rank 2
-                doUnaura = !roll_chance_u(60);
-            else if (m_casterUnit->HasAura(14095))  // Rank 3
-                doUnaura = !roll_chance_u(90);
+            McmHookSpellBreaksStealth mcmHook;
+            McmHookInit(mcmHook, MCM_HOOK_SPELL_BREAKS_STEALTH);
+            mcmHook.spell = const_cast<Spell*>(this);
+            mcmHook.breaks = 1;
+            McmFireHook(mcmHook);
+            return mcmHook.breaks != 0;
         }
 
-        return doUnaura;
+        return true;
     }
 
     return false;

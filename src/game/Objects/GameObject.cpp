@@ -514,24 +514,10 @@ void GameObject::Update(uint32 update_diff, uint32 /*p_time*/)
                         }
                     }
 
-                    // Some hunter traps have non-integer range so it can't be stored in db.
-                    switch (goInfo->id)
-                    {
-                        case 2561:
-                        case 164638:
-                        case 164639:
-                        case 164839:
-                        case 164872:
-                        case 164873:
-                        case 164874:
-                        case 164875:
-                        case 164876:
-                        case 164877:
-                        case 164879:
-                        case 164880:
-                            radius = 2.5f;
-                            break;
-                    }
+                    // Some hunter traps have non-integer range so it can't be stored in db (gameobject_trait).
+                    if (GameObjectTrait const* trait = sObjectMgr.GetGameObjectTrait(goInfo->id))
+                        if (trait->trapRadius > 0.0f)
+                            radius = trait->trapRadius;
 
                     SpellEntry const* pTrapSpell = sSpellMgr.GetSpellEntry(goInfo->trap.spellId);
 
@@ -1504,7 +1490,7 @@ void GameObject::Use(Unit* user)
         case GAMEOBJECT_TYPE_BUTTON:                        // 1
         {
             // add LOS requirement for Lever objects, like the ones inside sm cath/armory entrance
-            if (GetDisplayId() == 295)
+            if (sObjectMgr.GetWorldRules().buttonsNeedingLos.count(GetDisplayId()))
                 if (!user->IsWithinLOSInMap(this, false))
                     return;
 
@@ -2095,7 +2081,8 @@ void GameObject::Use(Unit* user)
     {
         Player* summonTarget = nullptr;
         // Only player summoning requires a target
-        if (GetEntry() == 36727 && getSummonTarget())
+        GameObjectTrait const* trait = sObjectMgr.GetGameObjectTrait(GetEntry());
+        if (trait && trait->usesSummonTarget && getSummonTarget())
         {
             summonTarget = sObjectMgr.GetPlayer(getSummonTarget());
             targets.setUnitTarget(summonTarget);
@@ -2512,23 +2499,7 @@ GameObjectData const* GameObject::GetGOData() const
 
 bool GameObject::HasCustomAnim() const
 {
-    switch (GetDisplayId())
-    {
-        case 2570: // eternal flame
-        case 3071: // freezing trap
-        case 3072: // explosive trap
-        case 3073: // frost trap, fixed trap
-        case 3074: // immolation trap
-        case 4392: // lava fissure
-        case 4472: // lava fissure
-        case 4491: // mortar in dun morogh
-        case 6785: // plague fissure
-        case 6747: // sapphiron birth
-        case 6871: // Silithyst bring in
-            return true;
-    }
-
-    return false;
+    return sObjectMgr.HasGameObjectCustomAnim(GetDisplayId());
 }
 
 void GameObject::SendGameObjectCustomAnim(uint32 animId /*= 0*/)

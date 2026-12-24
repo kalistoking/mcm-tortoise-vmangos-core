@@ -1734,5 +1734,3 @@ REPLACE INTO `quest_start_scripts` (`id`,`delay`,`priority`,`command`,`datalong`
 UPDATE `quest_template` SET `RequiredCondition`='229240', `StartScript`='8730' WHERE `entry`='8730' AND `patch`='0';
 UPDATE `creature_template` SET `script_name`='' WHERE `ai_name`='EventAI' AND `entry` IN (10162, 11583, 11981, 11983, 12017, 12435, 12460, 12461, 12464, 12467, 13020, 13996, 14020, 14022, 14023, 14024, 14025, 14453, 14601, 14662, 14663, 14664, 14666)
   AND `script_name` IN ('boss_broodlord', 'boss_chromaggus', 'boss_ebonroc', 'boss_firemaw', 'boss_flamegor', 'boss_nefarian', 'boss_razorgore', 'boss_vaelastrasz', 'boss_victor_nefarius', 'npc_blackwing_technician', 'npc_corrupted_totem', 'npc_corrupted_whelp', 'npc_death_talon', 'npc_death_talon_Captain', 'npc_death_talon_Seether', 'trigger_orb_of_command');
-UPDATE `spell_template` SET `script_name`='' WHERE `entry` IN (23424, 28059, 28084, 28206, 29153)
-  AND `script_name` IN ('spell_nefarian_corrupted_totems');

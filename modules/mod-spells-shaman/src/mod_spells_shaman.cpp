@@ -876,6 +876,29 @@ uint32 CalculateBasePowerCost(SpellEntry const* spellInfo, Unit* caster)
     return std::max<int32>(powerCost, 0);
 }
 
+// Stormstrike has a 20% chance to set off the main hand's Windfury Weapon.
+struct spell_shaman_stormstrike_windfury : public SpellScript
+{
+    void OnAfterDamage(Spell* spell, Unit* target) const override
+    {
+        SpellCaster* caster = spell->GetAffectiveCasterObject();
+        if (!caster)
+            caster = spell->m_caster;
+        if (!caster->IsPlayer())
+            return;
+
+        Player* player = caster->ToPlayer();
+        if (Item* item = player->GetWeaponForAttack(BASE_ATTACK, true, true))
+        {
+            SpellItemEnchantmentEntry const* enchant = sSpellItemEnchantmentStore.LookupEntry(item->GetEnchantmentId(TEMP_ENCHANTMENT_SLOT));
+            if (enchant && roll_chance_f(20.0f))
+                if (SpellEntry const* proc = sSpellMgr.GetSpellEntry(enchant->spellid[0]))
+                    if (proc->IsFitToFamily<SPELLFAMILY_SHAMAN, CF_SHAMAN_WINDFURY_WEAPON>())
+                        player->CastSpell(target, enchant->spellid[0], true, item);
+        }
+    }
+};
+
 // Tortoise spell_shaman.cpp:837
 struct spell_shaman_thunderhead : public SpellScript
 {
@@ -1790,6 +1813,26 @@ struct spell_spirit_armor : public AuraScript
 };
 }
 
+struct spell_shaman_flurry : public AuraScript
+{
+    optional<SpellProcEventTriggerCheck> OnCheckProc(Unit const* owner, Unit*, SpellAuraHolder*, SpellEntry const*, uint32, uint32, WeaponAttackType, bool) override
+    {
+        if (owner->GetExtraAttacks())
+            return SPELL_PROC_TRIGGER_FAILED;
+
+        return {};
+    }
+
+    optional<SpellAuraProcResult> OnProc(Unit*, Unit*, uint32, int32, Aura* aura, SpellEntry const*, uint32, uint32 procEx, uint32) override
+    {
+        if (aura->GetModifier()->m_auraname == SPELL_AURA_MOD_MELEE_HASTE &&
+                aura->GetHolder()->GetAuraCharges() <= 1 && (procEx & PROC_EX_CRITICAL_HIT))
+            return SPELL_AURA_PROC_FAILED;
+
+        return {};
+    }
+};
+
 } // namespace mod_spells_shaman
 
 namespace
@@ -1882,6 +1925,18 @@ public:
             return false;
         switch (id)
         {
+            case MCM_HOOK_SELF_RESURRECT_CHOICE:
+            {
+                if (args->size < sizeof(McmHookSelfResurrectChoice))
+                    return false;
+                auto* h = static_cast<McmHookSelfResurrectChoice*>(const_cast<McmHookArgs*>(args));
+                Player* player = static_cast<Player*>(h->player);
+                // Reincarnation (20608 known, 21169 ready, an Ankh), only with nothing better to rise with
+                if (h->priority < 1 && player->HasSpell(20608) &&
+                    player->IsSpellReady(sSpellMgr.GetSpellEntry(21169)) && player->HasItemCount(17030, 1))
+                    h->spell_id = 21169;
+                return true;
+            }
             case MCM_HOOK_SELF_RESURRECT_MANA:
             {
                 if (args->size < sizeof(McmHookSelfResurrectMana))
@@ -1899,6 +1954,56 @@ public:
 }
 
 // Tortoise spell_shaman.cpp:1698 (AddSC_shaman_spell_scripts)
+namespace mod_spells_shaman
+{
+void AddSC_mod_spells_shaman_dummy_auras();
+}
+
+namespace mod_spells_shaman
+{
+void AddSC_mod_spells_shaman_charge_auras();
+}
+
+namespace
+{
+// The totem relics that add to a shaman spell through an override class script.
+class ShamanTotemRelics : public WorldScript
+{
+public:
+    ShamanTotemRelics() : WorldScript("mod-spells-shaman_ShamanTotemRelics") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args)
+            return false;
+        switch (id)
+        {
+            case MCM_HOOK_CLASS_SCRIPT_HEAL:
+            {
+                if (args->size < sizeof(McmHookClassScriptHeal))
+                    return false;
+                auto* h = static_cast<McmHookClassScriptHeal*>(const_cast<McmHookArgs*>(args));
+                if (h->script != 3736) // Increased Lesser Healing Wave
+                    return false;
+                h->total += h->amount;
+                return true;
+            }
+            case MCM_HOOK_CLASS_SCRIPT_DAMAGE:
+            {
+                if (args->size < sizeof(McmHookClassScriptDamage))
+                    return false;
+                auto* h = static_cast<McmHookClassScriptDamage*>(const_cast<McmHookArgs*>(args));
+                if (h->script != 4418 && h->script != 4554) // Increased Shock / Lightning Damage
+                    return false;
+                h->total += h->amount;
+                return true;
+            }
+        }
+        return false;
+    }
+};
+}
+
 void Addmod_spells_shamanScripts()
 {
     using namespace mod_spells_shaman;
@@ -1908,6 +2013,9 @@ void Addmod_spells_shamanScripts()
         sLog.outString("[mod-spells-shaman] disabled by mod-spells-shaman.Enable -- no script registered");
         return;
     }
+    mod_spells_shaman::AddSC_mod_spells_shaman_charge_auras();
+    mod_spells_shaman::AddSC_mod_spells_shaman_dummy_auras();
+    RegisterSpellScript("spell_shaman_stormstrike_windfury", &GetSpellScript<spell_shaman_stormstrike_windfury>);
     RegisterSpellScript("spell_shaman_thunderhead", &GetSpellScript<spell_shaman_thunderhead>);
     RegisterSpellScript("spell_shaman_rockbiter_proc", &GetSpellScript<spell_shaman_rockbiter_proc>);
     RegisterSpellScript("spell_shaman_flametongue_proc", &GetSpellScript<spell_shaman_flametongue_proc>);
@@ -1947,6 +2055,11 @@ void Addmod_spells_shamanScripts()
     McmWantHook(MCM_HOOK_PLAYER_ARMOR);
     new ShamanArmor();
     McmWantHook(MCM_HOOK_SELF_RESURRECT_MANA);
+    McmWantHook(MCM_HOOK_SELF_RESURRECT_CHOICE);
     new ShamanResurrect();
+    McmWantHook(MCM_HOOK_CLASS_SCRIPT_HEAL);
+    McmWantHook(MCM_HOOK_CLASS_SCRIPT_DAMAGE);
+    new ShamanTotemRelics();
     sLog.outString("[mod-spells-shaman] Tortoise shaman spell scripts registered from the module");
+    RegisterAuraScript("spell_shaman_flurry", &GetAuraScript<spell_shaman_flurry>);
 }

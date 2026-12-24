@@ -98,7 +98,9 @@ struct boss_clawlord_howlfangAI : public ScriptedAI
 
 		DoMeleeAttackIfReady();
 
-		EnterEvadeIfOutOfCombatArea(uiDiff);
+		// leash against kiting
+		if (IsEvadeCheckDue(uiDiff) && m_creature->GetLevel() == 63 && m_creature->GetDistance(m_creature->GetHomePosition()) > 120.f)
+			EnterEvadeMode();
 	}
 };
 

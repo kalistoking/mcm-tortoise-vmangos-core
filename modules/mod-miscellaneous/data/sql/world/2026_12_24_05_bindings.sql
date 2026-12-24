@@ -280,6 +280,12 @@ UPDATE `gameobject_template` SET `script_name` = 'magically_sealed_door' WHERE `
 UPDATE `gameobject_template` SET `script_name` = 'mournful_apparition_atack' WHERE `script_name` = '' AND `entry` IN (2010878);
 UPDATE `gameobject_template` SET `script_name` = 'runed_thalassian_tablet' WHERE `script_name` = '' AND `entry` IN (181583);
 UPDATE `gameobject_template` SET `script_name` = 'skeleton_thalo' WHERE `script_name` = '' AND `entry` IN (181584);
+-- A stock world has no item_template.script_name (the core reads it only when it exists): skipped there.
+DROP PROCEDURE IF EXISTS `mcm_miscellaneous_item_bindings`;
+DELIMITER ??
+CREATE PROCEDURE `mcm_miscellaneous_item_bindings`()
+BEGIN
+IF EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'item_template' AND COLUMN_NAME = 'script_name') THEN
 UPDATE `item_template` SET `script_name` = 'item_character_rename' WHERE `script_name` = '' AND `entry` IN (50000);
 UPDATE `item_template` SET `script_name` = 'item_chronoboon_displacer' WHERE `script_name` = '' AND `entry` IN (83000);
 UPDATE `item_template` SET `script_name` = 'item_gnome_enlargement' WHERE `script_name` = '' AND `entry` IN (81278);
@@ -297,3 +303,8 @@ UPDATE `item_template` SET `script_name` = 'item_tauren_shrink' WHERE `script_na
 UPDATE `item_template` SET `script_name` = 'item_warlock_soulwell_ritual' WHERE `script_name` = '' AND `entry` IN (83003);
 UPDATE `item_template` SET `script_name` = 'item_winter_tree' WHERE `script_name` = '' AND `entry` IN (51250);
 UPDATE `item_template` SET `script_name` = 'shop_racechange' WHERE `script_name` = '' AND `entry` IN (50603, 50604, 50605, 50606, 50607, 50608, 50609, 50610, 50612, 50613);
+END IF;
+END??
+DELIMITER ;
+CALL `mcm_miscellaneous_item_bindings`();
+DROP PROCEDURE `mcm_miscellaneous_item_bindings`;

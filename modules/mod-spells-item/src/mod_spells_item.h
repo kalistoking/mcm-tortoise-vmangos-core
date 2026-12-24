@@ -208,5 +208,6 @@ void RegisterItemGadgets();
 void RegisterItemQuest();
 void RegisterItemSummons();
 void RegisterItemMisc();
+void RegisterItemCoreProcs();
 
 } // namespace mod_spells_item

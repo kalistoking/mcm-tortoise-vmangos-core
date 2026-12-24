@@ -1348,7 +1348,6 @@ int16 GameEventMgr::GetGameEventId<Pool>(uint32 guid_or_poolid)
 GameEventMgr::GameEventMgr()
 {
     m_IsGameEventsInit = false;
-    m_IsSilithusEventCompleted = false;
 }
 
 GameEventMgr::~GameEventMgr()
@@ -1366,58 +1365,4 @@ bool GameEventMgr::IsActiveHoliday(HolidayIds id)
             return true;
 
     return false;
-}
-
-/*
- * Silithus PvP
- */
-bool GameEventMgr::GetSilithusPVPEventCompleted() const
-{
-    return m_IsSilithusEventCompleted;
-}
-
-void GameEventMgr::SetSilithusPVPEventCompleted(bool state)
-{
-    m_IsSilithusEventCompleted = state;
-}
-
-void GameEventMgr::UpdateSilithusPVP()
-{
-    SilithusPVPEventState event;
-    time_t rawtime;
-    time(&rawtime);
-
-    struct tm *timeinfo;
-    timeinfo = localtime(&rawtime);
-
-    /** Event start every 6hours for 2hours */
-    uint32 occurency = 6;
-    if (timeinfo->tm_hour % occurency == 0 && timeinfo->tm_min == 0)
-    {
-        SetSilithusPVPEventCompleted(false);
-        event = SILITHUS_PVP_EVENT_ON;
-    }
-    else if ((timeinfo->tm_hour % occurency == 0 || timeinfo->tm_hour % occurency == 1) && !GetSilithusPVPEventCompleted())
-        event = SILITHUS_PVP_EVENT_ON;
-    else
-    {
-        SetSilithusPVPEventCompleted(true);
-        event = SILITHUS_PVP_EVENT_OFF;
-    }
-
-    if (event == SILITHUS_PVP_EVENT_ON)
-    {
-        if (!IsActiveEvent(SILITHUS_PVP_EVENT_ON))
-        {
-            sLog.Out(LOG_BG, LOG_LVL_DETAIL, "[SilithusPVPEvent] started %u", SILITHUS_PVP_EVENT_ON);
-            StartEvent(SILITHUS_PVP_EVENT_ON);
-            sWorld.SendGlobalText("The Silithyst collectors have been repaired! Hurry back to Silithus and get back to work, soldier!", nullptr);
-        }
-    }
-    else if (IsActiveEvent(SILITHUS_PVP_EVENT_ON))
-    {
-        sLog.Out(LOG_BG, LOG_LVL_DETAIL, "[SilithusPVPEvent] stopped %u", SILITHUS_PVP_EVENT_ON);
-        StopEvent(SILITHUS_PVP_EVENT_ON);
-        sWorld.SendGlobalText("Sand has jammed our Silithyst collectors, collection is suspended in Silithus.", nullptr);
-    }
 }

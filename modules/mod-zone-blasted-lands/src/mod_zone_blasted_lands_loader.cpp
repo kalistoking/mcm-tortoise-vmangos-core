@@ -11,6 +11,11 @@ namespace mod_zone_blasted_lands
     void AddSC_blasted_lands();
 }
 
+namespace mod_zone_blasted_lands
+{
+    void AddSC_spell_effects();
+}
+
 void Addmod_zone_blasted_landsScripts()
 {
     // conf/mod-zone-blasted-lands.conf: off, nothing is registered -- the world database's names find no script.
@@ -19,6 +24,7 @@ void Addmod_zone_blasted_landsScripts()
         sLog.outString("[mod-zone-blasted-lands] disabled by mod-zone-blasted-lands.Enable -- no script registered");
         return;
     }
+    mod_zone_blasted_lands::AddSC_spell_effects();
     if (ModuleCppEnabled("mod-zone-blasted-lands"))
     {
         mod_zone_blasted_lands::AddSC_blasted_lands();

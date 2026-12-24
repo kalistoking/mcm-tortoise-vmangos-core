@@ -80,9 +80,15 @@ Core content seams (minor 82): guarded hooks 63..85 (`Mcm/McmHooks.h`, each with
 
 Command refusals (minor 83): hooks 86 and 87 let a module refuse `.npc delete` of an entry and `.dismount`.
 
+Dummy auras (minor 87): `AuraScript::OnBeforeRealApply`, `OnAfterRealApply` and `IsAoeCharm` cover the other effects; `AuraScript::OnDummyApply` gives a module's aura script the real apply and remove of its dummy effect; `Aura::SetDummyTick` and `Aura::SetSpellModifier` let it tick and own a spell modifier.
+
 Spell cases (minor 86): hooks 90-94 let a module give a cone spell an arc around the caster, require a script gameobject target, set a minimal target distance, keep a debuff off world bosses, and mark an aura as secondary focus.
 
+Spell effect seams (minor 87): hooks 100-104 tell a module a summoned pet returned or a spell knocks a unit back, and let it widen a dispel to every faction, refuse a player summon, and open a trap game object.
+
 Periodic resists (minor 85): hook 89 lets a module name a damage over time spell that rolls its resists like a direct one.
+
+Single spell cases (minor 89): `MCM_HOOK_SPELL_CHECK_CAST` (160, `McmHookSpellCheckCast`) lets a module refuse a cast that is neither triggered nor from an item; `MCM_HOOK_SPELL_BREAKS_STEALTH` (161, `McmHookSpellBreaksStealth`) lets it keep the caster stealthed; `MCM_HOOK_CLASS_SCRIPT_HEAL` (162, `McmHookClassScriptHeal`) serves override class scripts of healing done; `McmHookClassScriptDamage` gained the aura, the spell, the effect, the flat bonus and the flat bonus without a coefficient. `MCM_HOOK_DAMAGE_PREVENTED` (163, `McmHookDamagePrevented`) lets a module take away all damage of a dealer. `SpellScript::OnAfterDamage` runs right after a spell's damage is dealt. Other single spell behaviour is data: `spell_extra_flag.traits` and `.dispel_max_level`, `gameobject_trait.loot_ignores_los`.
 
 ## Extension registries
 Script commands and conditions use ids from 1000 up (`McmRegisterScriptCommand`, `McmRegisterCondition`, `McmRegisterScriptLoader`). Command id 9999 is reserved: the core marks a script row it disabled at load with it (`SCRIPT_COMMAND_DISABLED`), so `McmRegisterScriptCommand(9999, ...)` is refused with a log line. A duplicate id is refused, the first registration stands. The registries are sealed after the first world start hook; later registrations are refused with a log line.

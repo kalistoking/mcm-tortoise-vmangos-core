@@ -1,6 +1,14 @@
 -- Gnomeregan as in Tortoise: the upstream rework's rows leave, Tortoise's rows come back from the mcm_dead_ tables,
 -- and the values the rework changed in place are Tortoise's again. Only the Crowd Pummeler (6229, spell list 62290)
 -- keeps the upstream behaviour. Needs mod-gnomeregan of the core. Idempotent; restart the world server after it.
+-- The rows come from the mcm_dead_ tables of the converted world. A world without them (stock) keeps its own
+-- Gnomeregan: nothing below runs there.
+
+DROP PROCEDURE IF EXISTS `mcm_gnomeregan_tortoise`;
+DELIMITER ??
+CREATE PROCEDURE `mcm_gnomeregan_tortoise`()
+BEGIN
+IF EXISTS (SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'mcm_dead_creature_ai_events') THEN
 
 DELETE FROM `creature` WHERE `guid` IN (8102726, 8102727, 8102728, 8102729, 8102730, 8102731, 8102732, 8102733, 8102734, 8102735, 8102747, 8102748, 8102749, 8102750, 8102751);
 DELETE FROM `creature_addon` WHERE `guid` IN (1246212, 1246213, 1246214, 1246215, 1246216, 1246217, 1246218);
@@ -81,3 +89,9 @@ UPDATE `creature` SET `mana_percent` = '0' WHERE `guid` IN (30145, 30146, 30148,
 UPDATE `creature_addon` SET `auras` = '10348' WHERE `guid` IN (30207, 30388);
 UPDATE `creature_addon` SET `auras` = '13864' WHERE `guid` IN (30232, 30234, 30236, 30323);
 UPDATE `broadcast_text` SET `emote_id1` = '0' WHERE `entry` IN (4134, 4206);
+
+END IF;
+END??
+DELIMITER ;
+CALL `mcm_gnomeregan_tortoise`();
+DROP PROCEDURE `mcm_gnomeregan_tortoise`;

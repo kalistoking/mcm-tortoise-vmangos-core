@@ -22,6 +22,11 @@ namespace mod_blackrock_depths
     void AddSC_instance_blackrock_depths();
 }
 
+namespace mod_blackrock_depths
+{
+    void AddSC_spell_effects();
+}
+
 void Addmod_blackrock_depthsScripts()
 {
     // conf/mod-blackrock-depths.conf: off, nothing is registered -- the world database's names find no script.
@@ -30,6 +35,7 @@ void Addmod_blackrock_depthsScripts()
         sLog.outString("[mod-blackrock-depths] disabled by mod-blackrock-depths.Enable -- no script registered");
         return;
     }
+    mod_blackrock_depths::AddSC_spell_effects();
     if (ModuleCppEnabled("mod-blackrock-depths"))
     {
         mod_blackrock_depths::AddSC_blackrock_depths_arena_challenge();

@@ -32,6 +32,12 @@ Skip CMake configure/build (existing build outputs are still staged).
 .PARAMETER NoDb
 Skip all database operations (prep, rows import, logon rows, first account).
 
+.PARAMETER UpdateDb
+Upgrade an existing install in place, after the source and database repositories were updated: back up the databases
+(backup.enabled), apply the pending database updates and core migrations, then apply the SQL of the modules again.
+Nothing is dropped; accounts, characters and the realmlist are left alone; module configs that exist are kept, and a
+module switched with module_state.py stays as it is. Stop the servers first. Not with -ForceDb or -NoDb.
+
 .PARAMETER NoStart
 Skip starting realmd/mangosd.
 
@@ -61,10 +67,15 @@ param(
     [switch]$NoDb,
     [switch]$NoStart,
     [switch]$ForceDb,
+    [switch]$UpdateDb,
     [switch]$NoGates
 )
 
 $ErrorActionPreference = 'Stop'
+if ($UpdateDb -and ($ForceDb -or $NoDb)) {
+    Write-Host "-UpdateDb cannot be used with -ForceDb or -NoDb."
+    exit 2
+}
 $script:BoundParameters = $PSBoundParameters
 $script:StartedProcesses = New-Object System.Collections.ArrayList
 $script:ScriptDir = $PSScriptRoot
@@ -1634,9 +1645,9 @@ function Get-DiscoveredModules {
     return @(Get-OrdinalSorted -Items $found.ToArray())
 }
 
-# Spells have no database rows: the rows selection builds their modules too, or the core's own spell scripts would run.
+# Spells and game systems are C++ in every mode: the rows and mcm selections build their modules as well.
 $script:RowsSpellModules = @("mod-spells-druid", "mod-spells-hunter", "mod-spells-item", "mod-spells-mage", "mod-spells-paladin", "mod-spells-priest", "mod-spells-rogue", "mod-spells-shaman", "mod-spells-special", "mod-spells-warlock", "mod-spells-warrior")
-# Game systems are no dungeon or zone content and have no rows form: rows builds their modules as well.
+# Game systems are no dungeon or zone content and have no rows form.
 $script:RowsSystemModules = @("mod-arena", "mod-bg-common", "mod-bg-queue", "mod-cartographer", "mod-challenge-modes", "mod-chat-channels", "mod-collection-mount", "mod-collection-pet", "mod-collection-toy", "mod-custom-character-skins", "mod-custom-merchant", "mod-daily-quest-timer", "mod-dynamic-visibility", "mod-generic-spell-ai", "mod-guards", "mod-gm-ticket-template", "mod-hardcore", "mod-honor-rules", "mod-miscellaneous", "mod-object-scaling", "mod-phase-quest", "mod-player-state", "mod-quest-cast-objective", "mod-shell-coin", "mod-shop", "mod-skill-race-class-mod", "mod-spell-tw-tables", "mod-sunnyglade", "mod-threat-meter", "mod-titles", "mod-transmog", "mod-waypoint-straight-path", "mod-xp-rules")
 
 # Modules that carry no dungeon, zone or event content. Every other module under modules/ is content:
@@ -1692,6 +1703,12 @@ function Resolve-ModuleSelection {
         $Context.ModulesDeferred = (-not (Test-Path -LiteralPath (Join-Path $Context.SourceDir "modules") -PathType Container)) -and (-not [string]::IsNullOrWhiteSpace($Context.SourceRepoUrl))
         $content = @(Get-ContentModules -Discovered @(Get-DiscoveredModules -SourceDir $Context.SourceDir))
         foreach ($moduleName in $content) { [void]$selected.Add($moduleName) }
+        if ($Context.Selection -ceq "mcm") {
+            $present = @(Get-DiscoveredModules -SourceDir $Context.SourceDir)
+            foreach ($moduleName in ($script:RowsSpellModules + $script:RowsSystemModules)) {
+                if ($present -ccontains $moduleName) { [void]$selected.Add($moduleName) }
+            }
+        }
         if ($Context.Selection -ceq "rows") {
             $Context.CppOffModules = $content
             # rows loads every module all loads, so one build serves a rows and a cpp install (-NoBuild): mangosd does
@@ -1725,7 +1742,7 @@ function Resolve-ModuleSelection {
         }
         "mcm" {
             [void]$cmakeArgs.Add("-DMODULES=disabled")
-            foreach ($moduleName in $content) {
+            foreach ($moduleName in @($selected)) {
                 [void]$cmakeArgs.Add("-D" + (Get-ModuleCacheVariable -ModuleName $moduleName) + "=dynamic")
             }
         }
@@ -1862,6 +1879,8 @@ function Show-InstallPlan {
     if ($Context.ExtractEnabled) { [void]$lines.Add("extraction: client data from " + $Context.ClientDir) } else { [void]$lines.Add("extraction: off; data dir verified") }
     if ($Context.NoDb) {
         [void]$lines.Add("databases: skipped (-NoDb)")
+    } elseif ($Context.UpdateDb) {
+        [void]$lines.Add("databases: update in place of " + (@($Context.DbNames) -join ", ") + " (-UpdateDb): backup, pending database updates, core migrations, module SQL again")
     } else {
         if ($Context.BackupEnabled) { [void]$lines.Add("databases: backup of those that exist of " + (@($Context.DbNames) -join ", ") + " into " + $Context.BackupDir) }
         [void]$lines.Add("databases: the database repository's base (setup_databases.ps1) + core migrations")
@@ -2276,6 +2295,8 @@ function Invoke-Preflight {
         NoDb                  = [bool]$NoDb
         NoStart               = [bool]$NoStart
         ForceDb               = [bool]$ForceDb
+        UpdateDb              = [bool]$UpdateDb
+        DisabledModules       = @()
         GeneratedAccountPassword = ""
         GeneratedAccountFile  = ""
         AccountStatus         = ""
@@ -3223,9 +3244,10 @@ function Invoke-UnbuiltScriptNames {
     Write-PipelineHeader -StepName "05a: Clearing script names of modules that are not built"
     $sqlFile = [System.IO.Path]::GetTempFileName()
     try {
-        $built = (@($Context.SelectedModules) -join ",")
+        $built = (@($Context.SelectedModules | Where-Object { @($Context.DisabledModules) -cnotcontains $_ }) -join ",")
+        $off = @($Context.OffModules) + @($Context.DisabledModules)
         $nameArgs = @((Join-Path $PSScriptRoot "unbuilt_script_names.py"), "--core-dir", $Context.SourceDir, "--built", $built, "--out", $sqlFile)
-        if (@($Context.OffModules).Count -gt 0) { $nameArgs += @("--off", (@($Context.OffModules) -join ",")) }
+        if ($off.Count -gt 0) { $nameArgs += @("--off", ($off -join ",")) }
         if (@($Context.CppOffModules).Count -gt 0) { $nameArgs += @("--cpp-off", (@($Context.CppOffModules) -join ",")) }
         Invoke-CommandChecked -FilePath $Context.PythonExe -ArgumentItems $nameArgs -Label "unbuilt script names" | Out-Null
         Invoke-MySql -Context $Context -Database $Context.DbNames[0] -InputFile $sqlFile | Out-Null
@@ -3251,7 +3273,7 @@ function Invoke-ModuleSql {
         Write-StepSkipped -StepName "05b: Importing module SQL data" -Reason "database.world.module_sql=false"
         return
     }
-    $modules = @(Get-OrdinalSorted -Items @($Context.SelectedModules))
+    $modules = @(Get-OrdinalSorted -Items @($Context.SelectedModules | Where-Object { @($Context.DisabledModules) -cnotcontains $_ }))
     Write-PipelineHeader -StepName "05b: Importing module SQL data"
     $worldFiles = New-Object System.Collections.ArrayList
     $otherFiles = New-Object System.Collections.ArrayList
@@ -3483,6 +3505,70 @@ function Show-GateTable {
     }
 }
 
+function Backup-Databases {
+    param($Context, [string[]]$Databases)
+    $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+    $backupDirUsed = Join-Path $Context.BackupDir $stamp
+    New-Item -ItemType Directory -Force -Path $backupDirUsed | Out-Null
+    $mysqlEnv = Get-MySqlEnvironment -Context $Context
+    foreach ($dbName in $Databases) {
+        $outFile = Join-Path $backupDirUsed ($dbName + ".sql")
+        $dumpArgs = @(
+            "-h", $Context.DbHost,
+            "-P", [string]$Context.DbPort,
+            "-u", $Context.DbUser,
+            "--single-transaction", "--routines", "--events",
+            ("--result-file=" + $outFile),
+            $dbName
+        )
+        $dump = Invoke-External -FilePath $Context.MysqldumpExe -ArgumentItems $dumpArgs -Environment $mysqlEnv -AllowFailure
+        if ($dump.ExitCode -ne 0) {
+            $details = ($dump.StdOut + "`n" + $dump.StdErr).Trim()
+            throw ("Backup failed for database '{0}' (mysqldump exit code {1}). {2}" -f $dbName, $dump.ExitCode, $details)
+        }
+        if (-not (Test-Path -LiteralPath $outFile -PathType Leaf)) {
+            throw ("Backup failed for database '{0}': expected dump file was not created: {1}" -f $dbName, $outFile)
+        }
+        Write-Ok ("Backed up {0} -> {1}" -f $dbName, $outFile)
+    }
+    return $backupDirUsed
+}
+
+# -UpdateDb: all four databases must hold tables. What the install has switched since (module_state.py, the module
+# configs) overrides the config's selection, so that the module SQL below is the one of the modules as they run now.
+function Initialize-DatabaseUpdate {
+    param($Context, [string[]]$Existing)
+    foreach ($dbName in @($Context.DbNames)) {
+        if ($Existing -cnotcontains $dbName -or (Get-TableCount -Context $Context -Database $dbName) -eq 0) {
+            throw ("-UpdateDb updates an existing install: database '{0}' is missing or empty. Run without -UpdateDb to install." -f $dbName)
+        }
+    }
+    $confDir = Join-Path $Context.ServerDir "etc\modules"
+    if (-not (Test-Path -LiteralPath $confDir -PathType Container)) {
+        throw ("-UpdateDb reads the module states of the install, and '{0}' does not exist. Set server_dir to the installed server." -f $confDir)
+    }
+    $stateArgs = @((Join-Path $PSScriptRoot "module_state.py"), "--print-states", "--core-dir", $Context.SourceDir, "--conf-dir", $confDir,
+        "--world", $Context.DbNames[0], "--host", $Context.DbHost, "--port", [string]$Context.DbPort, "--user", $Context.DbUser, "--mysql", $Context.MysqlExe)
+    $result = Invoke-CommandChecked -FilePath $Context.PythonExe -ArgumentItems $stateArgs -Environment (Get-MySqlEnvironment -Context $Context) -Label "module states" -SuppressOutput
+    $cppOff = New-Object System.Collections.ArrayList
+    foreach ($moduleName in @($Context.CppOffModules)) { [void]$cppOff.Add($moduleName) }
+    $disabled = New-Object System.Collections.ArrayList
+    foreach ($line in @($result.StdOut -split "`r?`n")) {
+        if ($line.Trim() -eq "") { continue }
+        $module, $state = $line.Trim().Split(" ")
+        if (@($Context.SelectedModules) -cnotcontains $module) { continue }
+        $was = "on"
+        if ($cppOff.Contains($module)) { $was = "rows" }
+        if ($state -ceq $was) { continue }
+        Write-Sub ("{0} stays {1} (the config gives {2})" -f $module, $state, $was)
+        $cppOff.Remove($module)
+        if ($state -ceq "rows") { [void]$cppOff.Add($module) }
+        if ($state -ceq "disabled") { [void]$disabled.Add($module) }
+    }
+    $Context.CppOffModules = @($cppOff.ToArray())
+    $Context.DisabledModules = @($disabled.ToArray())
+}
+
 # Step 04 of the original: what is cleaned before anything is generated. Here: a stale bots junction, then the guard on the
 # target databases (a database that holds tables is refused without -ForceDb, before any long step), the backup and the drop.
 # Running servers are not stopped (the original kills mangosd/realmd): a busy port refuses the start instead.
@@ -3509,6 +3595,16 @@ function Invoke-EnvironmentCleanup {
     }
     Write-Sub ("Existing target databases: " + $existingText)
 
+    if ($Context.UpdateDb) {
+        Initialize-DatabaseUpdate -Context $Context -Existing @($existing)
+        if ($Context.BackupEnabled) {
+            [void](Backup-Databases -Context $Context -Databases @($existing))
+        } else {
+            Write-Skip "backup.enabled is false; the databases are not backed up before the update."
+        }
+        return
+    }
+
     # Guard: any target database that holds at least one table is protected, not only
     # those with a migrations table (a hand-made or half-imported database has none).
     $migrationDbs = New-Object System.Collections.ArrayList
@@ -3524,30 +3620,7 @@ function Invoke-EnvironmentCleanup {
     $backupDirUsed = ""
     # backed up only when the drop below will happen (a refused run writes nothing)
     if ($existing.Count -gt 0 -and $Context.ForceDb -and $Context.BackupEnabled) {
-        $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
-        $backupDirUsed = Join-Path $Context.BackupDir $stamp
-        New-Item -ItemType Directory -Force -Path $backupDirUsed | Out-Null
-        $mysqlEnv = Get-MySqlEnvironment -Context $Context
-        foreach ($dbName in @($existing)) {
-            $outFile = Join-Path $backupDirUsed ($dbName + ".sql")
-            $dumpArgs = @(
-                "-h", $Context.DbHost,
-                "-P", [string]$Context.DbPort,
-                "-u", $Context.DbUser,
-                "--single-transaction", "--routines", "--events",
-                ("--result-file=" + $outFile),
-                $dbName
-            )
-            $dump = Invoke-External -FilePath $Context.MysqldumpExe -ArgumentItems $dumpArgs -Environment $mysqlEnv -AllowFailure
-            if ($dump.ExitCode -ne 0) {
-                $details = ($dump.StdOut + "`n" + $dump.StdErr).Trim()
-                throw ("Backup failed for database '{0}' (mysqldump exit code {1}). {2}" -f $dbName, $dump.ExitCode, $details)
-            }
-            if (-not (Test-Path -LiteralPath $outFile -PathType Leaf)) {
-                throw ("Backup failed for database '{0}': expected dump file was not created: {1}" -f $dbName, $outFile)
-            }
-            Write-Ok ("Backed up {0} -> {1}" -f $dbName, $outFile)
-        }
+        $backupDirUsed = Backup-Databases -Context $Context -Databases @($existing)
     } elseif ($existing.Count -gt 0 -and $Context.ForceDb) {
         Write-Skip "backup.enabled is false; existing target databases were not backed up."
     }
@@ -3591,12 +3664,15 @@ function Invoke-DatabasePrep {
     Write-Ok "setup_databases.ps1 completed and migrations table verified."
     Invoke-CoreMigrationSync -Context $Context
 
-    switch -CaseSensitive ($Context.WorldSource) {
-        "repo" { Invoke-WorldRepo -Context $Context }
-        "dump" { Invoke-WorldDump -Context $Context }
-        "stock" { Invoke-WorldStock -Context $Context }
+    # -UpdateDb keeps the world's content: the database updates above carry what changed in it.
+    if (-not $Context.UpdateDb) {
+        switch -CaseSensitive ($Context.WorldSource) {
+            "repo" { Invoke-WorldRepo -Context $Context }
+            "dump" { Invoke-WorldDump -Context $Context }
+            "stock" { Invoke-WorldStock -Context $Context }
+        }
+        Invoke-CoreMigrationSync -Context $Context
     }
-    Invoke-CoreMigrationSync -Context $Context
     Invoke-UnbuiltScriptNames -Context $Context
     Invoke-ModuleSql -Context $Context
     Invoke-DanglingBattlemasters -Context $Context
@@ -3641,6 +3717,12 @@ function Invoke-BotsSql {
     param($Context)
     if ($Context.Bots -ceq "off") {
         Write-StepSkipped -StepName "11: Importing bot module SQL data" -Reason "bots is off"
+        return
+    }
+    # The bots' data SQL is applied once, to a new install: what has run is recorded nowhere and many files fail or
+    # undo later ones when they run again.
+    if ($Context.UpdateDb) {
+        Write-StepSkipped -StepName "11: Importing bot module SQL data" -Reason "-UpdateDb: apply new files of the bots' data/sql by hand"
         return
     }
     Write-PipelineHeader -StepName "11: Importing bot module SQL data"
@@ -3718,6 +3800,21 @@ function Find-BotsDll {
     throw ("Bots dynamic DLL not found in '{0}' (expected TortoiseBots.dll)." -f $releaseModulesDir)
 }
 
+# A config this run writes again may hold hand edits: keep the file as it was, under a name no earlier run has used.
+function Backup-ConfigFile {
+    param([string]$Path)
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return }
+    $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+    $backup = "{0}.{1}.bak" -f $Path, $stamp
+    $n = 1
+    while (Test-Path -LiteralPath $backup) {
+        $n++
+        $backup = "{0}.{1}-{2}.bak" -f $Path, $stamp, $n
+    }
+    Copy-Item -LiteralPath $Path -Destination $backup
+    Write-Ok ("Backed up config before rewriting it: {0} -> {1}" -f $Path, $backup)
+}
+
 function Copy-ModuleConfigs {
     param($Context)
     $serverEtcModules = Join-Path $Context.ServerDir "etc\modules"
@@ -3740,6 +3837,11 @@ function Copy-ModuleConfigs {
                 $destName = $destName.Substring(0, $destName.Length - 5)
             }
             $destPath = Join-Path $serverEtcModules $destName
+            if ($Context.UpdateDb -and (Test-Path -LiteralPath $destPath -PathType Leaf)) {
+                Write-Ok ("Kept module config: etc/modules/{0} (-UpdateDb)" -f $destName)
+                continue
+            }
+            Backup-ConfigFile -Path $destPath
             Copy-Item -LiteralPath $confFile.FullName -Destination $destPath -Force
             $moduleName = Split-Path -Leaf $moduleDir
             if (@($Context.CppOffModules) -ccontains $moduleName) {
@@ -3978,6 +4080,7 @@ function Invoke-ServerLayout {
     }
     $mangosdLines = @(Set-ConfigLines -Lines $mangosdLines -Key "SOAP.Enabled" -Value "0")
     $mangosdLines = @(Set-ConfigLines -Lines $mangosdLines -Key "SOAP.Port" -Value ([string]$Context.SoapPort))
+    Backup-ConfigFile -Path (Join-Path $serverEtc "mangosd.conf")
     Write-Utf8Lines -Path (Join-Path $serverEtc "mangosd.conf") -Lines $mangosdLines
 
     $realmdLines = [System.IO.File]::ReadAllLines($realmdTemplate)
@@ -3986,6 +4089,7 @@ function Invoke-ServerLayout {
     $realmdLines = @(Set-ConfigLines -Lines $realmdLines -Key "RealmServerPort" -Value ([string]$Context.RealmPort))
     $realmdLines = @(Set-ConfigLines -Lines $realmdLines -Key "BindIP" -Value '"0.0.0.0"')
     $realmdLines = @(Set-ConfigLines -Lines $realmdLines -Key "VanillaLayoutMaxBuild" -Value "7272")
+    Backup-ConfigFile -Path (Join-Path $serverEtc "realmd.conf")
     Write-Utf8Lines -Path (Join-Path $serverEtc "realmd.conf") -Lines $realmdLines
 
     $resolvedPath = Join-Path $serverEtc "testlab.resolved.json"
@@ -4057,6 +4161,10 @@ function Invoke-LogonRows {
         Write-StepSkipped -StepName "13: Configuring local realmlist DB options..." -Reason "-NoDb"
         return
     }
+    if ($Context.UpdateDb) {
+        Write-StepSkipped -StepName "13: Configuring local realmlist DB options..." -Reason "-UpdateDb"
+        return
+    }
     Write-PipelineHeader -StepName "13: Configuring local realmlist DB options..."
     $logonDb = $Context.DbNames[2]
     $realmEscaped = ConvertTo-SqlString $Context.RealmName
@@ -4105,6 +4213,11 @@ function Invoke-FirstAccount {
     param($Context)
     if ($Context.NoDb) {
         Write-StepSkipped -StepName "13c: First Account" -Reason "-NoDb"
+        return
+    }
+    if ($Context.UpdateDb) {
+        Write-StepSkipped -StepName "13c: First Account" -Reason "-UpdateDb"
+        $Context.AccountStatus = "skipped"
         return
     }
     if ([string]::IsNullOrEmpty($Context.AccountUsername)) {

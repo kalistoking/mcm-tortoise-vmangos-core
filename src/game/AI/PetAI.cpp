@@ -19,6 +19,7 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
+#include "ObjectMgr.h"
 #include "PetAI.h"
 #include "Pet.h"
 #include "Player.h"
@@ -45,16 +46,11 @@ PetAI::PetAI(Creature* c) : CreatureAI(c), m_updateAlliesTimer(0)
 {
     UpdateAllies();
 
-    // Warlock imp has no melee attack
-    m_bMeleeAttack = (c->GetEntry() != 416);
+    CreatureTrait const* trait = sObjectMgr.GetCreatureTrait(c->GetEntry());
+    m_bMeleeAttack = !(trait && trait->petNoMelee);
 
-    // World of Warcraft Client Patch 1.7.0 (2005-09-13)
-    //- If you call a tamed Deepmoss Hatchling, you are no longer notified
-    //  that you hatched.
-#if SUPPORTED_CLIENT_BUILD <= CLIENT_BUILD_1_6_1
-    if (c->GetEntry() == 4263)
-        DoScriptText(1413, c);
-#endif
+    if (trait && trait->petSummonText && SUPPORTED_CLIENT_BUILD <= trait->petSummonTextBuildMax)
+        DoScriptText(trait->petSummonText, c);
 }
 
 bool PetAI::_needToStop() const
@@ -265,12 +261,11 @@ void PetAI::UpdateAI(uint32 const diff)
                         if (cooldown >= 0 && duration >= 0 && cooldown > duration)
                             castOnlyInCombat = true;
                     }
-                    // 19478 - Tainted Blood, rank 1 enUS
-                    if (spellInfo->SpellIconID == 153)
+                    // spell_trait, e.g. Tainted Blood
+                    if (spellInfo->Extra & SPELL_EXTRA_PET_AUTOCAST_COMBAT)
                         castOnlyInCombat = true;
-                    // 2947 - Fire Shield, rank 1 enUS
-                    // When set to auto-cast, the Imp will cast this on any party members within 30 yds if they receive a melee attack.
-                    if (spellInfo->IsFitToFamily<SPELLFAMILY_WARLOCK, CF_WARLOCK_IMP_BUFFS>() && spellInfo->SpellVisual == 289)
+                    // e.g. Fire Shield: on auto-cast the imp puts it on party members within 30 yd also out of combat
+                    if (spellInfo->Extra & SPELL_EXTRA_PET_AUTOCAST_ANYTIME)
                         castOnlyInCombat = false;
                     // Furious Howl: in combat only
                     if (spellInfo->HasAura(SPELL_AURA_MOD_DAMAGE_DONE))
@@ -659,9 +654,10 @@ void PetAI::DoAttack(Unit* target, bool chase)
         if (m_creature->HasReactState(REACT_AGGRESSIVE) && !m_creature->GetCharmInfo()->IsCommandAttack())
             m_creature->SendPetAIReaction();
 
-        // Imp pets have a small chance to say one of these texts on aggro.
-        if ((m_creature->GetEntry() == 416 || m_creature->GetEntry() == 12922) && !m_creature->IsInCombat() && roll_chance_u(5))
-            DoScriptText(PickRandomValue(746, 747, 749, 750, 751, 752, 753, 754), m_creature, target);
+        // some pets have a small chance to say one of their texts on aggro
+        CreatureTrait const* trait = sObjectMgr.GetCreatureTrait(m_creature->GetEntry());
+        if (trait && !trait->petAggroTexts.empty() && !m_creature->IsInCombat() && roll_chance_u(trait->petAggroTextChance))
+            DoScriptText(trait->petAggroTexts[urand(0, trait->petAggroTexts.size() - 1)], m_creature, target);
 
         if (chase)
         {

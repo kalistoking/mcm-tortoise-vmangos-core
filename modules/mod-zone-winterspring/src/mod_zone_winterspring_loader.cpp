@@ -11,6 +11,11 @@ namespace mod_zone_winterspring
     void AddSC_winterspring();
 }
 
+namespace mod_zone_winterspring
+{
+    void AddSC_spell_effects();
+}
+
 void Addmod_zone_winterspringScripts()
 {
     // conf/mod-zone-winterspring.conf: off, nothing is registered -- the world database's names find no script.
@@ -19,6 +24,7 @@ void Addmod_zone_winterspringScripts()
         sLog.outString("[mod-zone-winterspring] disabled by mod-zone-winterspring.Enable -- no script registered");
         return;
     }
+    mod_zone_winterspring::AddSC_spell_effects();
     if (ModuleCppEnabled("mod-zone-winterspring"))
     {
         mod_zone_winterspring::AddSC_winterspring();

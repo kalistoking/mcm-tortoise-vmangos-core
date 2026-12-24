@@ -70,6 +70,16 @@ public:
 };
 }
 
+namespace mod_blackwing_lair
+{
+void AddSC_mod_blackwing_lair_periodic_auras();
+}
+
+namespace mod_blackwing_lair
+{
+void AddSC_mod_blackwing_lair_charge_auras();
+}
+
 void Addmod_blackwing_lairScripts()
 {
     // conf/mod-blackwing-lair.conf: off, nothing is registered -- the world database's names find no script.
@@ -78,6 +88,8 @@ void Addmod_blackwing_lairScripts()
         sLog.outString("[mod-blackwing-lair] disabled by mod-blackwing-lair.Enable -- no script registered");
         return;
     }
+    mod_blackwing_lair::AddSC_mod_blackwing_lair_charge_auras();
+    mod_blackwing_lair::AddSC_mod_blackwing_lair_periodic_auras();
     if (ModuleCppEnabled("mod-blackwing-lair"))
     {
         mod_blackwing_lair::AddSC_blackwing_lair_trash();

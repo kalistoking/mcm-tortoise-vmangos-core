@@ -348,6 +348,7 @@ class Spell
         // m_originalCasterGUID can store GO guid, and in this case this is visual caster
         SpellCaster* GetCastingObject() const;
         ObjectGuid GetOriginalCasterGuid() const { return m_originalCasterGUID; }
+        Unit* GetOriginalCaster() const { return m_originalCaster; }
 
         uint32 GetPowerCost() const { return m_powerCost; }
 

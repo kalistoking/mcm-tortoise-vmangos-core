@@ -11,6 +11,12 @@ namespace mod_event_darkmoon_faire
     bool AddDarkmoonFaireScheduler();
 }
 
+namespace mod_event_darkmoon_faire
+{
+    void AddSC_spell_effects();
+void AddSC_mod_event_darkmoon_faire_periodic_auras();
+}
+
 void Addmod_event_darkmoon_faireScripts()
 {
     // conf/mod-event-darkmoon-faire.conf: off, nothing is registered -- the world database's names find no script.
@@ -19,6 +25,8 @@ void Addmod_event_darkmoon_faireScripts()
         sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "[mod-event-darkmoon-faire] disabled by mod-event-darkmoon-faire.Enable -- no script registered");
         return;
     }
+    mod_event_darkmoon_faire::AddSC_spell_effects();
+    mod_event_darkmoon_faire::AddSC_mod_event_darkmoon_faire_periodic_auras();
     mod_event_darkmoon_faire::AddSC_event_darkmoon_faire();
     if (mod_event_darkmoon_faire::AddDarkmoonFaireScheduler())
         sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "[mod-event-darkmoon-faire] Darkmoon Faire's scripts and scheduler registered from the module");

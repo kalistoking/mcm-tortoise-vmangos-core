@@ -242,8 +242,20 @@ struct spell_warrior_flurry : public AuraScript
         }
     }
 
-    optional<SpellAuraProcResult> OnProc(Unit* /*owner*/, Unit* /*victim*/, uint32 /*amount*/, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 /*procEx*/, uint32 /*cooldown*/) override
+    optional<SpellProcEventTriggerCheck> OnCheckProc(Unit const* owner, Unit*, SpellAuraHolder*, SpellEntry const*, uint32, uint32, WeaponAttackType, bool) override
     {
+        if (owner->GetExtraAttacks())
+            return SPELL_PROC_TRIGGER_FAILED;
+
+        return {};
+    }
+
+    optional<SpellAuraProcResult> OnProc(Unit* /*owner*/, Unit* /*victim*/, uint32 /*amount*/, int32 /*originalAmount*/, Aura* aura, SpellEntry const* /*procSpell*/, uint32 /*procFlag*/, uint32 procEx, uint32 /*cooldown*/) override
+    {
+        if (aura->GetModifier()->m_auraname == SPELL_AURA_MOD_MELEE_HASTE &&
+                aura->GetHolder()->GetAuraCharges() <= 1 && (procEx & PROC_EX_CRITICAL_HIT))
+            return SPELL_AURA_PROC_FAILED;
+
         if (aura->GetEffIndex() == EFFECT_INDEX_1 && aura->GetModifier()->m_auraname == SPELL_AURA_MOD_CASTING_SPEED_NOT_STACK)
             return SPELL_AURA_PROC_CANT_TRIGGER;
 
@@ -667,6 +679,11 @@ struct spell_adrift_strikes : public AuraScript
 } // namespace mod_spells_warrior
 
 // Tortoise spell_warrior.cpp:611 (AddSC_warrior_spell_scripts)
+namespace mod_spells_warrior
+{
+void AddSC_mod_spells_warrior_aura_seams();
+}
+
 void Addmod_spells_warriorScripts()
 {
     using namespace mod_spells_warrior;
@@ -697,4 +714,5 @@ void Addmod_spells_warriorScripts()
     RegisterAuraScript("spell_warrior_retaliation", &GetAuraScript<spell_warrior_retaliation>);
     RegisterAuraScript("spell_adrift_strikes", &GetAuraScript<spell_adrift_strikes>);
     sLog.outString("[mod-spells-warrior] Tortoise warrior spell scripts registered from the module");
+    mod_spells_warrior::AddSC_mod_spells_warrior_aura_seams();
 }

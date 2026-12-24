@@ -723,8 +723,6 @@ void RegisterSpecialScripts()
 {
     RegisterSpellScript("spell_emperor_mutate_bug", &GetSpellScript<spell_special_max_one_target>);
     RegisterSpellScript("spell_emperor_explode_bug", &GetSpellScript<spell_special_max_one_target>);
-    RegisterSpellScript("spell_shazzrah_gate", &GetSpellScript<spell_special_max_one_target>);
-    RegisterSpellScript("spell_emerald_dragons_dream_fog", &GetSpellScript<spell_special_max_one_target>);
     RegisterSpellScript("spell_meteor", &GetSpellScript<spell_meteor>);
     RegisterSpellScript("spell_special_split_weapon_damage", &GetSpellScript<spell_special_split_weapon_damage>);
     RegisterSpellScript("spell_crustaceous_claws", &GetSpellScript<spell_crustaceous_claws>);

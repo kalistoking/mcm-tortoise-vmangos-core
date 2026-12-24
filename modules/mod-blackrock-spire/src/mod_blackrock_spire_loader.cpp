@@ -49,6 +49,11 @@ public:
 };
 }
 
+namespace mod_blackrock_spire
+{
+    void AddSC_spell_effects();
+}
+
 void Addmod_blackrock_spireScripts()
 {
     // conf/mod-blackrock-spire.conf: off, nothing is registered -- the world database's names find no script.
@@ -57,6 +62,7 @@ void Addmod_blackrock_spireScripts()
         sLog.outString("[mod-blackrock-spire] disabled by mod-blackrock-spire.Enable -- no script registered");
         return;
     }
+    mod_blackrock_spire::AddSC_spell_effects();
     if (ModuleCppEnabled("mod-blackrock-spire"))
     {
         mod_blackrock_spire::AddSC_boss_halycon();

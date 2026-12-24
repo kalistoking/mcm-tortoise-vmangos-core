@@ -38,7 +38,57 @@ public:
 };
 }
 
+namespace mod_spells_item
+{
+    void AddSC_spell_effects();
+}
+
+namespace
+{
+class EvilTwinSummon : public WorldScript
+{
+public:
+    EvilTwinSummon() : WorldScript("mod-spells-item_EvilTwinSummon") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args || id != MCM_HOOK_SUMMON_PLAYER || args->size < sizeof(McmHookSummonPlayer))
+            return false;
+        auto* h = static_cast<McmHookSummonPlayer*>(const_cast<McmHookArgs*>(args));
+        // Evil Twin: the offer never reaches the player, the summoner does not see that
+        if (static_cast<Player*>(h->target)->HasAura(23445))
+            h->refuse = 1;
+        return true;
+    }
+};
+}
+
 // Tortoise spell_item.cpp:1505 (AddSC_item_spell_scripts)
+namespace mod_spells_item
+{
+void AddSC_mod_spells_item_dummy_auras();
+}
+
+namespace mod_spells_item
+{
+void AddSC_mod_spells_item_periodic_auras();
+}
+
+namespace mod_spells_item
+{
+void AddSC_mod_spells_item_apply_auras();
+}
+
+namespace mod_spells_item
+{
+void AddSC_mod_spells_item_charge_auras();
+}
+
+namespace mod_spells_item
+{
+void AddSC_mod_spells_item_form_auras();
+}
+
 void Addmod_spells_itemScripts()
 {
     using namespace mod_spells_item;
@@ -48,12 +98,22 @@ void Addmod_spells_itemScripts()
         sLog.outString("[mod-spells-item] disabled by mod-spells-item.Enable -- no script registered");
         return;
     }
+    mod_spells_item::AddSC_spell_effects();
+    // the core has no copy of this case, so it does not follow the C++ switch
+    McmWantHook(MCM_HOOK_SUMMON_PLAYER);
+    new EvilTwinSummon();
+    mod_spells_item::AddSC_mod_spells_item_form_auras();
+    mod_spells_item::AddSC_mod_spells_item_charge_auras();
+    mod_spells_item::AddSC_mod_spells_item_apply_auras();
+    mod_spells_item::AddSC_mod_spells_item_periodic_auras();
+    mod_spells_item::AddSC_mod_spells_item_dummy_auras();
     RegisterItemProcsA();
     RegisterItemProcsB();
     RegisterItemGadgets();
     RegisterItemQuest();
     RegisterItemSummons();
     RegisterItemMisc();
+    RegisterItemCoreProcs();
     McmWantHook(MCM_HOOK_SPELL_STACK);
     new ItemStackSeams();
     sLog.outString("[mod-spells-item] Tortoise item spell scripts registered from the module");

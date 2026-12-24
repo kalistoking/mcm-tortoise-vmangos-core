@@ -6,6 +6,8 @@
 #include "Config/Config.h"
 #include "ModuleCpp.h"
 #include "ScriptObjects.h"
+#include "Spell.h"
+#include "SpellAuras.h"
 #include "Mcm/McmHooks.h"
 
 namespace mod_naxxramas
@@ -93,6 +95,60 @@ public:
 };
 }
 
+namespace
+{
+// Loatheb's Corrupted Mind: a healer under it (class script 4327) cannot cast a heal, dispel or shield.
+class NaxxramasCorruptedMind : public WorldScript
+{
+public:
+    NaxxramasCorruptedMind() : WorldScript("mod-naxxramas_NaxxramasCorruptedMind") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args || id != MCM_HOOK_SPELL_CHECK_CAST || args->size < sizeof(McmHookSpellCheckCast))
+            return false;
+        auto* h = static_cast<McmHookSpellCheckCast*>(const_cast<McmHookArgs*>(args));
+        Spell* spell = static_cast<Spell*>(h->spell);
+        SpellEntry const* info = spell->m_spellInfo;
+        if (!spell->m_casterUnit ||
+            (info->SpellFamilyName != SPELLFAMILY_DRUID && info->SpellFamilyName != SPELLFAMILY_PRIEST &&
+             info->SpellFamilyName != SPELLFAMILY_SHAMAN && info->SpellFamilyName != SPELLFAMILY_PALADIN))
+            return false;
+        if (!info->IsHealSpell() &&
+            !info->IsDispel() && // there is nothing to purge on Loatheb, whoever the target is
+            !info->IsFitToFamily<SPELLFAMILY_PALADIN, CF_PALADIN_HOLY_SHOCK>() &&
+            !info->IsFitToFamily<SPELLFAMILY_PRIEST, CF_PRIEST_HOLY_NOVA1>() && // the cast spell is the damage part, the heal is triggered
+            !info->IsFitToFamily<SPELLFAMILY_PRIEST, CF_PRIEST_POWER_WORD_SHIELD>())
+            return false;
+        for (Aura const* aura : spell->m_casterUnit->GetAurasByType(SPELL_AURA_OVERRIDE_CLASS_SCRIPTS))
+        {
+            if (aura->GetModifier()->m_miscvalue == 4327)
+            {
+                h->result = SPELL_FAILED_FIZZLE;
+                return true;
+            }
+        }
+        return false;
+    }
+};
+}
+
+namespace mod_naxxramas
+{
+    void AddSC_spell_effects();
+void AddSC_mod_naxxramas_periodic_auras();
+}
+
+namespace mod_naxxramas
+{
+void AddSC_mod_naxxramas_apply_auras();
+}
+
+namespace mod_naxxramas
+{
+void AddSC_mod_naxxramas_aura_seams();
+}
+
 void Addmod_naxxramasScripts()
 {
     // conf/mod-naxxramas.conf: off, nothing is registered -- the world database's names find no script.
@@ -101,6 +157,9 @@ void Addmod_naxxramasScripts()
         sLog.outString("[mod-naxxramas] disabled by mod-naxxramas.Enable -- no script registered");
         return;
     }
+    mod_naxxramas::AddSC_spell_effects();
+    mod_naxxramas::AddSC_mod_naxxramas_apply_auras();
+    mod_naxxramas::AddSC_mod_naxxramas_periodic_auras();
     if (ModuleCppEnabled("mod-naxxramas"))
     {
         mod_naxxramas::AddSC_naxxramas_crypt_guards();
@@ -145,5 +204,8 @@ void Addmod_naxxramasScripts()
     // the rows cast these spells too, so this does not follow the C++ switch
     McmWantHook(MCM_HOOK_DOT_FULL_RESIST);
     new NaxxramasResists();
+    McmWantHook(MCM_HOOK_SPELL_CHECK_CAST);
+    new NaxxramasCorruptedMind();
     sLog.outString("[mod-naxxramas] Naxxramas's scripts registered from the module");
+    mod_naxxramas::AddSC_mod_naxxramas_aura_seams();
 }

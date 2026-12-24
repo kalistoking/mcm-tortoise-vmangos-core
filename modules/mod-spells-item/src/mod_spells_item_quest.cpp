@@ -241,6 +241,27 @@ struct spell_summon_black_qiraji_battle_tank : public SpellScript
 
         return SPELL_CAST_OK;
     }
+
+    bool OnEffectExecute(Spell* spell, SpellEffectIndex effIdx) const override
+    {
+        if (spell->m_spellInfo->Effect[effIdx] != SPELL_EFFECT_SCRIPT_EFFECT)
+            return true;
+
+        Unit* target = spell->GetUnitTarget();
+        if (!target)
+            return false;
+
+        // Prevent stacking of mounts
+        target->RemoveSpellsCausingAura(SPELL_AURA_MOUNTED);
+
+        MapEntry const* mapEntry = sMapStorage.LookupEntry<MapEntry>(target->GetMapId());
+        if (!mapEntry)
+            return false;
+
+        // Two separate mount spells depending on if mounting is allowed or not
+        target->CastSpell(target, mapEntry->IsMountAllowed() ? 26655 : 25863, true, spell->m_CastItem);
+        return false;
+    }
 };
 
 // Tortoise spell_item.cpp:1214

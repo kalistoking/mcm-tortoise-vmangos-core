@@ -19,6 +19,7 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
+#include "ObjectMgr.h"
 #include "SharedDefines.h"
 #include "Creature.h"
 #include "Pet.h"
@@ -253,15 +254,6 @@ float Unit::GetAttackPowerFromStrengthAndAgility(bool ranged, float strength, fl
             case CLASS_HUNTER:
             {
                 val2 = level * 2.0f + strength + agility - 20.0f;
-
-                // Lightning Reflexes: melee attack power from agility, highest rank only
-                static constexpr std::pair<uint32, float> lightningReflexes[] =
-                    { { 19168, 0.20f }, { 19180, 0.40f }, { 19181, 0.60f }, { 24296, 0.80f }, { 24297, 1.00f } };
-                float share = 0.0f;
-                for (auto const& rank : lightningReflexes)
-                    if (rank.second > share && HasAura(rank.first))
-                        share = rank.second;
-                val2 += agility * share;
                 break;
             }
             case CLASS_SHAMAN:
@@ -271,42 +263,18 @@ float Unit::GetAttackPowerFromStrengthAndAgility(bool ranged, float strength, fl
             {
                 ShapeshiftForm form = GetShapeshiftForm();
 
-                //Check if Predatory Strikes is skilled
-                float mLevelMult = 0.0;
-                switch (form)
-                {
-                    case FORM_CAT:
-                    case FORM_BEAR:
-                    case FORM_DIREBEAR:
-                    {
-                        Unit::AuraList const& mDummy = GetAurasByType(SPELL_AURA_DUMMY);
-                        for (const auto itr : mDummy)
-                        {
-                            // Predatory Strikes
-                            if (itr->GetSpellProto()->SpellIconID == 1563)
-                            {
-                                mLevelMult = itr->GetModifier()->m_amount / 100.0f;
-                                break;
-                            }
-                        }
-                        break;
-                    }
-                    default:
-                        break;
-                }
-
                 switch (form)
                 {
                     case FORM_CAT:
                        // World of Warcraft Client Patch 1.7.0 (2005-09-13)
                        // - Cat Form - Each point of agility now adds 1 attack power.
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_6_1
-                        val2 = GetLevel() * mLevelMult + strength * 2.0f + agility - 20.0f;
+                        val2 = strength * 2.0f + agility - 20.0f;
                         break;
 #endif
                     case FORM_BEAR:
                     case FORM_DIREBEAR:
-                        val2 = GetLevel() * mLevelMult + strength * 2.0f - 20.0f;
+                        val2 = strength * 2.0f - 20.0f;
                         break;
                     default:
                         val2 = strength * 2.0f - 20.0f;
@@ -323,6 +291,17 @@ float Unit::GetAttackPowerFromStrengthAndAgility(bool ranged, float strength, fl
             case CLASS_WARLOCK:
                 val2 = strength - 10.0f;
                 break;
+        }
+
+        if (McmHookWanted(MCM_HOOK_MELEE_ATTACK_POWER))
+        {
+            McmHookMeleeAttackPower args;
+            McmHookInit(args, MCM_HOOK_MELEE_ATTACK_POWER);
+            args.unit = const_cast<Unit*>(this);
+            args.agility = agility;
+            args.value = val2;
+            McmFireHook(args);
+            val2 = args.value;
         }
     }
     return val2;
@@ -1122,7 +1101,9 @@ void Pet::UpdateAttackPowerAndDamage(bool ranged)
 
     AttackPowerModIndex unitMod = MELEE_AP_MODS;
 
-    float baseAttackPower  = (GetEntry() == 416) ? GetStat(STAT_STRENGTH) - 10.0f : 2 * GetStat(STAT_STRENGTH) - 20.0f;
+    CreatureTrait const* trait = sObjectMgr.GetCreatureTrait(GetEntry());
+    float const perStrength = trait && trait->petAttackPowerPerStrength > 0.0f ? trait->petAttackPowerPerStrength : 2.0f;
+    float baseAttackPower = perStrength * GetStat(STAT_STRENGTH) - 10.0f * perStrength;
 
     // attack power mods are split into positive and negative field
     float attackPowerModPositive = GetAttackPowerModifierValue(unitMod, AP_MOD_POSITIVE_FLAT);

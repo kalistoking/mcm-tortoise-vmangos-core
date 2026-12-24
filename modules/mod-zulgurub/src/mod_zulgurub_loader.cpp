@@ -30,6 +30,17 @@ namespace mod_zulgurub
     void AddSC_zulgurub_pile_dechets();
 }
 
+namespace mod_zulgurub
+{
+    void AddSC_spell_effects();
+void AddSC_mod_zulgurub_dummy_auras();
+}
+
+namespace mod_zulgurub
+{
+void AddSC_mod_zulgurub_apply_auras();
+}
+
 void Addmod_zulgurubScripts()
 {
     // conf/mod-zulgurub.conf: off, nothing is registered -- the world database's names find no script.
@@ -38,6 +49,9 @@ void Addmod_zulgurubScripts()
         sLog.outString("[mod-zulgurub] disabled by mod-zulgurub.Enable -- no script registered");
         return;
     }
+    mod_zulgurub::AddSC_spell_effects();
+    mod_zulgurub::AddSC_mod_zulgurub_apply_auras();
+    mod_zulgurub::AddSC_mod_zulgurub_dummy_auras();
     if (ModuleCppEnabled("mod-zulgurub"))
     {
         mod_zulgurub::AddSC_boss_gahzranka();

@@ -11,6 +11,11 @@ namespace mod_sunken_temple
     void AddSC_instance_sunken_temple();
 }
 
+namespace mod_sunken_temple
+{
+void AddSC_mod_sunken_temple_dummy_auras();
+}
+
 void Addmod_sunken_templeScripts()
 {
     // conf/mod-sunken-temple.conf: off, nothing is registered -- the world database's names find no script.
@@ -19,6 +24,7 @@ void Addmod_sunken_templeScripts()
         sLog.outString("[mod-sunken-temple] disabled by mod-sunken-temple.Enable -- no script registered");
         return;
     }
+    mod_sunken_temple::AddSC_mod_sunken_temple_dummy_auras();
     if (ModuleCppEnabled("mod-sunken-temple"))
     {
         mod_sunken_temple::AddSC_sunken_temple();

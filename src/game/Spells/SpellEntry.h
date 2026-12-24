@@ -692,6 +692,13 @@ class SpellEntry
         uint32 MinTargetLevel = 0;                                 // 162
         uint32 Custom = 0;                                         // 176
         uint32 Internal = 0;                                       // Assigned by the core.
+        uint32 Extra = 0;                                          // spell_extra_flag.flags
+        uint32 Traits = 0;                                         // spell_extra_flag.traits
+        uint32 DispelMaxLevel = 0;                                 // spell_extra_flag: highest poison level it removes, 0 any
+        uint8 PositiveEffects = 0;                                 // spell_extra_flag: effects that are positive
+        uint8 NegativeEffects = 0;                                 // spell_extra_flag: effects that are negative
+        float FixedDoneCoefficient = -1.0f;                        // spell_fixed_coefficient, below 0: none
+        float FixedTakenCoefficient = -1.0f;
         uint32 AllowedTargetMask = 0;                              // Assigned by the core.
         uint32 ScriptId = 0;
 
@@ -914,7 +921,7 @@ class SpellEntry
         bool IsElementalShield() const
         {
             // family flags 10 (Lightning), 42 (Earth), 37 (Water), proc shield from T2 8 pieces bonus
-            return IsFitToFamilyMask<CF_SHAMAN_LIGHTNING_SHIELD>() || Id == 23552;
+            return IsFitToFamilyMask<CF_SHAMAN_LIGHTNING_SHIELD>() || (Extra & SPELL_EXTRA_ELEMENTAL_SHIELD);
         }
 
         bool IsFromBehindOnlySpell() const
@@ -943,7 +950,7 @@ class SpellEntry
         {
             return HasAttribute(SPELL_ATTR_EX3_ONLY_ON_GHOSTS) || 
                    (Targets & (TARGET_FLAG_CORPSE_ENEMY | TARGET_FLAG_UNIT_DEAD | TARGET_FLAG_CORPSE_ALLY)) ||
-                   (Id == 2584);
+                   (Extra & SPELL_EXTRA_DEATH_ONLY);
         }
 
         bool CanTargetDeadTarget() const
@@ -1160,7 +1167,7 @@ class SpellEntry
 
             // passive spells with SPELL_ATTR_EX2_ALLOW_WHILE_NOT_SHAPESHIFTED are already active without shapeshift, do no recast!
             // Feline Swiftness Passive 2a not have 0x1 mask in Stance field in spell data as expected
-            return ((Stances & (1 << (form - 1)) || (Id == 24864 && form == FORM_CAT)) &&
+            return ((Stances & (1 << (form - 1)) || ((Extra & SPELL_EXTRA_CAT_FORM_PASSIVE) && form == FORM_CAT)) &&
                 !HasAttribute(SPELL_ATTR_EX2_ALLOW_WHILE_NOT_SHAPESHIFTED));
         }
 
@@ -1195,7 +1202,7 @@ class SpellEntry
 
         bool IsRemovedOnShapeLostSpell() const
         {
-            return (Stances || Id == 24864) &&
+            return (Stances || (Extra & SPELL_EXTRA_CAT_FORM_PASSIVE)) &&
                 !(AttributesEx2 & SPELL_ATTR_EX2_ALLOW_WHILE_NOT_SHAPESHIFTED) &&
                 !(Attributes & SPELL_ATTR_NOT_SHAPESHIFT);
         }

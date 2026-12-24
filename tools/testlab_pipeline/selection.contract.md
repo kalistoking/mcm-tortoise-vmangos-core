@@ -19,7 +19,7 @@ lab worlds, ports, or databases.
 | selection | CMake configure flags | what is built and loaded |
 |---|---|---|
 | `all` (default), `both`, `cpp` | `-DMODULES=dynamic` plus `-DMODULE_<NAME>=dynamic` for every module and `=disabled` for each `modules.off` entry | core + every module under `modules/` (a folder with `src/`, `TortoiseBots` excluded) except `modules.off` |
-| `mcm` | `-DMODULES=disabled` | core only (`mangosd`, `realmd`), no content module |
+| `mcm` | `-DMODULES=disabled` plus `-DMODULE_<NAME>=dynamic` for each selected module | core + the content, spell and game-system modules; no infrastructure module |
 | `rows` | the same as `all` | the same as `all`: core + every module under `modules/`; the content modules run with their C++ off (`<module>.Cpp = 0`) |
 
 The binaries do not depend on the selection: one `mangosd` and one set of module DLLs serve `rows` and `all`; only the
@@ -261,7 +261,7 @@ gates and the summary says the install is unchecked.
 
 A gate that reads tables a content module creates runs only when that module is in the selection
 (`selected_modules`: `rows` = `mod-tortoise-db-scripts`; `all` = every module not in `modules.off`;
-`mcm` = none; `cpp`/`both` = `all`). Otherwise it is `SKIP` with the detail
+`mcm` = every module but the infrastructure ones; `cpp`/`both` = `all`). Otherwise it is `SKIP` with the detail
 `module <folder> not in the selection`, never a FAIL for tables nobody created. Both installers carry the same
 table (`Get-GateModuleNeeds` / `gate_module_needs`); a gate not listed reads the base world or the source
 tree and always runs (`carry_src`, `generic_spell_ai`, `health_exact`,

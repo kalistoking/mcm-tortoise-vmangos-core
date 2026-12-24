@@ -2,6 +2,8 @@
 // Tortoise item spell scripts, group misc: ported verbatim to the MCM core's spell and aura script API.
 // Each struct carries the Tortoise file and line it was taken from.
 #include "mod_spells_item.h"
+#include "Mcm/McmHooks.h"
+#include "ScriptObjects.h"
 
 namespace mod_spells_item
 {
@@ -112,10 +114,35 @@ struct spell_moonwhisper_bundle_of_beads : public AuraScript
         CreditMoonwhisperBundleOfBeadsShrine(static_cast<Player*>(target));
     }
 };
+
+// Twisting Nether (23701): one death in ten offers its resurrection, over any other
+class ItemTwistingNether : public WorldScript
+{
+public:
+    ItemTwistingNether() : WorldScript("mod-spells-item_ItemTwistingNether") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (id != MCM_HOOK_SELF_RESURRECT_CHOICE || args->size < sizeof(McmHookSelfResurrectChoice))
+            return false;
+        auto* h = static_cast<McmHookSelfResurrectChoice*>(const_cast<McmHookArgs*>(args));
+        for (auto const& aura : static_cast<Player*>(h->player)->GetAurasByType(SPELL_AURA_DUMMY))
+        {
+            if (aura->GetId() == 23701 && h->priority < 3 && roll_chance_i(10))
+            {
+                h->spell_id = 23700;
+                h->priority = 3;
+            }
+        }
+        return true;
+    }
+};
 }
 
 void RegisterItemMisc()
 {
+    new ItemTwistingNether();
+    McmWantHook(MCM_HOOK_SELF_RESURRECT_CHOICE);
     RegisterSpellScript("spell_jewel_of_wild_magics", &GetSpellScript<spell_jewel_of_wild_magics>);
     RegisterAuraScript("spell_loop_of_infused_renewal", &GetAuraScript<spell_loop_of_infused_renewal>);
     RegisterSpellScript("spell_sayges_dark_fortune", &GetSpellScript<spell_sayges_dark_fortune>);

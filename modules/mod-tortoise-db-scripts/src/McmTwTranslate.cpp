@@ -222,5 +222,6 @@ namespace McmTw
         McmRegisterScriptRowTranslator(&TranslateScriptRow);
         McmRegisterConditionRowTranslator(&TranslateConditionRow);
         McmRegisterScriptFlags(0xFFE0);                     // data_flags 0x20..0x4000 of the rows layer: carried, read by its own handlers
+        McmRegisterScriptParamFlag(SCRIPT_COMMAND_TEMP_SUMMON_CREATURE, SF_SUMMONCREATURE_ATTACK_TARGET_PARAMS);
     }
 }

@@ -241,6 +241,17 @@ struct spell_aq20_drain_mana : public SpellScript
     {
         return target->GetPowerType() == POWER_MANA && target->GetPowerPercent(POWER_MANA) >= 1.0f;
     }
+
+    bool OnEffectExecute(Spell* spell, SpellEffectIndex effIdx) const override
+    {
+        if (spell->m_spellInfo->Effect[effIdx] != SPELL_EFFECT_SCRIPT_EFFECT)
+            return true;
+
+        if (Unit* target = spell->GetUnitTarget())
+            spell->m_caster->CastSpell(target, spell->m_spellInfo->Id == 25676 ? 25671 : 25755, true);
+
+        return false;
+    }
 };
 
 struct spell_rajaxx_thundercrash : public SpellScript

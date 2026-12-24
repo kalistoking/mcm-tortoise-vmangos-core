@@ -29,6 +29,7 @@
 #include "World.h"
 #include "ServerTools.h"
 #include "ObjectMgr.h"
+#include "CoreDataTables.h"
 #include "Player.h"
 #include "Guild.h"
 #include "GuildMgr.h"
@@ -588,8 +589,11 @@ void WorldSession::HandlePlayerLogin(LoginQueryHolder *holder)
         AreaTriggerTeleport const* at = sObjectMgr.GetGoBackTrigger(pCurrChar->GetMapId());
         if (at)
             pCurrChar->TeleportTo(at->destination);
-        else if (pCurrChar->GetMapId() == MAP_NAXXRAMAS)
-            pCurrChar->TeleportTo(MAP_EASTERN_KINGDOMS, 3362.15f, -3379.35f, 144.782f, 6.28319f); // Naxxramas has no exit trigger
+        else if (sObjectMgr.GetMapTrait(pCurrChar->GetMapId()).loginExitMap >= 0) // a map without an exit trigger
+        {
+            MapTrait const& trait = sObjectMgr.GetMapTrait(pCurrChar->GetMapId());
+            pCurrChar->TeleportTo(trait.loginExitMap, trait.loginExitX, trait.loginExitY, trait.loginExitZ, trait.loginExitO);
+        }
         else
             pCurrChar->TeleportToHomebind();
 

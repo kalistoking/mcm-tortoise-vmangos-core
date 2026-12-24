@@ -328,9 +328,10 @@ bool TransportMgr::GenerateWaypoints(GameObjectInfo const* goinfo, TransportTemp
         transportTemplate.inInstance = sMapStorage.LookupEntry<MapEntry>(*transportTemplate.mapsUsed.begin())->Instanceable();
 
     // the client destroys a transport by itself after a while, refresh is needed mid course
-    // Feathermoon 303 & Teldrassil 293 ferries
-    if (pathId == 303 || pathId == 293)
-        keyFrames[12].Update = true;
+    auto const refreshes = sObjectMgr.GetWorldRules().transportPathRefreshes.equal_range(pathId);
+    for (auto itr = refreshes.first; itr != refreshes.second; ++itr)
+        if (itr->second < keyFrames.size())
+            keyFrames[itr->second].Update = true;
     transportTemplate.pathTime = time;
 
     return true;

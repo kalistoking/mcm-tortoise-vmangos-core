@@ -24,6 +24,8 @@ set (game_SRCS
     AutoBroadCastMgr.cpp
     Camera.cpp
     Conditions.cpp
+    CoreDataTables.cpp
+    CoreDataTables.h
     CreatureGroups.cpp
     GameEventMgr.cpp
     GMTicketMgr.cpp
@@ -265,7 +267,6 @@ set (game_SRCS
     ItemEnchantmentMgr.h
     Language.h
     LootMgr.h
-    LoveIsInTheAir.h
     ObjectAccessor.h
     ObjectGridLoader.h
     ObjectGuid.h

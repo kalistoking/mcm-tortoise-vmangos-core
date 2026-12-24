@@ -121,6 +121,13 @@ enum PaladinSpells
 };
 
 // Tortoise spell_paladin.cpp:106
+// The item whose aura procs, when the owner is a player who still has it.
+Item* ProcCastItem(Unit* owner, Aura* aura)
+{
+    Player* player = owner->ToPlayer();
+    return player && aura->GetCastItemGuid() ? player->GetItemByGuid(aura->GetCastItemGuid()) : nullptr;
+}
+
 template <class T>
 SpellScript* GetSpellScript(SpellEntry const*)
 {
@@ -680,6 +687,24 @@ struct spell_paladin_sanctified_command : public AuraScript
 // Tortoise spell_paladin.cpp:632
 struct spell_paladin_eye_for_an_eye : public AuraScript
 {
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* victim, uint32, int32 originalAmount, Aura* aura, SpellEntry const* procSpell, uint32, uint32, uint32 cooldown) override
+    {
+        if (aura->GetModifier()->m_auraname != SPELL_AURA_DUMMY)
+            return {};
+
+        // prevent damage back from weapon special attacks
+        if (!procSpell || procSpell->DmgClass != SPELL_DAMAGE_CLASS_MAGIC)
+            return SPELL_AURA_PROC_FAILED;
+
+        // return damage % to attacker but < 50% own total health
+        int32 basepoints[MAX_EFFECT_INDEX] = {0, 0, 0};
+        basepoints[0] = int32(float(aura->GetModifier()->m_amount) * originalAmount / 100);
+        if (basepoints[0] > int32(owner->GetMaxHealth()) / 2)
+            basepoints[0] = int32(owner->GetMaxHealth()) / 2;
+
+        return owner->TriggerProccedSpell(victim, basepoints, 25997u, ProcCastItem(owner, aura), aura, cooldown);
+    }
+
     optional<SpellProcEventTriggerCheck> OnCheckProc(Unit const* /*owner*/, Unit* /*victim*/, SpellAuraHolder* /*holder*/, SpellEntry const* /*procSpell*/, uint32 procFlag, uint32 procExtra, WeaponAttackType /*attType*/, bool /*isVictim*/) override
     {
         return ((procFlag & PROC_FLAG_TAKE_HARMFUL_SPELL) && (procExtra & PROC_EX_CRITICAL_HIT)) ? SPELL_PROC_TRIGGER_OK : SPELL_PROC_TRIGGER_FAILED;
@@ -689,6 +714,20 @@ struct spell_paladin_eye_for_an_eye : public AuraScript
 // Tortoise spell_paladin.cpp:640
 struct spell_paladin_improved_lay_on_hands : public AuraScript
 {
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* victim, uint32, int32, Aura* aura, SpellEntry const* procSpell, uint32, uint32, uint32 cooldown) override
+    {
+        if (aura->GetModifier()->m_auraname != SPELL_AURA_PROC_TRIGGER_SPELL)
+            return {};
+
+        // a positive spell that belongs on the target, not on the paladin
+        SpellEntry const* triggerSpell = sSpellMgr.GetSpellEntry(aura->GetSpellProto()->EffectTriggerSpell[aura->GetEffIndex()]);
+        if (!triggerSpell)
+            return SPELL_AURA_PROC_FAILED;
+
+        int32 basepoints[MAX_EFFECT_INDEX] = {0, 0, 0};
+        return owner->TriggerProccedSpell(victim, basepoints, triggerSpell, ProcCastItem(owner, aura), aura, cooldown, owner->GetObjectGuid(), procSpell);
+    }
+
     optional<SpellProcEventTriggerCheck> OnCheckProc(Unit const* /*owner*/, Unit* /*victim*/, SpellAuraHolder* /*holder*/, SpellEntry const* procSpell, uint32 /*procFlag*/, uint32 /*procExtra*/, WeaponAttackType /*attType*/, bool isVictim) override
     {
         if (!procSpell)
@@ -1153,6 +1192,33 @@ struct spell_paladin_shield_specialization : public AuraScript
 };
 }
 
+// Reckoning also procs from an extra attack; the core refuses that for other extra-attack procs.
+struct spell_paladin_reckoning_talent : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit* victim, uint32, int32, Aura* aura, SpellEntry const*, uint32 procFlag, uint32, uint32 cooldown) override
+    {
+        if (aura->GetModifier()->m_auraname != SPELL_AURA_PROC_TRIGGER_SPELL)
+            return {};
+
+        uint32 const triggerSpellId = aura->GetSpellProto()->EffectTriggerSpell[aura->GetEffIndex()];
+        if (!owner->GetExtraAttacks())
+            return {};
+
+        Unit* target = !(procFlag & PROC_FLAG_DEAL_HELPFUL_SPELL) && Spells::IsPositiveSpell(triggerSpellId) ? owner : victim;
+        int32 basepoints[MAX_EFFECT_INDEX] = {0, 0, 0};
+        return owner->TriggerProccedSpell(target, basepoints, triggerSpellId, ProcCastItem(owner, aura), aura, cooldown);
+    }
+};
+
+// The copies of Judgement of Light and Wisdom do nothing when they proc.
+struct spell_paladin_judgement_copy : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit*, Unit*, uint32, int32, Aura*, SpellEntry const*, uint32, uint32, uint32) override
+    {
+        return SPELL_AURA_PROC_FAILED;
+    }
+};
+
 } // namespace mod_spells_paladin
 
 // Tortoise spell_paladin.cpp:1084 (AddSC_paladin_spell_scripts)
@@ -1175,6 +1241,32 @@ public:
         return true;
     }
 };
+}
+
+namespace
+{
+// Healing Light: its talent ranks raise healing done through an override class script.
+class PaladinHealingLight : public WorldScript
+{
+public:
+    PaladinHealingLight() : WorldScript("mod-spells-paladin_PaladinHealingLight") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args || id != MCM_HOOK_CLASS_SCRIPT_HEAL || args->size < sizeof(McmHookClassScriptHeal))
+            return false;
+        auto* h = static_cast<McmHookClassScriptHeal*>(const_cast<McmHookArgs*>(args));
+        if (h->script != 5069 || static_cast<Aura const*>(h->aura)->GetSpellProto()->SpellFamilyName != SPELLFAMILY_PALADIN)
+            return false;
+        h->total_mod *= (100.0f + h->amount) / 100.0f;
+        return true;
+    }
+};
+}
+
+namespace mod_spells_paladin
+{
+void AddSC_mod_spells_paladin_formula_seams();
 }
 
 void Addmod_spells_paladinScripts()
@@ -1218,5 +1310,10 @@ void Addmod_spells_paladinScripts()
     RegisterAuraScript("spell_paladin_shield_specialization", &GetAuraScript<spell_paladin_shield_specialization>);
     McmWantHook(MCM_HOOK_WORLD_BOSS_IMMUNE);
     new PaladinWorldBossImmunity();
+    McmWantHook(MCM_HOOK_CLASS_SCRIPT_HEAL);
+    new PaladinHealingLight();
     sLog.outString("[mod-spells-paladin] Tortoise paladin spell scripts registered from the module");
+    RegisterAuraScript("spell_paladin_reckoning_talent", &GetAuraScript<spell_paladin_reckoning_talent>);
+    RegisterAuraScript("spell_paladin_judgement_copy", &GetAuraScript<spell_paladin_judgement_copy>);
+    mod_spells_paladin::AddSC_mod_spells_paladin_formula_seams();
 }

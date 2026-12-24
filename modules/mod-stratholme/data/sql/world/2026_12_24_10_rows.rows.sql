@@ -1162,6 +1162,4 @@ REPLACE INTO `quest_end_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`
 UPDATE `quest_template` SET `CompleteScript`='5122' WHERE `entry`='5122' AND `patch`='0';
 UPDATE `creature_template` SET `script_name`='' WHERE `ai_name`='EventAI' AND `entry` IN (10384, 10385, 10415, 10418, 10435, 10436, 10437, 10438, 10439, 10808, 10812, 10997, 11122, 11136, 11143)
   AND `script_name` IN ('boss_baroness_anastari', 'boss_cannon_master_willey', 'boss_dathrohan_balnazzar', 'boss_magistrate_barthilas', 'boss_maleki_the_pallid', 'boss_nerubenkan', 'boss_postmaster_malown', 'boss_ramstein_the_gorger', 'boss_timmy_the_cruel', 'mob_freed_soul', 'mob_restless_soul', 'mobs_cristal_zuggurat', 'mobs_spectral_ghostly_citizen', 'npc_crimson_guardsman');
-UPDATE `spell_template` SET `script_name`='' WHERE `entry` IN (16336)
-  AND `script_name` IN ('spell_haunting_phantoms');
 UPDATE `creature_template` SET `ai_name` = 'EventAI' WHERE `ai_name` = '' AND `entry` IN (2000092);

@@ -19,13 +19,14 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-#ifndef MANGOS_VALENTINE_H
-#define MANGOS_VALENTINE_H
+// The Love is in the Air citizens: who is Amorous (26869) offers the holiday gossip of their town.
 
-#include "SharedDefines.h"
-#include "Log.h"
+#include "scriptPCH.h"
+#include "Config/Config.h"
 
-inline uint32 GetLoveIsInTheAirGossipForCreature(uint32 creatureId, uint32 gender)
+namespace
+{
+uint32 GetLoveIsInTheAirGossipForCreature(uint32 creatureId, uint32 gender)
 {
     switch (creatureId)
     {
@@ -244,4 +245,51 @@ inline uint32 GetLoveIsInTheAirGossipForCreature(uint32 creatureId, uint32 gende
     return 0;
 }
 
-#endif
+struct LoveIsInTheAirAmorousScript : AuraScript
+{
+    void OnAfterApply(Aura* aura, bool apply) final
+    {
+        if (aura->GetModifier()->m_auraname != SPELL_AURA_PERIODIC_TRIGGER_SPELL)
+            return;
+
+        Creature* creature = aura->GetTarget()->ToCreature();
+        if (!creature)
+            return;
+
+        if (apply)
+        {
+            if (uint32 gossipMenuId = GetLoveIsInTheAirGossipForCreature(creature->GetEntry(), creature->GetGender()))
+            {
+                creature->SetDefaultGossipMenuId(gossipMenuId);
+                creature->SetFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP);
+            }
+        }
+        else if (CreatureInfo const* info = creature->GetCreatureInfo())
+        {
+            creature->SetDefaultGossipMenuId(info->gossip_menu_id);
+            if (!(info->npc_flags & UNIT_NPC_FLAG_GOSSIP))
+                creature->RemoveFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP);
+        }
+    }
+};
+
+AuraScript* GetLoveIsInTheAirAmorousScript(SpellEntry const*)
+{
+    return new LoveIsInTheAirAmorousScript();
+}
+}
+
+void Addmod_event_love_is_in_the_airScripts()
+{
+    if (!sConfig.GetBoolDefault("mod-event-love-is-in-the-air.Enable", true))
+    {
+        sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "[mod-event-love-is-in-the-air] disabled by mod-event-love-is-in-the-air.Enable -- no script registered");
+        return;
+    }
+
+    Script* script = new Script;
+    script->Name = "spell_love_is_in_the_air_amorous";
+    script->GetAuraScript = &GetLoveIsInTheAirAmorousScript;
+    script->RegisterSelf();
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "[mod-event-love-is-in-the-air] the Amorous gossip registered from the module");
+}

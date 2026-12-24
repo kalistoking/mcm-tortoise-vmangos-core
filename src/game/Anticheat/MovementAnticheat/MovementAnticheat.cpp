@@ -1,4 +1,5 @@
 #include "Common.h"
+#include "ObjectMgr.h"
 #include "Database/DatabaseEnv.h"
 #include "Config/Config.h"
 #include "Opcodes.h"
@@ -1217,57 +1218,19 @@ bool MovementAnticheat::CheckForbiddenArea(MovementInfo const& movementInfo) con
     if (!sWorld.getConfig(CONFIG_BOOL_AC_MOVEMENT_CHEAT_FORBIDDEN_AREA_ENABLED))
         return false;
 
-    switch(me->GetMapId())
+    BattleGround const* bg = me->GetBattleGround();
+    for (MovementForbiddenArea const& area : sObjectMgr.GetWorldRules().forbiddenAreas)
     {
-        case MAP_ALTERAC_VALLEY: // Alterac Valley
-        {
-            if (BattleGround* bg = me->GetBattleGround())
-            {
-                if (bg->GetStatus() == STATUS_WAIT_JOIN)
-                {
-                    // Outside of starting area before BG has started.
-                    if (me->GetTeam() == ALLIANCE && movementInfo.pos.x < 770.0f)
-                        return true;
-                    if (me->GetTeam() == HORDE && movementInfo.pos.y > -540.0f)
-                        return true;
-                }
-            }
-            break;
-        }
-        case MAP_WARSONG_GULCH: // Warsong Gulch
-        {
-            // Only way to get this high is with engineering items malfunction.
-            if (!(movementInfo.moveFlags & (MOVEFLAG_FALLINGFAR | MOVEFLAG_JUMPING)) && movementInfo.pos.z > 380.0f)
-                return true;
+        if (area.mapId != me->GetMapId() || (area.team && area.team != uint32(me->GetTeam())))
+            continue;
+        if (area.waitingBattlegroundOnly && (!bg || bg->GetStatus() != STATUS_WAIT_JOIN))
+            continue;
+        if (area.airborneAllowed && (movementInfo.moveFlags & (MOVEFLAG_FALLINGFAR | MOVEFLAG_JUMPING)))
+            continue;
 
-            if (BattleGround* bg = me->GetBattleGround())
-            {
-                if (bg->GetStatus() == STATUS_WAIT_JOIN)
-                {
-                    // Outside of starting area before BG has started.
-                    if (me->GetTeam() == ALLIANCE && movementInfo.pos.x < 1490.0f)
-                        return true;
-                    if (me->GetTeam() == HORDE && movementInfo.pos.x > 957.0f)
-                        return true;
-                }
-            }
-            break;
-        }
-        case MAP_ARATHI_BASIN: // Arathi Basin
-        {
-            if (BattleGround* bg = me->GetBattleGround())
-            {
-                if (bg->GetStatus() == STATUS_WAIT_JOIN)
-                {
-                    // Outside of starting area before BG has started.
-                    if (me->GetTeam() == ALLIANCE && movementInfo.pos.x < 1270.0f)
-                        return true;
-                    if (me->GetTeam() == HORDE && movementInfo.pos.x > 730.0f)
-                        return true;
-                }
-            }
-            break;
-        }
+        float const position = area.axis == 0 ? movementInfo.pos.x : area.axis == 1 ? movementInfo.pos.y : movementInfo.pos.z;
+        if (area.above ? position > area.value : position < area.value)
+            return true;
     }
 
     return false;
@@ -1542,15 +1505,8 @@ bool MovementAnticheat::CheckTeleport(MovementInfo const& movementInfo) const
 
 bool MovementAnticheat::IsInTransportArea() const
 {
-    // Undercity Lift
-    if ((me->GetCachedZoneId() == 1497 && me->GetCachedAreaId() == 1497) ||
-    // Deeprun Tram
-        (me->GetCachedZoneId() == 2257) ||
-    // Thousand Needles Lift
-        (me->GetCachedZoneId() == 400 && me->GetCachedAreaId() == 485))
-    return true;
-
-    return false;
+    auto const& areas = sObjectMgr.GetWorldRules().transportAreas;
+    return areas.count({ me->GetCachedZoneId(), 0 }) || areas.count({ me->GetCachedZoneId(), me->GetCachedAreaId() });
 }
 
 #define ALLOWED_TRANSPORT_DISTANCE 100.0f

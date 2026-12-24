@@ -1853,6 +1853,81 @@ public:
 };
 }
 
+namespace
+{
+class DemonReturnsSeam : public WorldScript
+{
+public:
+    DemonReturnsSeam() : WorldScript("mod-spells-warlock_DemonReturns") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args || id != MCM_HOOK_PET_SUMMON_RETURNED || args->size < sizeof(McmHookPetSummonReturned))
+            return false;
+        auto* h = static_cast<McmHookPetSummonReturned*>(const_cast<McmHookArgs*>(args));
+        // Demonic Sacrifice ends when a demon is back
+        Unit* owner = static_cast<Unit*>(h->owner);
+        Unit::AuraList const& auraClassScripts = owner->GetAurasByType(SPELL_AURA_OVERRIDE_CLASS_SCRIPTS);
+        for (Unit::AuraList::const_iterator itr = auraClassScripts.begin(); itr != auraClassScripts.end();)
+        {
+            if ((*itr)->GetModifier()->m_miscvalue == 2228)
+            {
+                owner->RemoveAurasDueToSpell((*itr)->GetId());
+                itr = auraClassScripts.begin();
+            }
+            else
+                ++itr;
+        }
+        return true;
+    }
+};
+}
+
+namespace
+{
+class SpellstoneDispel : public WorldScript
+{
+public:
+    SpellstoneDispel() : WorldScript("mod-spells-warlock_SpellstoneDispel") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args || id != MCM_HOOK_SPELL_DISPEL_ANY_FACTION || args->size < sizeof(McmHookSpellDispelAnyFaction))
+            return false;
+        auto* h = static_cast<McmHookSpellDispelAnyFaction*>(const_cast<McmHookArgs*>(args));
+        // the Spellstones take helpful and harmful magic alike
+        if (static_cast<SpellEntry const*>(h->spell)->IsFitToFamily<SPELLFAMILY_WARLOCK, CF_WARLOCK_SPELLSTONE>())
+            h->any_faction = 1;
+        return true;
+    }
+};
+}
+
+namespace mod_spells_warlock
+{
+void AddSC_mod_spells_warlock_dummy_auras();
+}
+
+namespace mod_spells_warlock
+{
+void AddSC_mod_spells_warlock_periodic_auras();
+}
+
+namespace mod_spells_warlock
+{
+void AddSC_mod_spells_warlock_charge_auras();
+}
+
+namespace mod_spells_warlock
+{
+void AddSC_mod_spells_warlock_aura_seams();
+}
+
+namespace mod_spells_warlock
+{
+void AddSC_mod_spells_warlock_formula_seams();
+}
+
 void Addmod_spells_warlockScripts()
 {
     using namespace mod_spells_warlock;
@@ -1861,6 +1936,9 @@ void Addmod_spells_warlockScripts()
         sLog.outString("[mod-spells-warlock] disabled by mod-spells-warlock.Enable -- no script registered");
         return;
     }
+    mod_spells_warlock::AddSC_mod_spells_warlock_charge_auras();
+    mod_spells_warlock::AddSC_mod_spells_warlock_periodic_auras();
+    mod_spells_warlock::AddSC_mod_spells_warlock_dummy_auras();
     RegisterSpellScript("spell_warlock_fire_shield", &GetSpellScript<spell_warlock_fire_shield>);
     RegisterSpellScript("spell_warlock_conflagrate", &GetSpellScript<spell_warlock_conflagrate>);
     RegisterSpellAndAuraScript("spell_warlock_curse_of_agony", &GetSpellScript<spell_warlock_curse_of_agony>, &GetAuraScript<spell_warlock_curse_of_agony>);
@@ -1903,5 +1981,13 @@ void Addmod_spells_warlockScripts()
     McmWantHook(MCM_HOOK_PET_PASSIVES);
     McmWantHook(MCM_HOOK_PET_AURA_CAST);
     new WarlockSeams();
+    // the core has no copy of this case, so it does not follow the C++ switch
+    McmWantHook(MCM_HOOK_SPELL_DISPEL_ANY_FACTION);
+    new SpellstoneDispel();
+    // the core has no copy of this case, so it does not follow the C++ switch
+    McmWantHook(MCM_HOOK_PET_SUMMON_RETURNED);
+    new DemonReturnsSeam();
     sLog.outString("[mod-spells-warlock] Tortoise warlock spell scripts registered from the module");
+    mod_spells_warlock::AddSC_mod_spells_warlock_aura_seams();
+    mod_spells_warlock::AddSC_mod_spells_warlock_formula_seams();
 }

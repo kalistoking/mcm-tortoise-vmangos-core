@@ -88,8 +88,10 @@ bool DynamicObject::Create(uint32 guidlow, WorldObject* caster, uint32 spellId, 
     */
     uint32 bytes = type;
 
+    SpellEntry const* spellProto = sSpellMgr.GetSpellEntry(spellId);
+
     // Nostalrius: fusee eclairante. Fix diametre visuel.
-    if (spellId == 1543)
+    if (spellProto && spellProto->Extra & SPELL_EXTRA_FLARE_VISUAL)
         bytes = 0x10; // Aucune idee de ce que ca represente ...
 
     SetUInt32Value(DYNAMICOBJECT_BYTES, bytes);
@@ -104,7 +106,6 @@ bool DynamicObject::Create(uint32 guidlow, WorldObject* caster, uint32 spellId, 
     SetFloatValue(DYNAMICOBJECT_POS_Y, y);
     SetFloatValue(DYNAMICOBJECT_POS_Z, z);
 
-    SpellEntry const* spellProto = sSpellMgr.GetSpellEntry(spellId);
     if (!spellProto)
     {
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "DynamicObject (spell %u) not created. Spell not exist! Position: X: %f, Y: %f", spellId, GetPositionX(), GetPositionY());
@@ -204,16 +205,10 @@ void DynamicObject::Update(uint32 update_diff, uint32 p_time)
         MaNGOS::DynamicObjectUpdater notifier(*this, caster, m_positive);
         Cell::VisitAllObjects(this, notifier, m_radius);
 
-        // Nostalrius
-        // Hackfix pour Piege explosif. Ne doit s'activer qu'une fois.
-        switch (m_spellId)
-        {
-            case 13812: // rang 1
-            case 14314: // rang 2
-            case 14315: // rang 3
-                m_radius = 0.0f;
-                break;
-        }
+        // an area that only strikes once (the explosive trap)
+        SpellEntry const* spellProto = sSpellMgr.GetSpellEntry(m_spellId);
+        if (spellProto && (spellProto->Extra & SPELL_EXTRA_AREA_HITS_ONCE))
+            m_radius = 0.0f;
     }
 
     if (deleteThis)

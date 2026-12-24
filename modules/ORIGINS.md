@@ -41,6 +41,7 @@ Origin classes:
 - `mod-event-dragons-of-nightmare` — Tortoise WoW, copied.
 - `mod-event-elemental-invasions` — Tortoise WoW, copied.
 - `mod-event-darkmoon-faire` — Tortoise WoW, adapted.
+- `mod-event-love-is-in-the-air` — Tortoise WoW and vmangos (the same list).
 - `mod-event-fireworks-show` — Tortoise WoW, copied.
 - `mod-event-lord-kazzak` — Tortoise WoW, copied.
 - `mod-event-mirage-raceway` — Tortoise WoW, copied.

@@ -11,6 +11,11 @@ namespace mod_zone_wetlands
     void AddSC_wetlands();
 }
 
+namespace mod_zone_wetlands
+{
+    void AddSC_spell_effects();
+}
+
 void Addmod_zone_wetlandsScripts()
 {
     // conf/mod-zone-wetlands.conf: off, nothing is registered -- the world database's names find no script.
@@ -19,6 +24,7 @@ void Addmod_zone_wetlandsScripts()
         sLog.outString("[mod-zone-wetlands] disabled by mod-zone-wetlands.Enable -- no script registered");
         return;
     }
+    mod_zone_wetlands::AddSC_spell_effects();
     if (ModuleCppEnabled("mod-zone-wetlands"))
     {
         mod_zone_wetlands::AddSC_wetlands();

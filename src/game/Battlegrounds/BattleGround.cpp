@@ -1608,8 +1608,10 @@ void BattleGround::SpawnBGObject(ObjectGuid guid, uint32 respawnTime)
             obj->SetGoState(GO_STATE_READY);
 
         obj->SetRespawnTime(respawnTime);
-        if (obj->GetEntry() == 178786 || obj->GetEntry() == 178787 || obj->GetEntry() == 178788 || obj->GetEntry() == 178789)
-            obj->SetRespawnDelay(60);
+        auto const& delays = sObjectMgr.GetWorldRules().gameObjectRespawnDelays;
+        auto const delay = delays.find(obj->GetEntry());
+        if (delay != delays.end())
+            obj->SetRespawnDelay(delay->second);
 
         if (justLoaded || !obj->GetRespawnTime())
             map->Add(obj);
@@ -1804,11 +1806,6 @@ void BattleGround::HandleTriggerBuff(GameObject* obj)
 
 void BattleGround::HandleKillPlayer(Player* pVictim, Player* pKiller)
 {
-    // Nostalrius:
-    // 2 appels pour un pretre avec l'esprit de redemption.
-    // - Avant le declenchement du talent (Aura 27827)
-    // - Apres la fin du buff - a ce moment la killer=nullptr
-
     // add +1 kills to group and +1 killing_blows to killer
     if (pKiller && pVictim->GetFactionTemplateId() != pKiller->GetFactionTemplateId())
     {
@@ -1827,7 +1824,17 @@ void BattleGround::HandleKillPlayer(Player* pVictim, Player* pKiller)
         }
     }
 
-    if (!pVictim->HasAura(27827))
+    bool counted = true;
+    if (McmHookWanted(MCM_HOOK_BG_PLAYER_DEATH))
+    {
+        McmHookBgPlayerDeath args;
+        McmHookInit(args, MCM_HOOK_BG_PLAYER_DEATH);
+        args.player = pVictim;
+        McmFireHook(args);
+        counted = !args.notCounted;
+    }
+
+    if (counted)
     {
         // add +1 deaths
         UpdatePlayerScore(pVictim, SCORE_DEATHS, 1);

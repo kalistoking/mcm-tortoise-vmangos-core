@@ -308,3 +308,7 @@ secsToTimeString
 TimeToTimestampStr
 sWorldSafeLocsStore
 sCreatureDisplayInfoStore
+# Sentry Totem (mod-spells-shaman) moves the caster's view
+=?ResetView@Camera@@QEAAX_N@Z
+=?SetView@Camera@@QEAAXPEAVWorldObject@@_N@Z
+MapEntry::IsMountAllowed

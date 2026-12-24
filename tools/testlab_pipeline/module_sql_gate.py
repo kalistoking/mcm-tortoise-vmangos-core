@@ -7,6 +7,8 @@ Fails (exit 1) with a list when
   - a module's data/sql names a script that only another content module registers;
   - with --db-repo: an update of sql/database_updates names a script of a content module, or a file of the converted
     world's rows (sql/rows_package 63-66) names one or carries a row that standin_rows.py attributes to a content module.
+The bots checkout (modules/TortoiseBots) names its own plan legs after bosses: there a name counts only in a statement
+that names a script_name column.
 Not checked: sql/base (the one world both installations share), the stock-route files of sql/rows_package (below 63,
 applied by apply.py to a stock vmangos world) and sql/tortoise_d6 (source files no installer applies).
 """
@@ -50,6 +52,25 @@ def named_scripts(path, owners):
                     yield number, name
 
 
+BOTS_MODULE = "TortoiseBots"
+
+
+def binding_lines(path):
+    """The line numbers of the statements of a SQL file that name a script_name column."""
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        lines = fh.readlines()
+    found, statement = set(), []
+    for number, line in enumerate(lines, 1):
+        if line.lstrip().startswith(("--", "#")):
+            continue
+        statement.append((number, line))
+        if line.rstrip().endswith(";") or number == len(lines):
+            if any(re.search(r"script_?name", text, re.IGNORECASE) for _, text in statement):
+                found.update(n for n, _ in statement)
+            statement = []
+    return found
+
+
 def content_only(modules):
     """The owners when every one of them is a content module, else None: a shared name is not one module's content."""
     return modules if all(not NOT_CONTENT.match(m) for m in modules) else None
@@ -58,7 +79,10 @@ def content_only(modules):
 def check_modules(core_dir, owners):
     for path in sorted(glob.glob(os.path.join(core_dir, "modules", "*", "data", "sql", "**", "*.sql"), recursive=True)):
         module = os.path.relpath(path, os.path.join(core_dir, "modules")).split(os.sep)[0]
+        bound = binding_lines(path) if module == BOTS_MODULE else None
         for number, name in named_scripts(path, owners):
+            if bound is not None and number not in bound:
+                continue
             if content_only(owners[name]) and module not in owners[name]:
                 yield "%s:%d: script '%s' belongs to %s" % (path, number, name, ", ".join(sorted(owners[name])))
 

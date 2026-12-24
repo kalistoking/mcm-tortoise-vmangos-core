@@ -39,9 +39,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from module_drift import ToolError, git, ref_name, unify_name  # noqa: E402
-from upstream_script_gate import NAME  # noqa: E402
 
 SRC_EXT = ('.cpp', '.h')
+# a script registration: s->Name = "x"; or Register*Script("x", ...)
+NAME = re.compile(r'\b\w+\s*->\s*Name\s*=\s*"([^"]+)"\s*;|\bRegister(?:Spell|Aura|SpellAndAura)Script\s*\(\s*"([^"]+)"')
 SPECIFIC = re.compile(r'(?<![\w.])\d{3,}(?![\w.])|\b(?:SPELL|NPC|GO|ITEM|QUEST|MAP|ZONE|AREA)_[A-Z0-9_]+\b')
 
 

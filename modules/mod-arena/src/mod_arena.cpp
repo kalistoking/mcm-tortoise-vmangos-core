@@ -30,9 +30,9 @@ namespace mod_arena
     enum
     {
         // mangos_string rows of the start warnings
-        TEXT_ARENA_THIRTY_SECONDS   = 702,
-        TEXT_ARENA_FIFTEEN_SECONDS  = 703,
-        TEXT_ARENA_BEGUN            = 704,
+        TEXT_ARENA_THIRTY_SECONDS   = 11702,
+        TEXT_ARENA_FIFTEEN_SECONDS  = 11703,
+        TEXT_ARENA_BEGUN            = 11704,
 
         START_DELAY_15S             = 15000,
         END_DELAY                   = 15000,

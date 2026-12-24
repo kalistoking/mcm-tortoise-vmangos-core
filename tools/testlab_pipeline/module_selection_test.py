@@ -123,6 +123,16 @@ class ModuleSelection(unittest.TestCase):
         self.assertEqual(sorted(run("cpp", "mod-event-easter")["selected"]), self.discovered)
         return rows
 
+    def test_mcm_builds_spell_and_system_modules(self):
+        for run in (self.run_ps, self.run_sh):
+            mcm = run("mcm", "none")
+            infrastructure = {"mod-tortoise-db-scripts", "mod-world-safe-locs", "mod-instance-data-slot", "mod-lab",
+                              "mod-probe", "mod-real", "mod-trttemplate"}
+            self.assertEqual(sorted(mcm["selected"]), sorted(set(self.discovered) - infrastructure))
+            self.assertFalse(mcm.get("cppoff"))
+            self.assertIn("-DMODULE_MOD_SPELLS_ITEM=dynamic", mcm["flag"])
+            self.assertIn("-DMODULE_MOD_MISCELLANEOUS=dynamic", mcm["flag"])
+
     def test_rows_builds_and_loads_what_all_does(self):
         ps = self.check(self.run_ps)
         sh = self.check(self.run_sh)

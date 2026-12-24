@@ -80,6 +80,37 @@ public:
 };
 }
 
+namespace
+{
+// Before patch 1.3 a player who died in Molten Core revived at Blackrock Depths through this trigger.
+class MoltenCoreCorpseTrigger : public WorldScript
+{
+public:
+    MoltenCoreCorpseTrigger() : WorldScript("mod-molten-core_MoltenCoreCorpseTrigger") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args || id != MCM_HOOK_CORPSE_AREA_TRIGGER || args->size < sizeof(McmHookCorpseAreaTrigger))
+            return false;
+        auto* h = static_cast<McmHookCorpseAreaTrigger*>(const_cast<McmHookArgs*>(args));
+        if (sWorld.GetWowPatch() > WOW_PATCH_102 || h->corpseMap != MAP_MOLTEN_CORE || h->trigger != 1466)
+            return false;
+        Player* player = static_cast<Player*>(h->player);
+        player->ResurrectPlayer(0.5f);
+        player->SpawnCorpseBones();
+        player->TeleportTo(MAP_BLACKROCK_DEPTHS, 458.32f, 26.52f, -70.67f, 4.95f);
+        h->handled = 1;
+        return true;
+    }
+};
+}
+
+namespace mod_molten_core
+{
+    void AddSC_spell_effects();
+void AddSC_mod_molten_core_dummy_auras();
+}
+
 void Addmod_molten_coreScripts()
 {
     // conf/mod-molten-core.conf: off, nothing is registered -- the world database's names find no script.
@@ -88,6 +119,8 @@ void Addmod_molten_coreScripts()
         sLog.outString("[mod-molten-core] disabled by mod-molten-core.Enable -- no script registered");
         return;
     }
+    mod_molten_core::AddSC_spell_effects();
+    mod_molten_core::AddSC_mod_molten_core_dummy_auras();
     if (ModuleCppEnabled("mod-molten-core"))
     {
         mod_molten_core::AddSC_boss_garr();
@@ -116,5 +149,7 @@ void Addmod_molten_coreScripts()
     // the rows cast these spells too, so this does not follow the C++ switch
     McmWantHook(MCM_HOOK_DOT_FULL_RESIST);
     new MoltenCoreResists();
+    McmWantHook(MCM_HOOK_CORPSE_AREA_TRIGGER);
+    new MoltenCoreCorpseTrigger();
     sLog.outString("[mod-molten-core] Molten Core's scripts registered from the module");
 }

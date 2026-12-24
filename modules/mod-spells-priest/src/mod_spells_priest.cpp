@@ -920,6 +920,30 @@ private:
 };
 }
 
+// Fear Ward procs on any fear, whatever its proc flags and chance say.
+struct spell_priest_fear_ward : public AuraScript
+{
+    optional<SpellProcEventTriggerCheck> OnCheckProc(Unit const*, Unit*, SpellAuraHolder*, SpellEntry const* procSpell, uint32, uint32, WeaponAttackType, bool isVictim) override
+    {
+        if (procSpell && isVictim)
+            return procSpell->Mechanic == MECHANIC_FEAR ? SPELL_PROC_TRIGGER_OK : SPELL_PROC_TRIGGER_FAILED;
+
+        return {};
+    }
+};
+
+struct spell_priest_inner_fire : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit*, Unit*, uint32 damage, int32, Aura* aura, SpellEntry const*, uint32, uint32, uint32) override
+    {
+        // the armor charges are only used by real damage
+        if (aura->GetModifier()->m_auraname == SPELL_AURA_MOD_RESISTANCE && !damage)
+            return SPELL_AURA_PROC_FAILED;
+
+        return {};
+    }
+};
+
 } // namespace mod_spells_priest
 
 namespace
@@ -944,6 +968,54 @@ public:
                 ShapeshiftForm const form = ShapeshiftForm(h->form);
                 if ((form == FORM_GHOSTWOLF || form == FORM_AMBIENT || form == FORM_GHOUL || form == FORM_SHADOW) && unit->HasSpell(45553))  // Improved Shadowform
                     h->spell1 = 45553;
+                if (form == FORM_SPIRITOFREDEMPTION)
+                {
+                    h->spell1 = 27792;
+                    h->spell2 = 27795;          // must be second: it is removed after the first
+                }
+                return true;
+            }
+            case MCM_HOOK_BG_PLAYER_DEATH:
+            {
+                if (args->size < sizeof(McmHookBgPlayerDeath))
+                    return false;
+                auto* h = static_cast<McmHookBgPlayerDeath*>(const_cast<McmHookArgs*>(args));
+                // Spirit of Redemption: entering the spirit is not counted, the death is counted when it ends
+                if (static_cast<Player*>(h->player)->HasAura(27827))
+                    h->notCounted = 1;
+                return true;
+            }
+            case MCM_HOOK_DAMAGE_PREVENTED:
+            {
+                if (args->size < sizeof(McmHookDamagePrevented))
+                    return false;
+                auto* h = static_cast<McmHookDamagePrevented*>(const_cast<McmHookArgs*>(args));
+                // a priest in Spirit of Redemption deals no damage (damage over time left on enemies)
+                Unit const* dealer = static_cast<Unit const*>(h->dealer);
+                if (dealer->GetClass() == CLASS_PRIEST && dealer->HasAura(27827))
+                    h->prevented = 1;
+                return true;
+            }
+            case MCM_HOOK_CLASS_SCRIPT_HEAL:
+            {
+                if (args->size < sizeof(McmHookClassScriptHeal))
+                    return false;
+                auto* h = static_cast<McmHookClassScriptHeal*>(const_cast<McmHookArgs*>(args));
+                if (static_cast<Aura const*>(h->aura)->GetSpellProto()->SpellFamilyName != SPELLFAMILY_PRIEST)
+                    return false;
+                if (h->script == 5069) // Spiritual Healing
+                    h->total_mod *= (100.0f + h->amount) / 100.0f;
+                else if (h->script == 5065 && h->victim) // Empowered Recovery: on targets with the priest's Renew
+                {
+                    for (Aura const* aura : static_cast<Unit const*>(h->victim)->GetAurasByType(SPELL_AURA_PERIODIC_HEAL))
+                    {
+                        if (aura->GetSpellProto()->IsFitToFamily<SPELLFAMILY_PRIEST, CF_PRIEST_RENEW>())
+                        {
+                            h->total_mod *= (100.0f + h->amount) / 100.0f;
+                            break;
+                        }
+                    }
+                }
                 return true;
             }
         }
@@ -953,6 +1025,16 @@ public:
 }
 
 // Tortoise spell_priest.cpp:884 (AddSC_priest_spell_scripts)
+namespace mod_spells_priest
+{
+void AddSC_mod_spells_priest_form_auras();
+}
+
+namespace mod_spells_priest
+{
+void AddSC_mod_spells_priest_formula_seams();
+}
+
 void Addmod_spells_priestScripts()
 {
     using namespace mod_spells_priest;
@@ -962,6 +1044,7 @@ void Addmod_spells_priestScripts()
         sLog.outString("[mod-spells-priest] disabled by mod-spells-priest.Enable -- no script registered");
         return;
     }
+    mod_spells_priest::AddSC_mod_spells_priest_form_auras();
     RegisterSpellAndAuraScript("spell_priest_power_word_shield", &GetSpellScript<spell_priest_power_word_shield>, &GetAuraScript<spell_priest_power_word_shield_aura>);
     RegisterSpellScript("spell_priest_holy_nova", &GetSpellScript<spell_priest_holy_nova>);
     RegisterSpellScript("spell_priest_chastise", &GetSpellScript<spell_priest_chastise>);
@@ -980,6 +1063,12 @@ void Addmod_spells_priestScripts()
     RegisterSpellScript("spell_champion_buff", &GetSpellScript<spell_champion_buff>);
     RegisterAuraScript("spell_proclaim_champion", &GetAuraScript<spell_proclaim_champion>);
     McmWantHook(MCM_HOOK_SHAPESHIFT_SPELLS);
+    McmWantHook(MCM_HOOK_CLASS_SCRIPT_HEAL);
+    McmWantHook(MCM_HOOK_DAMAGE_PREVENTED);
+    McmWantHook(MCM_HOOK_BG_PLAYER_DEATH);
     new PriestSeams();
     sLog.outString("[mod-spells-priest] Tortoise priest spell scripts registered from the module");
+    RegisterAuraScript("spell_priest_fear_ward", &GetAuraScript<spell_priest_fear_ward>);
+    RegisterAuraScript("spell_priest_inner_fire", &GetAuraScript<spell_priest_inner_fire>);
+    mod_spells_priest::AddSC_mod_spells_priest_formula_seams();
 }

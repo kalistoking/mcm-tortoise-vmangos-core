@@ -20,6 +20,7 @@
  */
 
 #include "Common.h"
+#include "ObjectMgr.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
 #include "Opcodes.h"
@@ -1164,7 +1165,8 @@ void WorldSession::HandleMoverRelocation(Unit* pMover, MovementInfo& movementInf
             // Undermap
             if ((pPlayerMover->GetPositionZ() + 100.0f) < hauteur)
                 undermap = true;
-            if (pPlayerMover->GetPositionZ() < 250.0f && pPlayerMover->GetMapId() == MAP_WARSONG_GULCH)
+            float const undermapZ = sObjectMgr.GetMapTrait(pPlayerMover->GetMapId()).undermapZ;
+            if (undermapZ != 0.0f && pPlayerMover->GetPositionZ() < undermapZ)
                 undermap = true;
 
             if (undermap)

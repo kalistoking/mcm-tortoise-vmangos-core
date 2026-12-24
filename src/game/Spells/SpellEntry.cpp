@@ -24,8 +24,8 @@ SpellSpecific Spells::GetSpellSpecific(uint32 spellId)
     {
         case SPELLFAMILY_GENERIC:
         {
-            // Aspect of the Beast
-            if (spellInfo->Id == 13161)
+            // the one hunter aspect with the generic family
+            if (spellInfo->Extra & SPELL_EXTRA_ASPECT)
                 return SPELL_ASPECT;
 
             // Food / Drinks (mostly)
@@ -97,7 +97,7 @@ SpellSpecific Spells::GetSpellSpecific(uint32 spellId)
             // "Well Fed" buff from Blessed Sunfruit, Blessed Sunfruit Juice, Alterac Spring Water
             if ((spellInfo->Attributes & SPELL_ATTR_ALLOW_WHILE_SITTING) &&
                  spellInfo->HasSpellInterruptFlag(SPELL_INTERRUPT_FLAG_COMBAT) &&
-                (spellInfo->SpellIconID == 52 || spellInfo->SpellIconID == 79))
+                (spellInfo->Extra & SPELL_EXTRA_WELL_FED))
                 return SPELL_WELL_FED;
             break;
         }
@@ -108,8 +108,7 @@ SpellSpecific Spells::GetSpellSpecific(uint32 spellId)
                 return SPELL_STING;
 
             // only hunter aspects have this (one have generic family), if exclude Auto Shot and Trueshot Aura
-            if (spellInfo->activeIconID == 122 && spellInfo->Id != 75 &&
-                    spellInfo->Id != 19506 && spellInfo->Id != 20905 && spellInfo->Id != 20906)
+            if ((spellInfo->Extra & SPELL_EXTRA_ASPECT) && !(spellInfo->Extra & SPELL_EXTRA_NOT_ASPECT))
                 return SPELL_ASPECT;
 
             break;
@@ -126,7 +125,7 @@ SpellSpecific Spells::GetSpellSpecific(uint32 spellId)
                 return SPELL_JUDGEMENT;
 
             // Old Judgement of Command
-            if (spellInfo->SpellIconID == 561 && spellInfo->SpellVisual == 5652)
+            if (spellInfo->Extra & SPELL_EXTRA_JUDGEMENT)
                 return SPELL_JUDGEMENT;
 
             for (uint32 i : spellInfo->Effect)
@@ -150,7 +149,7 @@ SpellSpecific Spells::GetSpellSpecific(uint32 spellId)
     }
 
     // only warlock armor/skin have this (in additional to family cases)
-    if (spellInfo->SpellVisual == 130 && spellInfo->SpellIconID == 89)
+    if (spellInfo->Extra & SPELL_EXTRA_WARLOCK_ARMOR)
         return SPELL_WARLOCK_ARMOR;
 
     // Tracking spells (exclude Well Fed, some other always allowed cases)
@@ -284,123 +283,15 @@ bool Spells::IsSingleTargetSpells(SpellEntry const* spellInfo1, SpellEntry const
 
 DiminishingGroup SpellEntry::GetDiminishingReturnsGroup(bool triggered) const
 {
-    // Explicit Diminishing Groups
-    switch (SpellFamilyName)
-    {
-        case SPELLFAMILY_ROGUE:
-        {
-            // Kidney Shot
-            if (IsFitToFamilyMask<CF_ROGUE_KIDNEY_SHOT>())
-                return DIMINISHING_KIDNEYSHOT;
-            // Blind
-            else if (IsFitToFamilyMask<CF_ROGUE_BLIND>())
-                return DIMINISHING_NONE;
-            break;
-        }
-        case SPELLFAMILY_HUNTER:
-        {
-            // World of Warcraft Client Patch 1.10.0 (2006-03-28)
-            // - Freezing Traps are now affected by diminishing returns.
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_9_4
-            // Freezing trap
-            if (IsFitToFamilyMask<CF_HUNTER_FREEZING_TRAP_EFFECT>())
-                return DIMINISHING_FREEZE;
-#endif
-            break;
-        }
-        case SPELLFAMILY_WARLOCK:
-        {
-            // Fear
-            if (IsFitToFamilyMask<CF_WARLOCK_MISC_DEBUFFS>() && Mechanic == MECHANIC_FEAR)
-                return DIMINISHING_WARLOCK_FEAR;
-
-            // World of Warcraft Client Patch 1.4.0 (2005-04-19)
-            // - Seduction (Succubus) - Is now considered a Fear effect for purposes
-            //   of diminishing returns.
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_3_1
-            // Seduction
-            if (Id == 6358)
-                return DIMINISHING_WARLOCK_FEAR;
-#endif
-            // Curses/etc
-            if (IsFitToFamilyMask<CF_WARLOCK_MISC_DEBUFFS>())
-                return DIMINISHING_LIMITONLY;
-            break;
-        }
-        case SPELLFAMILY_WARRIOR:
-        {
-            // Hamstring - limit duration to 10s in PvP
-            if (IsFitToFamilyMask<CF_WARRIOR_HAMSTRING>())
-                return DIMINISHING_LIMITONLY;
-            break;
-        }
-        case SPELLFAMILY_SHAMAN:
-        {
-            // World of Warcraft Client Patch 1.4.0 (2005-04-19)
-            // - Frost Shock - Now subject to diminishing returns in PvP. This is
-            //   considered a slowing effect.
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_3_1
-            // Frost Shock
-            if (IsFitToFamilyMask<CF_SHAMAN_FROST_SHOCK>())
-                return DIMINISHING_CONTROL_ROOT;
-#endif
-            break;
-        }
-        case SPELLFAMILY_MAGE:
-        {
-            // Ice Block
-            if (SpellVisual == 4325)
-                return DIMINISHING_NONE;
-            break;
-        }
-        case SPELLFAMILY_GENERIC:
-        {
-            // World of Warcraft Client Patch 1.9.0 (2006-01-03)
-            // - Pyroclasm - The stun effect's duration no longer diminishes or is
-            //   diminished by controlled stun abilities and spells(e.g.Cheap Shot,
-            //   Hammer of Justice, Charge, etc).
-            // - Impact - The stun effect's duration no longer diminishes or is
-            //   diminished by controlled stun abilities and spells(e.g.Cheap Shot,
-            //   Hammer of Justice, Charge etc.).
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_8_4
-            // Impact
-            if (Id == 12355)
-                return DIMINISHING_TRIGGER_STUN;
-            // Pyroclasm
-            if (Id == 18093)
-                return DIMINISHING_TRIGGER_STUN;
-#endif
-            // World of Warcraft Client Patch 1.8.0 (2005-10-11)
-            // - Gnomish Mind Control Cap - Is now subject to diminishing returns in
-            //   the Charm category.
-#if SUPPORTED_CLIENT_BUILD <= CLIENT_BUILD_1_7_1
-            // Gnomish Mind Control Cap
-            if (Id == 13181)
-                return DIMINISHING_NONE;
-#endif
-            break;
-        }
-
-        default:
-            break;
-    }
+    // Explicit diminishing groups: rows of spell_diminishing_rule, owned by the modules of the spells
+    DiminishingGroup explicitGroup;
+    if (sSpellMgr.GetExplicitDiminishingGroup(this, explicitGroup))
+        return explicitGroup;
 
     // No distinction between triggered and controlled CC before 1.9.
 #if SUPPORTED_CLIENT_BUILD <= CLIENT_BUILD_1_8_4
     triggered = false;
 #endif
-
-    // These spells are 'triggered' but must not have a proc type DR.
-    switch (Id)
-    {
-        // Charge Stun
-        case 7922:
-        // Intercept Stun
-        case 20253: // Rank 1
-        case 20614: // Rank 2
-        case 20615: // Rank 3
-            return DIMINISHING_CONTROL_STUN;
-    }
 
     // Get by mechanic
     uint32 mechanic = GetAllSpellMechanicMask();
@@ -649,12 +540,16 @@ float SpellEntry::CalculateCustomCoefficient(WorldObject const* caster, DamageEf
     if (!caster)
         return coeff;
 
+    // spell_fixed_coefficient
+    if (FixedDoneCoefficient >= 0.0f)
+        return donePart ? FixedDoneCoefficient : FixedTakenCoefficient;
+
     switch (SpellFamilyName)
     {
         case SPELLFAMILY_PALADIN:
         {
             // Seal of Righteousness
-            if (IsFitToFamilyMask(uint64(0x0000000008000000)) && SpellIconID == 25)
+            if (Extra & SPELL_EXTRA_COEFF_BY_WEAPON)
             {
                 coeff = 0.10f;
                 float speed = BASE_ATTACK_TIME;
@@ -671,11 +566,6 @@ float SpellEntry::CalculateCustomCoefficient(WorldObject const* caster, DamageEf
 
 
                 return coeff;
-            }
-            // Seal of Command
-            if (Id == 20424)
-            {
-                return donePart ? 0.20f : 0.29f;
             }
             break;
         }
@@ -834,24 +724,17 @@ bool SpellEntry::IsPositiveEffect(SpellEffectIndex effIndex, WorldObject const* 
     if (Custom & SPELL_CUSTOM_NEGATIVE)
         return false;
 
-    // Hellfire. Damages the caster, but is still positive !
-    // (Has same SpellFamilyFlags as Soul Fire oO)
-    if (IsFitToFamily<SPELLFAMILY_WARLOCK, CF_WARLOCK_HELLFIRE>() && SpellIconID == 937 && SpellVisual == 5423)
+    if (PositiveEffects & (1 << effIndex))
+        return true;
+    if (NegativeEffects & (1 << effIndex))
+        return false;
+
+    // damages its caster, but is still positive
+    if (Extra & SPELL_EXTRA_POSITIVE)
         return true;
 
     switch (Effect[effIndex])
     {
-        case SPELL_EFFECT_DUMMY:
-            // some explicitly required dummy effect sets
-            switch (Id)
-            {
-                case 10258:                                 // Awaken Vault Warder
-                case 18153:                                 // Kodo Kombobulator
-                    return true;
-                default:
-                    break;
-            }
-            break;
         // always positive effects (check before target checks that provided non-positive result in some case for positive effects)
         case SPELL_EFFECT_HEAL:
         case SPELL_EFFECT_LEARN_SPELL:
@@ -884,27 +767,6 @@ bool SpellEntry::IsPositiveEffect(SpellEffectIndex effIndex, WorldObject const* 
         {
             switch (EffectApplyAuraName[effIndex])
             {
-                case SPELL_AURA_DUMMY:
-                {
-                    // dummy aura can be positive or negative dependent from casted spell
-                    switch (Id)
-                    {
-                        case 13139:                         // net-o-matic special effect
-                        case 23445:                         // evil twin
-                            return false;
-                        // some spells have unclear target modes for selection, so just make effect positive
-                        case 27184:
-                        case 27190:
-                        case 27191:
-                        case 27201:
-                        case 27202:
-                        case 27203:
-                            return true;
-                        default:
-                            break;
-                    }
-                }
-                break;
                 case SPELL_AURA_MOD_DAMAGE_DONE:            // dependent from base point sign (negative -> negative)
                 case SPELL_AURA_MOD_RESISTANCE:
                 case SPELL_AURA_MOD_STAT:
@@ -958,13 +820,7 @@ bool SpellEntry::IsPositiveEffect(SpellEffectIndex effIndex, WorldObject const* 
                         return false;                       // but all single stun aura spells is negative
                     break;
                 case SPELL_AURA_MOD_PACIFY_SILENCE:
-                    if (Id == 24740)            // Wisp Costume
-                        return true;
-                    return false;
                 case SPELL_AURA_MOD_SILENCE:
-                    if (Id == 24732)            // Bat Costume
-                        return true;
-                    return false;
                 case SPELL_AURA_MOD_ROOT:
                 case SPELL_AURA_GHOST:
                 case SPELL_AURA_PERIODIC_LEECH:
@@ -985,14 +841,6 @@ bool SpellEntry::IsPositiveEffect(SpellEffectIndex effIndex, WorldObject const* 
                     // but not this if this first effect (don't found better check)
                     if (Attributes & SPELL_ATTR_AURA_IS_DEBUFF && effIndex == EFFECT_INDEX_0)
                         return false;
-                    break;
-                case SPELL_AURA_MOD_SCALE:
-                    // some spells negative
-                    switch (Id)
-                    {
-                        case 802:                           // Mutate Bug, wrongly negative by target modes
-                            return true;
-                    }
                     break;
                 case SPELL_AURA_MECHANIC_IMMUNITY:
                 {

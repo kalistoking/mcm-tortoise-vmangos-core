@@ -14,6 +14,11 @@ namespace mod_zone_silithus
     void RegisterOutdoorPvPSilithus();
 }
 
+namespace mod_zone_silithus
+{
+    void AddSC_spell_effects();
+}
+
 void Addmod_zone_silithusScripts()
 {
     // conf/mod-zone-silithus.conf: off, nothing is registered -- the world database's names find no script.
@@ -22,6 +27,7 @@ void Addmod_zone_silithusScripts()
         sLog.outString("[mod-zone-silithus] disabled by mod-zone-silithus.Enable -- no script registered");
         return;
     }
+    mod_zone_silithus::AddSC_spell_effects();
     mod_zone_silithus::AddSC_silithus();
     mod_zone_silithus::AddSC_silithyst();
     mod_zone_silithus::RegisterOutdoorPvPSilithus();

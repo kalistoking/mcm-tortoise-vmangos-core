@@ -1,0 +1,27 @@
+-- Script bindings of the spell effects this module took over from the core; every installation needs them.
+UPDATE `spell_template` SET `script_name` = 'spell_item_universal_remote' WHERE `script_name` = '' AND `entry` IN (8344);
+UPDATE `spell_template` SET `script_name` = 'spell_item_shrink_ray' WHERE `script_name` = '' AND `entry` IN (13006);
+UPDATE `spell_template` SET `script_name` = 'spell_item_mind_control_cap' WHERE `script_name` = '' AND `entry` IN (13180);
+UPDATE `spell_template` SET `script_name` = 'spell_item_six_demon_bag' WHERE `script_name` = '' AND `entry` IN (14537);
+UPDATE `spell_template` SET `script_name` = 'spell_item_destroy_rocket_boots' WHERE `script_name` = '' AND `entry` IN (8897);
+UPDATE `spell_template` SET `script_name` = 'spell_item_bending_shinbone' WHERE `script_name` = '' AND `entry` IN (8856);
+UPDATE `spell_template` SET `script_name` = 'spell_item_piccolo_dance' WHERE `script_name` = '' AND `entry` IN (17512);
+UPDATE `spell_template` SET `script_name` = 'spell_item_snowball_knockdown' WHERE `script_name` = '' AND `entry` IN (21343);
+UPDATE `spell_template` SET `script_name` = 'spell_item_hourglass_sand' WHERE `script_name` = '' AND `entry` IN (23645);
+UPDATE `spell_template` SET `script_name` = 'spell_item_gift_of_life' WHERE `script_name` = '' AND `entry` IN (23725);
+UPDATE `spell_template` SET `script_name` = 'spell_item_friendship_bracelet' WHERE `script_name` = '' AND `entry` IN (26899);
+UPDATE `spell_template` SET `script_name` = 'spell_item_cupid_dart' WHERE `script_name` = '' AND `entry` IN (27662);
+UPDATE `spell_template` SET `script_name` = 'spell_item_bag_of_candies' WHERE `script_name` = '' AND `entry` IN (26678);
+UPDATE `spell_template` SET `script_name` = 'spell_item_hallows_end_treat' WHERE `script_name` = '' AND `entry` IN (24930);
+UPDATE `spell_template` SET `script_name` = 'spell_item_mistletoe' WHERE `script_name` = '' AND `entry` IN (26004);
+UPDATE `spell_template` SET `script_name` = 'spell_item_heroes_tribute' WHERE `script_name` = '' AND `entry` IN (24194, 24195);
+UPDATE `spell_template` SET `script_name` = 'spell_item_ashbringer_call' WHERE `script_name` = '' AND `entry` IN (28414);
+UPDATE `spell_template` SET `script_name` = 'spell_item_unstable_power_remove_stack' WHERE `script_name` = '' AND `entry` IN (24660);
+UPDATE `spell_template` SET `script_name` = 'spell_item_persistent_shield_trigger' WHERE `script_name` = '' AND `entry` IN (13567);
+UPDATE `spell_template` SET `script_name` = 'spell_item_crystal_prison' WHERE `script_name` = '' AND `entry` IN (23019);
+UPDATE `spell_template` SET `script_name` = 'spell_item_symbol_of_life' WHERE `script_name` = '' AND `entry` IN (8593);
+UPDATE `spell_template` SET `script_name` = 'spell_item_polly_eats_ecac' WHERE `script_name` = '' AND `entry` IN (9976);
+UPDATE `spell_template` SET `script_name` = 'spell_item_explosive_sheep' WHERE `script_name` = '' AND `entry` IN (4050);
+UPDATE `spell_template` SET `script_name` = 'spell_item_winter_veil_minipet' WHERE `script_name` = '' AND `entry` IN (26532, 26541, 26469, 26528);
+UPDATE `spell_template` SET `script_name` = 'spell_item_dark_iron_mug' WHERE `script_name` = '' AND `entry` IN (14813);
+UPDATE `spell_template` SET `script_name` = 'spell_item_attract_jubjub' WHERE `script_name` = '' AND `entry` IN (23845);

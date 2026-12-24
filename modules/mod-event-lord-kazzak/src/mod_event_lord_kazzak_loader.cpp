@@ -9,6 +9,12 @@
 namespace mod_event_lord_kazzak
 {
     void AddSC_boss_lord_kazzak();
+    void AddSC_lord_kazzak_auras();
+}
+
+namespace mod_event_lord_kazzak
+{
+void AddSC_mod_event_lord_kazzak_apply_auras();
 }
 
 void Addmod_event_lord_kazzakScripts()
@@ -19,6 +25,9 @@ void Addmod_event_lord_kazzakScripts()
         sLog.outString("[mod-event-lord-kazzak] disabled by mod-event-lord-kazzak.Enable -- no script registered");
         return;
     }
+    mod_event_lord_kazzak::AddSC_mod_event_lord_kazzak_apply_auras();
+    // the rows cast the spell too, so this does not follow the C++ switch
+    mod_event_lord_kazzak::AddSC_lord_kazzak_auras();
     if (ModuleCppEnabled("mod-event-lord-kazzak"))
     {
         mod_event_lord_kazzak::AddSC_boss_lord_kazzak();

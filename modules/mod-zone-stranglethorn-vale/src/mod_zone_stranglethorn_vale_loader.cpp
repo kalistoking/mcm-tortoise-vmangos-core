@@ -11,6 +11,11 @@ namespace mod_zone_stranglethorn_vale
     void AddSC_stranglethorn_vale();
 }
 
+namespace mod_zone_stranglethorn_vale
+{
+    void AddSC_spell_effects();
+}
+
 void Addmod_zone_stranglethorn_valeScripts()
 {
     // conf/mod-zone-stranglethorn-vale.conf: off, nothing is registered -- the world database's names find no script.
@@ -19,6 +24,7 @@ void Addmod_zone_stranglethorn_valeScripts()
         sLog.outString("[mod-zone-stranglethorn-vale] disabled by mod-zone-stranglethorn-vale.Enable -- no script registered");
         return;
     }
+    mod_zone_stranglethorn_vale::AddSC_spell_effects();
     if (ModuleCppEnabled("mod-zone-stranglethorn-vale"))
     {
         mod_zone_stranglethorn_vale::AddSC_stranglethorn_vale();

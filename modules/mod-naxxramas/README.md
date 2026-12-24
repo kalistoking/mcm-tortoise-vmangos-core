@@ -60,15 +60,15 @@ first write-up the Tortoise rows line has taken most of them as rows (`sql/datab
 `spell_gluth_decimate` (the Decimate rows of `naxxramas_as_rows.sql`: `creature_ai_scripts` 1593212 and its
 generic script 5330100, and the chows' 1636012).
 
+A spell with a C++ script runs that script with the module off too, so the rows written for it (`aura_event_script`
+and the like) are not used.
+
 Still lost with the module off, from the C++ at `modules/mod-naxxramas/src/`:
 
 - `spell_heigan_mana_burn` (29310, `boss_heigan.cpp:514`): the C++ sets the spell's radius to 28 yd; no row names 29310,
   so Mana Burn keeps the radius `spell_template` gives it.
 - `spell_sapphiron_ice_block` (28535, `boss_sapphiron.cpp:812`): the C++ sets the respawn time of the Ice Block object
   it summons to 30 s; no row says it.
-- `spell_grobbulus_mutagen_explosion` (28206, `boss_grobbulus.cpp:69`): the C++ scales the damage by 1.5 when the
-  spell was triggered by another (the Mutating Injection's removal) and divides it by 1.5 otherwise; the Mutating
-  Injection rows cast 28206 but nothing scales it.
 - `spell_faerlina_poison_bolt_volley` (28796, `boss_faerlina.cpp`): the target cap was held back on purpose (a cap above 1
   is not inert with the module on, `20261020140000` says so); no row.
 - and the five of the next section.

@@ -81,7 +81,7 @@ void SpellModMgr::LoadSpellMods()
                               "Attributes, AttributesEx, AttributesEx2, AttributesEx3, AttributesEx4, "
                               "InterruptFlags, AuraInterruptFlags, ChannelInterruptFlags, Dispel, "
                               "Stances, StancesNot, SpellVisual, ManaCostPercentage, StartRecoveryCategory, StartRecoveryTime, MaxTargetLevel, MaxAffectedTargets, DmgClass, "
-                              "rangeIndex, RecoveryTime, CategoryRecoveryTime, procCharges, SpellFamilyName, SpellFamilyFlags, Mechanic, EquippedItemClass "
+                              "rangeIndex, RecoveryTime, CategoryRecoveryTime, procCharges, SpellFamilyName, SpellFamilyFlags, Mechanic, EquippedItemClass, speed "
                               "FROM spell_mod"));
     uint32 total_count = 0;
     if (!result)
@@ -183,6 +183,7 @@ void SpellModMgr::LoadSpellMods()
                 spell->SpellFamilyFlags = familyFlags;
             ModUInt32ValueIfExplicit(fields[35], spell->Mechanic);
             ModInt32ValueIfExplicit(fields[36], spell->EquippedItemClass);
+            ModFloatValueIfExplicit(fields[37], spell->speed);
 
             ++total_count;
         }
@@ -270,19 +271,4 @@ void SpellModMgr::LoadSpellMods()
         sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "");
         sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u spell effect modifications.", total_count);
     }
-
-    // Other modifications (no 'speed' field in spell_mod)
-
-    // Flare
-    if (SpellEntry* fuseeEcl = const_cast<SpellEntry*>(sSpellMgr.GetSpellEntry(1543)))
-        fuseeEcl->speed = 0.0f;
-
-    // Seal of Command Trigger minor delay (melee radius 5.0 / 10.0 * 1000 = 0.5sec delay)
-    if (SpellEntry* spellInfo = const_cast<SpellEntry*>(sSpellMgr.GetSpellEntry(20424)))
-        spellInfo->speed = 10.0f;
-
-    // Divine Favor EffectItemMask for Holy Light base spell
-    // (HACK) need to modify EffectItemType column in spell_effect_mod to support bigint flags
-    if (SpellEntry* pDivine = const_cast<SpellEntry*>(sSpellMgr.GetSpellEntry(20216)))
-        pDivine->EffectItemType[0] = 0x80202000;
 }

@@ -25,6 +25,11 @@ namespace mod_stratholme
     void AddSC_stratholme_aurius_phantoms();
 }
 
+namespace mod_stratholme
+{
+    void AddSC_spell_effects();
+}
+
 void Addmod_stratholmeScripts()
 {
     // conf/mod-stratholme.conf: off, nothing is registered -- the world database's names find no script.
@@ -33,6 +38,7 @@ void Addmod_stratholmeScripts()
         sLog.outString("[mod-stratholme] disabled by mod-stratholme.Enable -- no script registered");
         return;
     }
+    mod_stratholme::AddSC_spell_effects();
     if (ModuleCppEnabled("mod-stratholme"))
     {
         mod_stratholme::AddSC_boss_atiesh();

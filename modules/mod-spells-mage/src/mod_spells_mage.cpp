@@ -435,7 +435,7 @@ struct spell_mage_resonance_cascade : public AuraScript
 
         procData.lastProc = sWorld.GetGameTime();
         ++procData.count;
-        owner->CastCustomSpell(victim, procSpell, &duplicatedDamage, nullptr, nullptr, true);
+        owner->CastCustomSpell(victim, procSpell, duplicatedDamage, {}, {}, true);
         return SPELL_AURA_PROC_OK;
     }
 };
@@ -1005,6 +1005,16 @@ struct spell_mage_magic_attunement : public AuraScript
 } // namespace mod_spells_mage
 
 // Tortoise spell_mage.cpp:934 (AddSC_mage_spell_scripts)
+namespace mod_spells_mage
+{
+void AddSC_mod_spells_mage_dummy_auras();
+}
+
+namespace mod_spells_mage
+{
+void AddSC_mod_spells_mage_formula_seams();
+}
+
 void Addmod_spells_mageScripts()
 {
     using namespace mod_spells_mage;
@@ -1014,6 +1024,7 @@ void Addmod_spells_mageScripts()
         sLog.outString("[mod-spells-mage] disabled by mod-spells-mage.Enable -- no script registered");
         return;
     }
+    mod_spells_mage::AddSC_mod_spells_mage_dummy_auras();
     RegisterSpellScript("spell_mage_arcane_missiles", &GetSpellScript<spell_mage_arcane_missiles>);
     RegisterSpellScript("spell_mage_cold_snap", &GetSpellScript<spell_mage_cold_snap>);
     RegisterAuraScript("spell_mage_magic_absorption", &GetAuraScript<spell_mage_magic_absorption>);
@@ -1038,4 +1049,5 @@ void Addmod_spells_mageScripts()
     RegisterAuraScript("spell_mage_amplify_dampen_magic_aura", &GetAuraScript<spell_mage_amplify_dampen_magic_aura>);
     RegisterAuraScript("spell_mage_magic_attunement", &GetAuraScript<spell_mage_magic_attunement>);
     sLog.outString("[mod-spells-mage] Tortoise mage spell scripts registered from the module");
+    mod_spells_mage::AddSC_mod_spells_mage_formula_seams();
 }

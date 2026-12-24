@@ -1750,7 +1750,7 @@ class Player final: public Unit
         uint32 GetCachedZoneId() const { return m_zoneUpdateId; }
         uint32 GetCachedAreaId() const { return m_areaUpdateId; }
         // Gurubashi Arena (Tortoise): the battle ring 2177, with checkOutsideArea also the arena 1741
-        bool InGurubashiArena(bool checkOutsideArea) const { return GetAreaId() == 2177 || (checkOutsideArea && GetAreaId() == 1741); }
+        bool InGurubashiArena(bool checkOutsideArea) const;    // duel_arena_area (ObjectMgr.cpp)
 
         GridReference<Player>& GetGridRef() { return m_gridRef; }
         MapReference &GetMapRef() { return m_mapRef; }

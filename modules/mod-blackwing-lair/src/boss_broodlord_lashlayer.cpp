@@ -198,8 +198,12 @@ struct boss_broodlordAI : public ScriptedAI
 
         DoMeleeAttackIfReady();
 
-        if (EnterEvadeIfOutOfCombatArea(uiDiff))
+        // leash: not down the stairs
+        if (IsEvadeCheckDue(uiDiff) && m_creature->GetPositionZ() <= 448.60f)
+        {
+            EnterEvadeMode();
             DoScriptText(SAY_LEASH, m_creature);
+        }
     }
 };
 

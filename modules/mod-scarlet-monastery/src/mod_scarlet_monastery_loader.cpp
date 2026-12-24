@@ -20,6 +20,11 @@ namespace mod_scarlet_monastery
     void AddSC_instance_scarlet_monastery();
 }
 
+namespace mod_scarlet_monastery
+{
+    void AddSC_spell_effects();
+}
+
 void Addmod_scarlet_monasteryScripts()
 {
     // conf/mod-scarlet-monastery.conf: off, nothing is registered -- the world database's names find no script.
@@ -28,6 +33,7 @@ void Addmod_scarlet_monasteryScripts()
         sLog.outString("[mod-scarlet-monastery] disabled by mod-scarlet-monastery.Enable -- no script registered");
         return;
     }
+    mod_scarlet_monastery::AddSC_spell_effects();
     if (ModuleCppEnabled("mod-scarlet-monastery"))
     {
         mod_scarlet_monastery::AddSC_boss_arcanist_doan();

@@ -11,6 +11,11 @@ namespace mod_shadowfang_keep
     void AddSC_instance_shadowfang_keep();
 }
 
+namespace mod_shadowfang_keep
+{
+    void AddSC_spell_effects();
+}
+
 void Addmod_shadowfang_keepScripts()
 {
     // conf/mod-shadowfang-keep.conf: off, nothing is registered -- the world database's names find no script.
@@ -19,6 +24,7 @@ void Addmod_shadowfang_keepScripts()
         sLog.outString("[mod-shadowfang-keep] disabled by mod-shadowfang-keep.Enable -- no script registered");
         return;
     }
+    mod_shadowfang_keep::AddSC_spell_effects();
     if (ModuleCppEnabled("mod-shadowfang-keep"))
     {
         mod_shadowfang_keep::AddSC_instance_shadowfang_keep();

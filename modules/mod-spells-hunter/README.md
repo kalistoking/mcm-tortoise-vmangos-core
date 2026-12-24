@@ -12,7 +12,6 @@ instead of `GetSpellCooldownMap` / `RemoveSpellCooldown(spellId, bool)` (refocus
 
 | script name | spell ids | Tortoise file:line | status |
 |---|---|---|---|
-| `spell_hunter_wyvern_sting` | 26180 | spell_hunter.cpp:187 | replaced stock |
 | `spell_hunter_refocus` | 24531 | spell_hunter.cpp:195 | replaced stock |
 | `spell_hunter_readiness` | 23989 | spell_hunter.cpp:216 | replaced stock |
 | `spell_hunter_counterattack` | 19306,20909,20910 | spell_hunter.cpp:243 | replaced stock |
@@ -38,6 +37,6 @@ instead of `GetSpellCooldownMap` / `RemoveSpellCooldown(spellId, bool)` (refocus
 | `spell_hunter_frost_trap_aura` | 13810 | spell_hunter.cpp:1024 | replaced stock |
 | `spell_hunter_eyes_of_the_beast` | 1002 | spell_hunter.cpp:1040 | ported |
 
-25 of 25 ported (6 of them replace a script of the same name that the core registers itself in
-`src/scripts/spells/spell_hunter.cpp`: wyvern_sting, readiness, refocus, mongoose_bite, counterattack,
+24 of 24 ported (5 of them replace a script of the same name that the core registers itself in
+`src/scripts/spells/spell_hunter.cpp`: readiness, refocus, mongoose_bite, counterattack,
 frost_trap_aura). None blocked.

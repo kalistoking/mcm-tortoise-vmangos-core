@@ -24,6 +24,7 @@ UPDATE `spell_template` SET `script_name` = 'spell_shaman_rockbiter_proc' WHERE 
 UPDATE `spell_template` SET `script_name` = 'spell_shaman_stoneskin' WHERE `script_name` = '' AND `entry` IN (8072, 8156, 8157, 10403, 10404, 10405);
 UPDATE `spell_template` SET `script_name` = 'spell_shaman_stormhowl_trigger_elemental_shield' WHERE `script_name` = '' AND `entry` IN (52680);
 UPDATE `spell_template` SET `script_name` = 'spell_shaman_stormstrike' WHERE `script_name` = '' AND `entry` IN (52412);
+UPDATE `spell_template` SET `script_name` = 'spell_shaman_stormstrike_windfury' WHERE `script_name` = '' AND `entry` IN (17364, 45521);
 UPDATE `spell_template` SET `script_name` = 'spell_shaman_thundercall' WHERE `script_name` = '' AND `entry` IN (52872);
 UPDATE `spell_template` SET `script_name` = 'spell_shaman_thunderhead' WHERE `script_name` = '' AND `entry` IN (45508);
 UPDATE `spell_template` SET `script_name` = 'spell_shaman_tidal_surge' WHERE `script_name` = '' AND `entry` IN (51491, 51492);

@@ -40,6 +40,8 @@ NO_DB=0
 NO_START=0
 NO_GATES=0
 FORCE_DB=0
+UPDATE_DB=0
+DISABLED_MODULES=()
 
 die() {
     if [[ -n "$CURRENT_STEP_NAME" ]]; then
@@ -459,10 +461,16 @@ Options:
   --no-gates          Skip the self-check gates (the install is then unchecked).
   --force-db          Allow dropping/rebuilding all four target databases when
                       any existing target database is non-empty.
+  --update-db         Upgrade an existing install in place: back up the databases
+                      (backup.enabled), apply pending database updates and core
+                      migrations, then the SQL of the modules again. Keeps
+                      accounts, characters, realmlist, existing module configs
+                      and module_state.py switches. Stop the servers first. Not
+                      with --force-db or --no-db.
   -h, --help          Show this help.
 
 Windows-style switch names (-CheckOnly, -NoExtract, -NoBuild, -NoDb, -NoStart,
--NoGates, -ForceDb) are also accepted.
+-NoGates, -ForceDb, -UpdateDb) are also accepted.
 USAGE
 }
 
@@ -508,6 +516,10 @@ while [[ $# -gt 0 ]]; do
             FORCE_DB=1
             shift
             ;;
+        -UpdateDb|--update-db|-updatedb)
+            UPDATE_DB=1
+            shift
+            ;;
         -h|--help)
             usage
             exit 0
@@ -517,6 +529,9 @@ while [[ $# -gt 0 ]]; do
             ;;
     esac
 done
+if [[ "$UPDATE_DB" == "1" && ( "$FORCE_DB" == "1" || "$NO_DB" == "1" ) ]]; then
+    die "--update-db cannot be used with --force-db or --no-db."
+fi
 
 # --- Config loading (one embedded python3 helper) ------------------------------
 
@@ -1181,7 +1196,7 @@ discover_modules() {
 
 # Spells have no database rows: the rows selection builds their modules too, or the core's own spell scripts would run.
 ROWS_SPELL_MODULES=("mod-spells-druid" "mod-spells-hunter" "mod-spells-item" "mod-spells-mage" "mod-spells-paladin" "mod-spells-priest" "mod-spells-rogue" "mod-spells-shaman" "mod-spells-special" "mod-spells-warlock" "mod-spells-warrior")
-# Game systems are no dungeon or zone content and have no rows form: rows builds their modules as well.
+# Spells and game systems are C++ in every mode: the rows and mcm selections build their modules as well.
 ROWS_SYSTEM_MODULES=("mod-arena" "mod-bg-common" "mod-bg-queue" "mod-cartographer" "mod-challenge-modes" "mod-chat-channels" "mod-collection-mount" "mod-collection-pet" "mod-collection-toy" "mod-custom-character-skins" "mod-custom-merchant" "mod-daily-quest-timer" "mod-dynamic-visibility" "mod-generic-spell-ai" "mod-guards" "mod-gm-ticket-template" "mod-hardcore" "mod-honor-rules" "mod-miscellaneous" "mod-object-scaling" "mod-phase-quest" "mod-player-state" "mod-quest-cast-objective" "mod-shell-coin" "mod-shop" "mod-skill-race-class-mod" "mod-spell-tw-tables" "mod-sunnyglade" "mod-threat-meter" "mod-titles" "mod-transmog" "mod-waypoint-straight-path" "mod-xp-rules")
 
 # all, cpp and both build the same thing, every C++ module; only mcm and rows differ.
@@ -1257,6 +1272,11 @@ resolve_module_selection() {
             SELECTED_MODULES+=("${CONTENT_MODULES[@]}")
             if [[ "$CFG_SELECTION" == "rows" ]]; then CPP_OFF_MODULES=("${CONTENT_MODULES[@]}"); fi
         fi
+        if [[ "$CFG_SELECTION" == "mcm" ]]; then
+            for name in "${ROWS_SPELL_MODULES[@]}" "${ROWS_SYSTEM_MODULES[@]}"; do
+                if in_list "$name" ${DISCOVERED_MODULES[@]+"${DISCOVERED_MODULES[@]}"}; then SELECTED_MODULES+=("$name"); fi
+            done
+        fi
         # rows loads every module all loads, so one build serves a rows and a cpp install (--no-build): mangosd does
         # not start without the config of every module it was built with.
         if [[ "$CFG_SELECTION" == "rows" ]]; then
@@ -1310,7 +1330,7 @@ derive_cmake_flags() {
             ;;
         mcm)
             CMAKE_FLAGS+=("-DMODULES=disabled")
-            for name in ${CONTENT_MODULES[@]+"${CONTENT_MODULES[@]}"}; do
+            for name in ${SELECTED_MODULES[@]+"${SELECTED_MODULES[@]}"}; do
                 module_cache_var "$name"
                 CMAKE_FLAGS+=("-D$MODULE_VAR=dynamic")
             done
@@ -1412,6 +1432,8 @@ print_install_plan() {
     fi
     if [[ "$NO_DB" == "1" ]]; then
         lines+=("databases: skipped (-NoDb)")
+    elif [[ "$UPDATE_DB" == "1" ]]; then
+        lines+=("databases: update in place of $(join_by ', ' "${DB_NAMES[@]}") (--update-db): backup, pending database updates, core migrations, module SQL again")
     else
         if [[ "$CFG_BACKUP_ENABLED" == "1" ]]; then
             lines+=("databases: backup of those that exist of $(join_by ', ' "${DB_NAMES[@]}") into $CFG_BACKUP_DIR")
@@ -2528,9 +2550,13 @@ invoke_unbuilt_script_names() {
     step_header "05a: Clearing script names of modules that are not built"
     local sql_file built
     sql_file="$(mktemp)"
-    built="$(IFS=,; echo "${SELECTED_MODULES[*]-}")"
+    local name on=() gone=(${OFF_MODULES[@]+"${OFF_MODULES[@]}"} ${DISABLED_MODULES[@]+"${DISABLED_MODULES[@]}"})
+    for name in ${SELECTED_MODULES[@]+"${SELECTED_MODULES[@]}"}; do
+        is_disabled "$name" || on+=("$name")
+    done
+    built="$(IFS=,; echo "${on[*]-}")"
     local off=""
-    if (( ${#OFF_MODULES[@]} > 0 )); then off="$(IFS=,; echo "${OFF_MODULES[*]}")"; fi
+    if (( ${#gone[@]} > 0 )); then off="$(IFS=,; echo "${gone[*]}")"; fi
     local cpp_off=""
     if (( ${#CPP_OFF_MODULES[@]} > 0 )); then cpp_off="$(IFS=,; echo "${CPP_OFF_MODULES[*]}")"; fi
     "$PYTHON_BIN" "$SCRIPT_DIR/unbuilt_script_names.py" --core-dir "$CFG_SOURCE_DIR" --built "$built" --off "$off" --cpp-off "$cpp_off" --out "$sql_file" || { rm -f "$sql_file"; die "unbuilt_script_names.py failed"; }
@@ -2561,6 +2587,7 @@ invoke_module_sql() {
     note "Applying module SQL of ${#modules[@]} selected module(s)"
     local world_files=() other_files=() module_name kind kind_dir file sql_root
     for module_name in ${modules[@]+"${modules[@]}"}; do
+        if is_disabled "$module_name"; then continue; fi
         sql_root="$CFG_SOURCE_DIR/modules/$module_name/data/sql"
         [[ -d "$sql_root" ]] || continue
         for kind in world character characters auth; do
@@ -2620,6 +2647,12 @@ invoke_bots_sql() {
     # any other failure stops the install.
     if [[ "$CFG_BOTS" == "off" ]]; then
         step_skipped "11: Importing bot module SQL data" "bots is off"
+        return 0
+    fi
+    # The bots' data SQL is applied once, to a new install: what has run is recorded nowhere and many files fail or
+    # undo later ones when they run again.
+    if [[ "$UPDATE_DB" == "1" ]]; then
+        step_skipped "11: Importing bot module SQL data" "--update-db: apply new files of the bots' data/sql by hand"
         return 0
     fi
     step_header "11: Importing bot module SQL data"
@@ -2870,6 +2903,68 @@ PYBOOT
     fi
 }
 
+is_disabled() {
+    (( ${#DISABLED_MODULES[@]} > 0 )) && in_list "$1" "${DISABLED_MODULES[@]}"
+}
+
+# --update-db: all four databases must hold tables. What the install has switched since (module_state.py, the module
+# configs) overrides the config's selection, so that the module SQL is the one of the modules as they run now.
+init_database_update() {
+    local db
+    for db in "$DB_WORLD" "$DB_CHARACTERS" "$DB_LOGON" "$DB_LOGS"; do
+        if ! db_exists "$db" || [[ "$(table_count "$db")" == "0" ]]; then
+            die "--update-db updates an existing install: database $db is missing or empty. Run without --update-db to install."
+        fi
+    done
+    local conf_dir="$CFG_SERVER_DIR/etc/modules"
+    [[ -d "$conf_dir" ]] || die "--update-db reads the module states of the install, and $conf_dir does not exist. Set server_dir to the installed server."
+    local states
+    states="$(MYSQL_PWD="$CFG_DB_PASSWORD" "$PYTHON_BIN" "$SCRIPT_DIR/module_state.py" --print-states --core-dir "$CFG_SOURCE_DIR" \
+        --conf-dir "$conf_dir" --world "$DB_WORLD" --host "$CFG_DB_HOST" --port "$CFG_DB_PORT" --user "$CFG_DB_USER" --mysql "$MYSQL_BIN")" \
+        || die "module_state.py --print-states failed"
+    local module state was name kept=()
+    while read -r module state; do
+        state="${state%$'\r'}"
+        [[ -n "$module" ]] || continue
+        if (( ${#SELECTED_MODULES[@]} == 0 )) || ! in_list "$module" "${SELECTED_MODULES[@]}"; then continue; fi
+        was="on"
+        if (( ${#CPP_OFF_MODULES[@]} > 0 )) && in_list "$module" "${CPP_OFF_MODULES[@]}"; then was="rows"; fi
+        [[ "$state" != "$was" ]] || continue
+        sub "$module stays $state (the config gives $was)"
+        kept=()
+        for name in ${CPP_OFF_MODULES[@]+"${CPP_OFF_MODULES[@]}"}; do
+            [[ "$name" == "$module" ]] || kept+=("$name")
+        done
+        CPP_OFF_MODULES=(${kept[@]+"${kept[@]}"})
+        if [[ "$state" == "rows" ]]; then CPP_OFF_MODULES+=("$module"); fi
+        if [[ "$state" == "disabled" ]]; then DISABLED_MODULES+=("$module"); fi
+    done <<<"$states"
+}
+
+backup_databases() {
+    local stamp out db
+    stamp="$(date +%Y%m%d-%H%M%S)"
+    backup_sub="$CFG_BACKUP_DIR/$stamp"
+    if ! mkdir -p "$backup_sub"; then
+        die "Failed to create backup directory: $backup_sub"
+    fi
+    for db in "$@"; do
+        out="$backup_sub/$db.sql"
+        note "Backing up database $db to $out"
+        if ! MYSQL_PWD="$CFG_DB_PASSWORD" "$MYSQLDUMP_BIN" \
+            --host="$CFG_DB_HOST" \
+            --port="$CFG_DB_PORT" \
+            --user="$CFG_DB_USER" \
+            --single-transaction \
+            --routines \
+            --events \
+            --databases "$db" \
+            --result-file="$out"; then
+            die "Backup failed for database $db (requested backup dir: $backup_sub)"
+        fi
+    done
+}
+
 # Step 04 of the original: what is cleaned before anything is generated. Here: a stale bots symlink, then the guard on the
 # target databases (a database that holds tables is refused without --force-db, before any long step), the backup and
 # the drop. Running servers are not stopped (the original kills mangosd/realmd): a busy port refuses the start instead.
@@ -2892,6 +2987,17 @@ environment_cleanup() {
         fi
     done
 
+    if [[ "$UPDATE_DB" == "1" ]]; then
+        init_database_update
+        local backup_sub=""
+        if [[ "$CFG_BACKUP_ENABLED" == "1" ]]; then
+            backup_databases "${existing[@]}"
+        else
+            note "backup.enabled is false; the databases are not backed up before the update."
+        fi
+        return 0
+    fi
+
     # Guard: any target database that holds at least one table is protected (a hand-made or
     # half-imported database has no migrations table), same rule as Install-Testlab.ps1.
     local has_tables=0 tables_db=""
@@ -2910,27 +3016,7 @@ environment_cleanup() {
     local backup_sub=""
     # backed up only when the drop below will happen (a refused run writes nothing)
     if [[ ${#existing[@]} -gt 0 && "$FORCE_DB" == "1" && "$CFG_BACKUP_ENABLED" == "1" ]]; then
-        local stamp out
-        stamp="$(date +%Y%m%d-%H%M%S)"
-        backup_sub="$CFG_BACKUP_DIR/$stamp"
-        if ! mkdir -p "$backup_sub"; then
-            die "Failed to create backup directory: $backup_sub"
-        fi
-        for db in "${existing[@]}"; do
-            out="$backup_sub/$db.sql"
-            note "Backing up database $db to $out"
-            if ! MYSQL_PWD="$CFG_DB_PASSWORD" "$MYSQLDUMP_BIN" \
-                --host="$CFG_DB_HOST" \
-                --port="$CFG_DB_PORT" \
-                --user="$CFG_DB_USER" \
-                --single-transaction \
-                --routines \
-                --events \
-                --databases "$db" \
-                --result-file="$out"; then
-                die "Backup failed for database $db (requested backup dir: $backup_sub)"
-            fi
-        done
+        backup_databases "${existing[@]}"
     elif [[ ${#existing[@]} -gt 0 && "$FORCE_DB" == "1" ]]; then
         note "Existing target databases found; backup.enabled is false, no backup will be created."
     fi
@@ -2979,12 +3065,15 @@ prep_database() {
     ok "Database setup verified (migrations table present in $DB_WORLD)"
     sync_core_migrations
 
-    case "$CFG_WORLD_SOURCE" in
-        repo) invoke_world_repo ;;
-        dump) invoke_world_dump ;;
-        stock) invoke_world_stock ;;
-    esac
-    sync_core_migrations
+    # --update-db keeps the world's content: the database updates above carry what changed in it.
+    if [[ "$UPDATE_DB" != "1" ]]; then
+        case "$CFG_WORLD_SOURCE" in
+            repo) invoke_world_repo ;;
+            dump) invoke_world_dump ;;
+            stock) invoke_world_stock ;;
+        esac
+        sync_core_migrations
+    fi
     invoke_unbuilt_script_names
     invoke_module_sql
     invoke_dangling_battlemasters
@@ -3047,6 +3136,21 @@ stage_module() {
     note "Staged module $(basename "$lib") into bin/modules/"
 }
 
+# A config this run writes again may hold hand edits: keep the file as it was, under a name no earlier run has used.
+backup_config() {
+    local path="$1"
+    [[ -f "$path" ]] || return 0
+    local stamp backup n=1
+    stamp="$(date +%Y%m%d-%H%M%S)"
+    backup="$path.$stamp.bak"
+    while [[ -e "$backup" ]]; do
+        n=$((n + 1))
+        backup="$path.$stamp-$n.bak"
+    done
+    cp -p "$path" "$backup" || die "Failed to back up $path to $backup"
+    note "Backed up config before rewriting it: $path -> $backup"
+}
+
 stage_module_configs() {
     local label="$1"
     local module_root="$2"
@@ -3064,6 +3168,11 @@ stage_module_configs() {
         fi
         base="$(basename "$dist")"
         dest="$CFG_SERVER_DIR/etc/modules/${base%.dist}"
+        if [[ "$UPDATE_DB" == "1" && -f "$dest" ]]; then
+            note "Kept $label module config: etc/modules/${base%.dist} (--update-db)"
+            continue
+        fi
+        backup_config "$dest"
         if ! cp -f "$dist" "$dest"; then
             die "Failed to stage module config from $dist"
         fi
@@ -3502,7 +3611,9 @@ layout_server() {
         die "realmd config template not found: $realmd_template"
     fi
 
+    backup_config "$CFG_SERVER_DIR/etc/mangosd.conf"
     render_conf "world" "$mangosd_template" "$CFG_SERVER_DIR/etc/mangosd.conf"
+    backup_config "$CFG_SERVER_DIR/etc/realmd.conf"
     render_conf "realm" "$realmd_template" "$CFG_SERVER_DIR/etc/realmd.conf"
     ok "Rendered etc/mangosd.conf and etc/realmd.conf"
 
@@ -3515,6 +3626,10 @@ layout_server() {
 apply_logon_rows() {
     if [[ "$NO_DB" == "1" ]]; then
         step_skipped "13: Configuring local realmlist DB options..." "--no-db"
+        return 0
+    fi
+    if [[ "$UPDATE_DB" == "1" ]]; then
+        step_skipped "13: Configuring local realmlist DB options..." "--update-db"
         return 0
     fi
     step_header "13: Configuring local realmlist DB options..."
@@ -3564,6 +3679,10 @@ PYROWS
 }
 
 create_first_account() {
+    if [[ "$UPDATE_DB" == "1" ]]; then
+        step_skipped "13c: First Account" "--update-db"
+        return 0
+    fi
     if [[ "$NO_DB" == "1" ]]; then
         step_skipped "13c: First Account" "--no-db"
         ACCOUNT_STATUS="skipped (--no-db)"

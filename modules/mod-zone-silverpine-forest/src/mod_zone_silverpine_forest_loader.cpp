@@ -11,6 +11,11 @@ namespace mod_zone_silverpine_forest
     void AddSC_silverpine_forest();
 }
 
+namespace mod_zone_silverpine_forest
+{
+    void AddSC_spell_effects();
+}
+
 void Addmod_zone_silverpine_forestScripts()
 {
     // conf/mod-zone-silverpine-forest.conf: off, nothing is registered -- the world database's names find no script.
@@ -19,6 +24,7 @@ void Addmod_zone_silverpine_forestScripts()
         sLog.outString("[mod-zone-silverpine-forest] disabled by mod-zone-silverpine-forest.Enable -- no script registered");
         return;
     }
+    mod_zone_silverpine_forest::AddSC_spell_effects();
     if (ModuleCppEnabled("mod-zone-silverpine-forest"))
     {
         mod_zone_silverpine_forest::AddSC_silverpine_forest();

@@ -1038,6 +1038,72 @@ enum SpellAttributesCustom
     SPELL_CUSTOM_BONUS_COEFF_USES_AP        = 0x800000,  // Uses attack power instead of spell power for effectBonusCoefficient
     SPELL_CUSTOM_CLOSEST_TARGETS_FIRST      = 0x1000000, // With MaxAffectedTargets on an area around the caster: the targets closest to the caster are kept (not random ones)
     SPELL_CUSTOM_MANA_USERS_ONLY            = 0x2000000, // Only units that use mana (and have at least 1% of it) are targets
+    SPELL_CUSTOM_APPLY_WITH_FULL_STACK      = 0x4000000, // Aura starts with its maximum stack
+    SPELL_CUSTOM_PERIODIC_TICKS_AT_ONCE     = 0x8000000, // Periodic aura does not wait one period for its first tick
+    SPELL_CUSTOM_KEEP_HEALTH_PERCENT        = 0x10000000, // A max health change keeps the health percentage
+    SPELL_CUSTOM_HEARTBEAT_RESIST           = 0x20000000, // Gets resist heartbeats without the attribute
+    SPELL_CUSTOM_AREA_REACHES_ENSLAVED_DEMON= 0x40000000, // Owner area aura also reaches the caster's enslaved demon
+    SPELL_CUSTOM_REMOVED_BY_CONTROL         = 0x80000000, // Aura is removed when its owner is possessed or charmed
+};
+
+// What the spell's data does not say: rows of spell_extra_flag and spell_trait, owned by the modules of the spells
+enum SpellExtraFlags
+{
+    SPELL_EXTRA_BINARY                      = 0x001,     // a magic spell resisted as a whole
+    SPELL_EXTRA_DELAYABLE_EFFECTS           = 0x002,     // effects are applied with the spell batch
+    SPELL_EXTRA_ELEMENTAL_SHIELD            = 0x004,     // exclusive with the other elemental shields
+    SPELL_EXTRA_DEATH_ONLY                  = 0x008,     // for the dead only
+    SPELL_EXTRA_CAT_FORM_PASSIVE            = 0x010,     // a passive of the cat form without a Stances bit
+    SPELL_EXTRA_ASPECT                      = 0x020,     // exclusive with the hunter aspects
+    SPELL_EXTRA_NOT_ASPECT                  = 0x040,     // carries the hunter aspect icon without being one
+    SPELL_EXTRA_AREA_HITS_ONCE              = 0x080,     // the persistent area loses its radius after the first update
+    SPELL_EXTRA_FLARE_VISUAL                = 0x100,     // the persistent area is shown as a flare, doubled
+    SPELL_EXTRA_DUEL_SURRENDER              = 0x200,     // the loser of a duel casts it on himself
+    SPELL_EXTRA_PET_AUTOCAST_COMBAT         = 0x10000,   // a pet casts it on its own only while fighting
+    SPELL_EXTRA_PET_AUTOCAST_ANYTIME        = 0x20000,   // ... also out of combat, however long its cooldown is
+    SPELL_EXTRA_ENDS_WITH_CASTER            = 0x40000,   // on another unit it ends when the caster dies
+    SPELL_EXTRA_JUDGEMENT                   = 0x80000,   // exclusive with the other judgements
+    SPELL_EXTRA_WELL_FED                    = 0x100000,  // a priest-family food buff
+    SPELL_EXTRA_WARLOCK_ARMOR               = 0x200000,  // exclusive with the other warlock armours
+    SPELL_EXTRA_COEFF_BY_WEAPON             = 0x400000,  // its damage coefficient follows the main hand
+    SPELL_EXTRA_ANY_ITEM_CLASS_ON_CLOAK     = 0x800000,  // an enchant that goes on a cloak although its data asks another item class
+    SPELL_EXTRA_TRAINER_CAST_BY_PLAYER      = 0x1000000, // learnt from a trainer, the player casts it himself
+    SPELL_EXTRA_POSITIVE                    = 0x2000000, // positive although it damages its caster
+    SPELL_EXTRA_NOT_IN_AURA_TOTALS          = 0x4000000, // its auras are left out of the summed aura modifiers
+    SPELL_EXTRA_HEAL_STACKS_CASTERS         = 0x8000000, // the same periodic heal of several casters stays
+    SPELL_EXTRA_ONE_ACROSS_CASTERS          = 0x10000000,// one of the same spell on a target, whoever cast it
+    SPELL_EXTRA_NO_TAKEN_BONUS              = 0x20000000,// the target's damage taken bonuses are not applied again
+};
+
+// What the engine does differently for single spells: spell_extra_flag.traits
+enum SpellTraits : uint32
+{
+    SPELL_TRAIT_CAN_TRIGGER_PROCS           = 0x00000001,   // triggers procs although cast by an aura
+    SPELL_TRAIT_NO_RANGED_PROC_FLAGS        = 0x00000002,   // a ranged ability that raises no proc flags
+    SPELL_TRAIT_PROCS_AS_AOE                = 0x00000004,   // counted as an area spell by the proc system
+    SPELL_TRAIT_PROC_SPELL_IN_BASEPOINTS    = 0x00000008,   // heal procs see the spell named by the base points of effect 1
+    SPELL_TRAIT_MELEE_PROCS                 = 0x00000010,   // its damage raises melee procs
+    SPELL_TRAIT_HITS_UNSEEN                 = 0x00000020,   // acts hostile on a target the caster does not see
+    SPELL_TRAIT_START_AS_TRIGGERED          = 0x00000040,   // SMSG_SPELL_START carries the triggered cast flag
+    SPELL_TRAIT_NO_AMMO                     = 0x00000080,   // takes no ammunition
+    SPELL_TRAIT_MAY_HELP_DUELIST            = 0x00000100,   // may help a player who is in a duel
+    SPELL_TRAIT_REFUSED_ON_PENDING_DUEL     = 0x00000200,   // refused on a player with a duel not yet started
+    SPELL_TRAIT_BATTLEGROUND_PORTAL         = 0x00000400,   // a mage portal that may be opened in a battleground
+    SPELL_TRAIT_SUMMON_SELF                 = 0x00000800,   // a player summon that may target the caster
+    SPELL_TRAIT_AUTOCAST_WHEN_ATTACKED      = 0x00001000,   // pet autocast only on a target that is being attacked
+    SPELL_TRAIT_ANY_CREATURE_TYPE           = 0x00002000,   // ignores the target's creature type
+    SPELL_TRAIT_CREATURES_ONLY              = 0x00004000,   // any creature type, never a player or a player's unit
+    SPELL_TRAIT_NEVER_HITS_PLAYERS          = 0x00008000,   // a positive spell that leaves players out
+    SPELL_TRAIT_CONE_BEHIND                 = 0x00010000,   // the cone is behind the caster
+    SPELL_TRAIT_CONE_NARROW                 = 0x00020000,   // a 15 degree cone
+    SPELL_TRAIT_KEEPS_STEALTH               = 0x00040000,   // casting it does not break stealth
+    SPELL_TRAIT_NOT_ON_PVP_BY_UNFLAGGED     = 0x00080000,   // the area leaves out PvP players if the caster is not flagged
+    SPELL_TRAIT_RANGED_HIT_AURA             = 0x00100000,   // hit chance aura that white melee swings do not count
+    SPELL_TRAIT_ROLLS_HIT                   = 0x00200000,   // an Execute spell that can miss
+    SPELL_TRAIT_MAGNET_REDIRECTABLE         = 0x00400000,   // a spell magnet takes it although it is not magic
+    SPELL_TRAIT_TARGETS_EDIBLE_CORPSE       = 0x00800000,   // finds an edible corpse around the caster as its target
+    SPELL_TRAIT_CLEAR_COOLDOWN_ON_FAIL      = 0x01000000,   // the client is told to clear the cooldown of a failed cast
+    SPELL_TRAIT_PASSES_CREATURE_TYPE        = 0x02000000,   // an aura: its owner passes every creature type check
 };
 
 // Custom flags assigned by the core based on spell template data

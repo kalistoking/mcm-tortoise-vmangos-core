@@ -111,7 +111,8 @@ struct ScriptedAI : BasicAI
 
     void SetEquipmentSlots(bool bLoadDefault, int32 uiMainHand = EQUIP_NO_CHANGE, int32 uiOffHand = EQUIP_NO_CHANGE, int32 uiRanged = EQUIP_NO_CHANGE);
 
-    bool EnterEvadeIfOutOfCombatArea(uint32 const uiDiff);
+    // Rate limiter of a script's leash test
+    bool IsEvadeCheckDue(uint32 const uiDiff);
     void EnterEvadeIfOutOfHomeArea();
 
     void DoGoHome();

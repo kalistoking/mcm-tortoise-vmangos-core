@@ -19,6 +19,7 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
+#include "SpellMgr.h"
 #include "Common.h"
 #include "WorldPacket.h"
 #include "WorldSession.h"
@@ -80,7 +81,8 @@ void WorldSession::HandleDuelCancelledOpcode(WorldPackets::Duel::DuelCancelled c
         if (pPlayer->m_duel->opponent)
             pPlayer->m_duel->opponent->CombatStopWithPets(true);
 
-        pPlayer->CastSpell(GetPlayer(), 7267, true);    // beg
+        if (uint32 const beg = sSpellMgr.GetDuelSurrenderSpell())
+            pPlayer->CastSpell(pPlayer, beg, true);
         pPlayer->DuelComplete(DUEL_WON);
         return;
     }

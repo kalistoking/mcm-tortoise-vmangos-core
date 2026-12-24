@@ -47,6 +47,12 @@ public:
 };
 }
 
+namespace mod_ruins_of_ahnqiraj
+{
+    void AddSC_spell_effects();
+void AddSC_mod_ruins_of_ahnqiraj_periodic_auras();
+}
+
 void Addmod_ruins_of_ahnqirajScripts()
 {
     // conf/mod-ruins-of-ahnqiraj.conf: off, nothing is registered -- the world database's names find no script.
@@ -55,6 +61,8 @@ void Addmod_ruins_of_ahnqirajScripts()
         sLog.outString("[mod-ruins-of-ahnqiraj] disabled by mod-ruins-of-ahnqiraj.Enable -- no script registered");
         return;
     }
+    mod_ruins_of_ahnqiraj::AddSC_spell_effects();
+    mod_ruins_of_ahnqiraj::AddSC_mod_ruins_of_ahnqiraj_periodic_auras();
     if (ModuleCppEnabled("mod-ruins-of-ahnqiraj"))
     {
         mod_ruins_of_ahnqiraj::AddSC_boss_kurinnaxx();

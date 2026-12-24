@@ -480,7 +480,8 @@ struct boss_viscidusAI : public ScriptedAI
 
         DoMeleeAttackIfReady();
 
-        EnterEvadeIfOutOfCombatArea(uiDiff);
+        if (IsEvadeCheckDue(uiDiff) && m_creature->GetPositionZ() >= -30.0f)
+            EnterEvadeMode();
     }
 };
 

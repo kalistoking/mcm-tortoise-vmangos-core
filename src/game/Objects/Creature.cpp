@@ -1217,7 +1217,7 @@ void Creature::Update(uint32 update_diff, uint32 diff)
             if (unreachableTarget)
             {
                 m_TargetNotReachableTimer += update_diff;
-                if (GetMapId() == MAP_ALTERAC_VALLEY && CanHaveThreatList() && m_TargetNotReachableTimer > 1000) // Alterac Valley exploit fix
+                if (m_TargetNotReachableTimer > 1000 && CanHaveThreatList() && sObjectMgr.GetMapTrait(GetMapId()).dropUnreachableThreat) // exploit fix
                     GetThreatManager().modifyThreatPercent(GetVictim(), -101);
             }
             else
@@ -1573,58 +1573,28 @@ bool Creature::IsTrainerOf(Player* pPlayer, bool msg) const
         return false;
     }
 
+    // the gossip text of a refusal, per trainer type and class (trainer_refusal_text)
+    auto const refuse = [&](uint32 trainerClass)
+    {
+        if (!msg)
+            return false;
+        pPlayer->PlayerTalkClass->ClearMenus();
+        auto const& texts = sObjectMgr.GetWorldRules().trainerRefusalTexts;
+        auto const text = texts.find({ uint32(GetCreatureInfo()->trainer_type), trainerClass });
+        if (text != texts.end())
+            pPlayer->PlayerTalkClass->SendGossipMenu(text->second, GetObjectGuid());
+        return false;
+    };
+
     switch (GetCreatureInfo()->trainer_type)
     {
         case TRAINER_TYPE_CLASS:
             if (pPlayer->GetClass() != GetCreatureInfo()->trainer_class)
-            {
-                if (msg)
-                {
-                    pPlayer->PlayerTalkClass->ClearMenus();
-                    switch (GetCreatureInfo()->trainer_class)
-                    {
-                        case CLASS_DRUID:
-                            pPlayer->PlayerTalkClass->SendGossipMenu(4913, GetObjectGuid());
-                            break;
-                        case CLASS_HUNTER:
-                            pPlayer->PlayerTalkClass->SendGossipMenu(10090, GetObjectGuid());
-                            break;
-                        case CLASS_MAGE:
-                            pPlayer->PlayerTalkClass->SendGossipMenu(328, GetObjectGuid());
-                            break;
-                        case CLASS_PALADIN:
-                            pPlayer->PlayerTalkClass->SendGossipMenu(1635, GetObjectGuid());
-                            break;
-                        case CLASS_PRIEST:
-                            pPlayer->PlayerTalkClass->SendGossipMenu(4436, GetObjectGuid());
-                            break;
-                        case CLASS_ROGUE:
-                            pPlayer->PlayerTalkClass->SendGossipMenu(4797, GetObjectGuid());
-                            break;
-                        case CLASS_SHAMAN:
-                            pPlayer->PlayerTalkClass->SendGossipMenu(5003, GetObjectGuid());
-                            break;
-                        case CLASS_WARLOCK:
-                            pPlayer->PlayerTalkClass->SendGossipMenu(5836, GetObjectGuid());
-                            break;
-                        case CLASS_WARRIOR:
-                            pPlayer->PlayerTalkClass->SendGossipMenu(4985, GetObjectGuid());
-                            break;
-                    }
-                }
-                return false;
-            }
+                return refuse(GetCreatureInfo()->trainer_class);
             break;
         case TRAINER_TYPE_PETS:
             if (pPlayer->GetClass() != CLASS_HUNTER)
-            {
-                if (msg)
-                {
-                    pPlayer->PlayerTalkClass->ClearMenus();
-                    pPlayer->PlayerTalkClass->SendGossipMenu(3620, GetObjectGuid());
-                }
-                return false;
-            }
+                return refuse(0);
             break;
         case TRAINER_TYPE_MOUNTS:
             if (GetCreatureInfo()->trainer_race && pPlayer->GetRace() != GetCreatureInfo()->trainer_race)
@@ -1636,54 +1606,13 @@ bool Creature::IsTrainerOf(Player* pPlayer, bool msg) const
                         return true;
                 }
 
-                if (msg)
-                {
-                    pPlayer->PlayerTalkClass->ClearMenus();
-                    switch (GetCreatureInfo()->trainer_class)
-                    {
-                        case RACE_DWARF:
-                            pPlayer->PlayerTalkClass->SendGossipMenu(5865, GetObjectGuid());
-                            break;
-                        case RACE_GNOME:
-                            pPlayer->PlayerTalkClass->SendGossipMenu(4881, GetObjectGuid());
-                            break;
-                        case RACE_HUMAN:
-                            pPlayer->PlayerTalkClass->SendGossipMenu(5861, GetObjectGuid());
-                            break;
-                        case RACE_NIGHTELF:
-                            pPlayer->PlayerTalkClass->SendGossipMenu(5862, GetObjectGuid());
-                            break;
-                        case RACE_ORC:
-                            pPlayer->PlayerTalkClass->SendGossipMenu(5863, GetObjectGuid());
-                            break;
-                        case RACE_TAUREN:
-                            pPlayer->PlayerTalkClass->SendGossipMenu(5864, GetObjectGuid());
-                            break;
-                        case RACE_TROLL:
-                            pPlayer->PlayerTalkClass->SendGossipMenu(5816, GetObjectGuid());
-                            break;
-                        case RACE_UNDEAD:
-                            pPlayer->PlayerTalkClass->SendGossipMenu(624, GetObjectGuid());
-                            break;
-                        case RACE_HIGH_ELF:
-                        case RACE_GOBLIN:
-                            pPlayer->PlayerTalkClass->SendGossipMenu(5861, GetObjectGuid());
-                            break;
-                    }
-                }
-                return false;
+                // the rows of this type are keyed by trainer_class, compared as a race id (as the core always did)
+                return refuse(GetCreatureInfo()->trainer_class);
             }
             break;
         case TRAINER_TYPE_TRADESKILLS:
             if (GetCreatureInfo()->trainer_spell && !pPlayer->HasSpell(GetCreatureInfo()->trainer_spell))
-            {
-                if (msg)
-                {
-                    pPlayer->PlayerTalkClass->ClearMenus();
-                    pPlayer->PlayerTalkClass->SendGossipMenu(11031, GetObjectGuid());
-                }
-                return false;
-            }
+                return refuse(0);
             break;
         default:
             return false;                                   // checked and error output at creature_template loading

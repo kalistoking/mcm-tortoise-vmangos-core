@@ -26,6 +26,7 @@ namespace mod_temple_of_ahnqiraj
     void AddSC_boss_twinemperors();
     void AddSC_mob_anubisath_sentinel();
     void AddSC_instance_temple_of_ahnqiraj();
+    void AddSC_viscidus_freeze_aura();
 }
 
 namespace
@@ -75,6 +76,22 @@ public:
 };
 }
 
+namespace mod_temple_of_ahnqiraj
+{
+    void AddSC_spell_effects();
+void AddSC_mod_temple_of_ahnqiraj_dummy_auras();
+}
+
+namespace mod_temple_of_ahnqiraj
+{
+void AddSC_mod_temple_of_ahnqiraj_periodic_auras();
+}
+
+namespace mod_temple_of_ahnqiraj
+{
+void AddSC_mod_temple_of_ahnqiraj_apply_auras();
+}
+
 void Addmod_temple_of_ahnqirajScripts()
 {
     // conf/mod-temple-of-ahnqiraj.conf: off, nothing is registered -- the world database's names find no script.
@@ -83,7 +100,12 @@ void Addmod_temple_of_ahnqirajScripts()
         sLog.outString("[mod-temple-of-ahnqiraj] disabled by mod-temple-of-ahnqiraj.Enable -- no script registered");
         return;
     }
+    mod_temple_of_ahnqiraj::AddSC_spell_effects();
+    mod_temple_of_ahnqiraj::AddSC_mod_temple_of_ahnqiraj_apply_auras();
+    mod_temple_of_ahnqiraj::AddSC_mod_temple_of_ahnqiraj_periodic_auras();
+    mod_temple_of_ahnqiraj::AddSC_mod_temple_of_ahnqiraj_dummy_auras();
     mod_temple_of_ahnqiraj::AddSC_temple_of_ahnqiraj_ouro_mounds();
+    mod_temple_of_ahnqiraj::AddSC_viscidus_freeze_aura();
     if (ModuleCppEnabled("mod-temple-of-ahnqiraj"))
     {
         mod_temple_of_ahnqiraj::AddSC_temple_of_ahnqiraj_hatchling();

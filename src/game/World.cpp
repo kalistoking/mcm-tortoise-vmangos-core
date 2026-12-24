@@ -40,6 +40,7 @@
 #include "AccountMgr.h"
 #include "AuctionHouseMgr.h"
 #include "ObjectMgr.h"
+#include "CoreDataTables.h"
 #include "CreatureEventAIMgr.h"
 #include "Guild.h"
 #include "GuildMgr.h"
@@ -1504,6 +1505,12 @@ void World::SetInitialWorldSettings()
 
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading spells ...");
     sSpellMgr.LoadSpells();
+    sSpellMgr.LoadSpellExtraFlags();                        // before anything asks a spell what it is
+    sSpellMgr.LoadSpellDiminishingRules();
+    sSpellMgr.LoadSpellLocations();
+    sSpellMgr.LoadSpellStackRules();
+    sSpellMgr.LoadSpellFixedCoefficients();
+    sSpellMgr.LoadSpellCastRefusals();
 
     sObjectMgr.LoadFactions();
 
@@ -1543,6 +1550,7 @@ void World::SetInitialWorldSettings()
 
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading MapTemplate...");
     sObjectMgr.LoadMapTemplate();
+    sObjectMgr.LoadWorldRules();
 
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading AreaTemplate...");
     sObjectMgr.LoadAreaTemplate();
@@ -1594,6 +1602,15 @@ void World::SetInitialWorldSettings()
 
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Spell Elixir types...");
     sSpellMgr.LoadSpellElixirs();
+
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Spell Debuff Limit rankings...");
+    sSpellMgr.LoadSpellDebuffLimits();
+
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Item Spell and Display Id corrections...");
+    sObjectMgr.LoadDataCorrections();                       // must be before LoadItemPrototypes and LoadCreatureTemplates
+    sObjectMgr.LoadGameObjectTraits();
+    sObjectMgr.LoadCreatureTraits();
+    sCoreDataTables.Load();
 
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Loading Spell Learn Skills...");
     sSpellMgr.LoadSpellLearnSkills();                       // must be after LoadSpellChains

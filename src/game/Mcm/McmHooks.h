@@ -127,7 +127,107 @@ enum McmHookId : std::uint32_t
     MCM_HOOK_SPELL_TARGET_MIN_DISTANCE =    92,      // Spell::SetTargetMap: area targets nearer than this are left out (McmHookSpellTargetMinDistance)
     MCM_HOOK_WORLD_BOSS_IMMUNE =            93,      // Creature::IsImmuneToSpell: a debuff that never lands on world bosses (McmHookWorldBossImmune)
     MCM_HOOK_AURA_SECONDARY_FOCUS =         94,      // SpellAuraHolder: an aura that makes its target a secondary focus (McmHookAuraSecondaryFocus)
+    MCM_HOOK_PET_SUMMON_RETURNED =          100,     // notification: a summoned (not tamed) pet was called, made or revived (McmHookPetSummonReturned)
+    MCM_HOOK_SPELL_DISPEL_ANY_FACTION =     101,     // Spell::EffectDispel: the dispel takes helpful and harmful auras of anybody (McmHookSpellDispelAnyFaction)
+    MCM_HOOK_KNOCK_BACK =                   102,     // notification: a unit is about to be knocked back by a spell (McmHookKnockBack)
+    MCM_HOOK_SUMMON_PLAYER =                103,     // Spell::EffectSummonPlayer: refuse the summon offer to this player (McmHookSummonPlayer)
+    MCM_HOOK_SPELL_OPEN_TRAP =              104,     // Spell::SendLoot: a trap game object opened by a lock that is not disarm (McmHookSpellOpenTrap)
+    MCM_HOOK_SHAPESHIFT_CHANGE =            120,     // a shapeshift aura is applied or removed, before the core handles it (McmHookShapeshiftAura)
+    MCM_HOOK_SHAPESHIFT_POWER =             121,     // a form with its own power was entered and the power type set (McmHookShapeshiftAura)
+    MCM_HOOK_SHAPESHIFT_BOOSTED =           122,     // a player entered a form and got its passive spells (McmHookShapeshiftAura)
+    MCM_HOOK_MANA_LEECHED =                 124,     // a periodic mana leech drained mana: extra damage (McmHookManaLeeched)
+    MCM_HOOK_POSSESS_ENDED =                125,     // a possessed unit is free again (McmHookPossessEnded)
+    MCM_HOOK_DOT_BASE_DAMAGE =              126,     // a damage over time aura computes its damage: class formulas (McmHookAuraFormula)
+    MCM_HOOK_ABSORB_BONUS =                 127,     // an absorb shield is applied: the bonus from the caster's power (McmHookAuraFormula)
+    MCM_HOOK_PERIODIC_BASE_DAMAGE =         128,     // a periodic damage tick, before its scripts (McmHookAuraFormula)
+    MCM_HOOK_AURA_STAT_CHANGED =            129,     // a resistance or attack speed aura changed its target (McmHookAuraFormula)
+    MCM_HOOK_CHANNEL_DEATH_ITEM =           130,     // the target of an item-on-death channel died: value 1 = no item (McmHookAuraFormula)
+    MCM_HOOK_PERIODIC_HEAL_COST =           131,     // a heal its caster pays for: value 0 = already paid (McmHookAuraFormula)
+    MCM_HOOK_SPELL_CHECK_CAST =             160,     // Spell::CheckCast of a cast neither triggered nor from an item: a module refuses it (McmHookSpellCheckCast)
+    MCM_HOOK_SPELL_BREAKS_STEALTH =         161,     // a cast that would break stealth: a module may keep it (McmHookSpellBreaksStealth)
+    MCM_HOOK_CLASS_SCRIPT_HEAL =            162,     // healing done bonus: an override class script the core has no case for (McmHookClassScriptHeal)
+    MCM_HOOK_DAMAGE_PREVENTED =             163,     // SpellCaster::DealDamageMods, the dealer is a Unit: a module takes all of its damage away (McmHookDamagePrevented)
+    MCM_HOOK_HEALING_TAKEN_FLAT =           180,     // Unit::SpellHealingBonusTaken: a module adds flat healing taken (McmHookHealingTakenFlat)
+    MCM_HOOK_CLASS_SCRIPT_CRIT =            181,     // Unit::GetSpellCritChance: an override class script aura of the caster (McmHookClassScriptCrit)
+    MCM_HOOK_SELF_RESURRECT_CHOICE =        182,     // Player::SelectResurrectionSpellId: what a dead player may rise with (McmHookSelfResurrectChoice)
+    MCM_HOOK_KILL_REFUSED =                 183,     // Unit::Kill start: answer 1 = the victim is not killed (McmHookKill, spell_info null)
+    MCM_HOOK_KILL_NO_HONOR =                184,     // Unit::Kill: answer 1 = the death was counted before: no honor, no PvP death mark (McmHookKill)
+    MCM_HOOK_DEATH_REPLACED =               185,     // Unit::Kill: answer 1 = the module handled the death, the victim is not set dead (McmHookKill)
+    MCM_HOOK_BG_OBJECT_REFUSED =            186,     // Player::CanUseBattleGroundObject (McmHookBgObject)
+    MCM_HOOK_CORPSE_AREA_TRIGGER =          200,     // a dead player with a corpse uses an area trigger: handled = no walk back (McmHookCorpseAreaTrigger)
+    MCM_HOOK_MELEE_ATTACK_POWER =           201,     // a unit's melee attack power from stats: class talents add to it (McmHookMeleeAttackPower)
+    MCM_HOOK_BG_PLAYER_DEATH =              202,     // a player died in a battleground: the module may say the death is not counted (McmHookBgPlayerDeath)
     MCM_HOOK_COUNT
+};
+
+struct McmHookShapeshiftAura : McmHookArgs
+{
+    void* unit;                     // Unit*
+    void* aura;                     // Aura*, the shapeshift aura
+    std::uint32_t form;             // ShapeshiftForm
+    std::uint32_t apply;            // 1 = entering the form, 0 = leaving it
+    std::uint32_t oldPower;         // MCM_HOOK_SHAPESHIFT_POWER: the form's power before its type was set
+    std::uint32_t keptRage;         // out, MCM_HOOK_SHAPESHIFT_POWER, stances: the most rage that stays (0 = none)
+};
+
+struct McmHookManaLeeched : McmHookArgs
+{
+    void* caster;                   // Unit*
+    void const* damageSpell;        // out: SpellEntry const* of a periodic damage tick on the target (null = none)
+    float damageShare;              // out: its damage as a share of the drained mana
+};
+
+struct McmHookPossessEnded : McmHookArgs
+{
+    void* unit;                     // Unit*, the unit that was possessed
+    void* caster;                   // Unit*
+};
+
+struct McmHookHealingTakenFlat : McmHookArgs
+{
+    void* target;                   // Unit* being healed
+    void const* spell_info;         // SpellEntry const* of the heal
+    float bonus;                    // in/out: flat healing taken, before the spell's coefficient
+};
+
+struct McmHookClassScriptCrit : McmHookArgs
+{
+    void* caster;                   // Unit*
+    void* victim;                   // Unit*
+    void const* spell_info;         // SpellEntry const* being rolled
+    std::int32_t misc_value;        // class script id of the aura
+    std::int32_t amount;            // amount of the aura
+    float crit;                     // in/out: crit chance in percent
+};
+
+struct McmHookSelfResurrectChoice : McmHookArgs
+{
+    void* player;                   // Player*
+    std::uint32_t spell_id;         // in/out: resurrection spell, 0 = none
+    std::uint32_t priority;         // in/out: a module sets its spell only over a lower priority
+};
+
+struct McmHookKill : McmHookArgs
+{
+    void* killer;                   // Unit*
+    void* victim;                   // Unit*
+    void const* spell_info;         // SpellEntry const* that killed, may be null
+    std::uint32_t answer;           // out, see the hook
+};
+
+struct McmHookBgObject : McmHookArgs
+{
+    void* player;                   // Player*
+    std::uint32_t refuse;           // out: 1 = may not use it
+};
+
+struct McmHookAuraFormula : McmHookArgs
+{
+    void* aura;                     // Aura*
+    void* caster;                   // Unit*, never null except for MCM_HOOK_AURA_STAT_CHANGED
+    void* target;                   // Unit*
+    std::uint32_t apply;            // MCM_HOOK_AURA_STAT_CHANGED: 1 = applied, 0 = removed
+    float value;                    // in/out: the damage or the absorb bonus
 };
 
 struct McmHookPlayerExploreArea : McmHookArgs
@@ -783,6 +883,41 @@ struct McmHookClassScriptDamage : McmHookArgs
     std::int32_t script;            // the aura's misc value
     std::int32_t amount;            // the aura's amount
     float total_mod;                // in/out: the done damage multiplier
+    void const* aura;               // Aura const*: the class script aura
+    void const* spell_info;         // SpellEntry const*: the damaging spell
+    std::uint32_t effect_index;     // SpellEffectIndex of the damage
+    float total_no_coeff;           // in/out: flat damage added without a spell power coefficient
+    float total;                    // in/out: the flat done damage bonus
+};
+
+struct McmHookSpellCheckCast : McmHookArgs
+{
+    void* spell;                    // Spell*
+    std::uint32_t result;           // out: a SpellCastResult refuses the cast (in: SPELL_CAST_OK)
+};
+
+struct McmHookSpellBreaksStealth : McmHookArgs
+{
+    void* spell;                    // Spell*
+    std::uint32_t breaks;           // in: 1; out: 0 = the caster stays stealthed
+};
+
+struct McmHookClassScriptHeal : McmHookArgs
+{
+    void* owner;                    // Unit*: has the class script aura
+    void const* victim;             // Unit const*: the healed unit, may be nullptr
+    void const* aura;               // Aura const*: the class script aura
+    std::int32_t script;            // the aura's misc value
+    std::int32_t amount;            // the aura's amount
+    float total_mod;                // in/out: the done healing multiplier
+    float total;                    // in/out: the flat done healing bonus
+};
+
+struct McmHookDamagePrevented : McmHookArgs
+{
+    void* dealer;                   // Unit*
+    void* victim;                   // Unit*
+    std::uint32_t prevented;        // out: 1 = the damage is absorbed whole
 };
 
 struct McmHookSpellDuration : McmHookArgs
@@ -885,6 +1020,55 @@ struct McmHookAuraSecondaryFocus : McmHookArgs
 {
     std::uint32_t spell_id;
     std::uint32_t secondary;        // out: 1 = secondary focus
+};
+
+struct McmHookPetSummonReturned : McmHookArgs
+{
+    void* owner;                    // Unit*
+};
+
+struct McmHookSpellDispelAnyFaction : McmHookArgs
+{
+    void const* spell;              // SpellEntry const*
+    std::uint32_t any_faction;      // out: 1 = helpful and harmful auras, friend or foe
+};
+
+struct McmHookKnockBack : McmHookArgs
+{
+    void* target;                   // Unit*
+};
+
+struct McmHookSummonPlayer : McmHookArgs
+{
+    void* target;                   // Player*
+    std::uint32_t refuse;           // out: 1 = no summon offer
+};
+
+struct McmHookCorpseAreaTrigger : McmHookArgs
+{
+    void* player;                   // Player*
+    std::uint32_t corpseMap;
+    std::uint32_t trigger;
+    std::uint32_t handled;          // out: 1 = the module resurrected or moved the player
+};
+
+struct McmHookMeleeAttackPower : McmHookArgs
+{
+    void* unit;                     // Unit*
+    float agility;
+    float value;                    // in/out: the attack power
+};
+
+struct McmHookBgPlayerDeath : McmHookArgs
+{
+    void* player;                   // Player*
+    std::uint32_t notCounted;       // out: 1 = no death in the score, the corpse stays unskinnable
+};
+
+struct McmHookSpellOpenTrap : McmHookArgs
+{
+    void* game_object;              // GameObject*
+    std::uint32_t handled;          // out: 1 = the module opened it
 };
 
 #endif

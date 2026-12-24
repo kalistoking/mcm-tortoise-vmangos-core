@@ -64,6 +64,36 @@ public:
 };
 }
 
+namespace mod_event_dragons_of_nightmare
+{
+void AddSC_mod_event_dragons_of_nightmare_dummy_auras();
+    void AddSC_spell_effects();
+}
+
+namespace
+{
+class DreamFogKnockBack : public WorldScript
+{
+public:
+    DreamFogKnockBack() : WorldScript("mod-event-dragons-of-nightmare_DreamFogKnockBack") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args || id != MCM_HOOK_KNOCK_BACK || args->size < sizeof(McmHookKnockBack))
+            return false;
+        auto* h = static_cast<McmHookKnockBack*>(const_cast<McmHookArgs*>(args));
+        // Dream Fog's sleep would pin the target: it goes first, so the knock back launches them
+        static_cast<Unit*>(h->target)->RemoveAurasDueToSpell(24778);
+        return true;
+    }
+};
+}
+
+namespace mod_event_dragons_of_nightmare
+{
+void AddSC_mod_event_dragons_of_nightmare_periodic_auras();
+}
+
 void Addmod_event_dragons_of_nightmareScripts()
 {
     // conf/mod-event-dragons-of-nightmare.conf: off, nothing is registered -- the world database's names find no script.
@@ -72,6 +102,12 @@ void Addmod_event_dragons_of_nightmareScripts()
         sLog.outString("[mod-event-dragons-of-nightmare] disabled by mod-event-dragons-of-nightmare.Enable -- no script registered");
         return;
     }
+    mod_event_dragons_of_nightmare::AddSC_spell_effects();
+    // the core has no copy of this case, so it does not follow the C++ switch
+    McmWantHook(MCM_HOOK_KNOCK_BACK);
+    new DreamFogKnockBack();
+    mod_event_dragons_of_nightmare::AddSC_mod_event_dragons_of_nightmare_periodic_auras();
+    mod_event_dragons_of_nightmare::AddSC_mod_event_dragons_of_nightmare_dummy_auras();
     mod_event_dragons_of_nightmare::AddSC_dragons_of_nightmare();
     // The scheduler has no rows form, so it runs with the C++ switch off too.
     mod_event_dragons_of_nightmare::AddDragonsOfNightmareScheduler();

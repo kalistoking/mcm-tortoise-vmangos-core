@@ -92,7 +92,8 @@ public:
         bool const allowTwoSideWhoList = sWorld.getConfig(CONFIG_BOOL_ALLOW_TWO_SIDE_WHO_LIST);
         AccountTypes const gmLevelInWhoList = (AccountTypes)sWorld.getConfig(CONFIG_UINT32_GM_LEVEL_IN_WHO_LIST);
         uint32 const zone = sess->GetPlayer()->GetCachedZoneId();
-        bool const notInBattleground = !((zone == 2597) || (zone == 3277) || (zone == 3358));
+        AreaEntry const* zoneEntry = AreaEntry::GetById(zone);
+        bool const notInBattleground = !(zoneEntry && sObjectMgr.GetMapTrait(zoneEntry->MapId).hiddenInWho);
 
         WorldPacket data(SMSG_WHO, 50);                         // guess size
         data << uint32(clientCount);                            // clientCount place holder, listed count
@@ -722,17 +723,16 @@ void WorldSession::HandleAreaTriggerOpcode(WorldPackets::Misc::AreaTrigger const
         if (Corpse* corpse = pPlayer->GetCorpse())
             corpseMapId = corpse->GetMapId();
 
-        // Special case prior Patch 1.3 to revive your corpse if dead in Molten Core
-        if (sWorld.GetWowPatch() <= WOW_PATCH_102)
+        if (McmHookWanted(MCM_HOOK_CORPSE_AREA_TRIGGER))
         {
-            if (corpseMapId == MAP_MOLTEN_CORE && packet.triggerId == 1466)
-            {
-                pPlayer->ResurrectPlayer(0.5f);
-                pPlayer->SpawnCorpseBones();
-                pPlayer->TeleportTo(MAP_BLACKROCK_DEPTHS, 458.32f, 26.52f, -70.67f, 4.95f); // Blackrock Depths
-                // pPlayer->TeleportTo(MAP_MOLTEN_CORE, 1082.04f, -474.596f, -107.762f, 5.02623f); // Molten Core
+            McmHookCorpseAreaTrigger args;
+            McmHookInit(args, MCM_HOOK_CORPSE_AREA_TRIGGER);
+            args.player = pPlayer;
+            args.corpseMap = uint32(corpseMapId);
+            args.trigger = packet.triggerId;
+            McmFireHook(args);
+            if (args.handled)
                 return;
-            }
         }
 
         // check back way from corpse to entrance

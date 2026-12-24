@@ -95,13 +95,8 @@ modules/mod-example/data/sql/character/
 modules/mod-example/data/sql/world/
 ```
 
-They are processed by the DB auto-updater when the module is allowed by:
-
-```ini
-Database.AutoUpdate.AllowedModules = "all"
-```
-
-Use `all` to allow every enabled module, or a comma-separated allowlist.
+The installer applies them (`tools/testlab_pipeline`); mangosd's updater does not. Write them so that running them again
+is harmless: an upgrade applies them again (`-UpdateDb`, see that folder's README, "Upgrading an install").
 
 Module-owned localized strings should use:
 

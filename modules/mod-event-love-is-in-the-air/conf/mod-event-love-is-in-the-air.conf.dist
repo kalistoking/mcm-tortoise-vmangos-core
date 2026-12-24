@@ -1,0 +1,15 @@
+###################################################################################################
+# mod-event-love-is-in-the-air module configuration
+###################################################################################################
+
+[ModuleConf]
+
+# mod-event-love-is-in-the-air.Enable
+#     Register the script of Amorous (26869): a citizen under it offers the holiday gossip of their town.
+#     When 0 the aura applies and the citizens keep their ordinary gossip.
+#     Default: 1
+mod-event-love-is-in-the-air.Enable = 1
+
+# mod-event-love-is-in-the-air.Cpp
+#     The C++ switch every content module has. The module's one script has no rows form, so it runs with either value.
+mod-event-love-is-in-the-air.Cpp = 1

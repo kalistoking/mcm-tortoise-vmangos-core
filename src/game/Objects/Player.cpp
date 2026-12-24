@@ -89,6 +89,7 @@
 
 #include <climits>
 #include "Mcm/McmHookCall.h"
+#include "CoreDataTables.h"
 
 #define ZONE_UPDATE_INTERVAL (1*IN_MILLISECONDS)
 
@@ -4744,29 +4745,23 @@ void Player::SetFly(bool enable)
     SendHeartBeat(true);
 }
 
-enum GhostForm : uint32
-{
-    SPELL_WISP_SPIRIT       = 20585,
-    SPELL_WISP_SPIRIT_GHOST = 20584,
-    SPELL_GHOST             = 8326,
-};
+constexpr uint32 SPELL_GHOST = 8326;
 
 void Player::ApplyGhostForm()
 {
-    if (HasSpell(SPELL_WISP_SPIRIT))
-    {
-        CastSpell(this, SPELL_WISP_SPIRIT_GHOST, true);
-    }
+    // a known spell may give another ghost form (race_ghost_form)
+    for (auto const& form : sCoreDataTables.GetGhostForms())
+        if (HasSpell(form.knownSpell))
+            CastSpell(this, form.formSpell, true);
     CastSpell(this, SPELL_GHOST, true);
     SetWaterWalking(true);
 }
 
 void Player::RemoveGhostForm()
 {
-    if (HasSpell(SPELL_WISP_SPIRIT))
-    {
-        RemoveAurasDueToSpell(SPELL_WISP_SPIRIT_GHOST);
-    }
+    for (auto const& form : sCoreDataTables.GetGhostForms())
+        if (HasSpell(form.knownSpell))
+            RemoveAurasDueToSpell(form.formSpell);
     RemoveAurasDueToSpell(SPELL_GHOST);
     SetWaterWalking(false);
 }
@@ -6365,30 +6360,9 @@ bool Player::IsOutdoorOnTransport() const
     if (!GetTransport()->IsMoTransport())
         return true;
 
-    // According to original vanilla screenshots, it was only possible to mount on specific spots.
-    // There should probably be some kind of check using the model of the transport, but I dunno
-    // how that should work, so just hardcoding positions on which its known to be possible to mount.
-    switch (GetTransport()->GetDisplayId())
-    {
-        // Ship
-        case 3015:
-        {
-            if (Geometry::GetDistance3D(m_movementInfo.t_pos.x, m_movementInfo.t_pos.y, m_movementInfo.t_pos.z, 6.21f, 0.12f, 14.05f) < 1.1f ||
-                Geometry::GetDistance3D(m_movementInfo.t_pos.x, m_movementInfo.t_pos.y, m_movementInfo.t_pos.z, -10.46f, 6.62f, 17.77f) < 1.0f ||
-                Geometry::GetDistance3D(m_movementInfo.t_pos.x, m_movementInfo.t_pos.y, m_movementInfo.t_pos.z, 1.55f, -4.51f, 11.30f) < 0.5f)
-                return true;
-            break;
-        }
-        // Zeppelin
-        case 3031:
-        {
-            if (Geometry::GetDistance3D(m_movementInfo.t_pos.x, m_movementInfo.t_pos.y, m_movementInfo.t_pos.z, -21.77f, -7.90f, -13.27f) < 1.1f)
-                return true;
-            break;
-        }
-    }
-
-    return false;
+    // only on the listed deck spots (transport_mount_spot)
+    return sCoreDataTables.IsTransportMountSpot(GetTransport()->GetDisplayId(),
+        m_movementInfo.t_pos.x, m_movementInfo.t_pos.y, m_movementInfo.t_pos.z);
 }
 
 void Player::CheckAreaExploreAndOutdoor()
@@ -8505,14 +8479,12 @@ void Player::SendInitWorldStates(uint32 zoneid) const
 
     if (ZoneScript* zoneScript = GetZoneScript())
         zoneScript->FillInitialWorldStates(packet->states);
-    switch (zoneid)
+    // the states of the battleground whose zone this is
+    if (BattleGround* bg = GetBattleGround())
     {
-        case 2597:                                      // AV
-        case 3277:                                      // WS
-        case 3358:                                      // AB
-            if (BattleGround* bg = GetBattleGround())
-                bg->FillInitialWorldStates(packet->states);
-            break;
+        AreaEntry const* zone = AreaEntry::GetById(zoneid);
+        if (zone && zone->MapId == bg->GetMapId())
+            bg->FillInitialWorldStates(packet->states);
     }
 
     // a module may add its own world states (MCM_HOOK_PLAYER_WORLD_STATES, Mcm/McmHooks.h)
@@ -15477,12 +15449,12 @@ bool Player::LoadFromDB(ObjectGuid guid, SqlQueryHolder* holder)
                     SetLocationInstanceId(sMapMgr.GetContinentInstanceId(GetMapId(), GetPositionX(), GetPositionY()));
                 SetMap(sMapMgr.CreateMap(GetMapId(), this));
             }
-            else if (GetMapId() == MAP_NAXXRAMAS) // Naxxramas
+            else if (sObjectMgr.GetMapTrait(GetMapId()).loginExitMap >= 0)
             {
-                // There is no exit areatrigger for Naxx, but exit destination for
-                // all dungeons is stored in WorldSafeLocs.db2 in 1.13 classic client.
-                Relocate(3362.15f, -3379.35f, 144.782f, 6.28319f);
-                SetLocationMapId(MAP_EASTERN_KINGDOMS);
+                // a map without an exit areatrigger: map_trait names the way out
+                MapTrait const& trait = sObjectMgr.GetMapTrait(GetMapId());
+                Relocate(trait.loginExitX, trait.loginExitY, trait.loginExitZ, trait.loginExitO);
+                SetLocationMapId(trait.loginExitMap);
                 if (GetMapId() <= MAX_CONTINENT_ID)
                     SetLocationInstanceId(sMapMgr.GetContinentInstanceId(GetMapId(), GetPositionX(), GetPositionY()));
                 SetMap(sMapMgr.CreateMap(GetMapId(), this));
@@ -19515,8 +19487,9 @@ inline void UpdateVisibilityOf_helper(ObjectGuidSet& s64, T* target)
 template<>
 inline void UpdateVisibilityOf_helper(ObjectGuidSet& s64, GameObject* target)
 {
-    // Naxxramas necropolis. Always visible.
-    if (target->GetEntry() == 181223)
+    // gameobject_trait.kept_by_client: not remembered as sent, so never taken out again
+    GameObjectTrait const* trait = sObjectMgr.GetGameObjectTrait(target->GetEntry());
+    if (trait && trait->keptByClient)
         return;
 
     if (!target->IsMoTransport())
@@ -20193,30 +20166,9 @@ float Player::GetReputationPriceDiscount(Creature const* pCreature, bool /*taxi*
     if (rank >= REP_HONORED)
         mod -= 0.1f;
 
-    switch (factionId)
-    {
-        // Alliance
-        case 72:  // Stormwind
-        case 47:  // Ironforge
-        case 54:  // Gnomeregan
-        case 69:  // Darnassus
-        case 269: // Silvermoon Remnants
-        case 730: // Stormpike Guard
-        // Horde
-        case 68:  // Undercity
-        case 76:  // Orgrimmar
-        case 81:  // Thunder Bluff
-        case 530: // Darkspear
-        case 1001: // Durotar Labor Union
-        case 893: // Revantusk Trolls
-        case 729: // Frostwolf Clan
-        {
-            // honor rank >= 3
-            if (m_honorMgr.GetRank().visualRank >= 3)
-                mod -= 0.1f;
-            break;
-        }
-    }
+    // factions of vendor_discount_faction: 10 % off from honor rank 3
+    if (sCoreDataTables.IsDiscountFaction(factionId) && m_honorMgr.GetRank().visualRank >= 3)
+        mod -= 0.1f;
 
     return mod;
 }
@@ -20507,15 +20459,9 @@ bool Player::HasItemFitToSpellReqirements(SpellEntry const* spellInfo, Item cons
 void Player::RemoveItemDependentAurasAndCasts(Item const* pItem)
 {
     ItemPrototype const* itemProto = pItem->GetProto();
-    // Nostalrius: some items do not remove buffs.
-    switch (itemProto->ItemId)
-    {
-        // Spellstones
-        case 5522:
-        case 13602:
-        case 13603:
-            return;
-    }
+    // the buffs of the items of item_kept_aura stay after unequipping
+    if (sCoreDataTables.ItemKeepsAuras(itemProto->ItemId))
+        return;
     SpellAuraHolderMap& auras = GetSpellAuraHolderMap();
     for (SpellAuraHolderMap::const_iterator itr = auras.begin(); itr != auras.end();)
     {
@@ -20572,80 +20518,19 @@ void Player::RemoveItemDependentAurasAndCasts(Item const* pItem)
     }
 }
 
-enum : uint32
-{
-    // Soulstone Resurrection aura
-    SPELL_SOULSTONE_RES_R1_PASSIVE  = 20707, // rank 1
-    SPELL_SOULSTONE_RES_R2_PASSIVE  = 20762, // rank 2
-    SPELL_SOULSTONE_RES_R3_PASSIVE  = 20763, // rank 3
-    SPELL_SOULSTONE_RES_R4_PASSIVE  = 20764, // rank 4
-    SPELL_SOULSTONE_RES_R5_PASSIVE  = 20765, // rank 5
-
-    SPELL_SOULSTONE_RES_R1_EFFECT   = 3026,  // rank 1
-    SPELL_SOULSTONE_RES_R2_EFFECT   = 20758, // rank 2
-    SPELL_SOULSTONE_RES_R3_EFFECT   = 20759, // rank 3
-    SPELL_SOULSTONE_RES_R4_EFFECT   = 20760, // rank 4
-    SPELL_SOULSTONE_RES_R5_EFFECT   = 20761, // rank 5
-
-    SPELL_TWISTING_NETHER_PASSIVE   = 23701, // Twisting Nether (passive, from item)
-    SPELL_TWISTING_NETHER_EFFECT    = 23700, // Twisting Nether (internal effect)
-
-    SPELL_REINCARNATION_PASSIVE     = 20608, // Reincarnation (passive, learnable)
-    SPELL_REINCARNATION_EFFECT      = 21169, // Reincarnation (internal effect)
-    ITEM_ANKH                       = 17030, // Ankh
-};
-
 uint32 Player::SelectResurrectionSpellId() const
 {
-    // search priceless resurrection possibilities
-    uint32 prio = 0;
-    uint32 spellId = 0;
-    AuraList const& dummyAuras = GetAurasByType(SPELL_AURA_DUMMY);
-    for (const auto dummyAura : dummyAuras)
-    {
-        // Soulstone Resurrection                           // prio: 3 (max, non death persistent)
-        if (prio < 2 && dummyAura->GetSpellProto()->SpellVisual == 99 && dummyAura->GetSpellProto()->SpellIconID == 92)
-        {
-            switch (dummyAura->GetId())
-            {
-                case SPELL_SOULSTONE_RES_R1_PASSIVE:
-                    spellId = SPELL_SOULSTONE_RES_R1_EFFECT;
-                    break;        // rank 1
-                case SPELL_SOULSTONE_RES_R2_PASSIVE:
-                    spellId = SPELL_SOULSTONE_RES_R2_EFFECT;
-                    break;        // rank 2
-                case SPELL_SOULSTONE_RES_R3_PASSIVE:
-                    spellId = SPELL_SOULSTONE_RES_R3_EFFECT;
-                    break;        // rank 3
-                case SPELL_SOULSTONE_RES_R4_PASSIVE:
-                    spellId = SPELL_SOULSTONE_RES_R4_EFFECT;
-                    break;        // rank 4
-                case SPELL_SOULSTONE_RES_R5_PASSIVE:
-                    spellId = SPELL_SOULSTONE_RES_R5_EFFECT;
-                    break;        // rank 5
-                default:
-                    sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Unhandled spell %u: S.Resurrection", dummyAura->GetId());
-                    continue;
-            }
+    // what a dead player may rise with is the modules' answer (MCM_HOOK_SELF_RESURRECT_CHOICE)
+    if (!McmHookWanted(MCM_HOOK_SELF_RESURRECT_CHOICE))
+        return 0;
 
-            prio = 3;
-        }
-        // Twisting Nether                                  // prio: 2 (max)
-        else if (dummyAura->GetId() == SPELL_TWISTING_NETHER_PASSIVE && roll_chance_i(10))
-        {
-            prio = 2;
-            spellId = SPELL_TWISTING_NETHER_EFFECT;
-        }
-    }
-
-    // Reincarnation (passive spell)                        // prio: 1
-    if (prio < 1 && HasSpell(SPELL_REINCARNATION_PASSIVE))
-    {
-        if (IsSpellReady(sSpellMgr.GetSpellEntry(SPELL_REINCARNATION_EFFECT)) && HasItemCount(ITEM_ANKH, 1))
-            spellId = SPELL_REINCARNATION_EFFECT;
-    }
-
-    return spellId;
+    McmHookSelfResurrectChoice args;
+    McmHookInit(args, MCM_HOOK_SELF_RESURRECT_CHOICE);
+    args.player = const_cast<Player*>(this);
+    args.spell_id = 0;
+    args.priority = 0;
+    McmFireHook(args);
+    return args.spell_id;
 }
 
 // Used in triggers for check "Only to targets that grant experience or honor" req
@@ -21186,9 +21071,17 @@ bool ItemPosCount::isContainedIn(ItemPosCountVec const& vec) const
 
 bool Player::CanUseBattleGroundObject() const
 {
-    // Spirit of redemption case
-    if (GetClass() == CLASS_PRIEST && HasAura(27827))
-        return false;
+    // a module may forbid it (MCM_HOOK_BG_OBJECT_REFUSED, Mcm/McmHooks.h)
+    if (McmHookWanted(MCM_HOOK_BG_OBJECT_REFUSED))
+    {
+        McmHookBgObject args;
+        McmHookInit(args, MCM_HOOK_BG_OBJECT_REFUSED);
+        args.player = const_cast<Player*>(this);
+        args.refuse = 0;
+        McmFireHook(args);
+        if (args.refuse)
+            return false;
+    }
     if (IsGameMaster())
         return false;
     // TODO : some spells gives player ForceReaction to one faction (ReputationMgr::ApplyForceReaction)
@@ -22041,65 +21934,21 @@ bool Player::ApplyRaceChange(uint8 newRace, uint8 newGender, uint32 playerBytes,
 
     if (bChangeTeam)
     {
-        // Change home location to capital city
-        if (TeamForRace(newRace) == ALLIANCE)
+        // Change home location to capital city (race_capital)
+        if (CoreDataTables::RaceCapital const* capital = sCoreDataTables.GetRaceCapital(newRace))
         {
-            SavePositionInDB(GetObjectGuid(), 0, -8867.68f, 673.373f, 97.9034f, 0.0f, 1519);
-            SetHomebindToLocation(WorldLocation(0, -8867.68f, 673.373f, 97.9034f, 0.0f), 1519);
-        }
-        else
-        {
-            SavePositionInDB(GetObjectGuid(), 1, 1633.33f, -4439.11f, 15.7588f, 0.0f, 1637);
-            SetHomebindToLocation(WorldLocation(1, 1633.33f, -4439.11f, 15.7588f, 0.0f), 1637);
+            SavePositionInDB(GetObjectGuid(), capital->mapId, capital->x, capital->y, capital->z, capital->o, capital->zoneId);
+            SetHomebindToLocation(WorldLocation(capital->mapId, capital->x, capital->y, capital->z, capital->o), capital->zoneId);
         }
     }
 
     return true;
 }
 
-uint32 GetPriestSpellForRace(uint8 race)
-{
-    switch (race)
-    {
-        case RACE_HUMAN:
-            return 19243; // Desperate Prayer
-        case RACE_UNDEAD:
-            return 19280; // Devouring Plague
-        case RACE_DWARF:
-            return 6346; // Fear Ward
-        case RACE_NIGHTELF:
-            return 2651; // Elune's Grace
-        default:
-            return 0;
-    }
-}
-
 uint32 GetCapitalReputationForRace(uint8 race)
 {
-    switch (race)
-    {
-        case RACE_HUMAN:
-            return 72; // Stormwind
-        case RACE_TROLL:
-        case RACE_ORC:
-            return 76; // Orgrimmar
-        case RACE_DWARF:
-        case RACE_GNOME:
-            return 47; // Ironforge
-        case RACE_NIGHTELF:
-            return 69; // Darnassus
-        case RACE_UNDEAD:
-            return 68; // Undercity
-        case RACE_TAUREN:
-            return 81; // Thunder Bluff
-        case RACE_HIGH_ELF:
-            return 269; // Silvermoon Remnants
-        case RACE_GOBLIN:
-            return 1001; // Durotar Labor Union
-
-        default:
-            return 0;
-    }
+    CoreDataTables::RaceCapital const* capital = sCoreDataTables.GetRaceCapital(race);
+    return capital ? capital->factionId : 0;
 }
 
 bool Player::ConvertSpell(uint32 oldSpellId, uint32 newSpellId)
@@ -22134,16 +21983,13 @@ bool Player::ConvertSpell(uint32 oldSpellId, uint32 newSpellId)
 bool Player::ChangeSpellsForRace(uint8 oldRace, uint8 newRace)
 {
     Team oldTeam = TeamForRace(oldRace);
-    // Classes that have different spells
-    switch (GetClass())
+    // Classes that have different spells by race (race_change_spell)
+    std::vector<uint32> const& oldSpells = sCoreDataTables.GetRaceChangeSpells(GetClass(), oldRace);
+    std::vector<uint32> const& newSpells = sCoreDataTables.GetRaceChangeSpells(GetClass(), newRace);
+    for (size_t slot = 0; slot < std::max(oldSpells.size(), newSpells.size()); ++slot)
     {
-        case CLASS_PRIEST:
-        {
-            uint32 removeSpell = GetPriestSpellForRace(oldRace);
-            uint32 newSpell = GetPriestSpellForRace(newRace);
-            ConvertSpell(removeSpell, newSpell);
-            break;
-        }
+        if (slot < oldSpells.size() && oldSpells[slot])
+            ConvertSpell(oldSpells[slot], slot < newSpells.size() ? newSpells[slot] : 0);
     }
 
     PlayerInfo const* info = sObjectMgr.GetPlayerInfo(oldRace, GetClass());

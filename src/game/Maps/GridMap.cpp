@@ -17,6 +17,7 @@
  */
 
 #include "MapManager.h"
+#include "ObjectMgr.h"
 #include "Log.h"
 #include "GridStates.h"
 #include "CellImpl.h"
@@ -867,13 +868,9 @@ float TerrainInfo::GetHeightStatic(float x, float y, float z, bool useVmaps/*=tr
 
 inline bool IsOutdoorWMO(uint32 mogpFlags, uint32 groupId, int32 rootId, uint32 mapId)
 {
-    // Warsong Gulch entrances count as outdoors
-    if (groupId == 19307 || groupId == 19343)
-        mogpFlags = 0x2a05;
-
-    // Alterac Valley tunnels and towers count as outdoors
-    if (mapId == 30 && (rootId == 0 || rootId == 4013 || rootId == 4193 || rootId == 4293))
-        mogpFlags = 0x2805;
+    for (WmoGroupFlag const& rule : sObjectMgr.GetWorldRules().wmoGroupFlags)
+        if ((rule.mapId < 0 || uint32(rule.mapId) == mapId) && (rule.rootId < 0 || rule.rootId == rootId) && (rule.groupId < 0 || uint32(rule.groupId) == groupId))
+            mogpFlags = rule.mogpFlags;
 
     return (mogpFlags & 0xf000) != 0x2000;
 }

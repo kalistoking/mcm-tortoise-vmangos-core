@@ -26,6 +26,7 @@ namespace mod_miscellaneous
     void AddSC_chronoboon_world_buffs();
     void AddSC_honor_rank_display();
     void AddSC_loothelper_command();
+    void AddSC_miscellaneous_auras();
 }
 
 namespace
@@ -52,6 +53,16 @@ public:
 };
 }
 
+namespace mod_miscellaneous
+{
+void AddSC_mod_miscellaneous_dummy_auras();
+}
+
+namespace mod_miscellaneous
+{
+void AddSC_mod_miscellaneous_periodic_auras();
+}
+
 void Addmod_miscellaneousScripts()
 {
     // conf/mod-miscellaneous.conf: off, nothing is registered -- the world database's names find no script.
@@ -60,6 +71,8 @@ void Addmod_miscellaneousScripts()
         sLog.outString("[mod-miscellaneous] disabled by mod-miscellaneous.Enable -- no script registered");
         return;
     }
+    mod_miscellaneous::AddSC_mod_miscellaneous_periodic_auras();
+    mod_miscellaneous::AddSC_mod_miscellaneous_dummy_auras();
     mod_miscellaneous::AddSC_areatrigger_scripts();
     mod_miscellaneous::AddSC_custom_exploration_triggers();
     mod_miscellaneous::AddSC_CUSTOM_SPELL();
@@ -77,6 +90,7 @@ void Addmod_miscellaneousScripts()
     mod_miscellaneous::AddSC_chronoboon_world_buffs();
     mod_miscellaneous::AddSC_honor_rank_display();
     mod_miscellaneous::AddSC_loothelper_command();
+    mod_miscellaneous::AddSC_miscellaneous_auras();
     McmWantHook(MCM_HOOK_SPELL_SCRIPT_GO_REQUIRED);
     new MiscellaneousStinkBomb();
     sLog.outString("[mod-miscellaneous] Miscellaneous's scripts registered from the module");

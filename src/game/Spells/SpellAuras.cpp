@@ -51,7 +51,6 @@
 #include "MoveSpline.h"
 #include "MovementPacketSender.h"
 #include "ZoneScript.h"
-#include "LoveIsInTheAir.h"
 #include "ScriptObjects.h"
 #include "Utilities/Random.h"
 #include "ServerTrace.h"
@@ -349,6 +348,23 @@ Aura::Aura(SpellEntry const* spellproto, SpellEffectIndex eff, int32 *currentBas
         if (!m_positive)
             holder->CalculateHeartBeat(caster, target);
     }
+}
+
+// a class formula of one aura, answered by the module that owns the class
+static float FireAuraFormula(uint32 id, Aura* aura, Unit* caster, Unit* target, float value, bool apply = true)
+{
+    if (!McmHookWanted(id))
+        return value;
+
+    McmHookAuraFormula hook;
+    McmHookInit(hook, id);
+    hook.aura = aura;
+    hook.caster = caster;
+    hook.target = target;
+    hook.apply = apply ? 1 : 0;
+    hook.value = value;
+    McmFireHook(hook);
+    return hook.value;
 }
 
 void Aura::Refresh(Unit* caster, Unit* target, SpellAuraHolder* pRefreshWithHolder)
@@ -747,24 +763,11 @@ void AreaAura::Update(uint32 diff)
                             targets.push_back(pet);
                     }
 
-                    switch (GetId())                        // Master Demonologist and Soul Link reach an enslaved demon
+                    if (GetSpellProto()->Custom & SPELL_CUSTOM_AREA_REACHES_ENSLAVED_DEMON)
                     {
-                        case 18731:
-                        case 18743:
-                        case 18744:
-                        case 18748:
-                        case 18749:
-                        case 18750:
-                        case 18751:
-                        case 18752:
-                        {
-                            Unit* charm = caster->GetCharm();
-                            if (caster->IsWarlockEnslavedDemon(charm) && caster->IsWithinDistInMap(charm, m_radius))
-                                targets.push_back(charm);
-                            break;
-                        }
-                        default:
-                            break;
+                        Unit* charm = caster->GetCharm();
+                        if (caster->IsWarlockEnslavedDemon(charm) && caster->IsWithinDistInMap(charm, m_radius))
+                            targets.push_back(charm);
                     }
                     break;
                 }
@@ -1007,8 +1010,12 @@ void Aura::ApplyModifier(bool apply, bool Real, bool skipCheckExclusive)
 
     if (GetAuraScript())
         GetAuraScript()->OnBeforeApply(this, apply);
+    if (Real && GetAuraScript())
+        GetAuraScript()->OnBeforeRealApply(this, apply);
     if (aura < TOTAL_AURAS)
         (this->*AuraHandler [aura])(apply, Real);
+    if (Real && GetAuraScript())
+        GetAuraScript()->OnAfterRealApply(this, apply);
     if (GetAuraScript())
         GetAuraScript()->OnAfterApply(this, apply);
     else if (Real)                                          // no module AuraScript: a module's aura rows (apply, remove, expire, remove-not-dispel)
@@ -1187,15 +1194,6 @@ void Aura::HandleAddModifier(bool apply, bool Real)
 
     if (apply)
     {
-        // Add custom charges for some mod aura
-        switch (GetSpellProto()->Id)
-        {
-            case 17941:                                     // Shadow Trance
-            case 22008:                                     // Netherwind Focus
-                GetHolder()->SetAuraCharges(1);
-                break;
-        }
-
         m_spellmod = new SpellModifier(
             SpellModOp(m_modifier.m_miscvalue),
             SpellModType(m_modifier.m_auraname),            // SpellModType value == spell aura types
@@ -1222,388 +1220,13 @@ void Aura::TriggerSpell()
     if (!casterGUID || !triggerTarget)
         return;
 
-    // generic casting code with custom spells and target/caster customs
-    uint32 trigger_spell_id = GetSpellProto()->EffectTriggerSpell[m_effIndex];
-
-    SpellEntry const* triggeredSpellInfo = sSpellMgr.GetSpellEntry(trigger_spell_id);
+    SpellEntry const* triggeredSpellInfo = sSpellMgr.GetSpellEntry(GetSpellProto()->EffectTriggerSpell[m_effIndex]);
     SpellEntry const* auraSpellInfo = GetSpellProto();
-    uint32 auraId = auraSpellInfo->Id;
     Unit* target = GetTarget();
 
     // not in banished state
     if (triggerTarget->HasUnitState(UNIT_STATE_ISOLATED))
         return;
-
-    // specific code for cases with no trigger spell provided in field
-    if (triggeredSpellInfo == nullptr)
-    {
-        switch (auraSpellInfo->SpellFamilyName)
-        {
-            case SPELLFAMILY_GENERIC:
-            {
-                switch (auraId)
-                {
-                    // Firestone Passive (1-5 ranks)
-                    case 758:
-                    case 17945:
-                    case 17947:
-                    case 17949:
-                    {
-                        if (triggerTarget->GetTypeId() != TYPEID_PLAYER)
-                            return;
-                        Item* item = ((Player*)triggerTarget)->GetWeaponForAttack(BASE_ATTACK);
-                        if (!item || item->IsRaidTradeable())
-                            return;
-                        uint32 enchant_id = 0;
-                        switch (GetId())
-                        {
-                            case   758:
-                                enchant_id = 1803;
-                                break;   // Rank 1
-                            case 17945:
-                                enchant_id = 1823;
-                                break;   // Rank 2
-                            case 17947:
-                                enchant_id = 1824;
-                                break;   // Rank 3
-                            case 17949:
-                                enchant_id = 1825;
-                                break;   // Rank 4
-                            default:
-                                return;
-                        }
-                        // remove old enchanting before applying new
-                        ((Player*)triggerTarget)->ApplyEnchantment(item, TEMP_ENCHANTMENT_SLOT, false);
-                        item->SetEnchantment(TEMP_ENCHANTMENT_SLOT, enchant_id, m_modifier.periodictime + 1000, 0, triggerTarget->GetObjectGuid());
-                        // add new enchanting
-                        ((Player*)triggerTarget)->ApplyEnchantment(item, TEMP_ENCHANTMENT_SLOT, true);
-                        return;
-                    }
-//                    // Periodic Mana Burn
-//                    case 812: break;
-//                    // Polymorphic Ray
-//                    case 6965: break;
-//                    // Fire Nova (1-7 ranks)
-//                    case 8350:
-//                    case 8508:
-//                    case 8509:
-//                    case 11312:
-//                    case 11313:
-//                    case 25540:
-//                    case 25544:
-//                        break;
-                    // Thaumaturgy Channel
-                    case 9712:
-                        trigger_spell_id = 21029;
-                        break;
-//                    // Egan's Blaster
-//                    case 17368: break;
-//                    // Haunted
-//                    case 18347: break;
-//                    // Ranshalla Waiting
-//                    case 18953: break;
-//                    // Inferno
-//                    case 19695: break;
-//                    // Frostwolf Muzzle DND
-//                    case 21794: break;
-//                    // Alterac Ram Collar DND
-//                    case 21866: break;
-//                    // Celebras Waiting
-//                    case 21916: break;
-                    // Brood Affliction: Bronze
-                    case 23170:
-                    {
-                        int rand = urand(0, 3);
-                        if (rand < 1)   // https://docs.google.com/spreadsheets/d/1xwndyUVb3iYZ_arZskD-NKK50jaovrgcYR5wwPP2juc/edit?usp=sharing : 25% chance
-                            target->CastSpell(target, 23171, true, nullptr, this);
-                        return;
-                    }
-                    case 23493:                             // Restoration
-                    {
-                        int32 heal = triggerTarget->GetMaxHealth() / 10;
-                        triggerTarget->DealHeal(triggerTarget, heal, auraSpellInfo);
-
-                        if (int32 mana = triggerTarget->GetMaxPower(POWER_MANA))
-                        {
-                            mana /= 10;
-                            triggerTarget->EnergizeBySpell(triggerTarget, 23493, mana, POWER_MANA);
-                        }
-                        return;
-                    }
-//                    // Stoneclaw Totem Passive TEST
-//                    case 23792: break;
-//                    // Axe Flurry
-//                    case 24018: break;
-//                    // Mark of Arlokk
-//                    case 24210: break;
-//                    // Restoration
-//                    case 24379: break;
-//                    // Happy Pet
-//                    case 24716: break;
-//                    // Dream Fog
-//                    case 24780: break;
-                    case 24743:                             // Cannon Prep
-                    case 24832:                             // Cannon Prep
-                        trigger_spell_id = 24731;
-                        break;
-                    case 24834:                             // Shadow Bolt Whirl
-                    {
-                        uint32 spellForTick[8] = { 24820, 24821, 24822, 24823, 24835, 24836, 24837, 24838 };
-                        trigger_spell_id = spellForTick[GetAuraTicks() % 8];
-                        break;
-                    }
-//                    // Stink Trap
-//                    case 24918: break;
-//                    // Agro Drones
-//                    case 25152: break;
-                    case 25371:                             // Consume
-                    {
-                        int32 bpDamage = triggerTarget->GetMaxHealth() * 10 / 100;
-                        triggerTarget->CastCustomSpell(triggerTarget, 25373, bpDamage, {}, {}, true, nullptr, this, casterGUID);
-                        return;
-                    }
-//                    // Pain Spike
-//                    case 25572: break;
-                    case 26009:                             // Rotate 360
-                    case 26136:                             // Rotate -360
-                    {
-                        float newAngle = target->GetOrientation();
-
-                        if (auraId == 26009)
-                            newAngle += M_PI_F / 40;
-                        else
-                            newAngle -= M_PI_F / 40;
-
-                        newAngle = Geometry::NormalizeOrientation(newAngle);
-                        target->SetFacingTo(newAngle);
-                        target->CastSpell(target, 26029, true);
-                        return;
-                    }
-//                    // Consume
-//                    case 26196: break;
-//                    // Berserk
-//                    case 26615: break;
-//                    // Defile
-//                    case 27177: break;
-//                    // Teleport: IF/UC
-//                    case 27601: break;
-//                    case 27673: break;
-                    // Nitrous Boost
-                    case 27746:
-                    {
-                        if (target->GetPower(POWER_MANA) >= 10)
-                        {
-                            target->ModifyPower(POWER_MANA, -10);
-                            target->SendEnergizeSpellLog(target, 27746, -10, POWER_MANA);
-                        }
-                        else
-                            target->RemoveAurasDueToSpell(27746);
-                        return;
-                    }
-                    // Steam Tank Passive
-                    case 27747:
-                    {
-                        uint32 tonkmana = target->GetPower(POWER_MANA);
-                        if (tonkmana < 100)
-                        {
-                            target->ModifyPower(POWER_MANA, tonkmana > 90 ? (100 - tonkmana) : 10);
-                        }
-                        return;
-                    }
-                    case 27808:                             // Frost Blast
-                    {
-                        int32 bpDamage = triggerTarget->GetMaxHealth() * 26 / 100;
-                        triggerTarget->CastCustomSpell(triggerTarget, 29879, bpDamage, {}, {}, true, nullptr, this, casterGUID);
-                        return;
-                    }
-                    // Detonate Mana
-                    case 27819:
-                    {
-                        // 50% Mana Burn
-                        int32 bpDamage = (int32)triggerTarget->GetPower(POWER_MANA) / 2;
-                        triggerTarget->ModifyPower(POWER_MANA, -bpDamage);
-                        triggerTarget->CastCustomSpell(triggerTarget, 27820, bpDamage, {}, {}, true, nullptr, this, triggerTarget->GetObjectGuid());
-                        return;
-                    }
-                    // Stalagg Chain and Feugen Chain
-                    case 28096:
-                    case 28111:
-                    {
-                        // X-Chain is casted by Tesla to X, so: caster == Tesla, target = X
-                        Unit* pCaster = GetCaster();
-                        if (pCaster && pCaster->GetTypeId() == TYPEID_UNIT && !pCaster->IsWithinDistInMap(target, 60.0f))
-                        {
-                            pCaster->InterruptNonMeleeSpells(true);
-                            ((Creature*)pCaster)->SetInCombatWithZone();
-                            // Stalagg Tesla Passive or Feugen Tesla Passive
-                            pCaster->CastSpell(pCaster, auraId == 28096 ? 28097 : 28109, true, nullptr, nullptr, target->GetObjectGuid());
-                        }
-                        return;
-                    }
-//                    // Controller Timer
-//                    case 28095: break;
-//                    // Stalagg Tesla Passive
-//                    case 28097: break;
-//                    // Feugen Tesla Passive
-//                    case 28109: break;
-//                    // Mark of Didier
-//                    case 28114: break;
-//                    // Communique Timer, camp
-//                    case 28346: break;
-//
-                    case 28522: // Icebolt
-                    {
-                        if (target && target->IsAlive() && !target->HasAura(31800))
-                        {
-                            target->CastSpell(target, 31800, true); // Icebolt which causes immunity to frost dmg
-                            trigger_spell_id = 28535; //summon ice block
-                            break;
-                        }
-                        else
-                        {
-                            return;
-                        }
-                    }
-                    // Silithyst
-//                  case 29519: break;
-                    default:
-                        break;
-                }
-                break;
-            }
-            case SPELLFAMILY_MAGE:
-            {
-                switch (auraId)
-                {
-                    case 66:                                // Invisibility
-                        // Here need periodic trigger reducing threat spell (or do it manually)
-                        return;
-                    default:
-                        break;
-                }
-                break;
-            }
-//            case SPELLFAMILY_WARRIOR:
-//            {
-//                switch(auraId)
-//                {
-//                    // Wild Magic
-//                    case 23410: break;
-//                    // Corrupted Totems
-//                    case 23425: break;
-//                    default:
-//                        break;
-//                }
-//                break;
-//            }
-//            case SPELLFAMILY_PRIEST:
-//            {
-//                switch(auraId)
-//                {
-//                    // Blue Beam
-//                    case 32930: break;
-//                    default:
-//                        break;
-//                }
-//                break;
-//            }
-            case SPELLFAMILY_DRUID:
-            {
-                switch (auraId)
-                {
-                    case 768:                               // Cat Form
-                        // trigger_spell_id not set and unknown effect triggered in this case, ignoring for while
-                        return;
-                    case 22842:                             // Frenzied Regeneration
-                    case 22895:
-                    case 22896:
-                    {
-                        float LifePerRage = GetModifier()->m_amount;
-
-                        int32 lRage = target->GetPower(POWER_RAGE);
-                        if (lRage > 100)                    // rage stored as rage*10
-                            lRage = 100;
-                        target->ModifyPower(POWER_RAGE, -lRage);
-                        float FRTriggerBasePoints = lRage * LifePerRage / 10;
-                        target->CastCustomSpell(target, 22845, int32(FRTriggerBasePoints), {}, {}, true, nullptr, this);
-                        return;
-                    }
-                    default:
-                        break;
-                }
-                break;
-            }
-            case SPELLFAMILY_SHAMAN:
-            {
-                switch (auraId)
-                {
-                    case 28820:                             // Lightning Shield (The Earthshatterer set trigger after cast Lighting Shield)
-                    {
-                        // Need remove self if Lightning Shield not active
-                        Unit::SpellAuraHolderMap const& auras = triggerTarget->GetSpellAuraHolderMap();
-                        for (auto const& aura : auras)
-                        {
-                            SpellEntry const* spell = aura.second->GetSpellProto();
-                            if (spell->IsFitToFamily<SPELLFAMILY_SHAMAN, CF_SHAMAN_LIGHTNING_SHIELD>())
-                                return;
-                        }
-                        triggerTarget->RemoveAurasDueToSpell(28820);
-                        return;
-                    }
-                    default:
-                        break;
-                }
-                break;
-            }
-            default:
-                break;
-        }
-
-        // Reset trigger spell proto
-        triggeredSpellInfo = sSpellMgr.GetSpellEntry(trigger_spell_id);
-    }
-    else
-    {
-        // Spell exist but require custom code
-        switch (auraId)
-        {
-            case 7054:
-            {
-                uint32 spellRandom = urand(0, 14) + 7038;
-                // spellRandom contains a random number from 7038 to 7052. But the available spells range from 7038 to 7051 and 7053. So we increase 7052 to 7053
-                if (spellRandom == 7052)
-                    spellRandom = 7053;
-
-                target->CastSpell(target, spellRandom, true, nullptr, this);
-                return;
-            }
-            case 8892:  // Goblin Rocket Boots
-            case 13141: // Gnomish Rocket Boots
-                // FIXME: Confirm that the chance for rocket boots to explode in retail is actually meant to be 1% per-tick or 1/5 overall
-                // Given 20 ticks (the effect lasts for 20 seconds), this formula approximates a 1/5 chance (actually ~18.209%) that the boots will explode at some point
-                // 20 * 5 - 1 = 99 therefore 1% chance per-tick
-                if (urand(0, 20 * 5 - 1) != 0)
-                    return;
-                break;
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_8_4
-            case 9347:                                      // Mortal Strike
-            {
-                // expected selection current fight target
-                triggerTarget = GetTarget()->GetVictim();
-                if (!triggerTarget)
-                    return;
-
-                // avoid triggering for far target
-                SpellRangeEntry const* srange = sSpellRangeStore.LookupEntry(triggeredSpellInfo->rangeIndex);
-                float max_range = GetSpellMaxRange(srange);
-                if (!triggerTarget->IsWithinDist(GetTarget(), max_range))
-                    return;
-
-                break;
-            }
-#endif
-        }
-    }
 
     Unit* triggerCaster = triggerTarget;
     WorldObject* triggerTargetObject = nullptr;
@@ -1735,533 +1358,12 @@ void Aura::HandleAuraDummy(bool apply, bool Real)
 
     Unit* target = GetTarget();
 
-    // AT APPLY
-    if (apply)
-    {
-        switch (GetSpellProto()->SpellFamilyName)
-        {
-            case SPELLFAMILY_GENERIC:
-            {
-                switch (GetId())
-                {
-                    case 2584:                              // Waiting to Resurrect
-                    {
-                        if (Player* player = target->ToPlayer())
-                        {
-                            target->CombatStop();
-                            target->GetHostileRefManager().deleteReferences();
+    if (GetAuraScript() && GetAuraScript()->OnDummyApply(this, apply))
+        return;
 
-                            // for cases where aura would re-apply and player is no longer in BG
-                            if (!player->InBattleGround() && !player->InGurubashiArena(true))
-                                player->RemoveAurasDueToSpell(2584);
-                        }
-                        return;
-                    }
-                    case 6758:                              // Party Fever
-                    {
-                        if (Player* pPlayer = ToPlayer(target))
-                        {
-                            if (!pPlayer->IsInCombat())
-                                pPlayer->HandleEmoteCommand(EMOTE_STATE_DANCE);
-                        }
-                        return;
-                    }
-                    case 8067:                              // Party Time!
-                    {
-                        m_isPeriodic = true;
-                        m_modifier.periodictime = 10 * IN_MILLISECONDS;
-                        return;
-                    }
-                    case 10255:                             // Stoned
-                    {
-                        if (Unit* caster = GetCaster())
-                        {
-                            if (caster->GetTypeId() != TYPEID_UNIT)
-                                return;
-
-                            caster->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
-                            caster->AddUnitState(UNIT_STATE_ROOT);
-                        }
-                        return;
-                    }
-                    case 12623:                             // Suppression
-                    {
-                        if (Creature* pCreature = target->ToCreature())
-                        {
-                            // Using script command to avoid including EventAI header.
-                            ScriptInfo si;
-                            si.command = SCRIPT_COMMAND_SET_PHASE;
-                            si.setPhase.phase = 1;
-                            if (apply)
-                                si.setPhase.mode = SO_SETPHASE_INCREMENT;
-                            else
-                                si.setPhase.mode = SO_SETPHASE_DECREMENT;
-                            pCreature->GetMap()->ScriptCommandStartDirect(si, pCreature, pCreature);
-                        }
-                        return;
-                    }
-                    case 13139:                             // net-o-matic
-                    {
-                        // root to self part of (root_target->charge->root_self sequence
-                        if (Unit* caster = GetCaster())
-                        {
-                            caster->CastSpell(caster, 13138, true, nullptr, this);
-                            caster->RemoveAurasDueToSpell(13139);  // Remove aura (else stays for ever, and casts at login)
-                        }
-                        return;
-                    }
-                    case 16739: // Orb of Deception (before patch 1.7)
-                    {
-                        return HandleAuraTransform(apply, Real);
-                    }
-                    case 21827: // Frostwolf Aura DND
-                    case 21863: // Alterac Ram Aura DND
-                    {
-                        m_isPeriodic = true;
-                        m_modifier.periodictime = 2 * IN_MILLISECONDS;
-                        return;
-                    }
-                    case 26234:                             // Ragnaros Submerge Visual
-                    {
-                        if (Unit* caster = GetCaster())
-                        {
-                            caster->CastSpell(caster, 21107, true); // Ragnaros Submerge Fade
-                            caster->CastSpell(caster, 21859, true); // Ragnaros Submerge Effect
-                            caster->RemoveAurasDueToSpell(26234);   // Need remove Submerge Visual after apply
-                        }
-                        return;
-                    }
-                    case 22646:                             // Goblin Rocket Helmet
-                    {
-                        if (Unit* caster = GetCaster())
-                            caster->CastSpell(caster, 13360, true);
-                        return;
-                    }
-                    case 24596: // Intoxicating Venom
-                    {
-                        if (target)
-                        {
-                            m_isPeriodic            = true;
-                            m_modifier.periodictime = 1000;
-                        }
-                        return;
-                    }
-                    case 29705: // Midsummer Pole Dancing
-                    case 29726:
-                    case 29727:
-                    {
-                        m_isPeriodic = true;
-                        m_modifier.periodictime = 3000;
-                        break;
-                    }
-                }
-                break;
-            }
-            case SPELLFAMILY_WARRIOR:
-            {
-                break;
-            }
-            case SPELLFAMILY_PALADIN:
-            {
-#if SUPPORTED_CLIENT_BUILD <= CLIENT_BUILD_1_8_4
-                // Judgement of Command
-                if (GetSpellProto()->SpellIconID == 561)
-                {
-                    if (GetCaster() != GetTarget())
-                    {
-                        m_isPeriodic = true;
-                        m_modifier.periodictime = 2000; // guess
-                    }
-                    return;
-                }
-#endif
-                break;
-            }
-            case SPELLFAMILY_SHAMAN:
-                break;
-        }
-    }
-    // AT REMOVE
-    else
-    {
-        if (GetSpellProto()->HasAttribute(SPELL_ATTR_EX2_SPECIAL_TAMING_FLAG) && target->IsAlive())
-        {
-            if (m_removeMode != AURA_REMOVE_BY_CHANNEL)
-                return;
-
-            Unit* caster = GetCaster();
-            if (!caster || !caster->IsAlive())
-                return;
-
-            uint32 finalSpellId = 0;
-            switch (GetId())
-            {
-                case 19548:
-                    finalSpellId = 19597;
-                    break;
-                case 19674:
-                    finalSpellId = 19677;
-                    break;
-                case 19687:
-                    finalSpellId = 19676;
-                    break;
-                case 19688:
-                    finalSpellId = 19678;
-                    break;
-                case 19689:
-                    finalSpellId = 19679;
-                    break;
-                case 19692:
-                    finalSpellId = 19680;
-                    break;
-                case 19693:
-                    finalSpellId = 19684;
-                    break;
-                case 19694:
-                    finalSpellId = 19681;
-                    break;
-                case 19696:
-                    finalSpellId = 19682;
-                    break;
-                case 19697:
-                    finalSpellId = 19683;
-                    break;
-                case 19699:
-                    finalSpellId = 19685;
-                    break;
-                case 19700:
-                    finalSpellId = 19686;
-                    break;
-            }
-
-            if (finalSpellId)
-                caster->CastSpell(target, finalSpellId, true, nullptr, this);
-
-            return;
-        }
-
-        switch (GetId())
-        {
-            case 126:   // Kilrogg eye
-            case 6272:  // Eye of Yesmur
-            case 11403: // Dream Vision
-                if (Player* pCaster = ToPlayer(GetCaster()))
-                    pCaster->UnsummonPossessedMinion();
-                return;
-            case 10255:                                     // Stoned
-            {
-                if (Unit* caster = GetCaster())
-                {
-                    if (caster->GetTypeId() != TYPEID_UNIT)
-                        return;
-                    caster->ClearUnitState(UNIT_STATE_ROOT | UNIT_STATE_PENDING_ROOT);
-                    caster->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
-                }
-                return;
-            }
-            case 11826:
-                if (m_removeMode != AURA_REMOVE_BY_EXPIRE)
-                    return;
-
-                if (Unit* caster = GetCaster())
-                    if (caster->GetTypeId() == TYPEID_PLAYER)
-                        caster->CastSpell(target, 11828, true, caster->ToPlayer()->GetItemByGuid(GetCastItemGuid()), this);
-                break;
-            case 12479:                                     // Hex of Jammal'an
-                target->CastSpell(target, 12480, true, nullptr, this);
-                return;
-            case 12774:                                     // (DND) Belnistrasz Idol Shutdown Visual
-            {
-                if (m_removeMode == AURA_REMOVE_BY_DEATH)
-                    return;
-
-                // Idom Rool Camera Shake <- wtf, don't drink while making spellnames?
-                if (Unit* caster = GetCaster())
-                    caster->CastSpell(caster, 12816, true);
-
-                return;
-            }
-            case 16739: // Orb of Deception (before patch 1.7)
-                return HandleAuraTransform(apply, Real);
-            case 20939: // Undying Soul - Dummy aura used for Unstuck command
-            {
-                if (m_removeMode == AURA_REMOVE_BY_EXPIRE)
-                {
-                    if (Unit* caster = GetCaster())
-                    {
-                        if (Player* casterPlayer = caster->ToPlayer())
-                        {
-                            if (casterPlayer->IsAlive() && !casterPlayer->IsInCombat() && !casterPlayer->IsTaxiFlying())
-                            {
-                                casterPlayer->AddAura(SPELL_ID_PASSIVE_RESURRECTION_SICKNESS); // Add Resurrection Sickness
-                                if (sObjectMgr.GetClosestGraveYard(casterPlayer->GetPositionX(), casterPlayer->GetPositionY(), casterPlayer->GetPositionZ(), casterPlayer->GetMapId(), casterPlayer->GetTeam()))
-                                    casterPlayer->DealDamage(casterPlayer, casterPlayer->GetHealth(), nullptr, DIRECT_DAMAGE, SPELL_SCHOOL_MASK_NORMAL, nullptr, false);
-                                else
-                                {
-                                    // If there is no nearby graveyard, player's ghost would spawn at the same spot.
-                                    WorldSafeLocsEntry const* pClosestGrave = casterPlayer->GetTeamId() == TEAM_HORDE ? McmWorldSafeLocOnMap(10, 1) : McmWorldSafeLocOnMap(4, 0);
-                                    if (pClosestGrave)
-                                    {
-                                        casterPlayer->SetHealth(1);
-                                        casterPlayer->TeleportTo(pClosestGrave->map_id, pClosestGrave->x, pClosestGrave->y, pClosestGrave->z, sObjectMgr.GetWorldSafeLocFacing(pClosestGrave->ID), 0);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                return;
-            }
-            case 21827:                                     // Frostwolf Aura DND
-            case 21863:                                     // Alterac Ram Aura DND
-            {
-                if (Creature* pCreature = ToCreature(GetCaster()))
-                {
-                    if (pCreature->IsAlive() && !pCreature->HasCreatureState(CSTATE_DESPAWNING))
-                        pCreature->DespawnOrUnsummon(2000);
-                }
-                return;
-            }
-            case 24906:                                     // Emeriss Aura
-            {
-                if (m_removeMode == AURA_REMOVE_BY_DEATH)
-                    target->CastSpell(target, 24904, true, nullptr, this);
-
-                return;
-            }
-            case 25042:                                     // Mark of Nature
-            {
-                if (m_removeMode == AURA_REMOVE_BY_DEATH)
-                    target->CastSpell(target, 25040, true, nullptr, this);
-                return;
-            }
-            case 25185:                                     // Itch
-            {
-                if (m_removeMode != AURA_REMOVE_BY_EXPIRE)
-                    return;
-
-                if (Unit* caster = GetCaster())
-                    caster->CastSpell(target, 25187, true);
-                return;
-            }
-            case 26077:                                     // Itch
-            {
-                if (m_removeMode != AURA_REMOVE_BY_EXPIRE)
-                    return;
-
-                if (Unit* caster = GetCaster())
-                    caster->CastSpell(target, 26078, true);
-                return;
-            }
-            case 23183:                                     // Mark of Frost
-            {
-                if (m_removeMode == AURA_REMOVE_BY_DEATH)
-                {
-                    if (Unit* caster = GetCaster())
-                    {
-                        // Azuregos
-                        // TODO verify: Only cast Mark of Frost on targets nearby when engaged?
-                        // if (caster->IsInCombat())
-                        // {
-                            target->CastSpell(target, 23182, true, nullptr, this);
-                        // }
-                    }
-                }
-                return;
-            }
-            case 24324: // Ivina < Nostalrius > : Hakkar's Blood Siphon
-            {
-                target->RemoveAurasDueToSpell(24321); // Poisonous Blood
-                return;
-            }
-        }
-
-        /*if (m_removeMode == AURA_REMOVE_BY_DEATH) // redundant, AM is cancelled in aura holder removal
-        {
-            // Stop caster Arcane Missle chanelling on death
-            if (GetSpellProto()->IsFitToFamily<SPELLFAMILY_MAGE, CF_MAGE_ARCANE_MISSILES_CHANNEL>())
-            {
-                if (Unit* caster = GetCaster())
-                    caster->InterruptSpell(CURRENT_CHANNELED_SPELL);
-
-                return;
-            }
-        }*/
-    }
-
-    // AT APPLY & REMOVE
-
-    switch (GetSpellProto()->SpellFamilyName)
-    {
-        case SPELLFAMILY_GENERIC:
-        {
-            switch (GetId())
-            {
-                case 6606:                                  // Self Visual - Sleep Until Cancelled (DND)
-                {
-                    if (apply)
-                    {
-                        target->m_Events.AddLambdaEventAtOffset([target]
-                        {
-                            target->HandleEmoteState(EMOTE_STATE_SLEEP);
-                            target->SetStandState(UNIT_STAND_STATE_SLEEP);
-                        }, 500);
-                    }
-
-                    return;
-                }
-
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_9_4
-                case 24658:                                 // Unstable Power
-                {
-                    if (apply)
-                    {
-                        Unit* caster = GetCaster();
-                        if (!caster)
-                            return;
-
-                        caster->CastSpell(target, 24659, true, nullptr, nullptr, GetCasterGuid());
-                    }
-                    else
-                        target->RemoveAurasDueToSpell(24659);
-                    return;
-                }
-#endif
-                case 26681:                             // Love is in the Air - Cologne
-                case 26682:                             // Love is in the Air - Perfume
-                {
-                    if (Player* pPlayer = ToPlayer(target))
-                    {
-                        // these are delayed to avoid crash when using
-                        // perfume while you already have cologne or vice versa
-                        if (apply)
-                        {
-                            pPlayer->m_Events.AddLambdaEventAtOffset([pPlayer]()
-                            {
-                                pPlayer->CastSpell(pPlayer, 26802, true); // Detect Amore
-                            }, 1);
-                        }
-                        else
-                        {
-                            pPlayer->m_Events.AddLambdaEventAtOffset([pPlayer]()
-                            {
-                                pPlayer->RemoveAurasDueToSpell(26802);
-                            }, 1);
-                        }
-                    }
-                    return;
-                }
-                case 24661:                                 // Restless Strength
-                {
-                    if (apply)
-                    {
-                        Unit* caster = GetCaster();
-                        if (!caster)
-                            return;
-
-                        caster->CastSpell(target, 24662, true, nullptr, nullptr, GetCasterGuid());
-                    }
-                    else
-                        target->RemoveAurasDueToSpell(24662);
-                    return;
-                }
-                case 29266:                                 // Permanent Feign Death
-                {
-                    // Unclear what the difference really is between them.
-                    // Some has effect1 that makes the difference, however not all.
-                    // Some appear to be used depending on creature location, in water, at solid ground, in air/suspended, etc
-                    // For now, just handle all the same way
-                    if (target->GetTypeId() == TYPEID_UNIT)
-                        target->SetFeignDeath(apply);
-
-                    return;
-                }
-            }
-            break;
-        }
-        case SPELLFAMILY_MAGE:
-        {
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_10_2
-            switch (GetId())
-            {
-                // Frost Warding
-                case 11189:
-                case 28332:
-                {
-                    // Ownership goes to m_spellmod, so ~Aura frees it if AURA_REMOVE_BY_DELETE skips the unapply.
-                    if (Player* pPlayer = target->ToPlayer())
-                    {
-                        if (apply)
-                            m_spellmod = new SpellModifier(SPELLMOD_RESIST_MISS_CHANCE, SPELLMOD_FLAT, m_modifier.m_amount, GetId(), uint64(0x0000000000000100));
-
-                        if (m_spellmod)
-                        {
-                            pPlayer->AddSpellMod(m_spellmod, apply);
-                            if (!apply)
-                                m_spellmod = nullptr; // Deleted in Player::AddSpellMod.
-                        }
-                    }
-                    return;
-                }
-                // Improved Fire Ward
-                case 11094:
-                case 13043:
-                {
-                    // Owned by m_spellmod, see the Frost Warding case above.
-                    if (Player* pPlayer = target->ToPlayer())
-                    {
-                        if (apply)
-                            m_spellmod = new SpellModifier(SPELLMOD_RESIST_MISS_CHANCE, SPELLMOD_FLAT, m_modifier.m_amount, GetId(), uint64(0x0000000000000008));
-
-                        if (m_spellmod)
-                        {
-                            pPlayer->AddSpellMod(m_spellmod, apply);
-                            if (!apply)
-                                m_spellmod = nullptr; // Deleted in Player::AddSpellMod.
-                        }
-                    }
-                    return;
-                }
-            }
-#endif
-            break;
-        }
-        case SPELLFAMILY_DRUID:
-        {
-            // Predatory Strikes
-            if (target->GetTypeId() == TYPEID_PLAYER && GetSpellProto()->SpellIconID == 1563)
-            {
-                ((Player*)target)->UpdateAttackPowerAndDamage();
-                return;
-            }
-            break;
-        }
-        case SPELLFAMILY_ROGUE:
-            break;
-        case SPELLFAMILY_HUNTER:
-            break;
-        case SPELLFAMILY_SHAMAN:
-        {
-            switch (GetId())
-            {
-                case 6495:                                  // Sentry Totem
-                {
-                    if (target->GetTypeId() != TYPEID_PLAYER)
-                        return;
-
-                    Totem* totem = target->GetTotem(TOTEM_SLOT_AIR);
-
-                    if (totem && apply)
-                        ((Player*)target)->GetCamera().SetView(totem);
-                    else
-                        ((Player*)target)->GetCamera().ResetView();
-
-                    return;
-                }
-            }
-            break;
-        }
-    }
+    // a quest taming channel on a living target ends here
+    if (!apply && GetSpellProto()->HasAttribute(SPELL_ATTR_EX2_SPECIAL_TAMING_FLAG) && target->IsAlive())
+        return;
 
     // pet auras
     if (PetAura const* petSpell = sSpellMgr.GetPetAura(GetId()))
@@ -2382,108 +1484,27 @@ void Aura::HandleModWaterBreathing(bool /*apply*/, bool /*Real*/)
 std::pair<unsigned int, float> GetShapeshiftDisplayInfo(ShapeshiftForm form, Unit* target){
     unsigned int display_id = 0;
     float mod = 1;
-    switch (form)
-    {
-    case FORM_CAT:
 
-        if (target->IsPlayer())
-        {
-            if (Player::TeamForRace(target->GetRace()) == ALLIANCE)
-                display_id = 892;
-            else
-                display_id = 8571;
-        }
-        else
-            display_id = 892;
-        mod = 0.80f;
-        break;
-    case FORM_TRAVEL:
-        display_id = 632;
-        mod = 0.80f;
-        break;
-    case FORM_AQUA:
-        display_id = 2428;
-        mod = 0.80f;
-        break;
-    case FORM_BEAR:
-    case FORM_DIREBEAR:
-        if (target->IsPlayer())
-        {
-            if (Player::TeamForRace(target->GetRace()) == ALLIANCE)
-                display_id = 2281;
-            else
-                display_id = 2289;
-        }
-        else
-            display_id = 2281;
-        break;
-    case FORM_GHOUL:
-        if (Player::TeamForRace(target->GetRace()) == ALLIANCE)
-            display_id = 10045;
-        break;
-    case FORM_CREATUREBEAR:
-    {
-        uint32 modelId = 0;
-        if (CreatureDisplayInfoEntry const* pDisplayInfo = sCreatureDisplayInfoStore.LookupEntry(target->GetNativeDisplayId()))
-            modelId = pDisplayInfo->ModelId;
+    // shapeshift_display: the row of the unit's native model, else the form's row for every model
+    uint32 modelId = 0;
+    if (CreatureDisplayInfoEntry const* pDisplayInfo = sCreatureDisplayInfoStore.LookupEntry(target->GetNativeDisplayId()))
+        modelId = pDisplayInfo->ModelId;
 
-        switch (modelId)
+    auto const& displays = sObjectMgr.GetWorldRules().shapeshiftDisplays;
+    auto row = displays.find({ uint32(form), modelId });
+    if (row == displays.end())
+        row = displays.find({ uint32(form), 0 });
+    if (row != displays.end())
+    {
+        ShapeshiftDisplay const& display = row->second;
+        if (target->IsPlayer() || display.displayCreature < 0)
         {
-            case MODEL_NELF_FEMALE:
-            case MODEL_NELF_MALE:
-            {
-                display_id = 2281;
-                break;
-            }
-            case MODEL_TAUREN_FEMALE:
-            case MODEL_TAUREN_MALE:
-            {
-                display_id = 2289;
-                break;
-            }
-            default:
-            {
-                display_id = 902;
-                break;
-            }
-        }
-        break;
-    }
-    case FORM_GHOSTWOLF:
-        display_id = 4613;
-        mod = 0.80f;
-        break;
-    case FORM_MOONKIN:
-        if (target->IsPlayer())
-        {
-            if (Player::TeamForRace(target->GetRace()) == ALLIANCE)
-                display_id = 15374;
-            else
-                display_id = 15375;
+            Team const team = Player::TeamForRace(target->GetRace());
+            display_id = team == ALLIANCE ? display.displayAlliance : display.displayHorde;
         }
         else
-            display_id = 15374;
-        break;
-    case FORM_TREE:
-        display_id = 864;
-        break;
-    case FORM_NEW_TREE:
-        if (target->IsPlayer())
-            display_id = Player::TeamForRace(target->GetRace()) == ALLIANCE ? 2451 : 864;
-        else
-            display_id = 15374;
-        break;
-    case FORM_SPIRITOFREDEMPTION:
-        display_id = 16031;
-        break;
-    /*case FORM_BATTLESTANCE:
-    case FORM_BERSERKERSTANCE:
-    case FORM_DEFENSIVESTANCE:
-    case FORM_AMBIENT:
-    case FORM_SHADOW:
-    case FORM_STEALTH:*/
-    default:
-        break;
+            display_id = display.displayCreature;
+        mod = display.scale;
     }
 
     if (target->IsPlayer() && McmHookWanted(MCM_HOOK_SHAPESHIFT_DISPLAY))
@@ -2569,6 +1590,23 @@ static void NotifyAuraScriptsCharmStateChanged(Unit* caster, Unit* target, bool 
     }
 }
 
+// returns the rage a stance keeps, as a module sets it
+static uint32 FireShapeshiftHook(uint32 id, Unit* unit, Aura* aura, uint32 form, bool apply, uint32 oldPower)
+{
+    if (!McmHookWanted(id))
+        return 0;
+
+    McmHookShapeshiftAura hook;
+    McmHookInit(hook, id);
+    hook.unit = unit;
+    hook.aura = aura;
+    hook.form = form;
+    hook.apply = apply ? 1 : 0;
+    hook.oldPower = oldPower;
+    McmFireHook(hook);
+    return hook.keptRage;
+}
+
 void Aura::HandleAuraModShapeshift(bool apply, bool Real)
 {
     if (!Real)
@@ -2595,33 +1633,7 @@ void Aura::HandleAuraModShapeshift(bool apply, bool Real)
         }
     }
 
-    switch (form)
-    {
-        case FORM_CAT:
-        case FORM_TREE:
-        case FORM_TRAVEL:
-        case FORM_AQUA:
-        case FORM_BEAR:
-        case FORM_DIREBEAR:
-        case FORM_MOONKIN:
-        {
-            // Cast Shapeshift Form Effect to remove slows and roots.
-            target->CastSpell(target, 9033, true);
-            break;
-        }
-        case FORM_BERSERKERSTANCE:
-        {
-            // cast regular berserker stance when removing Nefarian warrior call
-            if (!apply && GetSpellProto()->Id == 23397)
-            {
-                HandleShapeshiftBoosts(apply);
-                target->CastSpell(target, 2458, true);
-                return;
-            }
-        }
-        default:
-            break;
-    }
+    FireShapeshiftHook(MCM_HOOK_SHAPESHIFT_CHANGE, target, this, form, apply, 0);
 
     std::pair<uint32, float> info = GetShapeshiftDisplayInfo(form, target);
     uint32 display_id = info.first;
@@ -2688,84 +1700,20 @@ void Aura::HandleAuraModShapeshift(bool apply, bool Real)
             if (target->GetPowerType() != PowerType)
                 target->SetPowerType(PowerType);
 
-            switch (form)
+            // a changed form starts with no energy; a bear keeps the rage it had
+            if (form == FORM_CAT)
             {
-                case FORM_CAT:
-#if SUPPORTED_CLIENT_BUILD == CLIENT_BUILD_1_11_2
-                    // World of Warcraft Client Patch 1.12.0 (2006-08-22)
-                    // - Furor: This talent now works correctly with Cat Form again.
-                    break;
+#if SUPPORTED_CLIENT_BUILD != CLIENT_BUILD_1_11_2
+                target->SetPower(POWER_ENERGY, 0);
 #endif
-                case FORM_BEAR:
-                case FORM_DIREBEAR:
-                {
-                    // get furor proc chance
-                    int32 furorChance = 0;
-                    Unit::AuraList const& mDummy = target->GetAurasByType(SPELL_AURA_DUMMY);
-                    for (auto const& i : mDummy)
-                    {
-                        if (i->GetSpellProto()->SpellIconID == 238)
-                        {
-                            furorChance = i->GetModifier()->m_amount;
-                            break;
-                        }
-                    }
-
-                    if (m_modifier.m_miscvalue == FORM_CAT)
-                    {
-                        target->SetPower(POWER_ENERGY, 0);
-                        if (irand(1, 100) <= furorChance)
-                            target->CastSpell(target, 17099, true, nullptr, this);
-                    }
-                    else
-                    {
-                        target->SetPower(POWER_RAGE, powaa);
-                        if (irand(1, 100) <= furorChance)
-                            target->CastSpell(target, 17057, true, nullptr, this);
-                    }
-                    break;
-                }
-                case FORM_BATTLESTANCE:
-                case FORM_DEFENSIVESTANCE:
-                case FORM_BERSERKERSTANCE:
-                {
-                    uint32 Rage_val = 0;
-                    //Tactical mastery
-                    if (target->GetTypeId() == TYPEID_PLAYER)
-                    {
-                        Unit::AuraList const& aurasOverrideClassScripts = target->GetAurasByType(SPELL_AURA_OVERRIDE_CLASS_SCRIPTS);
-                        for (auto const& aurasOverrideClassScript : aurasOverrideClassScripts)
-                        {
-                            // select by script id
-                            switch (aurasOverrideClassScript->GetModifier()->m_miscvalue)
-                            {
-                                case 831:
-                                    Rage_val =  50;
-                                    break;
-                                case 832:
-                                    Rage_val = 100;
-                                    break;
-                                case 833:
-                                    Rage_val = 150;
-                                    break;
-                                case 834:
-                                    Rage_val = 200;
-                                    break;
-                                case 835:
-                                    Rage_val = 250;
-                                    break;
-                            }
-                            if (Rage_val != 0)
-                                break;
-                        }
-                    }
-                    if (target->GetPower(POWER_RAGE) > Rage_val)
-                        target->SetPower(POWER_RAGE, Rage_val);
-                    break;
-                }
-                default:
-                    break;
             }
+            else if (form == FORM_BEAR || form == FORM_DIREBEAR)
+                target->SetPower(POWER_RAGE, powaa);
+
+            uint32 const keptRage = FireShapeshiftHook(MCM_HOOK_SHAPESHIFT_POWER, target, this, form, apply, powaa);
+            if (form == FORM_BATTLESTANCE || form == FORM_DEFENSIVESTANCE || form == FORM_BERSERKERSTANCE)
+                if (target->GetPower(POWER_RAGE) > keptRage)
+                    target->SetPower(POWER_RAGE, keptRage);
         }
 
         ShapeshiftForm const oldForm = target->GetShapeshiftForm();
@@ -2818,76 +1766,7 @@ void Aura::HandleAuraTransform(bool apply, bool Real)
             }
             else if (m_modifier.m_miscvalue == 0)         // special case (spell specific functionality)
             {
-                switch (GetId())
-                {
-                    case 16739:                                 // Orb of Deception
-                    {
-                        uint8 gender = sObjectMgr.GetCreatureDisplayInfoAddon(target->GetDisplayId())->gender;
-                        switch (target->GetRace())
-                        {
-                            case RACE_TROLL:
-                                display_id = gender == GENDER_MALE ?
-                                            10135 :
-                                            10134 ;
-                                break;
-                            case RACE_TAUREN:
-                                display_id = gender == GENDER_MALE ?
-                                            10136 :
-                                            10147 ;
-                                mod_x = DEFAULT_GNOME_SCALE / Unit::GetScaleForDisplayId(target->GetNativeDisplayId());
-                                break;
-                            case RACE_HIGH_ELF:
-                                display_id = gender == GENDER_MALE ? 7242 : 18552;
-                                break;
-                            case RACE_GOBLIN:
-                                display_id = gender == GENDER_MALE ? 18226 : 18225;
-                                break;
-                            case RACE_HUMAN:
-                                display_id = gender == GENDER_MALE ?
-                                            10137 :
-                                            10138 ;
-                                break;
-                            case RACE_ORC:
-                                display_id = gender == GENDER_MALE ?
-                                            10139 :
-                                            10140 ;
-                                break;
-                            case RACE_DWARF:
-                                display_id = gender == GENDER_MALE ?
-                                            10141 :
-                                            10142 ;
-                                break;
-                            case RACE_NIGHTELF:
-                                display_id = gender == GENDER_MALE ?
-                                            10143 :
-                                            10144 ;
-                                break;
-                            case RACE_UNDEAD:
-                                display_id = gender == GENDER_MALE ?
-                                            10146 :
-                                            10145 ;
-                                break;
-                            case RACE_GNOME:
-                                if (gender == GENDER_MALE)
-                                {
-                                    display_id = 10148;
-                                    mod_x = DEFAULT_TAUREN_MALE_SCALE / Unit::GetScaleForDisplayId(target->GetNativeDisplayId());
-                                }
-                                else
-                                {
-                                    display_id = 10149;
-                                    mod_x = DEFAULT_TAUREN_FEMALE_SCALE / Unit::GetScaleForDisplayId(target->GetNativeDisplayId());
-                                }
-                                break;
-                            default:
-                                break;
-                        }
-                        break;
-                    }
-                    default:
-                        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Aura::HandleAuraTransform, spell %u does not have creature entry defined, need custom defined display id.", GetId());
-                        break;
-                }
+                sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Aura::HandleAuraTransform, spell %u does not have creature entry defined, need custom defined display id.", GetId());
             }
             else
             {
@@ -3033,19 +1912,8 @@ void Aura::HandleChannelDeathItem(bool apply, bool Real)
         Unit* caster = GetCaster();
         if (!caster || caster->GetTypeId() != TYPEID_PLAYER)
             return;
-        // Warlocks: Only add one soul fragment if they cast Shadowburn and Drain Soul on a single target
-        if (spellInfo->SpellFamilyName == SPELLFAMILY_WARLOCK)
-            if (victim->HasAuraTypeByCaster(SPELL_AURA_CHANNEL_DEATH_ITEM, caster->GetObjectGuid()))
-                return;
-
-        // Soul Shard (target req.)
-        if (spellInfo->EffectItemType[m_effIndex] == 6265)
-        {
-            // Only from non-grey units
-            if (!((Player*)caster)->IsHonorOrXPTarget(victim) ||
-                    (victim->GetTypeId() == TYPEID_UNIT && !victim->ToCreature()->IsTappedBy(caster->ToPlayer())))
-                return;
-        }
+        if (FireAuraFormula(MCM_HOOK_CHANNEL_DEATH_ITEM, this, caster, victim, 0.0f) != 0.0f)
+            return;
 
         //Adding items
         uint32 noSpaceForCount = 0;
@@ -3136,6 +2004,17 @@ void Aura::HandleAuraModScale(bool apply, bool /*Real*/)
     GetTarget()->UpdateModelData();
 }
 
+static void RemoveAurasRemovedByControl(Unit* unit)
+{
+    std::vector<uint32> spellIds;
+    for (auto const& itr : unit->GetSpellAuraHolderMap())
+        if (itr.second->GetSpellProto()->Custom & SPELL_CUSTOM_REMOVED_BY_CONTROL)
+            spellIds.push_back(itr.first);
+
+    for (uint32 spellId : spellIds)
+        unit->RemoveAurasDueToSpell(spellId);
+}
+
 void Aura::HandleModPossess(bool apply, bool Real)
 {
     if (!Real)
@@ -3195,10 +2074,8 @@ void Unit::ModPossess(Unit* pTarget, bool apply, AuraRemoveMode removeMode, Spel
 
     if (apply)
     {
-        // Remove dummy auras from spells with EffectSummonPossessed.
-        pTarget->RemoveAurasDueToSpell(126);
-        pTarget->RemoveAurasDueToSpell(6272);
-        pTarget->RemoveAurasDueToSpell(11403);
+        // Remove the auras of spells with a possessed summon.
+        RemoveAurasRemovedByControl(pTarget);
 
         FactionTemplateEntry const* origFactionTemplate = pTarget->GetFactionTemplateEntry();
 
@@ -3310,12 +2187,13 @@ void Unit::ModPossess(Unit* pTarget, bool apply, AuraRemoveMode removeMode, Spel
                 pCreature->SetPvP(false);
         }
 
-        // cast mind exhaustion on self when the posess possess ends if the creature
-        // is death knight understudy (razuvious).
-        // todo: if there is a way to know a possess has ended through scriptAI, fix this.
-        if (pTarget->GetEntry() == 16803)
+        if (McmHookWanted(MCM_HOOK_POSSESS_ENDED))
         {
-            pTarget->CastSpell(pTarget, 29051, true);
+            McmHookPossessEnded hook;
+            McmHookInit(hook, MCM_HOOK_POSSESS_ENDED);
+            hook.unit = pTarget;
+            hook.caster = pCaster;
+            McmFireHook(hook);
         }
 
         if (pTarget->IsPlayer() && pTarget->IsRooted())
@@ -3428,9 +2306,7 @@ void Aura::HandleModCharm(bool apply, bool Real)
         FactionTemplateEntry const* origFactionTemplate = target->GetFactionTemplateEntry();
 
         // Remove dummy auras from spells with EffectSummonPossessed
-        target->RemoveAurasDueToSpell(126);
-        target->RemoveAurasDueToSpell(6272);
-        target->RemoveAurasDueToSpell(11403);
+        RemoveAurasRemovedByControl(target);
 
         // is it really need after spell check checks?
         target->RemoveSpellsCausingAura(SPELL_AURA_MOD_CHARM, GetHolder());
@@ -3497,9 +2373,6 @@ void Aura::HandleModCharm(bool apply, bool Real)
                 pPlayer->GetSession()->DoLootRelease(lootGuid);
 
             pPlayer->SetControlledBy(caster);
-            // Chains of Kel'Thuzad: the charmed player also uses its helpful spells
-            if (caster->IsCreature() && GetId() == 28410 && pPlayer->AI())
-                pPlayer->AI()->enablePositiveSpells = true;
         }
         target->UpdateControl();
 
@@ -3832,26 +2705,6 @@ void Aura::HandleAuraModStun(bool apply, bool Real)
 
         if (!target->HasUnitState(UNIT_STATE_ROOT | UNIT_STATE_PENDING_ROOT))         // prevent allow move if have also root effect
             target->SetRooted(false);
-
-        // Wyvern Sting: the damage over time begins when the sleep ends
-        if (GetSpellProto()->IsFitToFamily<SPELLFAMILY_HUNTER, CF_HUNTER_MISC>())
-        {
-            Unit* caster = GetCaster();
-            if (!caster || !caster->IsPlayer())
-                return;
-
-            uint32 spellId = 0;
-            switch (GetId())
-            {
-                case 19386: spellId = 24131; break;
-                case 24132: spellId = 24134; break;
-                case 24133: spellId = 24135; break;
-                default: return;
-            }
-
-            if (SpellEntry const* spellInfo = sSpellMgr.GetSpellEntry(spellId))
-                caster->CastSpell(target, spellInfo, true, nullptr, this);
-        }
     }
 }
 
@@ -3892,16 +2745,6 @@ void Aura::HandleModStealth(bool apply, bool Real)
     }
     else
     {
-        if (Real && (m_removeMode == AURA_REMOVE_BY_CANCEL) &&
-            GetSpellProto()->IsFitToFamilyMask<CF_ROGUE_STEALTH>())
-        {
-            // https://us.forums.blizzard.com/en/wow/t/wow-classic-not-a-bug-list/175887/45?blzcmp=app
-            // "Manually cancelling Stealth after using Vanish will
-            //  remove the Vanish buff as well as the Stealth buff."
-            target->RemoveAurasDueToSpellByCancel(11327);
-            target->RemoveAurasDueToSpellByCancel(11329);
-        }
-
         // only at real aura remove of _last_ SPELL_AURA_MOD_STEALTH
         if (Real && !target->HasAuraType(SPELL_AURA_MOD_STEALTH))
         {
@@ -4111,25 +2954,6 @@ void Aura::HandleModThreat(bool apply, bool Real)
         return;
 
     Unit* target = GetTarget();
-
-    int level_diff = 0;
-    int multiplier = 0;
-    switch (GetId())
-    {
-        // Arcane Shroud
-        case 26400:
-            level_diff = target->GetLevel() - 60;
-            multiplier = 2;
-            break;
-        // The Eye of Diminution
-        case 28862:
-            level_diff = target->GetLevel() - 60;
-            multiplier = 1;
-            break;
-    }
-
-    if (level_diff > 0)
-        m_modifier.m_amount = std::trunc(m_modifier.m_amount + multiplier * level_diff);
 
     if (target->GetTypeId() == TYPEID_PLAYER)
         for (int8 x = 0; x < MAX_SPELL_SCHOOL; x++)
@@ -4435,39 +3259,8 @@ void Aura::HandleAuraModDispelImmunity(bool apply, bool Real)
     GetTarget()->ApplySpellDispelImmunity(GetSpellProto(), DispelType(m_modifier.m_miscvalue), apply);
 }
 
-void Aura::HandleAuraProcTriggerSpell(bool apply, bool Real)
+void Aura::HandleAuraProcTriggerSpell(bool /*apply*/, bool /*Real*/)
 {
-    if (!Real)
-        return;
-
-    switch (GetId())
-    {
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_6_1 && SUPPORTED_CLIENT_BUILD <= CLIENT_BUILD_1_9_4
-        case 24658:                                 // Zandalarian Hero Charm - Unstable Power
-        {
-            if (apply)
-            {
-                Unit* caster = GetCaster();
-                if (!caster)
-                    return;
-
-                caster->CastSpell(GetTarget(), 24659, true, nullptr, nullptr, GetCasterGuid());
-            }
-            else
-                GetTarget()->RemoveAurasDueToSpell(24659);
-            break;
-        }
-#endif
-        // some spell have charges by functionality not have its in spell data
-        case 28200:                                         // Ascendance (Talisman of Ascendance trinket)
-        {
-            if (apply)
-                GetHolder()->SetAuraCharges(6);
-            break;
-        }
-        default:
-            break;
-    }
 }
 
 void Aura::HandleAuraModStalked(bool apply, bool /*Real*/)
@@ -4489,64 +3282,6 @@ void Aura::HandleAuraModStalked(bool apply, bool /*Real*/)
 void Aura::HandlePeriodicTriggerSpell(bool apply, bool /*Real*/)
 {
     m_isPeriodic = apply;
-
-    Unit* target = GetTarget();
-
-    if (apply)
-    {
-        switch (GetId())
-        {
-            case 24743:                             // Cannon Prep
-            case 24832:                             // Cannon Prep
-            {
-                if (GameObject* pGo = ToGameObject(GetRealCaster()))
-                {
-                    pGo->m_Events.AddLambdaEventAtOffset([pGo]()
-                    {
-                        pGo->SendGameObjectCustomAnim();
-                    }, 3600);
-                }
-                break;
-            }
-            case 26869: // Amorous (Love is in the Air)
-            {
-                if (Creature* pCreature = target->ToCreature())
-                {
-                    if (uint32 gossipMenuId = GetLoveIsInTheAirGossipForCreature(pCreature->GetEntry(), pCreature->GetGender()))
-                    {
-                        pCreature->SetDefaultGossipMenuId(gossipMenuId);
-                        pCreature->SetFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP);
-                    }
-                }
-                break;
-            }
-        }
-    }
-    else
-    {
-        switch (GetId())
-        {
-            case 23620: // Burning Adrenaline
-            {
-                if (m_removeMode == AURA_REMOVE_BY_DEATH)
-                    target->CastSpell(target, 23478, true);
-                break;
-            }
-            case 26869: // Amorous (Love is in the Air)
-            {
-                if (Creature* pCreature = target->ToCreature())
-                {
-                    if (CreatureInfo const* pInfo = pCreature->GetCreatureInfo())
-                    {
-                        pCreature->SetDefaultGossipMenuId(pInfo->gossip_menu_id);
-                        if (!(pInfo->npc_flags & UNIT_NPC_FLAG_GOSSIP))
-                            pCreature->RemoveFlag(UNIT_NPC_FLAGS, UNIT_NPC_FLAG_GOSSIP);
-                    }
-                }
-                break;
-            }
-        }
-    }
 }
 
 void Aura::HandlePeriodicTriggerSpellWithValue(bool apply, bool /*Real*/)
@@ -4602,52 +3337,7 @@ float Aura::CalculateDotDamage() const
 
     float damage = m_modifier.m_amount;
 
-    switch (spellProto->SpellFamilyName)
-    {
-        case SPELLFAMILY_DRUID:
-        {
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_11_2
-            // Rip
-            if (spellProto->IsFitToFamilyMask<CF_DRUID_RIP_BITE>())
-            {
-                // $AP * min(0.06*$cp, 0.24)/6 [Yes, there is no difference, whether 4 or 5 CPs are being used]
-                if (caster->GetTypeId() == TYPEID_PLAYER)
-                {
-                    uint8 cp = ((Player*)caster)->GetComboPoints();
-
-                    if (cp > 4) cp = 4;
-                    damage += caster->GetTotalAttackPowerValue(BASE_ATTACK) * cp / 100;
-                }
-            }
-#endif
-            break;
-        }
-        case SPELLFAMILY_ROGUE:
-        {
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_11_2
-            // World of Warcraft Client Patch 1.12.0 (2006-08-22)
-            // - Rupture: Rupture now increases in potency with greater attack power.
-            if (spellProto->IsFitToFamilyMask<CF_ROGUE_RUPTURE>())
-            {
-                // Dmg/tick = $AP*min(0.01*$cp, 0.03) [Like Rip: only the first three CP increase the contribution from AP]
-                if (caster->IsPlayer())
-                {
-                    uint8 cp = ((Player*)caster)->GetComboPoints();
-                    if (cp > 3) cp = 3;
-                    damage += caster->GetTotalAttackPowerValue(BASE_ATTACK) * cp / 100;
-                }
-            }
-            // World of Warcraft Client Patch 1.12.0 (2006-08-22)
-            // - Garrote: The damage from this ability has been increased. In
-            //   addition, Garrote now increases in potency with greater attack power.
-            else if (spellProto->IsFitToFamilyMask<CF_ROGUE_GARROTE>())
-                damage += caster->GetTotalAttackPowerValue(BASE_ATTACK) * 0.03f;
-#endif
-            break;
-        }
-        default:
-            break;
-    }
+    damage = FireAuraFormula(MCM_HOOK_DOT_BASE_DAMAGE, const_cast<Aura*>(this), caster, target, damage);
 
     if (m_modifier.m_auraname == SPELL_AURA_PERIODIC_DAMAGE)
     {
@@ -4837,13 +3527,7 @@ void Aura::HandleAuraModResistance(bool apply, bool /*Real*/)
         }
     }
 
-    // Faerie Fire (druid versions)
-    SpellEntry const* spellProto = GetSpellProto();
-    if (spellProto->SpellIconID == 109 && spellProto->IsFitToFamily<SPELLFAMILY_DRUID, CF_DRUID_FAERIE_FIRE>())
-    {
-        target->ApplySpellDispelImmunity(spellProto, DISPEL_STEALTH, apply);
-        target->ApplySpellDispelImmunity(spellProto, DISPEL_INVISIBILITY, apply);
-    }
+    FireAuraFormula(MCM_HOOK_AURA_STAT_CHANGED, this, GetCaster(), target, 0.0f, apply);
 }
 
 
@@ -4916,35 +3600,6 @@ void Aura::HandleAuraModStat(bool apply, bool /*Real*/)
     }
 
     Unit* target = GetTarget();
-
-    // Improved Scorpid Sting
-    if (GetSpellProto()->IsFitToFamilyMask<CF_HUNTER_SCORPID_STING>() && (m_modifier.m_miscvalue == STAT_STRENGTH))
-    {
-        if (apply)
-        {
-            if (Unit* pCaster = GetCaster())
-            {
-                int32 staminaToRemove = 0;
-                Unit::AuraList const& auraClassScripts = pCaster->GetAurasByType(SPELL_AURA_OVERRIDE_CLASS_SCRIPTS);
-                for (auto const& aura : auraClassScripts)
-                {
-                    bool exitLoop = false;
-                    switch (aura->GetModifier()->m_miscvalue)
-                    {
-                        case 2388: staminaToRemove = m_modifier.m_amount * 10 / 100; exitLoop = true; break; // Rank 1
-                        case 2389: staminaToRemove = m_modifier.m_amount * 20 / 100; exitLoop = true; break; // Rank 2
-                        case 2390: staminaToRemove = m_modifier.m_amount * 30 / 100; exitLoop = true; break; // Rank 3
-                    }
-                    if (exitLoop)
-                        break;
-                }
-                if (staminaToRemove)
-                    pCaster->CastCustomSpell(target, 19486, staminaToRemove, {}, {}, true);
-            }
-        }
-        else
-            target->RemoveAurasDueToSpell(19486, this->GetHolder());
-    }
 
     for (int32 i = STAT_STRENGTH; i < MAX_STATS; i++)
     {
@@ -5159,70 +3814,22 @@ void Aura::HandleAuraModIncreaseHealth(bool apply, bool Real)
         return;
     }
 
-    switch (GetId())
+    if (GetSpellProto()->Custom & SPELL_CUSTOM_KEEP_HEALTH_PERCENT)
     {
-        case 12976:                                         // Warrior Last Stand triggered spell
+        if (Real)
         {
-            if (Real)
-            {
-                if (apply)
-                {
-                    target->HandleStatModifier(UNIT_MOD_HEALTH, TOTAL_VALUE, m_modifier.m_amount, apply);
-                    target->ModifyHealth(m_modifier.m_amount);
-                }
-                else
-                {
-                    if (int32(target->GetHealth()) > m_modifier.m_amount)
-                        target->ModifyHealth(-m_modifier.m_amount);
-                    else if (target->IsAlive())
-                        target->SetHealth(1);
-                    target->HandleStatModifier(UNIT_MOD_HEALTH, TOTAL_VALUE, m_modifier.m_amount, apply);
-                }
-            }
-            return;
-        }
-        // Druid bear form
-        case 1178:
-        case 9635:
-        {
-            if (Real)
-            {
-                float fHealthPercent = float(target->GetHealth()) / target->GetMaxHealth();
-                int32 newMaxHealth = target->GetMaxHealth();
-                if (apply)
-                    newMaxHealth += m_modifier.m_amount;
-                else
-                    newMaxHealth -= m_modifier.m_amount;
+            float const healthPercent = float(target->GetHealth()) / target->GetMaxHealth();
+            int32 newMaxHealth = target->GetMaxHealth();
+            if (apply)
+                newMaxHealth += m_modifier.m_amount;
+            else
+                newMaxHealth -= m_modifier.m_amount;
 
-                uint32 newHealth = ceil(newMaxHealth * fHealthPercent);
-                target->HandleStatModifier(UNIT_MOD_HEALTH, TOTAL_VALUE, m_modifier.m_amount, apply);
-                target->SetHealth(newHealth);
-            }
-            return;
+            uint32 const newHealth = ceil(newMaxHealth * healthPercent);
+            target->HandleStatModifier(UNIT_MOD_HEALTH, TOTAL_VALUE, m_modifier.m_amount, apply);
+            target->SetHealth(newHealth);
         }
-        // Lifegiving Gem (gift of life)
-        case 23782:
-        {
-            if (Real)
-            {
-                if (apply)
-                {
-                    target->HandleStatModifier(UNIT_MOD_HEALTH, TOTAL_VALUE, m_modifier.m_amount, apply);
-                    target->ModifyHealth(m_modifier.m_amount);
-                    int32 healAmount = rand_dither(target->GetMaxHealth() * 0.15f);
-                    target->CastCustomSpell(target, 23783, healAmount, {}, {}, true, nullptr, this);
-                }
-                else
-                {
-                    if (int32(target->GetHealth()) > m_modifier.m_amount)
-                        target->ModifyHealth(-m_modifier.m_amount);
-                    else if (target->IsAlive())
-                        target->SetHealth(1);
-                    target->HandleStatModifier(UNIT_MOD_HEALTH, TOTAL_VALUE, m_modifier.m_amount, apply);
-                }
-            }
-            return;
-        }
+        return;
     }
 
     // generic case
@@ -5416,13 +4023,7 @@ void Aura::HandleModAttackSpeed(bool apply, bool /*Real*/)
     target->ApplyAttackTimePercentMod(OFF_ATTACK, m_modifier.m_amount, apply);
     target->ApplyAttackTimePercentMod(RANGED_ATTACK, m_modifier.m_amount, apply);
 
-    // Seal of the Crusader damage reduction
-    // SoC increases attack speed but reduces damage to maintain the same DPS
-    if (GetSpellProto()->IsFitToFamily<SPELLFAMILY_PALADIN, CF_PALADIN_SEAL_OF_THE_CRUSADER>())
-    {
-        float reduction = (-100.0f * m_modifier.m_amount) / (m_modifier.m_amount + 100.0f);
-        target->HandleStatModifier(UNIT_MOD_DAMAGE_MAINHAND, TOTAL_PCT, reduction, apply);
-    }
+    FireAuraFormula(MCM_HOOK_AURA_STAT_CHANGED, this, GetCaster(), target, 0.0f, apply);
 }
 
 void Aura::HandleModMeleeSpeedPct(bool apply, bool /*Real*/)
@@ -5754,77 +4355,21 @@ void Aura::HandleShapeshiftBoosts(bool apply)
 {
     uint32 spellId1 = 0;
     uint32 spellId2 = 0;
-    uint32 HotWSpellId = 0;
 
     ShapeshiftForm form = ShapeshiftForm(GetModifier()->m_miscvalue);
 
     Unit* target = GetTarget();
 
-    switch (form)
-    {
-        case FORM_CAT:
-            spellId1 = 3025;
-            HotWSpellId = 24900;
-            break;
-        case FORM_TREE:
-            spellId1 = 5420;
-            break;
-        case FORM_TRAVEL:
-            spellId1 = 5419;
-            break;
-        case FORM_AQUA:
-            spellId1 = 5421;
-            break;
-        case FORM_BEAR:
-            spellId1 = 1178;
-            spellId2 = 21178;
-            HotWSpellId = 24899;
-            break;
-        case FORM_DIREBEAR:
-            spellId1 = 9635;
-            spellId2 = 21178;
-            HotWSpellId = 24899;
-            break;
-        case FORM_BATTLESTANCE:
-            spellId1 = 21156;
-            break;
-        case FORM_DEFENSIVESTANCE:
-            spellId1 = 7376;
-            break;
-        case FORM_BERSERKERSTANCE:
-            spellId1 = 7381;
-            break;
-        case FORM_MOONKIN:
-            spellId1 = 24905;
-            break;
-        case FORM_SPIRITOFREDEMPTION:
-            spellId1 = 27792;
-            spellId2 = 27795;                               // must be second, this important at aura remove to prevent to early iterator invalidation.
-            break;
-        case FORM_GHOSTWOLF:
-        case FORM_AMBIENT:
-        case FORM_GHOUL:
-        case FORM_SHADOW:
-            break;
-        case FORM_STEALTH:
-        case FORM_CREATURECAT:
-        case FORM_CREATUREBEAR:
-            break;
-        default:
-            break;
-    }
-
+    // the passive spells a form carries come from the class modules
     if (McmHookWanted(MCM_HOOK_SHAPESHIFT_SPELLS))
     {
         McmHookShapeshiftSpells hook;
         McmHookInit(hook, MCM_HOOK_SHAPESHIFT_SPELLS);
         hook.unit = target;
         hook.form = form;
-        hook.spell1 = spellId1;
-        hook.spell2 = spellId2;
         McmFireHook(hook);
         spellId1 = hook.spell1;
-        spellId2 = hook.spell2;
+        spellId2 = hook.spell2;                             // applied and removed after spell1
     }
 
     if (apply)
@@ -5847,28 +4392,7 @@ void Aura::HandleShapeshiftBoosts(bool apply)
                 target->CastSpell(target, itr.first, true, nullptr, this);
             }
 
-            // Leader of the Pack
-            if (((Player*)target)->HasSpell(17007))
-            {
-                SpellEntry const* spellInfo = sSpellMgr.GetSpellEntry(24932);
-                if (spellInfo && spellInfo->Stances & (1 << (form - 1)))
-                    target->CastSpell(target, 24932, true, nullptr, this);
-            }
-
-            // Heart of the Wild
-            if (HotWSpellId)
-            {
-                Unit::AuraList const& mModTotalStatPct = target->GetAurasByType(SPELL_AURA_MOD_TOTAL_STAT_PERCENTAGE);
-                for (auto const& i : mModTotalStatPct)
-                {
-                    if (i->GetSpellProto()->SpellIconID == 240 && i->GetModifier()->m_miscvalue == 3)
-                    {
-                        int32 HotWMod = i->GetModifier()->m_amount;
-                        target->CastCustomSpell(target, HotWSpellId, HotWMod, {}, {}, true, nullptr, this);
-                        break;
-                    }
-                }
-            }
+            FireShapeshiftHook(MCM_HOOK_SHAPESHIFT_BOOSTED, target, this, form, apply, 0);
 
             // World of Warcraft Client Patch 1.7.0 (2005-09-13)
             // - Retaliation, Recklessness and Shield Wall will no longer be cancelled
@@ -6032,55 +4556,16 @@ void Aura::HandleModUnattackable(bool Apply, bool Real)
     GetTarget()->ApplyModFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NON_ATTACKABLE_2, Apply);
 }
 
-void Aura::HandleSpiritOfRedemption(bool apply, bool Real)
+void Aura::HandleSpiritOfRedemption(bool /*apply*/, bool /*Real*/)
 {
-    // spells required only Real aura add/remove
-    if (!Real)
-        return;
-
-    Unit* target = GetTarget();
-
-    // prepare spirit state
-    if (apply)
-    {
-        if (target->GetTypeId() == TYPEID_PLAYER)
-        {
-            // set stand state (expected in this form)
-            if (!target->IsStandingUp())
-                target->SetStandState(UNIT_STAND_STATE_STAND);
-        }
-
-        // set health and mana to maximum
-        target->SetPower(POWER_MANA, target->GetMaxPower(POWER_MANA));
-        target->SetInvincibilityHpThreshold(target->GetMaxHealth());
-
-        // cast visual on next tick
-        target->m_Events.AddLambdaEventAtOffset([target]()
-        {
-            target->CastSpell(target, 25100, true);
-        }, BATCHING_INTERVAL);
-    }
-    // die at aura end
-    else
-    {
-        target->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_STUNNED);
-        target->m_Events.AddLambdaEventAtOffset([target]()
-        {
-            target->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_STUNNED);
-            target->SetInvincibilityHpThreshold(0);
-            target->CastSpell(target, 27965, true);
-        }, BATCHING_INTERVAL);
-    }
 }
 
 void Aura::HandleAuraAoeCharm(bool apply, bool real)
 {
     if (!real)
         return;
-    if (GetSpellProto()->Id == 28410) // Chains of Kel'Thuzad
-    {
+    if (GetAuraScript() && GetAuraScript()->IsAoeCharm(this))
         HandleModCharm(apply, real);
-    }
 }
 
 void Aura::HandleSchoolAbsorb(bool apply, bool Real)
@@ -6100,38 +4585,7 @@ void Aura::HandleSchoolAbsorb(bool apply, bool Real)
         if (target->GetTypeId() != TYPEID_PLAYER || !((Player*)target)->GetSession()->PlayerLoading())
         {
             float DoneActualBenefit = 0.0f;
-            switch (spellProto->SpellFamilyName)
-            {
-                case SPELLFAMILY_PRIEST:
-                    // Power Word: Shield
-                    if (spellProto->IsFitToFamilyMask<CF_PRIEST_POWER_WORD_SHIELD>())
-                    {
-                        //+10% from +healing bonus
-                        DoneActualBenefit = caster->SpellBaseHealingBonusDone(spellProto->GetSpellSchoolMask()) * 0.1f;
-                        break;
-                    }
-                    break;
-                case SPELLFAMILY_MAGE:
-                    // Frost ward, Fire ward
-                    if (spellProto->IsFitToFamilyMask<CF_MAGE_FIRE_WARD, CF_MAGE_FROST_WARD>())
-                    {
-                        //+10% from +spd bonus
-                        DoneActualBenefit = caster->SpellBaseDamageBonusDone(spellProto->GetSpellSchoolMask()) * 0.1f;
-                        break;
-                    }
-                    break;
-                case SPELLFAMILY_WARLOCK:
-                    // Shadow Ward
-                    if (spellProto->SpellIconID == 207 && spellProto->Category == 56)
-                    {
-                        //+10% from +spd bonus
-                        DoneActualBenefit = caster->SpellBaseDamageBonusDone(spellProto->GetSpellSchoolMask()) * 0.1f;
-                        break;
-                    }
-                    break;
-                default:
-                    break;
-            }
+            DoneActualBenefit = FireAuraFormula(MCM_HOOK_ABSORB_BONUS, this, caster, GetTarget(), DoneActualBenefit);
 
             DoneActualBenefit *= caster->CalculateLevelPenalty(GetSpellProto());
 
@@ -6206,19 +4660,7 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
             if (GetAuraScript())
                 GetAuraScript()->OnPeriodicCalculateAmount(this, fdamage);
 
-            // Consecration: recalculate the damage on each tick
-            if (spellProto->IsFitToFamily<SPELLFAMILY_PALADIN, CF_PALADIN_CONSECRATION>())
-                fdamage = pCaster->SpellDamageBonusDone(target, GetSpellProto(), GetEffIndex(), m_currentBasePoints, DOT, GetStackAmount());
-            // Curse of Agony damage-per-tick calculation: only the last third is stronger, the first ticks
-            // are not reduced. A bound aura script does it itself.
-            else if (spellProto->IsFitToFamily<SPELLFAMILY_WARLOCK, CF_WARLOCK_CURSE_OF_AGONY>())
-            {
-                if (!GetAuraScript())
-                    fdamage += std::max((-1 + ((int)GetAuraTicks() - 1) / 4) * (spellProto->CalculateSimpleValue(EFFECT_INDEX_0) / 2.0), 0.0);
-            }
-            // Starshards damage-per-tick calculation
-            else if (spellProto->IsFitToFamily<SPELLFAMILY_PRIEST, CF_PRIEST_STARSHARDS>())
-                fdamage += std::max((-1 + ((int)GetAuraTicks() - 1) / 2) * (spellProto->CalculateSimpleValue(EFFECT_INDEX_0) / 3.0), 0.0);
+            fdamage = FireAuraFormula(MCM_HOOK_PERIODIC_BASE_DAMAGE, this, pCaster, target, fdamage);
 
             if (GetAuraScript())
             {
@@ -6276,9 +4718,6 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
 
             if (GetAuraScript())
                 GetAuraScript()->OnPeriodicDamageAfterDeal(this, dealtDamage, &cleanDamage);
-            // Curse of Doom: If the target dies from this damage, there is a chance that a Doomguard will be summoned.
-            if (spellProto->Id == 603 && !target->IsAlive() && !urand(0, 9))
-                pCaster->CastSpell(pCaster, 18662, true);
             break;
         }
         case SPELL_AURA_PERIODIC_LEECH:
@@ -6379,7 +4818,7 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
                 return;
 
             // heal for caster damage (must be alive)
-            if (target != pCaster && spellProto->SpellVisual == 163 && !pCaster->IsAlive())
+            if (target != pCaster && (spellProto->Extra & SPELL_EXTRA_ENDS_WITH_CASTER) && !pCaster->IsAlive())
                 return;
 
             if (target->IsImmuneToSchool(spellProto, (1 << GetEffIndex())))
@@ -6452,9 +4891,8 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
             target->GetHostileRefManager().threatAssist(pCaster, float(gain) * 0.5f * sSpellMgr.GetSpellThreatMultiplier(spellProto), spellProto);
 
             // heal for caster damage, warlock's health funnel already cost hps
-            if (target != pCaster && spellProto->SpellVisual == 163 &&
-                !(spellProto->SpellFamilyName == SPELLFAMILY_WARLOCK &&
-                spellProto->IsFitToFamilyMask<CF_WARLOCK_HEALTH_FUNNEL>()))
+            if (target != pCaster && (spellProto->Extra & SPELL_EXTRA_ENDS_WITH_CASTER) &&
+                FireAuraFormula(MCM_HOOK_PERIODIC_HEAL_COST, this, pCaster, target, 1.0f) != 0.0f)
             {
                 uint32 dmg = spellProto->manaPerSecond;
                 if (pCaster->GetHealth() <= dmg && pCaster->GetTypeId() == TYPEID_PLAYER)
@@ -6548,24 +4986,15 @@ void Aura::PeriodicTick(SpellEntry const* sProto, AuraType auraType, uint32 data
                 threat *= 0.5; // Mana Drain
                 target->AddThreat(pCaster, threat, false, spellProto->GetSpellSchoolMask(), spellProto);
             }
-            if (target->GetPower(power) == 0)
+            if (McmHookWanted(MCM_HOOK_MANA_LEECHED))
             {
-                if (spellProto->Id == 21056) // Mark of Kazzak
-                {
-                    // Explodes when unable to drain mana
-                    target->CastSpell(target, 21058, true);
-                    GetHolder()->SetAuraDuration(0);
-                }
+                McmHookManaLeeched hook;
+                McmHookInit(hook, MCM_HOOK_MANA_LEECHED);
+                hook.caster = pCaster;
+                McmFireHook(hook);
+                if (hook.damageSpell)
+                    PeriodicTick(static_cast<SpellEntry const*>(hook.damageSpell), SPELL_AURA_PERIODIC_DAMAGE, drain_amount * hook.damageShare);
             }
-
-            // Improved Drain Mana
-            auto improvedManaDrain1 = pCaster->GetAura(17864, EFFECT_INDEX_0);
-            auto improvedManaDrain2 = pCaster->GetAura(18393, EFFECT_INDEX_0);
-
-            if (improvedManaDrain2)
-                PeriodicTick(improvedManaDrain2->GetHolder()->GetSpellProto(), SPELL_AURA_PERIODIC_DAMAGE, drain_amount * 0.3f);
-            else if (improvedManaDrain1)
-                PeriodicTick(improvedManaDrain1->GetHolder()->GetSpellProto(), SPELL_AURA_PERIODIC_DAMAGE, drain_amount * 0.15f);
 
             target->RemoveAurasWithInterruptFlags(AURA_INTERRUPT_DAMAGE_CANCELS);
             break;
@@ -6763,160 +5192,6 @@ void Aura::PeriodicDummyTick()
 {
     if (GetAuraScript())
         GetAuraScript()->OnPeriodicDummy(this);
-
-    SpellEntry const* spell = GetSpellProto();
-    Unit* target = GetTarget();
-    switch (spell->SpellFamilyName)
-    {
-        case SPELLFAMILY_GENERIC:
-        {
-            switch (spell->Id)
-            {
-                // Forsaken Skills
-                case 7054:
-                {
-                    uint32 spellRandom = urand(0, 14) + 7038;
-                    target->CastSpell(target, spellRandom, true, nullptr, this);
-                    // Possibly need cast one of them (but
-                    // 7038 Forsaken Skill: Swords
-                    // 7039 Forsaken Skill: Axes
-                    // 7040 Forsaken Skill: Daggers
-                    // 7041 Forsaken Skill: Maces
-                    // 7042 Forsaken Skill: Staves
-                    // 7043 Forsaken Skill: Bows
-                    // 7044 Forsaken Skill: Guns
-                    // 7045 Forsaken Skill: 2H Axes
-                    // 7046 Forsaken Skill: 2H Maces
-                    // 7047 Forsaken Skill: 2H Swords
-                    // 7048 Forsaken Skill: Defense
-                    // 7049 Forsaken Skill: Fire
-                    // 7050 Forsaken Skill: Frost
-                    // 7051 Forsaken Skill: Holy
-                    // 7053 Forsaken Skill: Shadow
-                    return;
-                }
-                case 8067:                                  // Party Time!
-                {
-                    target->CastStop();
-                    target->AttackStop();
-                    target->HandleEmoteCommand(PickRandomValue(EMOTE_ONESHOT_APPLAUD, EMOTE_ONESHOT_CHEER, EMOTE_ONESHOT_CHICKEN, EMOTE_ONESHOT_LAUGH, EMOTE_ONESHOT_DANCE));
-                    return;
-                }
-                case 21827:                                 // Frostwolf Aura DND
-                case 21863:                                 // Alterac Ram Aura DND
-                {
-                    if (Player* pPlayer = target->ToPlayer())
-                    {
-                        if (Creature* pRam = ToCreature(GetCaster()))
-                        {
-                            if (pPlayer->IsDead() || pRam->IsDead() ||
-                               !pRam->IsWithinDistInMap(pPlayer, 50.0f))
-                            {
-                                pRam->DespawnOrUnsummon(1000);
-                                GetHolder()->SetAuraDuration(1);
-                                return;
-                            }
-
-                            switch (pRam->GetMotionMaster()->GetCurrentMovementGeneratorType())
-                            {
-                                case IDLE_MOTION_TYPE:
-                                case RANDOM_MOTION_TYPE:
-                                case WAYPOINT_MOTION_TYPE:
-                                    pRam->GetMotionMaster()->MoveFollow(pPlayer, 3.0f, 0);
-                                    break;
-                            }
-                        }
-                        else // ram is gone somehow
-                            GetHolder()->SetAuraDuration(1);
-                    }
-                    return;
-                }
-                case 24596:                                 // Intoxicating Venom
-                {
-                    if (target->IsInCombat())
-                    {
-                        uint32 rand = urand(0, 99);
-                        if (rand < 7)
-                            target->CastSpell(target, 8379, true, nullptr, this);     // Disarm
-                        else if (rand < 14)
-                            target->CastSpell(target, 6869, true, nullptr, this);     // Fall Down
-                    }
-                    return;
-                }
-                case 29705:  // Midsummer Summer Festival - Test Ribbon Pole Channel
-                case 29726:
-                case 29727:
-                {
-                    int ribbonCount = 0;
-
-                    Unit::SpellAuraHolderMap const& uAuras = target->GetSpellAuraHolderMap();
-                    for (auto const& aura : uAuras)
-                    {
-                        if (ribbonCount < 2)
-                        {
-                            switch (aura.second->GetId())
-                            {
-                                case 29705: // Red
-                                case 29726: // Purple
-                                case 29727: // Green
-                                    ribbonCount++;
-                                    break;
-                            }
-                        }
-                        else
-                            break;
-                    }
-
-                    if (ribbonCount > 1)
-                        target->CastSpell(GetCaster(), 29175, true); // Midsummer Pole Buff
-
-                    return;
-                }
-            }
-            break;
-        }
-
-        case SPELLFAMILY_PALADIN:
-        {
-#if SUPPORTED_CLIENT_BUILD <= CLIENT_BUILD_1_8_4
-            // Judgement of Command
-            if (spell->SpellIconID == 561)
-            {
-                if (target && target->HasUnitState(UNIT_STATE_STUNNED))
-                {
-                    if (Unit* pCaster = GetCaster())
-                    {
-                        uint32 spellId = 0;
-                        switch (spell->Id)
-                        {
-                            case 20425: // Rank 1
-                                spellId = 20467;
-                                break;
-                            case 20962: // Rank 2
-                                spellId = 20963;
-                                break;
-                            case 20961: // Rank 3
-                                spellId = 20964;
-                                break;
-                            case 20967: // Rank 4
-                                spellId = 20965;
-                                break;
-                            case 20968: // Rank 5
-                                spellId = 20966;
-                                break;
-                        }
-                        if (spellId)
-                            pCaster->CastSpell(target, spellId, true);
-                    }
-                }
-                return;
-            }
-#endif
-            break;
-        }
-        default:
-            break;
-    }
 }
 
 void Aura::HandlePreventFleeing(bool apply, bool Real)
@@ -7047,17 +5322,8 @@ SpellAuraHolder::SpellAuraHolder(SpellEntry const* spellproto, Unit* target, Uni
             modOwner->ApplySpellMod(GetId(), SPELLMOD_CHARGES, m_procCharges);
     }
 
-    // some custom stack values at aura holder create
-    switch (m_spellProto->Id)
-    {
-        // some auras applied with max stack
-        case 24575:                                         // Brittle Armor
-        case 24659:                                         // Unstable Power
-        case 24662:                                         // Restless Strength
-        case 26464:                                         // Mercurial Shield
-            m_stackAmount = m_spellProto->StackAmount;
-            break;
-    }
+    if (m_spellProto->Custom & SPELL_CUSTOM_APPLY_WITH_FULL_STACK)
+        m_stackAmount = m_spellProto->StackAmount;
 
     for (auto& aura : m_auras)
         aura = nullptr;
@@ -7521,111 +5787,6 @@ bool SpellAuraHolder::IsNeedVisibleSlot(Unit const* caster) const
     return !m_isPassive || totemAura;
 }
 
-void SpellAuraHolder::HandleSpellSpecificBoosts(bool apply)
-{
-    uint32 spellId1 = 0;
-    uint32 spellId2 = 0;
-    uint32 spellId3 = 0;
-    uint32 spellId4 = 0;
-
-    switch (GetSpellProto()->SpellFamilyName)
-    {
-        case SPELLFAMILY_SHAMAN:
-        {
-            if (apply && GetSpellProto()->Id == 2645) // Check for Ghost Wolf
-                if (Unit* pCaster = GetCaster())
-                    if (Aura* aura = pCaster->GetAura(546, EFFECT_INDEX_0)) // If the shaman already has Water Walking
-                        pCaster->RemoveAura(aura); // Remove Water Walking
-            break;
-        }
-        case SPELLFAMILY_MAGE:
-        {
-            return;
-        }
-        case SPELLFAMILY_HUNTER:
-        {
-            switch (GetId())
-            {
-                // The Beast Within and Bestial Wrath - immunity
-                case 19574:
-                {
-                    spellId1 = 24395;
-                    spellId2 = 24396;
-                    spellId3 = 24397;
-                    spellId4 = 26592;
-                    break;
-                }
-                default:
-                    return;
-            }
-            break;
-        }
-        default:
-            return;
-    }
-
-    // prevent aura deletion, specially in multi-boost case
-    SetInUse(true);
-
-    if (apply)
-    {
-        if (spellId1)
-            m_target->CastSpell(m_target, spellId1, true, nullptr, nullptr, GetCasterGuid());
-        if (spellId2 && !IsDeleted())
-            m_target->CastSpell(m_target, spellId2, true, nullptr, nullptr, GetCasterGuid());
-        if (spellId3 && !IsDeleted())
-            m_target->CastSpell(m_target, spellId3, true, nullptr, nullptr, GetCasterGuid());
-        if (spellId4 && !IsDeleted())
-            m_target->CastSpell(m_target, spellId4, true, nullptr, nullptr, GetCasterGuid());
-    }
-    else
-    {
-        if (spellId1)
-            m_target->RemoveAurasByCasterSpell(spellId1, GetCasterGuid());
-        if (spellId2)
-            m_target->RemoveAurasByCasterSpell(spellId2, GetCasterGuid());
-        if (spellId3)
-            m_target->RemoveAurasByCasterSpell(spellId3, GetCasterGuid());
-        if (spellId4)
-            m_target->RemoveAurasByCasterSpell(spellId4, GetCasterGuid());
-    }
-
-    SetInUse(false);
-}
-
-void SpellAuraHolder::HandleCastOnAuraRemoval() const
-{
-    uint32 uiTriggeredSpell = 0;
-    AuraRemoveMode mode = GetRemoveMode();
-
-    switch (GetId())
-    {
-        case 26180:                              // Wyvern Sting (AQ40, Princess Huhuran)
-        {
-            if (mode == AURA_REMOVE_BY_DISPEL)
-                uiTriggeredSpell = 26233;
-            break;
-        }
-        case 24002:                              // Tranquilizing Poison (ZG, Razzashi Serpent)
-        case 24003:
-        {
-            if (mode == AURA_REMOVE_BY_EXPIRE)
-                GetTarget()->CastSpell(GetTarget(), 24004, true);
-            break;
-        }
-        default:
-            return;
-    }
-
-    if (uiTriggeredSpell)
-    {
-        if (Unit* caster = GetCaster())
-            caster->CastSpell(GetTarget(), uiTriggeredSpell, true);
-        else
-            GetTarget()->CastSpell(GetTarget(), uiTriggeredSpell, true);
-    }
-}
-
 void Aura::HandleAuraSafeFall(bool Apply, bool Real)
 {
     // implemented in WorldSession::HandleMovementOpcodes
@@ -8025,405 +6186,12 @@ void SpellAuraHolder::CalculateForDebuffLimit()
     m_visibleSlotLimitAffected = true;
     m_visibleSlotLimitScore = 0;
 
-    // Gouge - Category 1
-    if (m_spellProto->IsFitToFamily<SPELLFAMILY_ROGUE, CF_ROGUE_GOUGE>())
+    // the spells ranked by name are rows of spell_debuff_limit, owned by the modules of those spells
+    int32 const listedScore = sSpellMgr.GetDebuffLimitScore(m_spellProto);
+    if (listedScore >= 0)
     {
-        m_visibleSlotLimitScore = 1;
+        m_visibleSlotLimitScore = listedScore;
         return;
-    }
-
-    // Garrote - Category 2
-    if (m_spellProto->IsFitToFamily<SPELLFAMILY_ROGUE, CF_ROGUE_GARROTE>())
-    {
-        m_visibleSlotLimitScore = 2;
-        return;
-    }
-
-    // Rupture - Category 2
-    if (m_spellProto->IsFitToFamily<SPELLFAMILY_ROGUE, CF_ROGUE_RUPTURE>())
-    {
-        m_visibleSlotLimitScore = 2;
-        return;
-    }
-
-    // Rend - Category 2
-    if (m_spellProto->IsFitToFamily<SPELLFAMILY_WARRIOR, CF_WARRIOR_REND>())
-    {
-        m_visibleSlotLimitScore = 2;
-        return;
-    }
-
-    // Rake - Category 2
-    if (m_spellProto->IsFitToFamily<SPELLFAMILY_DRUID, CF_DRUID_RAKE_CLAW>())
-    {
-        m_visibleSlotLimitScore = 2;
-        return;
-    }
-
-    // Rip - Category 2
-    if (m_spellProto->IsFitToFamily<SPELLFAMILY_DRUID, CF_DRUID_RIP_BITE>())
-    {
-        m_visibleSlotLimitScore = 2;
-        return;
-    }
-
-    // Hamstring - Category 3
-    if (m_spellProto->IsFitToFamily<SPELLFAMILY_WARRIOR, CF_WARRIOR_HAMSTRING>())
-    {
-        m_visibleSlotLimitScore = 3;
-        return;
-    }
-
-    // Kidney Shot - Category 3
-    if (m_spellProto->IsFitToFamily<SPELLFAMILY_ROGUE, CF_ROGUE_KIDNEY_SHOT>())
-    {
-        m_visibleSlotLimitScore = 3;
-        return;
-    }
-
-    // Bash - Category 3
-    if (m_spellProto->IsFitToFamily<SPELLFAMILY_DRUID, CF_DRUID_BASH>())
-    {
-        m_visibleSlotLimitScore = 3;
-        return;
-    }
-
-    // Expose Armor - Category 3
-    if (m_spellProto->IsFitToFamily<SPELLFAMILY_ROGUE, CF_ROGUE_EXPOSE_ARMOR>())
-    {
-        m_visibleSlotLimitScore = 3;
-        return;
-    }
-
-    // Sunder Armor - Category 3
-    if (m_spellProto->IsFitToFamily<SPELLFAMILY_WARRIOR, CF_WARRIOR_SUNDER_ARMOR>())
-    {
-        m_visibleSlotLimitScore = 3;
-        return;
-    }
-
-    // Thunder Clap - Category 3
-    if (m_spellProto->IsFitToFamily<SPELLFAMILY_WARRIOR, CF_WARRIOR_THUNDER_CLAP>())
-    {
-        m_visibleSlotLimitScore = 3;
-        return;
-    }
-
-    // Hemorrhage - Category 3
-    if (m_spellProto->IsFitToFamily<SPELLFAMILY_ROGUE, CF_ROGUE_HEMORRHAGE>())
-    {
-        m_visibleSlotLimitScore = 3;
-        return;
-    }
-
-    // Mocking Blow - Category 3
-    if (m_spellProto->IsFitToFamily<SPELLFAMILY_WARRIOR, CF_WARRIOR_MOCKING_BLOW>())
-    {
-        m_visibleSlotLimitScore = 3;
-        return;
-    }
-
-    // Mortal Strike - Category 3
-    if (m_spellProto->IsFitToFamily<SPELLFAMILY_WARRIOR, CF_WARRIOR_MORTAL_STRIKE>())
-    {
-        m_visibleSlotLimitScore = 3;
-        return;
-    }
-
-    // Demoralizing Shout - Category 4
-    if (m_spellProto->IsFitToFamily<SPELLFAMILY_WARRIOR, CF_WARRIOR_DEMORALIZING_SHOUT>())
-    {
-        m_visibleSlotLimitScore = 4;
-        return;
-    }
-
-    // Demoralizing Roar - Category 4
-    if (m_spellProto->IsFitToFamily<SPELLFAMILY_DRUID, CF_DRUID_DEMORALIZING_ROAR>())
-    {
-        m_visibleSlotLimitScore = 4;
-        return;
-    }
-
-    uint32 const firstRank = sSpellMgr.GetFirstSpellInChain(m_spellProto->Id);
-    switch (firstRank)
-    {
-        // Category 0 below
-        case 1604: // Dazed
-        case 2094: // Blind
-        case 3409: // Crippling Poison (Rank 1)
-        case 11201: // Crippling Poison (Rank 2)
-        case 3600: // Earthbind
-        case 4066: // Small Bronze Bomb
-        case 4067: // Big Bronze Bomb
-        case 4069: // Big Iron Bomb
-        case 4507: // Target Dummy Spawn Effect
-        case 5246: // Intimidating Shout
-        case 5530: // Mace Stun Effect (Rank 1)
-        case 6358: // Seduction
-        case 6788: // Weakened Soul
-        case 9672: // Frostbolt (npc spell)
-        case 339: // Entangling Roots (Ranks 1 to 6)
-        case 2908: // Soothe Animal (Ranks 1 to 3)
-        case 8056: // Frost Shock (Ranks 1 to 4)
-        case 8122: // Psychic Scream (Ranks 1 to 4)
-        case 605: // Mind Control (Ranks 1 to 3)
-        case 6770: // Sap (Ranks 1 to 3)
-        case 2070: // Sap
-        case 11297: // Sap
-        case 18202: // Rend (item spell)
-        case 18075: // Rend (item spell)
-        case 17511: // Poison
-        case 17504: // Rend (item spell)
-        case 17484: // Skullforge Brand
-        case 17483: // Shadow Bolt (item spell)
-        case 17407: // Wound
-        case 17196: // Seeping Willow
-        case 16406: // Rend (item spell)
-        case 14914: // Holy Fire (Ranks 1 to 8)
-        case 21162: // Fireball (item spell)
-        case 13752: // Faerie Fire (Rank 2) (item spell)
-        case 12328: // Death Wish
-        case 13526: // Corrosive Poison
-        case 13318: // Rend (item spell)
-        case 11366: // Pyroblast (Ranks 1 to 8)
-        case 133: // Fireball (Ranks 1 to 12)
-        case 12721: // Deep Wound
-        case 24388: // Brain Damage
-        case 21159: // Fireball (item spell)
-        case 21151: // Gutgore Ripper
-        case 12421: // Mithril Frag Bomb
-        case 12562: // The Big One
-        case 118: // Polymorph (Ranks 1 to 4)
-        case 13237: // Goblin Mortar
-        case 13327: // Reckless Charge
-        case 13747: // Slow
-        case 13808: // M73 Frag Grenade
-        case 14251: // Riposte
-        case 3355: // Freezing Trap Effect (Rank 1)
-        case 14308: // Freezing Trap Effect (Rank 2)
-        case 14309: // Freezing Trap Effect (Rank 3)
-        case 15235: // Crystal Yield
-        case 15487: // Silence
-        case 8034: // Frostbrand Attack (Ranks 1 to 5)
-        case 16454: // Searing Blast
-        case 17153: // Rend (item spell)
-        case 5484: // Howl of Terror (Ranks 1 to 2)
-        case 18093: // Pyroclasm
-        case 18118: // Aftermath
-        case 18223: // Curse of Exhaustion
-        case 710: // Banish (Ranks 1 to 2)
-        case 18798: // Freeze
-        case 19229: // Improved Wing Clip
-        case 19410: // Improved Concussive Shot
-        case 19755: // Frightalon
-        case 19784: // Dark Iron Bomb
-        case 19872: // Calm Dragonkin
-        case 19975: // Entangling Roots (Rank 1) (Proc from Nature's Grasp)
-        case 19974: // Entangling Roots (Rank 2) (Proc from Nature's Grasp)
-        case 19973: // Entangling Roots (Rank 3) (Proc from Nature's Grasp)
-        case 19972: // Entangling Roots (Rank 4) (Proc from Nature's Grasp)
-        case 19971: // Entangling Roots (Rank 5) (Proc from Nature's Grasp)
-        case 19970: // Entangling Roots (Rank 6) (Proc from Nature's Grasp)
-        case 20066: // Repentance
-        case 20586: // Windreaper
-        case 24375: // War Stomp
-        case 24394: // Intimidation
-            m_visibleSlotLimitScore = 0;
-            return;
-        // Category 1 below
-        case 1833: // Cheap Shot
-        case 5917: // Fumble (Rank 1)
-        case 7922: // Charge Stun
-        case 9658: // Flame Buffet
-        case 10578: // Fireball (item spell)
-        case 2096: // Mind Vision (Ranks 1 to 2)
-        case 453: // Mind Soothe (Ranks 1 to 3)
-        case 1714: // Curse of Tongues (Ranks 1 to 2)
-        case 11103: // Impact (Ranks 1 to 5)
-        case 12357: // Impact
-        case 12358: // Impact
-        case 12359: // Impact
-        case 12360: // Impact
-        case 11113: // Blast Wave (Ranks 1 to 5)
-        case 2974: // Wing Clip (Ranks 1 to 3)
-        case 3043: // Scorpid Sting (Ranks 1 to 4)
-        case 16413: // Fireball (item spell)
-        case 16415: // Fireball (item spell)
-        case 17330: // Poison
-        case 17506: // Soul Breaker
-        case 17639: // Wail of the Banshee
-        case 18289: // Creeping Mold
-        case 18425: // Kick - Silenced
-        case 18469: // Counterspell - Silenced
-        case 18498: // Shield Bash - Silenced
-        case 19821: // Arcane Bomb
-        case 20184: // Judgement of Justice (Rank 1)
-        case 20511: // Intimidating Shout
-        case 22639: // Eskhandar's Rake
-        case 23023: // Conflagration
-        case 28272: // Polymorph: Pig
-            m_visibleSlotLimitScore = 1;
-            return;
-        // Category 2 below
-        case 12579: // Winter's Chill
-        case 67: // Vindication (Rank 1)
-        case 26017: // Vindication (Rank 2)
-        case 26018: // Vindication (Rank 3)
-        case 23605: // Spell Vulnerability
-        case 702: // Curse of Weakness (Ranks 1 to 6)
-        case 11374: // Gift of Arthas
-        case 8921: // Moonfire (Ranks 1 to 10)
-        case 18265: // Siphon Life (Ranks 1 to 4)
-        case 980: // Curse of Agony (Ranks 1 to 6)
-        case 13797: // Immolation Trap Effect (Ranks 1 to 5)
-        case 1978: // Serpent Sting (Ranks 1 to 9)
-        case 21992: // Thunderfury
-        case 2818: // Deadly Poison (Ranks 1 to 5)
-        case 348: // Immolate (Ranks 1 to 8)
-        case 23577: // Expose Weakness
-        case 17315: // Puncture Armor
-        case 17877: // Shadowburn (Ranks 1 to 6)
-        case 23415: // Improved Blessing of Protection
-        case 9035: // Hex of Weakness (Ranks 1 to 6)
-        case 2944: // Devouring Plague (Ranks 1 to 6)
-        case 24640: // Scorpid Poison (Ranks 1 to 4)
-        case 24583: // Scorpid Poison
-        case 24586: // Scorpid Poison
-        case 24587: // Scorpid Poison
-        case 12766: // Poison Cloud
-        case 2943: // Touch of Weakness (Rank 1)
-        case 19249: // Touch of Weakness (Rank 2)
-        case 19251: // Touch of Weakness (Rank 3)
-        case 19252: // Touch of Weakness (Rank 4)
-        case 19253: // Touch of Weakness (Rank 5)
-        case 19254: // Touch of Weakness (Rank 6)
-        case 8050: // Flame Shock (Ranks 1 to 6)
-        case 172: // Corruption (Ranks 1 to 7)
-        case 16528: // Numbing Pain
-        case 15258: // Shadow Vulnerability (Rank 1)
-        case 13003: // Shrink Ray
-        case 589: // Shadow Word: Pain (Ranks 1 to 8)
-        case 12654: // Ignite
-            m_visibleSlotLimitScore = 2;
-            return;
-        // Category 3 below
-        case 355: // Taunt
-        case 603: // Curse of Doom
-        case 676: // Disarm
-        case 1161: // Challenging Shout
-        case 1543: // Flare
-        case 2855: // Detect Magic
-        case 4068: // Iron Grenade
-        case 5116: // Concussive Shot
-        case 5209: // Challenging Roar
-        case 5782: // Fear (Ranks 1 to 3)
-        case 770: // Faerie Fire (Ranks 1 to 4)
-        case 16857: // Faerie Fire (Feral) (Ranks 1 to 4)
-        case 120: // Cone of Cold (Ranks 1 to 5)
-        case 10: // Blizzard (Ranks 1 to 6)
-        case 2120: // Flamestrike (Ranks 1 to 6)
-        case 122: // Frost Nova (Ranks 1 to 4)
-        case 853: // Hammer of Justice (Ranks 1 to 4)
-        case 5760: // Mind-numbing Poison (Rank 1)
-        case 8692: // Mind-numbing Poison II (Rank 2)
-        case 11398: // Mind-numbing Poison III (Rank 3)
-        case 1120: // Drain Soul (Ranks 1 to 4)
-        case 5740: // Rain of Fire (Ranks 1 to 4)
-        case 689: // Drain Life (Ranks 1 to 6)
-        case 5138: // Drain Mana (Ranks 1 to 4)
-        case 704: // Curse of Recklessness (Ranks 1 to 4)
-        case 1490: // Curse of the Elements (Ranks 1 to 3)
-        case 12323: // Piercing Howl
-        case 11071: // Frostbite (Ranks 1 to 3)
-        case 12496: // Frostbite
-        case 12497: // Frostbite
-        case 12543: // Hi-Explosive Bomb
-        case 12798: // Revenge Stun (Rank 1)
-        case 12809: // Concussion Blow
-        case 13218: // Wound Poison (Ranks 1 to 4)
-        case 13810: // Frost Trap Aura
-        case 3034: // Viper Sting (Ranks 1 to 3)
-        case 1510: // Volley (Ranks 1 to 3)
-        case 13812: // Explosive Trap Effect (Ranks 1 to 3)
-        case 1130: // Hunter's Mark (Ranks 1 to 4)
-        case 15286: // Vampiric Embrace
-        case 15268: // Blackout (Ranks 1 to 5)
-        case 15323: // Blackout
-        case 15324: // Blackout
-        case 15325: // Blackout
-        case 15326: // Blackout
-        case 15407: // Mind Flay (Ranks 1 to 6)
-        case 16922: // Starfire Stun
-        case 17364: // Stormstrike (Rank 1)
-        case 16914: // Hurricane (Ranks 1 to 3)
-        case 45521: // Stormstrike (Rank 2)
-        case 17794: // Shadow Vulnerability (Ranks 1 to 5)
-        case 17798: // Shadow Vulnerability
-        case 17797: // Shadow Vulnerability
-        case 17799: // Shadow Vulnerability
-        case 17800: // Shadow Vulnerability
-        case 6789: // Death Coil (Ranks 1 to 3)
-        case 17862: // Curse of Shadow (Ranks 1 to 2)
-        case 18656: // Corruption (item spell)
-        case 2637: // Hibernate (Ranks 1 to 3)
-        case 19185: // Entrapment
-        case 10797: // Starshards (Ranks 1 to 7)
-        case 19503: // Scatter Shot
-        case 19675: // Feral Charge Effect
-        case 19769: // Thorium Grenade
-        case 20006: // Unholy Curse
-        case 21183: // Judgement of the Crusader (Rank 1)
-        case 20188: // Judgement of the Crusader (Rank 2)
-        case 20300: // Judgement of the Crusader (Rank 3)
-        case 20301: // Judgement of the Crusader (Rank 4)
-        case 20302: // Judgement of the Crusader (Rank 5)
-        case 20303: // Judgement of the Crusader (Rank 6)
-        case 20185: // Judgement of Light (Rank 1)
-        case 20344: // Judgement of Light (Rank 2)
-        case 20345: // Judgement of Light (Rank 3)
-        case 20346: // Judgement of Light (Rank 4)
-        case 20186: // Judgement of Wisdom (Rank 1)
-        case 20354: // Judgement of Wisdom (Rank 2)
-        case 20355: // Judgement of Wisdom (Rank 3)
-        case 20549: // War Stomp (Racial)
-        case 20253: // Intercept Stun (Rank 1)
-        case 20614: // Intercept Stun (Rank 2)
-        case 20615: // Intercept Stun (Rank 3)
-        case 20116: // Consecration (-1.8)
-        case 26573: // Consecration (1.9+) (Ranks 1 to 5)
-        case 21152: // Earthshaker
-        case 22959: // Fire Vulnerability
-        case 23454: // Stun
-        case 23694: // Improved Hamstring
-        case 24423: // Screech (Ranks 1 to 4)
-        case 16928: // Armor Shatter
-        case 24577: // Screech
-        case 24578: // Screech
-        case 24579: // Screech
-        case 5570: // Insect Swarm (Ranks 1 to 5)
-        case 116: // Frostbolt (Ranks 1 to 11)
-        case 25999: // Boar Charge
-            m_visibleSlotLimitScore = 3;
-            return;
-        // Category 4 below
-        case 6136: // Chilled
-        case 6795: // Growl
-        case 17331: // Fang of the Crystal Spider
-        case 27648: // Thunderfury
-        case 24323: // Hakkar's Blood Siphon
-        case 24322: // Hakkar's Blood Siphon
-        case 28732: // Faerlina Widow's Embrace
-        case 25181: // Ossirian Arcane Weakness
-        case 25177: // Ossirian Fire Weakness
-        case 25178: // Ossirian Frost Weakness
-        case 25180: // Ossirian Nature Weakness
-        case 25183: // Ossirian Shadow Weakness
-        // Possibly an even higher category
-        case 7321: // Chilled
-        case 16597: // Curse of Shahram
-        case 20005: // Chilled
-            m_visibleSlotLimitScore = 4;
-            return;
     }
 
     // Determine based on aura type
@@ -8466,13 +6234,6 @@ void SpellAuraHolder::CalculateForDebuffLimit()
             case SPELL_AURA_RANGED_ATTACK_POWER_ATTACKER_BONUS: // Expose Weakness
                 m_visibleSlotLimitScore = 3;
                 return;
-            case SPELL_AURA_DUMMY:
-                if (m_spellProto->SpellVisual == 3582 && m_spellProto->SpellIconID == 150) // Vampiric Embrace
-                {
-                    m_visibleSlotLimitScore = 3;
-                    return;
-                }
-                break;
         }
         if (currEffectScore > m_visibleSlotLimitScore)
             m_visibleSlotLimitScore = currEffectScore;
@@ -8529,31 +6290,8 @@ void Aura::CalculatePeriodic(Player* modOwner, bool create)
         modOwner->ApplySpellMod(GetId(), SPELLMOD_ACTIVATION_TIME, m_modifier.periodictime);
     }
 
-    // Stoneclaw Totem
-    if (GetSpellProto()->SpellVisual == 0 && GetSpellProto()->SpellIconID == 689)
-        return;
-
-    switch (GetId())
-    {
-        case 8145:  // Tremor Tortem Passive
-        case 6474:  // Earthbind Totem Passive
-        case 8179:  // Grounding Totem Passive
-        case 8172:  // Disease Cleansing Totem Passive
-        case 8167:  // Poison Cleansing Totem Passive
-        case 8515:  // Windfury Totem Passive (Rank 1)
-        case 10609: // Windfury Totem Passive (Rank 2)
-        case 10612: // Windfury Totem Passive (Rank 3)
-        case 13797: // Immolation Trap Effect (Rank 1)
-        case 14298: // Immolation Trap Effect (Rank 2)
-        case 14299: // Immolation Trap Effect (Rank 3)
-        case 14300: // Immolation Trap Effect (Rank 4)
-        case 14301: // Immolation Trap Effect (Rank 5)
-        case 23184: // Mark of Frost
-        case 25041: // Mark of Nature
-            break;
-        default:
-            m_periodicTimer = m_modifier.periodictime;
-    }
+    if (!(GetSpellProto()->Custom & SPELL_CUSTOM_PERIODIC_TICKS_AT_ONCE))
+        m_periodicTimer = m_modifier.periodictime;
 }
 
 // Heartbeats (chance to break crowd-control effects)
@@ -8572,9 +6310,7 @@ void SpellAuraHolder::CalculateHeartBeat(Unit* caster, Unit* target)
     if (!m_permanent && m_maxDuration > 10000)
     {
         if (m_spellProto->HasAttribute(SPELL_ATTR_HEARTBEAT_RESIST)
-                // Resist for Gnomish Mind Control Cap/Goblin Rocket Helmet
-                || m_spellProto->Id == 13181 // Gnomish Mind Control Cap
-                || m_spellProto->Id == 13327) // Reckless Charge
+                || (m_spellProto->Custom & SPELL_CUSTOM_HEARTBEAT_RESIST))
         {
             // Only update the random value if a player is involved
             if (target->IsCharmerOrOwnerPlayerOrPlayerItself())
@@ -8703,108 +6439,6 @@ bool _IsExclusiveSpellAura(SpellEntry const* spellproto, SpellEffectIndex eff, A
     if (spellproto->Custom & SPELL_CUSTOM_AURA_EXCLUSIVE)
         return true;
 
-    // Exceptions - These stack with everything.
-    switch (spellproto->Id)
-    {
-        // Blasted lands item buffs
-        case 10693: // Spiritual Domination
-        case 10691: // Spiritual Domination
-        case 10668: // Spirit of Boar
-        case 10671: // Spirit of Boar
-        case 10667: // Rage of Ages
-        case 10670: // Rage of Ages
-        case 10669: // Strike of the Scorpok
-        case 10672: // Strike of the Scorpok
-        case 10692: // Infallible Mind
-        case 10690: // Infallible Mind
-        case 24382: // Spirit of Zanza
-        // Alcohols
-        case 25804: // Rumsey Rum Black Label
-        case 20875: // Rumsey Rum
-        case 25722: // Rumsey Rum Dark
-        case 25037: // Rumsey Rum Light
-        case 22789: // Gordok Green Grog
-        case 22790: // Kreeg's Stout Beatdown
-        case 6114:  // Raptor Punch
-        case 5020:  // Stormstout
-        case 5021:  // Trog Ale
-        case 23179: // Taint of Shadow
-        case 20007: // Holy Strength
-        case 20572: // Blood Fury
-        case 17038: // Winterfall Firewater
-        case 16329: // Juju Might
-        case 25891: // Earthstrike
-        case 18264: // Headmaster's Charge
-        case 12022: // Admiral's Hat
-        case 22817: // Fengus' Ferocity
-        case 19506: // Trueshot Aura
-        case 20905: // Trueshot Aura
-        case 20906: // Trueshot Aura
-        case 18262: // Call Bloodshot
-        case 24932: // Leader of the Pack
-        case 24907: // Moonkin Aura
-        case 22888: // Rallying Cry of the Dragonslayer
-        case 15366: // Songflower Serenade
-        case 22820: // Slip'kik's Savvy
-        case 17628: // Supreme Power
-        case 22730: // Increased Intellect
-        case 18141: // Blessed Sunfruit Juice
-        case 18125: // Blessed Sunfruit
-        case 18192: // Increased Agility
-        case 18191: // Increased Stamina
-        case 25661: // Increased Stamina
-        case 24427: // Toasty
-        case 17528: // Mighty Rage
-        case 23697: // Alterac Spring Water
-        // Love is in the Air buffs
-        case 27664: // Stormwind Gift of Friendship
-        case 27665: // Ironforge Gift of Friendship
-        case 27666: // Darnassus Gift of Friendship
-        case 27669: // Orgrimmar Gift of Friendship
-        case 27670: // Thunder Bluff Gift of Friendship
-        case 27671: // Undercity Gift of Friendship
-            return false;
-
-        case 17538: // Elixir of the Mongoose, should stack with EVERYTHING
-            return (eff == EFFECT_INDEX_0);
-    }
-    switch (spellproto->SpellFamilyName)
-    {
-        case SPELLFAMILY_WARLOCK:
-            // Blood Pact
-            if (spellproto->IsFitToFamilyMask<CF_WARLOCK_IMP_BUFFS>())
-                return false;
-            break;
-        case SPELLFAMILY_SHAMAN:
-            // Strength of Earth (ID 8076, 8162, 8163, 10441, 25362)
-            if (spellproto->IsFitToFamilyMask<CF_SHAMAN_STRENGTH_OF_EARTH>())
-                return false;
-            break;
-        case SPELLFAMILY_WARRIOR:
-            // Battle Shout (ID 6673, 5242, 6192, 11549, 11550, 11551, 25289)
-            if (spellproto->IsFitToFamilyMask<CF_WARRIOR_BATTLE_SHOUT>())
-                return false;
-            break;
-        case SPELLFAMILY_PALADIN:
-            // Blessing of Might (ID 19740, 19834, 19835, 19836, 19837, 19838, 25291, 25782, 25916)
-            if (spellproto->IsFitToFamilyMask<CF_PALADIN_BLESSING_OF_MIGHT, CF_PALADIN_BLESSINGS>())
-                return false;
-            break;
-        case SPELLFAMILY_HUNTER:
-            // Aspect of the Hawk
-            if (spellproto->IsFitToFamilyMask<CF_HUNTER_ASPECT_OF_THE_HAWK>())
-                return false;
-            break;
-        case SPELLFAMILY_DRUID:
-#if SUPPORTED_CLIENT_BUILD <= CLIENT_BUILD_1_7_1
-            // World of Warcraft Client Patch 1.8.0 (2005-10-11)
-            // - Multiple Druids casting Hurricane will no longer stack the slowdown effect
-            if (spellproto->IsFitToFamilyMask<CF_DRUID_HURRICANE>())
-                return false;
-#endif
-            break;
-    }
-
     // Food
     if (spellproto->AttributesEx2 & SPELL_ATTR_EX2_RETAIN_ITEM_CAST)
         return false;
@@ -8828,8 +6462,6 @@ bool _IsExclusiveSpellAura(SpellEntry const* spellproto, SpellEffectIndex eff, A
         case SPELL_AURA_MOD_SPELL_CRIT_CHANCE:
             return true;
         case SPELL_AURA_MOD_ATTACKER_SPELL_CRIT_CHANCE:                 // Winter's Chill / Improved Scorch
-            if (spellproto->SpellFamilyName == SPELLFAMILY_MAGE)
-                return false;
             return true;
         case SPELL_AURA_MOD_RESISTANCE_EXCLUSIVE: // Special case for Resistance
             return false;
@@ -8839,10 +6471,6 @@ bool _IsExclusiveSpellAura(SpellEntry const* spellproto, SpellEffectIndex eff, A
                 return false;
             return true;
         case SPELL_AURA_MOD_RESISTANCE_PCT:
-            // Ancestral Healing / Inspiration
-            if (spellproto->SpellFamilyName == SPELLFAMILY_SHAMAN ||
-                    spellproto->SpellFamilyName == SPELLFAMILY_PRIEST)
-                return false;
             return true;
         case SPELL_AURA_MOD_MELEE_HASTE:
         case SPELL_AURA_MOD_DECREASE_SPEED:

@@ -421,6 +421,24 @@ uint32 McmScriptFlagMask()
     return g_flagMask;
 }
 
+static std::vector<std::pair<uint32, uint32>> g_paramFlags;     // command, flag
+
+void McmRegisterScriptParamFlag(uint32 command, uint32 flag)
+{
+    if (!CheckNotSealed("script param flag", true) || !flag)
+        return;
+    g_paramFlags.emplace_back(command, flag);
+    NoteStartupOnly("script param flag");
+}
+
+bool McmScriptReadsTargetParams(uint32 command, uint32 flags)
+{
+    for (auto const& entry : g_paramFlags)
+        if (entry.first == command && (flags & entry.second))
+            return true;
+    return false;
+}
+
 void McmRegisterCondition(int32 type, uint8 targetRequirement, McmConditionMeetsFn meets, McmConditionValidFn valid)
 {
     if (type < MCM_CONDITION_BASE || !meets)

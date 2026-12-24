@@ -394,7 +394,7 @@ void ServerTools::OnMovement(Player* player)
 
         uint32 const diff = WorldTimer::getMSTimeDiff(tracker.sampleTime, now);
         bool const restart = !tracker.sampleTime || tracker.mapId != player->GetMapId() || player->IsTaxiFlying() ||
-            player->GetTransport() || player->GetMapId() == 369 /* Deeprun Tram */;
+            player->GetTransport() || sObjectMgr.GetMapTrait(player->GetMapId()).noMovementSample;
         if (!restart && diff <= 1000)
             return;
 

@@ -682,7 +682,10 @@ void ScriptMgr::LoadScripts(ScriptMapMap& scripts, char const* tablename)
             continue;
         }
 
-        if (!CheckScriptTargets(tmp.target_type, tmp.target_param1, tmp.target_param2, tablename, tmp.id))
+        // MCM: a registered command flag says the handler reads the target params itself, so a plain step target does not ignore them
+        bool const paramsReadElsewhere = tmp.target_type == TARGET_T_PROVIDED_TARGET && McmScriptReadsTargetParams(tmp.command,
+            tmp.command == SCRIPT_COMMAND_TEMP_SUMMON_CREATURE ? uint32(tmp.summonCreature.flags) : tmp.raw.data[4]);    // the summon keeps its flags in dataint
+        if (!CheckScriptTargets(tmp.target_type, paramsReadElsewhere ? 0 : tmp.target_param1, paramsReadElsewhere ? 0 : tmp.target_param2, tablename, tmp.id))
             DisableScriptAction(tmp);
 
         if (tmp.raw.data[4] != (tmp.raw.data[4] & (ALL_DB_SCRIPT_FLAGS | McmScriptFlagMask())))
@@ -1109,26 +1112,15 @@ void ScriptMgr::LoadScripts(ScriptMapMap& scripts, char const* tablename)
             {
                 if (tmp.faction.factionId && !sObjectMgr.GetFactionTemplateEntry(tmp.faction.factionId))
                 {
-                    switch (tmp.faction.factionId)
+                    // a faction of a later patch: the rows name what stands in for it
+                    auto const& fallbacks = sObjectMgr.GetWorldRules().factionFallbacks;
+                    auto const fallback = fallbacks.find(tmp.faction.factionId);
+                    if (fallback == fallbacks.end())
                     {
-                        // Hacky fix for the Theramore Duel Event before 1.10, so we don't
-                        // have to add a build column to script tables just for this case.
-                        // Blizzard added new factions for the duelists, because the Red
-                        // team was using a generic hostile faction previously, and would
-                        // regularly aggro unsuspecting alliance players who passed nearby.
-                        // See the wowhead comments on Gaurd Jarad, Guard Tark, Guard Lana.
-                        case 1621: // Blue (added 1.10)
-                            tmp.faction.factionId = 150; // Theramore (same on all patches)
-                            break;
-                        case 1622: // Red (added 1.10)
-                            tmp.faction.factionId = 168; // Enemy (same on all patches)
-                            break;
-                        default:
-                        {
-                            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `%s` has datalong2 = %u in SCRIPT_COMMAND_SET_FACTION for script id %u, but this faction does not exist.", tablename, tmp.faction.factionId, tmp.id);
-                            continue;
-                        }
+                        sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `%s` has datalong2 = %u in SCRIPT_COMMAND_SET_FACTION for script id %u, but this faction does not exist.", tablename, tmp.faction.factionId, tmp.id);
+                        continue;
                     }
+                    tmp.faction.factionId = fallback->second;
                 }
 
                 break;

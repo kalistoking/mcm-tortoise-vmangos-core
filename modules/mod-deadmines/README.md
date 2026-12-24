@@ -25,7 +25,7 @@ The constructor of `boss_mr_smiteAI` logs `[mod-deadmines] ...` to show the modu
 `data/sql/world/2026_09_28_00_mod_deadmines_script_names.cpp.sql` sets the `script_name` of the rows
 the module's scripts serve -- Mr. Smite (646), the map (36), the cannon (16398), the gunpowder
 (17155) and the lever (101833) -- so the module carries the names it answers to. Applied by the
-DB auto-updater when `Database.AutoUpdate.AllowedModules` lets the module in; idempotent. The
+installer; idempotent. The
 module owns no table; one it would own is named `mod_deadmines_...`, as `modules/README.md` says.
 
 Built dynamic on Windows it needs mangosd to export what it uses (the core's module data exports); on Linux mangosd links with `-rdynamic`.

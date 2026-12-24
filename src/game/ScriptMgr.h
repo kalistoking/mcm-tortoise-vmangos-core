@@ -230,6 +230,10 @@ struct SpellScript
     // called by the guardian summon effect for each guardian after the core set it up, right before it is added to the
     // map; summonIndex counts the guardians of this cast from 0
     virtual void OnSummonBeforeAdd(Spell* /*spell*/, Pet* /*summon*/, uint32 /*summonIndex*/) const {}
+
+    // Hooks below are appended (API minor 89): all keep the default behaviour.
+    // called in Spell::DoAllEffectOnTarget for a damaged unit, right after the damage was dealt
+    virtual void OnAfterDamage(Spell* /*spell*/, Unit* /*target*/) const {}
 };
 
 struct AuraScript
@@ -311,6 +315,15 @@ struct AuraScript
     // called for the first effect of every scripted aura of the charmer and of the charmed unit when a charm starts
     // (apply, after the charm is set up) or ends (before the charmer is cleared); caster can be nullptr at the end
     virtual void OnCharmStateChanged(Aura* /*aura*/, Unit* /*caster*/, Unit* /*target*/, bool /*apply*/) {}
+    // Hooks below are appended (API minor 87): all keep the default behaviour.
+    // called at a real apply or remove of a SPELL_AURA_DUMMY effect, before the core's own handling (quest taming,
+    // pet auras, spell areas, creature script); true means the script handled the effect and nothing else follows
+    virtual bool OnDummyApply(Aura* /*aura*/, bool /*apply*/) { return false; }
+    // called right before and right after the core's handler at a real apply or remove of any effect
+    virtual void OnBeforeRealApply(Aura* /*aura*/, bool /*apply*/) {}
+    virtual void OnAfterRealApply(Aura* /*aura*/, bool /*apply*/) {}
+    // asked for a SPELL_AURA_AOE_CHARM effect: true charms the target like a single charm
+    virtual bool IsAoeCharm(Aura* /*aura*/) { return false; }
 };
 
 struct Script

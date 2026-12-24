@@ -1172,6 +1172,26 @@ struct spell_druid_cenarion_blessing : public AuraScript
 };
 }
 
+struct spell_druid_blood_frenzy_haste : public AuraScript
+{
+    optional<SpellProcEventTriggerCheck> OnCheckProc(Unit const* owner, Unit*, SpellAuraHolder*, SpellEntry const*, uint32, uint32, WeaponAttackType, bool) override
+    {
+        if (owner->GetExtraAttacks())
+            return SPELL_PROC_TRIGGER_FAILED;
+
+        return {};
+    }
+
+    optional<SpellAuraProcResult> OnProc(Unit*, Unit*, uint32, int32, Aura* aura, SpellEntry const*, uint32, uint32 procEx, uint32) override
+    {
+        if (aura->GetModifier()->m_auraname == SPELL_AURA_MOD_MELEE_HASTE &&
+                aura->GetHolder()->GetAuraCharges() <= 1 && (procEx & PROC_EX_CRITICAL_HIT))
+            return SPELL_AURA_PROC_FAILED;
+
+        return {};
+    }
+};
+
 } // namespace mod_spells_druid
 
 namespace
@@ -1231,11 +1251,19 @@ public:
                 if (args->size < sizeof(McmHookShapeshiftSpells))
                     return false;
                 auto* h = static_cast<McmHookShapeshiftSpells*>(const_cast<McmHookArgs*>(args));
-                // Tree of Life Form: its aura and its passive
-                if (ShapeshiftForm(h->form) == FORM_NEW_TREE)
+                // the passive spells of the forms
+                switch (ShapeshiftForm(h->form))
                 {
-                    h->spell1 = 45707;
-                    h->spell2 = 45706;
+                    case FORM_CAT:      h->spell1 = 3025; break;
+                    case FORM_TREE:     h->spell1 = 5420; break;
+                    case FORM_TRAVEL:   h->spell1 = 5419; break;
+                    case FORM_AQUA:     h->spell1 = 5421; break;
+                    case FORM_BEAR:     h->spell1 = 1178; h->spell2 = 21178; break;
+                    case FORM_DIREBEAR: h->spell1 = 9635; h->spell2 = 21178; break;
+                    case FORM_MOONKIN:  h->spell1 = 24905; break;
+                    // Tree of Life Form: its aura and its passive
+                    case FORM_NEW_TREE: h->spell1 = 45707; h->spell2 = 45706; break;
+                    default: break;
                 }
                 return true;
             }
@@ -1247,6 +1275,33 @@ public:
 
 namespace
 {
+class DruidPredatoryStrikes : public WorldScript
+{
+public:
+    DruidPredatoryStrikes() : WorldScript("mod-spells-druid_DruidPredatoryStrikes") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args || id != MCM_HOOK_MELEE_ATTACK_POWER || args->size < sizeof(McmHookMeleeAttackPower))
+            return false;
+        auto* h = static_cast<McmHookMeleeAttackPower*>(const_cast<McmHookArgs*>(args));
+        Unit* unit = static_cast<Unit*>(h->unit);
+        ShapeshiftForm const form = unit->GetShapeshiftForm();
+        if (unit->GetClass() != CLASS_DRUID || (form != FORM_CAT && form != FORM_BEAR && form != FORM_DIREBEAR))
+            return false;
+        // Predatory Strikes: a share of the level as attack power in the feral forms
+        for (Aura const* aura : unit->GetAurasByType(SPELL_AURA_DUMMY))
+        {
+            if (aura->GetSpellProto()->SpellIconID == 1563)
+            {
+                h->value += unit->GetLevel() * (aura->GetModifier()->m_amount / 100.0f);
+                break;
+            }
+        }
+        return true;
+    }
+};
+
 class DruidCritAuras : public WorldScript
 {
 public:
@@ -1276,7 +1331,72 @@ public:
 };
 }
 
+namespace mod_spells_druid
+{
+    void AddSC_spell_effects();
+}
+
 // Tortoise spell_druid.cpp:1095 (AddSC_druid_spell_scripts)
+namespace mod_spells_druid
+{
+void AddSC_mod_spells_druid_dummy_auras();
+}
+
+namespace mod_spells_druid
+{
+void AddSC_mod_spells_druid_periodic_auras();
+}
+
+namespace mod_spells_druid
+{
+void AddSC_mod_spells_druid_aura_seams();
+}
+
+namespace mod_spells_druid
+{
+void AddSC_mod_spells_druid_formula_seams();
+}
+
+namespace
+{
+// The idols that add to a druid spell through an override class script.
+class DruidIdols : public WorldScript
+{
+public:
+    DruidIdols() : WorldScript("mod-spells-druid_DruidIdols") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args)
+            return false;
+        switch (id)
+        {
+            case MCM_HOOK_CLASS_SCRIPT_HEAL:
+            {
+                if (args->size < sizeof(McmHookClassScriptHeal))
+                    return false;
+                auto* h = static_cast<McmHookClassScriptHeal*>(const_cast<McmHookArgs*>(args));
+                if (h->script != 4415) // Increased Rejuvenation Healing, spread over 4 ticks
+                    return false;
+                h->total += h->amount / 4;
+                return true;
+            }
+            case MCM_HOOK_CLASS_SCRIPT_DAMAGE:
+            {
+                if (args->size < sizeof(McmHookClassScriptDamage))
+                    return false;
+                auto* h = static_cast<McmHookClassScriptDamage*>(const_cast<McmHookArgs*>(args));
+                if (h->script != 4555) // Improved Moonfire
+                    return false;
+                h->total_mod += h->amount / 100.0f;
+                return true;
+            }
+        }
+        return false;
+    }
+};
+}
+
 void Addmod_spells_druidScripts()
 {
     using namespace mod_spells_druid;
@@ -1286,6 +1406,9 @@ void Addmod_spells_druidScripts()
         sLog.outString("[mod-spells-druid] disabled by mod-spells-druid.Enable -- no script registered");
         return;
     }
+    mod_spells_druid::AddSC_spell_effects();
+    mod_spells_druid::AddSC_mod_spells_druid_periodic_auras();
+    mod_spells_druid::AddSC_mod_spells_druid_dummy_auras();
     RegisterSpellScript("spell_druid_reshift", &GetSpellScript<spell_druid_reshift>);
     RegisterSpellScript("spell_druid_swiftmend", &GetSpellScript<spell_druid_swiftmend>);
     RegisterSpellScript("spell_druid_healing_touch", &GetSpellScript<spell_druid_healing_touch>);
@@ -1316,5 +1439,13 @@ void Addmod_spells_druidScripts()
     new DruidSeams();
     McmWantHook(MCM_HOOK_AURA_CRIT_BONUS);
     new DruidCritAuras();
+    McmWantHook(MCM_HOOK_CLASS_SCRIPT_HEAL);
+    McmWantHook(MCM_HOOK_CLASS_SCRIPT_DAMAGE);
+    new DruidIdols();
+    McmWantHook(MCM_HOOK_MELEE_ATTACK_POWER);
+    new DruidPredatoryStrikes();
     sLog.outString("[mod-spells-druid] Tortoise druid spell scripts registered from the module");
+    RegisterAuraScript("spell_druid_blood_frenzy_haste", &GetAuraScript<spell_druid_blood_frenzy_haste>);
+    mod_spells_druid::AddSC_mod_spells_druid_aura_seams();
+    mod_spells_druid::AddSC_mod_spells_druid_formula_seams();
 }

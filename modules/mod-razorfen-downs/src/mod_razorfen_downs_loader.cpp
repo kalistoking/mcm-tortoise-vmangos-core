@@ -12,6 +12,11 @@ namespace mod_razorfen_downs
     void AddSC_razorfen_downs_escort();
 }
 
+namespace mod_razorfen_downs
+{
+void AddSC_mod_razorfen_downs_dummy_auras();
+}
+
 void Addmod_razorfen_downsScripts()
 {
     // conf/mod-razorfen-downs.conf: off, nothing is registered -- the world database's names find no script.
@@ -20,6 +25,7 @@ void Addmod_razorfen_downsScripts()
         sLog.outString("[mod-razorfen-downs] disabled by mod-razorfen-downs.Enable -- no script registered");
         return;
     }
+    mod_razorfen_downs::AddSC_mod_razorfen_downs_dummy_auras();
     if (ModuleCppEnabled("mod-razorfen-downs"))
     {
         mod_razorfen_downs::AddSC_instance_razorfen_downs();

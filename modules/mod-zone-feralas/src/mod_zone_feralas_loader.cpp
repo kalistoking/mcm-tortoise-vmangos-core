@@ -11,6 +11,11 @@ namespace mod_zone_feralas
     void AddSC_feralas();
 }
 
+namespace mod_zone_feralas
+{
+    void AddSC_spell_effects();
+}
+
 void Addmod_zone_feralasScripts()
 {
     // conf/mod-zone-feralas.conf: off, nothing is registered -- the world database's names find no script.
@@ -19,6 +24,7 @@ void Addmod_zone_feralasScripts()
         sLog.outString("[mod-zone-feralas] disabled by mod-zone-feralas.Enable -- no script registered");
         return;
     }
+    mod_zone_feralas::AddSC_spell_effects();
     if (ModuleCppEnabled("mod-zone-feralas"))
     {
         mod_zone_feralas::AddSC_feralas();

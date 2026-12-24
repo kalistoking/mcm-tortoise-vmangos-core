@@ -35,6 +35,8 @@
 
 #include <map>
 #include <memory>
+#include <unordered_map>
+#include <vector>
 
 class Player;
 class Spell;
@@ -276,6 +278,15 @@ inline bool IsProfessionOrRidingSkill(uint32 skill)
 }
 
 typedef std::vector<std::unique_ptr<SpellEntry>> SpellEntryMap;
+
+// spell_stack_rule.result
+enum SpellStackRuleResult
+{
+    SPELL_STACK_RULE_NONE        = 0,   // no row: the generic rules decide
+    SPELL_STACK_RULE_TOGETHER    = 1,   // both auras stay
+    SPELL_STACK_RULE_EXCLUSIVE   = 2,   // one replaces the other
+    SPELL_STACK_RULE_NOT_BY_ICON = 3,   // a shared icon alone does not make them exclusive
+};
 
 class SpellMgr
 {
@@ -696,6 +707,40 @@ class SpellMgr
         void LoadSpellLearnSpells();
         void LoadSpellScriptTarget();
         void LoadSpellElixirs();
+        void LoadSpellLocations();
+        void LoadSpellStackRules();
+        void LoadSpellFixedCoefficients();
+        void LoadSpellCastRefusals();
+        SpellCastResult GetSpellCastRefusal(SpellEntry const* spellInfo, Unit const* caster, Player const* player) const;
+        uint32 GetDuelSurrenderSpell() const { return mDuelSurrenderSpell; }
+        // Spells with SPELL_TRAIT_PASSES_CREATURE_TYPE
+        std::vector<uint32> const& GetPassCreatureTypeAuras() const { return mPassCreatureTypeAuras; }
+        struct SpellCastRefusal { uint32 spellId; uint32 effect; int32 mapId; uint32 areaId; uint32 casterMinMap; int32 teamOnly; SpellCastResult result; };
+        SpellStackRuleResult GetSpellStackRuleResult(SpellEntry const* spellInfo_1, SpellEntry const* spellInfo_2) const;
+        struct StackRuleSide
+        {
+            uint32 id; uint32 icon; int32 visual; uint64 mask; bool maskExact;
+            bool Matches(SpellEntry const* spellInfo) const;
+        };
+        struct SpellStackRule
+        {
+            int32 family[2];
+            StackRuleSide spell[2];
+            bool sameIcon; bool disjointMasks; bool periodicDamage;
+            SpellStackRuleResult result;
+        };
+        void LoadSpellDiminishingRules();
+        bool GetExplicitDiminishingGroup(SpellEntry const* spellInfo, DiminishingGroup& group) const;
+        struct SpellLocation { uint32 mapId; bool battleGroundStarted; uint32 requiredArea; };
+        SpellLocation const* GetSpellLocation(uint32 spellId) const
+        {
+            auto const itr = mSpellLocations.find(spellId);
+            return itr != mSpellLocations.end() ? &itr->second : nullptr;
+        }
+        void LoadSpellExtraFlags();                             // before AssignInternalSpellFlags
+        void LoadSpellDebuffLimits();
+        // -1: the spell is not ranked by name (spell_debuff_limit), its auras decide
+        int32 GetDebuffLimitScore(SpellEntry const* spellInfo) const;
         void LoadSpellProcEvents();
         void LoadSpellProcItemEnchant();
         void LoadSpellTargetPositions();
@@ -744,6 +789,16 @@ class SpellMgr
         SpellLearnSpellMap      mSpellLearnSpells;
         SpellTargetPositionMap  mSpellTargetPositions;
         SpellElixirMap          mSpellElixirs;
+        struct DiminishingRule { uint32 spellId; int32 family; uint64 familyMask; uint32 mechanic; uint32 visual; DiminishingGroup group; };
+        std::vector<DiminishingRule> mDiminishingRules;
+        std::vector<SpellStackRule> mSpellStackRules;
+        std::vector<SpellCastRefusal> mSpellCastRefusals;
+        uint32 mDuelSurrenderSpell = 0;
+        std::vector<uint32> mPassCreatureTypeAuras;
+        std::unordered_map<uint32, SpellLocation> mSpellLocations;
+        struct FamilyDebuffLimit { uint32 family; uint64 mask; uint8 score; };
+        std::vector<FamilyDebuffLimit> mFamilyDebuffLimits;
+        std::unordered_map<uint32, uint8> mSpellDebuffLimits;
         SpellThreatMap          mSpellThreatMap;
         SpellProcEventMap       mSpellProcEventMap;
         SpellProcItemEnchantMap mSpellProcItemEnchantMap;

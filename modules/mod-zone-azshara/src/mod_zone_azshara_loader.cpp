@@ -11,6 +11,12 @@ namespace mod_zone_azshara
     void AddSC_azshara();
 }
 
+namespace mod_zone_azshara
+{
+    void AddSC_spell_effects();
+void AddSC_mod_zone_azshara_dummy_auras();
+}
+
 void Addmod_zone_azsharaScripts()
 {
     // conf/mod-zone-azshara.conf: off, nothing is registered -- the world database's names find no script.
@@ -19,6 +25,8 @@ void Addmod_zone_azsharaScripts()
         sLog.outString("[mod-zone-azshara] disabled by mod-zone-azshara.Enable -- no script registered");
         return;
     }
+    mod_zone_azshara::AddSC_spell_effects();
+    mod_zone_azshara::AddSC_mod_zone_azshara_dummy_auras();
     if (ModuleCppEnabled("mod-zone-azshara"))
     {
         mod_zone_azshara::AddSC_azshara();

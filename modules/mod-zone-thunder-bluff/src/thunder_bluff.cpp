@@ -117,7 +117,6 @@ public:
         }
 
         DoMeleeAttackIfReady();
-        EnterEvadeIfOutOfCombatArea(uiDiff);
     }
 
 private:

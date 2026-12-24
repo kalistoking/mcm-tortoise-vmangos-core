@@ -136,7 +136,6 @@ public:
             m_uiShootTimer -= uiDiff;
 
         DoMeleeAttackIfReady();
-        EnterEvadeIfOutOfCombatArea(uiDiff);
     }
 
 private:

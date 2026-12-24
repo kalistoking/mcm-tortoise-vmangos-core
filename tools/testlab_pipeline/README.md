@@ -171,6 +171,7 @@ Parameters:
   With `extract.enabled` true and `-NoExtract`, preflight does not require `client_dir/Data`
   and extraction still ensures/verifies the `5875/` data-layout links when `data_dir` exists.
 - `-NoGates` — skip the self-check gates (the summary marks the install unchecked).
+- `-UpdateDb` — upgrade the databases of an existing install in place (see "Upgrading an install").
 - `-ForceDb` — required to drop/rebuild the four configured DBs when any target DB already
   exists and is non-empty (contains at least one table). Without it the installer backs up
   existing DBs first and stops clearly naming the non-empty DBs and backup dir (never drops
@@ -206,8 +207,8 @@ Windows installer flow:
    DBs are non-empty via `information_schema.tables`, stops unless `-ForceDb` is given
    (naming the non-empty DBs and backup dir), optionally drops all four configured DBs, runs
    `<db_repo>/sql/setup_databases.ps1` (password via child `MYSQL_PASSWORD`, not the command
-   line), verifies `migrations`. Later updates of the database repo need no installer run: `mangosd.conf` gets
-   `Database.AutoUpdate.Path = <db_repo.dir>/sql/database_updates` and mangosd applies pending files when it starts.
+   line), verifies `migrations`. `mangosd.conf` gets `Database.AutoUpdate.Path = <db_repo.dir>/sql/database_updates` and mangosd applies pending files when
+   it starts; an upgrade of an install needs `-UpdateDb` as well (see "Upgrading an install").
    Then it builds the world content: `repo` (nothing to add for
    selection `all`; the other rows selections get the two package files that clear the raid script names), `dump`
    (gunzip + import, optional SHA-256) or
@@ -324,6 +325,42 @@ Windows installer flow:
   `installer-<name>.err.log`) because `Start-Process` cannot redirect both streams to one
   file. Only processes started by this installer are stopped on failure; unrelated processes
   are never killed.
+
+## Upgrading an install
+
+The database updates of the database repository (`sql/database_updates`) are applied by mangosd when it starts. The SQL
+of the modules (`modules/*/data/sql`) is not: only the installer applies it. An upgrade that moves content into modules
+therefore removes rows in the database updates that only the module SQL brings back. After updating the checkouts:
+
+1. Stop the world server and realmd.
+2. Run the installer again with the same config and `-UpdateDb` (Linux: `--update-db`):
+
+```bat
+Run-Testlab.bat -ConfigPath .\testlab.config.json -UpdateDb
+```
+
+It builds (skip with `-NoBuild` when the binaries are built already), backs up the four databases (`backup.enabled`),
+applies the pending database updates and core migrations, clears the script names of modules that are not built or run by
+rows, and applies the SQL of the modules again. Nothing is dropped. It can be run again at any time, for example after a
+server start has already applied the updates without it.
+
+Not applied: the SQL of the bots module (`<bots_dir>/data/sql`). It runs once, at the install; which of its files have
+run is recorded nowhere, and running them again fails or undoes later ones. If you updated the bots checkout too, apply
+the files it has that are new, by hand, in name order: `data/sql/world/*_world.sql` to the world database and
+`data/sql/character/*_char.sql` to `<prefix>_characters` (the new ones: `git log --diff-filter=A --name-only
+<old commit>..HEAD -- data/sql` in the bots checkout).
+
+Kept as they are: accounts, characters, the realmlist, existing module configs (new settings of a module take their
+default until you add them; see its `.conf.dist`), and every module switched with `module_state.py`.
+
+`mangosd.conf` and `realmd.conf` are written again from the testlab config, **so hand edits in them are not in the new
+files**. Before the installer (any run, not only `-UpdateDb`) writes a config that exists (these two, or a module config
+that a run without `-UpdateDb` copies again), it copies it next to the file as `<name>.conf.<yyyyMMdd-HHmmss>.bak` and
+prints both paths. A backup is never overwritten. After the upgrade, compare and copy your settings back; the oldest
+backup is the one from before the first run. The backups of `mangosd.conf` and `realmd.conf` hold the database password,
+like the files themselves.
+
+World rows that a module's SQL carries are set to the module's values again: a change made by hand to such a row is lost.
 
 ## Linux status (first real run PASS on lab-dev, 2026-12-16)
 

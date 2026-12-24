@@ -727,6 +727,101 @@ bool SpellMgr::ListLessPowerfulSpells(uint32 spellId, std::vector<uint32>& list)
     return !list.empty();
 }
 
+void SpellMgr::LoadSpellDebuffLimits()
+{
+    mSpellDebuffLimits.clear();                             // need for reload case
+    mFamilyDebuffLimits.clear();
+
+    std::unique_ptr<QueryResult> result(WorldDatabase.Query("SELECT `spell_id`, `spell_family`, `family_mask`, `score` FROM `spell_debuff_limit`"));
+    uint32 count = 0;
+    if (result)
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            uint32 const spellId = fields[0].GetUInt32();
+            uint8 const score = fields[3].GetUInt8();
+            if (spellId)
+                mSpellDebuffLimits[spellId] = score;
+            else
+                mFamilyDebuffLimits.push_back({ fields[1].GetUInt32(), fields[2].GetUInt64(), score });
+            ++count;
+        }
+        while (result->NextRow());
+    }
+
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u debuff limit rankings", count);
+}
+
+int32 SpellMgr::GetDebuffLimitScore(SpellEntry const* spellInfo) const
+{
+    // family rows come before the spell's own row; of several matching family rows the lowest score counts
+    int32 score = -1;
+    for (FamilyDebuffLimit const& limit : mFamilyDebuffLimits)
+        if (spellInfo->SpellFamilyName == limit.family && spellInfo->IsFitToFamilyMask(limit.mask) && (score < 0 || limit.score < score))
+            score = limit.score;
+    if (score >= 0)
+        return score;
+
+    auto const itr = mSpellDebuffLimits.find(GetFirstSpellInChain(spellInfo->Id));
+    return itr != mSpellDebuffLimits.end() ? int32(itr->second) : -1;
+}
+
+void SpellMgr::LoadSpellLocations()
+{
+    mSpellLocations.clear();                                // need for reload case
+
+    std::unique_ptr<QueryResult> result(WorldDatabase.PQuery("SELECT `spell_id`, `map_id`, `battleground_started`, `required_area` FROM `spell_location` WHERE %u BETWEEN `build_min` AND `build_max`", SUPPORTED_CLIENT_BUILD));
+    if (result)
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            mSpellLocations[fields[0].GetUInt32()] = { fields[1].GetUInt32(), fields[2].GetUInt8() != 0, fields[3].GetUInt32() };
+        }
+        while (result->NextRow());
+    }
+
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u spell locations", uint32(mSpellLocations.size()));
+}
+
+void SpellMgr::LoadSpellDiminishingRules()
+{
+    mDiminishingRules.clear();                              // need for reload case
+
+    std::unique_ptr<QueryResult> result(WorldDatabase.PQuery("SELECT `spell_id`, `spell_family`, `family_mask`, `mechanic`, `spell_visual`, `dr_group` "
+        "FROM `spell_diminishing_rule` WHERE %u BETWEEN `build_min` AND `build_max` ORDER BY `priority`, `spell_id`", SUPPORTED_CLIENT_BUILD));
+    if (result)
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            mDiminishingRules.push_back({ fields[0].GetUInt32(), fields[1].GetInt32(), fields[2].GetUInt64(), fields[3].GetUInt32(),
+                fields[4].GetUInt32(), DiminishingGroup(fields[5].GetUInt32()) });
+        }
+        while (result->NextRow());
+    }
+
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u diminishing returns rules", uint32(mDiminishingRules.size()));
+}
+
+bool SpellMgr::GetExplicitDiminishingGroup(SpellEntry const* spellInfo, DiminishingGroup& group) const
+{
+    // the first rule by priority whose named selectors all match
+    for (DiminishingRule const& rule : mDiminishingRules)
+    {
+        if ((rule.spellId && rule.spellId != spellInfo->Id) || (rule.family >= 0 && uint32(rule.family) != spellInfo->SpellFamilyName) ||
+            (rule.familyMask && !spellInfo->IsFitToFamilyMask(rule.familyMask)) || (rule.mechanic && rule.mechanic != spellInfo->Mechanic) ||
+            (rule.visual && rule.visual != spellInfo->SpellVisual))
+            continue;
+
+        group = rule.group;
+        return true;
+    }
+
+    return false;
+}
+
 void SpellMgr::LoadSpellElixirs()
 {
     mSpellElixirs.clear();                                  // need for reload case
@@ -914,6 +1009,73 @@ bool SpellMgr::IsRankSpellDueToSpell(SpellEntry const* spellInfo_1, uint32 spell
     return GetFirstSpellInChain(spellInfo_1->Id) == GetFirstSpellInChain(spellId_2);
 }
 
+void SpellMgr::LoadSpellStackRules()
+{
+    mSpellStackRules.clear();                               // need for reload case
+
+    std::unique_ptr<QueryResult> result(WorldDatabase.PQuery("SELECT `family_1`, `family_2`, "
+        "`spell_1`, `icon_1`, `visual_1`, `mask_1`, `mask_1_exact`, `spell_2`, `icon_2`, `visual_2`, `mask_2`, `mask_2_exact`, "
+        "`same_icon`, `disjoint_masks`, `periodic_damage`, `result` FROM `spell_stack_rule` WHERE %u BETWEEN `build_min` AND `build_max` ORDER BY `priority`", SUPPORTED_CLIENT_BUILD));
+    if (result)
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            SpellStackRule rule;
+            rule.family[0] = fields[0].GetInt32();
+            rule.family[1] = fields[1].GetInt32();
+            for (int side = 0; side < 2; ++side)
+            {
+                Field* column = fields + 2 + side * 5;
+                rule.spell[side] = { column[0].GetUInt32(), column[1].GetUInt32(), column[2].GetInt32(), column[3].GetUInt64(), column[4].GetUInt8() != 0 };
+            }
+            rule.sameIcon = fields[12].GetUInt8() != 0;
+            rule.disjointMasks = fields[13].GetUInt8() != 0;
+            rule.periodicDamage = fields[14].GetUInt8() != 0;
+            rule.result = SpellStackRuleResult(fields[15].GetUInt32());
+            mSpellStackRules.push_back(rule);
+        }
+        while (result->NextRow());
+    }
+
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u spell stack rules", uint32(mSpellStackRules.size()));
+}
+
+bool SpellMgr::StackRuleSide::Matches(SpellEntry const* spellInfo) const
+{
+    if ((id && id != spellInfo->Id) || (icon && icon != spellInfo->SpellIconID) || (visual >= 0 && uint32(visual) != spellInfo->SpellVisual))
+        return false;
+
+    if (maskExact)
+        return spellInfo->SpellFamilyFlags == mask;
+
+    return !mask || (spellInfo->SpellFamilyFlags & mask) != 0;
+}
+
+SpellStackRuleResult SpellMgr::GetSpellStackRuleResult(SpellEntry const* spellInfo_1, SpellEntry const* spellInfo_2) const
+{
+    auto const isPeriodicDamage = [](SpellEntry const* spellInfo)
+    {
+        return spellInfo->Effect[EFFECT_INDEX_0] == SPELL_EFFECT_APPLY_AURA && spellInfo->EffectApplyAuraName[EFFECT_INDEX_0] == SPELL_AURA_PERIODIC_DAMAGE;
+    };
+
+    // the first rule by priority whose named selectors all match
+    for (SpellStackRule const& rule : mSpellStackRules)
+    {
+        if ((rule.family[0] >= 0 && uint32(rule.family[0]) != spellInfo_1->SpellFamilyName) ||
+                (rule.family[1] >= 0 && uint32(rule.family[1]) != spellInfo_2->SpellFamilyName) ||
+                !rule.spell[0].Matches(spellInfo_1) || !rule.spell[1].Matches(spellInfo_2) ||
+                (rule.sameIcon && spellInfo_1->SpellIconID != spellInfo_2->SpellIconID) ||
+                (rule.disjointMasks && (spellInfo_1->SpellFamilyFlags & spellInfo_2->SpellFamilyFlags) != 0) ||
+                (rule.periodicDamage && !(isPeriodicDamage(spellInfo_1) && isPeriodicDamage(spellInfo_2))))
+            continue;
+
+        return rule.result;
+    }
+
+    return SPELL_STACK_RULE_NONE;
+}
+
 bool SpellMgr::IsNoStackSpellDueToSpell(uint32 spellId_1, uint32 spellId_2) const
 {
     SpellGroup unused;
@@ -932,14 +1094,6 @@ bool SpellMgr::IsNoStackSpellDueToSpell(uint32 spellId_1, uint32 spellId_2) cons
     if (spellId_1 == spellId_2)
         return spellInfo_1->HasAttribute(SPELL_ATTR_EX_AURA_UNIQUE);
 
-    // Moonkin Aura and Power of the Guardian (Atiesh)
-    if (spellInfo_1->Id == 24907 && spellInfo_2->Id >= 28142 && spellInfo_2->Id <= 28145)
-        return false;
-
-    // Resurrection sickness
-    if ((spellInfo_1->Id == SPELL_ID_PASSIVE_RESURRECTION_SICKNESS) != (spellInfo_2->Id == SPELL_ID_PASSIVE_RESURRECTION_SICKNESS))
-        return false;
-
     // Allow stack passive and not passive spells
     if ((spellInfo_1->Attributes & SPELL_ATTR_PASSIVE) != (spellInfo_2->Attributes & SPELL_ATTR_PASSIVE))
         return false;
@@ -956,359 +1110,24 @@ bool SpellMgr::IsNoStackSpellDueToSpell(uint32 spellId_1, uint32 spellId_2) cons
             return hook.result != 0;
     }
 
-    // Specific spell family spells
-    switch (spellInfo_1->SpellFamilyName)
-    {
-        case SPELLFAMILY_GENERIC:
-            switch (spellInfo_2->SpellFamilyName)
-            {
-                case SPELLFAMILY_GENERIC:                   // same family case
-                {
-                    // Lightning Speed stacks with Haste
-                    if (spellInfo_1->SpellIconID == 30 && spellInfo_2->SpellIconID == 30 &&
-                            spellInfo_1->SpellVisual == 1508 && spellInfo_2->SpellVisual == 1508)
-                        return false;
+    // Paladin Seals
+    if (spellInfo_1->SpellFamilyName == SPELLFAMILY_PALADIN && spellInfo_2->SpellFamilyName == SPELLFAMILY_PALADIN &&
+            spellInfo_1->IsSealSpell() && spellInfo_2->IsSealSpell())
+        return true;
 
-                    // Thunderfury
-                    if ((spellInfo_1->Id == 21992 && spellInfo_2->Id == 27648) ||
-                            (spellInfo_2->Id == 21992 && spellInfo_1->Id == 27648))
-                        return false;
-
-                    // Atiesh aura stacking with Moonkin Aura
-                    if (spellInfo_1->SpellIconID == 46 && spellInfo_2->SpellIconID == 46)
-                        return false;
-
-                    // Soulstone Resurrection and Twisting Nether (resurrector)
-                    if (spellInfo_1->SpellIconID == 92 && spellInfo_2->SpellIconID == 92 && (
-                                (spellInfo_1->SpellVisual == 99 && spellInfo_2->SpellVisual == 0) ||
-                                (spellInfo_2->SpellVisual == 99 && spellInfo_1->SpellVisual == 0)))
-                        return false;
-
-                    // Heart of the Wild and (Primal Instinct (Idol of Terror) triggering spell or Agility)
-                    if (spellInfo_1->SpellIconID == 240 && spellInfo_2->SpellIconID == 240 && (
-                                (spellInfo_1->SpellVisual == 0 && spellInfo_2->SpellVisual == 78) ||
-                                (spellInfo_2->SpellVisual == 0 && spellInfo_1->SpellVisual == 78)))
-                        return false;
-
-                    // Personalized Weather (thunder effect should overwrite rainy aura)
-                    if (spellInfo_1->SpellIconID == 2606 && spellInfo_2->SpellIconID == 2606)
-                        return false;
-
-                    // Brood Affliction: Bronze
-                    if ((spellInfo_1->Id == 23170 && spellInfo_2->Id == 23171) ||
-                            (spellInfo_2->Id == 23170 && spellInfo_1->Id == 23171))
-                        return false;
-
-                    // Regular and Night Elf Ghost
-                    if ((spellInfo_1->Id == 8326 && spellInfo_2->Id == 20584) ||
-                            (spellInfo_2->Id == 8326 && spellInfo_1->Id == 20584))
-                        return false;
-
-                    // World of Warcraft Client Patch 1.7.0 (2005-09-13)
-                    // - Demon Armor - The armor increase will now stack together with
-                    //   Scrolls of Protection.
-#if SUPPORTED_CLIENT_BUILD <= CLIENT_BUILD_1_6_1
-                    if ((spellInfo_1->SpellVisual == 130 && spellInfo_1->SpellIconID == 89 &&
-                        spellInfo_2->SpellVisual == 196 && spellInfo_2->SpellIconID == 276) ||
-                        (spellInfo_2->SpellVisual == 130 && spellInfo_2->SpellIconID == 89 &&
-                        spellInfo_1->SpellVisual == 196 && spellInfo_1->SpellIconID == 276))
-                        return true;
-#endif
-
-                    // Thaddius: Positive/Negative Charge and its same-charge damage bonus share an icon, both stay
-                    if ((spellInfo_1->Id == 28059 && spellInfo_2->Id == 29659) ||
-                        (spellInfo_2->Id == 28059 && spellInfo_1->Id == 29659) ||
-                        (spellInfo_1->Id == 28084 && spellInfo_2->Id == 29660) ||
-                        (spellInfo_2->Id == 28084 && spellInfo_1->Id == 29660))
-                        return false;
-
-                    break;
-                }
-                case SPELLFAMILY_MAGE:
-                    // Arcane Intellect and Insight
-                    if (spellInfo_2->SpellIconID == 125 && spellInfo_1->Id == 18820)
-                        return false;
-                    break;
-                case SPELLFAMILY_WARRIOR:
-                {
-                    // Scroll of Protection and Defensive Stance (multi-family check)
-                    if (spellInfo_1->SpellIconID == 276 && spellInfo_1->SpellVisual == 196 && spellInfo_2->Id == 71)
-                        return false;
-
-                    // Improved Hamstring -> Hamstring (multi-family check)
-                    if ((spellInfo_2->SpellFamilyFlags & uint64(0x2)) && spellInfo_1->Id == 23694)
-                        return false;
-                    break;
-                }
-                case SPELLFAMILY_DRUID:
-                {
-                    // Scroll of Stamina and Leader of the Pack (multi-family check)
-                    if (spellInfo_1->SpellIconID == 312 && spellInfo_1->SpellVisual == 216 && spellInfo_2->Id == 24932)
-                        return false;
-                    break;
-                }
-                case SPELLFAMILY_ROGUE:
-                {
-                    // Garrote-Silence -> Garrote (multi-family check)
-                    if (spellInfo_1->SpellIconID == 498 && spellInfo_1->SpellVisual == 0 && spellInfo_2->SpellIconID == 498)
-                        return false;
-
-                    break;
-                }
-                case SPELLFAMILY_HUNTER:
-                {
-                    // Concussive Shot and Imp. Concussive Shot (multi-family check)
-                    if (spellInfo_1->Id == 19410 && spellInfo_2->Id == 5116)
-                        return false;
-
-                    // Improved Wing Clip -> Wing Clip (multi-family check)
-                    if ((spellInfo_2->SpellFamilyFlags & uint64(0x40)) && spellInfo_1->Id == 19229)
-                        return false;
-                    break;
-                }
-                case SPELLFAMILY_PALADIN:
-                {
-                    // Unstable Currents and other -> *Sanctity Aura (multi-family check)
-                    if (spellInfo_2->SpellIconID == 502 && spellInfo_1->SpellIconID == 502 && spellInfo_1->SpellVisual == 969)
-                        return false;
-                    break;
-                }
-            }
-            break;
-        case SPELLFAMILY_MAGE:
-            if (spellInfo_2->SpellFamilyName == SPELLFAMILY_MAGE)
-            {
-                // Explosion pyrotechnique / boule de feu
-                if ((spellInfo_1->SpellIconID == 184 && spellInfo_2->SpellIconID == 185) ||
-                        (spellInfo_2->SpellIconID == 184 && spellInfo_1->SpellIconID == 185))
-                    return false;
-
-                // Blizzard & Chilled (and some other stacked with blizzard spells
-                if (((spellInfo_1->SpellFamilyFlags & uint64(0x80)) && (spellInfo_2->SpellFamilyFlags & uint64(0x100000))) ||
-                        ((spellInfo_2->SpellFamilyFlags & uint64(0x80)) && (spellInfo_1->SpellFamilyFlags & uint64(0x100000))))
-                    return false;
-
-                // Blink & Improved Blink
-                if (((spellInfo_1->SpellFamilyFlags & uint64(0x0000000000010000)) && (spellInfo_2->SpellVisual == 72 && spellInfo_2->SpellIconID == 1499)) ||
-                        ((spellInfo_2->SpellFamilyFlags & uint64(0x0000000000010000)) && (spellInfo_1->SpellVisual == 72 && spellInfo_1->SpellIconID == 1499)))
-                    return false;
-
-                // Fireball & Pyroblast (Dots)
-                if (((spellInfo_1->SpellFamilyFlags & uint64(0x1)) && (spellInfo_2->SpellFamilyFlags & uint64(0x400000))) ||
-                        ((spellInfo_2->SpellFamilyFlags & uint64(0x1)) && (spellInfo_1->SpellFamilyFlags & uint64(0x400000))))
-                    return false;
-
-                // Arcane Missiles
-                if (spellInfo_1->IsFitToFamilyMask(1 << CF_MAGE_ARCANE_MISSILES_CHANNEL) && spellInfo_2->IsFitToFamilyMask(1 << CF_MAGE_ARCANE_MISSILES_CHANNEL))
-                    return false;
-            }
-            // Detect Invisibility and Mana Shield (multi-family check)
-            if (spellInfo_2->Id == 132 && spellInfo_1->SpellIconID == 209 && spellInfo_1->SpellVisual == 968)
-                return false;
-
-            // Combustion and Fire Protection Aura (multi-family check)
-            if (spellInfo_1->Id == 11129 && spellInfo_2->SpellIconID == 33 && spellInfo_2->SpellVisual == 321)
-                return false;
-
-            // Arcane Intellect and Insight
-            if (spellInfo_1->SpellIconID == 125 && spellInfo_2->Id == 18820)
-                return false;
-
-            break;
-        case SPELLFAMILY_WARLOCK:
-            if (spellInfo_2->SpellFamilyName == SPELLFAMILY_WARLOCK)
-            {
-                // Siphon Life and Drain Life
-                if ((spellInfo_1->SpellIconID == 152 && spellInfo_2->SpellIconID == 546) ||
-                        (spellInfo_2->SpellIconID == 152 && spellInfo_1->SpellIconID == 546))
-                    return false;
-
-                // Corruption and (Curse of Agony or Curse of Doom)
-                if ((spellInfo_1->SpellIconID == 313 && (spellInfo_2->SpellIconID == 544  || spellInfo_2->SpellIconID == 91)) ||
-                        (spellInfo_2->SpellIconID == 313 && (spellInfo_1->SpellIconID == 544  || spellInfo_1->SpellIconID == 91)))
-                    return false;
-            }
-            // Detect Invisibility and Mana Shield (multi-family check)
-            if (spellInfo_1->Id == 132 && spellInfo_2->SpellIconID == 209 && spellInfo_2->SpellVisual == 968)
-                return false;
-            break;
-        case SPELLFAMILY_WARRIOR:
-            if (spellInfo_2->SpellFamilyName == SPELLFAMILY_WARRIOR)
-            {
-                // Rend and Deep Wound
-                if (((spellInfo_1->SpellIconID == 243 && spellInfo_2->SpellIconID == 245) ||
-                        (spellInfo_2->SpellIconID == 243 && spellInfo_1->SpellIconID == 245)) &&
-                        spellInfo_1->Effect[EFFECT_INDEX_0] == SPELL_EFFECT_APPLY_AURA &&
-                        spellInfo_2->Effect[EFFECT_INDEX_0] == SPELL_EFFECT_APPLY_AURA &&
-                        spellInfo_1->EffectApplyAuraName[EFFECT_INDEX_0] == SPELL_AURA_PERIODIC_DAMAGE &&
-                        spellInfo_2->EffectApplyAuraName[EFFECT_INDEX_0] == SPELL_AURA_PERIODIC_DAMAGE)
-                    return false;
-
-                // Battle Shout and Rampage
-                if ((spellInfo_1->SpellIconID == 456 && spellInfo_2->SpellIconID == 2006) ||
-                        (spellInfo_2->SpellIconID == 456 && spellInfo_1->SpellIconID == 2006))
-                    return false;
-
-                // Cri demoralisant et cri de guerre
-                if ((spellInfo_2->SpellVisual == 246 && spellInfo_1->SpellVisual == 210) || (spellInfo_1->SpellVisual == 246 && spellInfo_2->SpellVisual == 210))
-                    return false;
-            }
-
-            // Hamstring -> Improved Hamstring (multi-family check)
-            if ((spellInfo_1->SpellFamilyFlags & uint64(0x2)) && spellInfo_2->Id == 23694)
-                return false;
-
-            // Defensive Stance and Scroll of Protection (multi-family check)
-            if (spellInfo_1->Id == 71 && spellInfo_2->SpellIconID == 276 && spellInfo_2->SpellVisual == 196)
-                return false;
-
-            // Bloodlust and Bloodthirst (multi-family check)
-            if (spellInfo_2->Id == 2825 && spellInfo_1->SpellIconID == 38 && spellInfo_1->SpellVisual == 0)
-                return false;
-
-            break;
-        case SPELLFAMILY_PRIEST:
-            if (spellInfo_2->SpellFamilyName == SPELLFAMILY_PRIEST)
-            {
-                //Greater Heal Renew (8/8 transcendence) (and Renew.)
-                if (spellId_1==22009 || spellId_2==22009)
-                    return false;
-
-                // Shadow Vulnerability / Devouring Plague
-                if (spellInfo_1->SpellIconID == spellInfo_2->SpellIconID /* == 9 */ &&
-                        ((spellInfo_1->Id == 15258 &&  spellInfo_2->SpellFamilyFlags == 0x2000000) ||
-                         (spellInfo_2->Id == 15258 &&  spellInfo_1->SpellFamilyFlags == 0x2000000)))
-                    return false;
-
-                //Devouring Plague and Shadow Vulnerability
-                if (((spellInfo_1->SpellFamilyFlags & uint64(0x2000000)) && (spellInfo_2->SpellFamilyFlags & uint64(0x800000000))) ||
-                        ((spellInfo_2->SpellFamilyFlags & uint64(0x2000000)) && (spellInfo_1->SpellFamilyFlags & uint64(0x800000000))))
-                    return false;
-
-                //StarShards and Shadow Word: Pain
-                if (((spellInfo_1->SpellFamilyFlags & uint64(0x200000)) && (spellInfo_2->SpellFamilyFlags & uint64(0x8000))) ||
-                        ((spellInfo_2->SpellFamilyFlags & uint64(0x200000)) && (spellInfo_1->SpellFamilyFlags & uint64(0x8000))))
-                    return false;
-            }
-            break;
-        case SPELLFAMILY_DRUID:
-            if (spellInfo_2->SpellFamilyName == SPELLFAMILY_DRUID)
-            {
-                // Cat Form and Feline Swiftness Passive* (1.x specific conflict)
-                if (spellInfo_1->SpellIconID == 493 && spellInfo_2->SpellIconID == 493)
-                    return false;
-
-                //Omen of Clarity and Blood Frenzy
-                if (((spellInfo_1->SpellFamilyFlags == uint64(0x0) && spellInfo_1->SpellIconID == 108) && (spellInfo_2->SpellFamilyFlags & uint64(0x20000000000000))) ||
-                        ((spellInfo_2->SpellFamilyFlags == uint64(0x0) && spellInfo_2->SpellIconID == 108) && (spellInfo_1->SpellFamilyFlags & uint64(0x20000000000000))))
-                    return false;
-            }
-
-            // Leader of the Pack and Scroll of Stamina (multi-family check)
-            if (spellInfo_1->Id == 24932 && spellInfo_2->SpellIconID == 312 && spellInfo_2->SpellVisual == 216)
-                return false;
-
-            break;
-        case SPELLFAMILY_ROGUE:
-            // Garrote -> Garrote-Silence (multi-family check)
-            if (spellInfo_1->SpellIconID == 498 && spellInfo_2->SpellIconID == 498 && spellInfo_2->SpellVisual == 0)
-                return false;
-            break;
-        case SPELLFAMILY_HUNTER:
-            if (spellInfo_2->SpellFamilyName == SPELLFAMILY_HUNTER)
-            {
-                // Rapid Fire & Quick Shots
-                if (((spellInfo_1->SpellFamilyFlags & uint64(0x20)) && (spellInfo_2->SpellFamilyFlags & uint64(0x20000000000))) ||
-                        ((spellInfo_2->SpellFamilyFlags & uint64(0x20)) && (spellInfo_1->SpellFamilyFlags & uint64(0x20000000000))))
-                    return false;
-
-                // Serpent Sting & (Immolation/Explosive Trap Effect)
-                if (((spellInfo_1->SpellFamilyFlags & uint64(0x4)) && (spellInfo_2->SpellFamilyFlags & uint64(0x00000004000))) ||
-                        ((spellInfo_2->SpellFamilyFlags & uint64(0x4)) && (spellInfo_1->SpellFamilyFlags & uint64(0x00000004000))))
-                    return false;
-
-                // Wyvern Sting DoT & Immolation Trap Effect - using family flags
-                if (((spellInfo_1->SpellFamilyFlags & uint64(0x10000)) && (spellInfo_2->SpellFamilyFlags & uint64(0x4))) ||
-                        ((spellInfo_2->SpellFamilyFlags & uint64(0x10000)) && (spellInfo_1->SpellFamilyFlags & uint64(0x4))))
-                    return false;
-
-                // Poison Spit, Lacerate, Immolation Trap Effect and Serpent Sting live together
-                if (((spellInfo_1->SpellFamilyFlags & uint64(0x4)) && (spellInfo_2->SpellFamilyFlags & uint64(0xC000000000))) ||
-                        ((spellInfo_2->SpellFamilyFlags & uint64(0x4)) && (spellInfo_1->SpellFamilyFlags & uint64(0xC000000000))))
-                    return false;
-
-                if (((spellInfo_1->SpellFamilyFlags & uint64(0x8000000000)) && (spellInfo_2->SpellFamilyFlags & uint64(0x4000000000))) ||
-                        ((spellInfo_2->SpellFamilyFlags & uint64(0x8000000000)) && (spellInfo_1->SpellFamilyFlags & uint64(0x4000000000))))
-                    return false;
-
-                if (((spellInfo_1->SpellFamilyFlags & uint64(0x4000)) && (spellInfo_2->SpellFamilyFlags & uint64(0x4000000000))) ||
-                        ((spellInfo_2->SpellFamilyFlags & uint64(0x4000)) && (spellInfo_1->SpellFamilyFlags & uint64(0x4000000000))))
-                    return false;
-
-                // Bestial Wrath
-                if (spellInfo_1->SpellIconID == 1680 && spellInfo_2->SpellIconID == 1680)
-                    return false;
-            }
-
-            // Wing Clip -> Improved Wing Clip (multi-family check)
-            if ((spellInfo_1->SpellFamilyFlags & uint64(0x40)) && spellInfo_2->Id == 19229)
-                return false;
-
-            // Concussive Shot and Imp. Concussive Shot (multi-family check)
-            if (spellInfo_2->Id == 19410 && spellInfo_1->Id == 5116)
-                return false;
-            break;
-        case SPELLFAMILY_PALADIN:
-            if (spellInfo_2->SpellFamilyName == SPELLFAMILY_PALADIN)
-            {
-                // Paladin Seals
-                if (spellInfo_1->IsSealSpell() && spellInfo_2->IsSealSpell())
-                    return true;
-                // Concentration Aura and Improved Concentration Aura and Aura Mastery
-                if ((spellInfo_1->SpellIconID == 1487) && (spellInfo_2->SpellIconID == 1487))
-                    return false;
-            }
-
-            // Combustion and Fire Protection Aura (multi-family check)
-            if (spellInfo_2->Id == 11129 && spellInfo_1->SpellIconID == 33 && spellInfo_1->SpellVisual == 321)
-                return false;
-
-            // *Sanctity Aura -> Unstable Currents and other (multi-family check)
-            if (spellInfo_1->SpellIconID == 502 && spellInfo_2->SpellFamilyName == SPELLFAMILY_GENERIC && spellInfo_2->SpellIconID == 502 && spellInfo_2->SpellVisual == 969)
-                return false;
-
-            // *Seal of Command and Band of Eternal Champion (multi-family check)
-            if (spellInfo_1->SpellIconID == 561 && spellInfo_1->SpellVisual == 7992 && spellId_2 == 35081)
-                return false;
-            break;
-        case SPELLFAMILY_SHAMAN:
-            if (spellInfo_2->SpellFamilyName == SPELLFAMILY_SHAMAN)
-            {
-                // Windfury weapon
-                if (spellInfo_1->SpellIconID == 220 && spellInfo_2->SpellIconID == 220 &&
-                        !spellInfo_1->IsFitToFamilyMask(spellInfo_2->SpellFamilyFlags))
-                    return false;
-            }
-            // Bloodlust and Bloodthirst (multi-family check)
-            if (spellInfo_1->Id == 2825 && spellInfo_2->SpellIconID == 38 && spellInfo_2->SpellVisual == 0)
-                return false;
-            break;
-        default:
-            break;
-    }
+    // Pairs with their own answer: rows of spell_stack_rule, owned by the modules of the spells
+    SpellStackRuleResult const rule = GetSpellStackRuleResult(spellInfo_1, spellInfo_2);
+    if (rule == SPELL_STACK_RULE_TOGETHER)
+        return false;
+    if (rule == SPELL_STACK_RULE_EXCLUSIVE)
+        return true;
 
     // more generic checks
     if (spellInfo_1->SpellIconID == spellInfo_2->SpellIconID &&
             spellInfo_1->SpellIconID != 0 && spellInfo_1->SpellIconID != 1 && // SpellIconID 1 stacks with everything ...
             spellInfo_1->SpellFamilyName == spellInfo_2->SpellFamilyName &&
             spellInfo_1->SpellVisual == spellInfo_2->SpellVisual &&
-            // Exception :
-            spellInfo_1->SpellIconID != 516 && // Improved Sprint
-            // World of Warcraft Client Patch 1.8.0 (2005-10-11)
-            // - Sayge's buffs at the Darkmoon Faire are now exclusive to one another.
-#if SUPPORTED_CLIENT_BUILD <= CLIENT_BUILD_1_7_1
-            !(spellInfo_1->SpellIconID == 1595 && spellInfo_1->SpellVisual == 7042 && spellInfo_2->SpellIconID == 1595 && spellInfo_2->SpellVisual == 7042) &&
-#endif
+            rule != SPELL_STACK_RULE_NOT_BY_ICON &&
             spellInfo_1->IsPositiveSpell() == spellInfo_2->IsPositiveSpell() // judgement does not remove the enemy seal in a pala-pala duel
        )
     {
@@ -1610,13 +1429,10 @@ void SpellMgr::LoadSpellChains()
             // ignore spell without forwards (non ranked or missing info in skill abilities)
             uint32 forward_id = ab_itr.second->forward_spellid;
 
-            // by some strange reason < 3.x clients not have forward spell for 2366
-            if (spell_id == 2366)                           // Herb Gathering, Apprentice
-                forward_id = 2368;
-
-            // Seal of Righteousness (20154) make double in spellbook
-            if (spell_id == 20154)
-                continue;
+            auto const& corrections = sObjectMgr.GetWorldRules().spellChainCorrections;
+            auto const correction = corrections.find(spell_id);
+            if (correction != corrections.end())
+                forward_id = correction->second;
 
             if (!forward_id)
                 continue;
@@ -2709,40 +2525,25 @@ SpellCastResult SpellMgr::GetSpellAllowedInLocationError(SpellEntry const* spell
         return SPELL_FAILED_ONLY_BATTLEGROUNDS;
 #endif
 
-    uint32 mapId = caster ? caster->GetMapId() : (player ? player->GetMapId() : 0);
+    // places, instances and teams a spell is refused in: rows of spell_cast_refusal
+    SpellCastResult const refusal = GetSpellCastRefusal(spellInfo, caster, player);
+    if (refusal != SPELL_CAST_OK)
+        return refusal;
 
-    switch (spellInfo->Id)
+    // spells with a fixed place (spell_location) do not ask spell_area
+    if (SpellLocation const* location = GetSpellLocation(spellInfo->Id))
     {
-        // Alterac Valley
-        case 22564:                                         // Recall (Alliance)
-        case 22563:                                         // Recall (Horde)
-        case 23538:                                         // Battle Standard (Horde)
-        case 23539:                                         // Battle Standard (Alliance)
-        {
-            if (!player)
-                return SPELL_FAILED_REQUIRES_AREA;
-
-            BattleGround* bg = player->GetBattleGround();
-
-            return player->GetMapId() == MAP_ALTERAC_VALLEY && bg
-                   && bg->GetStatus() != STATUS_WAIT_JOIN ? SPELL_CAST_OK : SPELL_FAILED_REQUIRES_AREA;
-        }
-        // Warsong Gulch
-        case 23333:                                         // Warsong Flag
-        case 23335:                                         // Silverwing Flag
-            return player && player->GetMapId() == MAP_WARSONG_GULCH && player->InBattleGround() ? SPELL_CAST_OK : SPELL_FAILED_REQUIRES_AREA;
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_5_1
-        case 2584:                                          // Waiting to Resurrect
-        {
-            return SPELL_CAST_OK;                           // also used in the Gurubashi Arena (Tortoise)
-        }
-        case 22011:                                         // Spirit Heal Channel
-        case 22012:                                         // Spirit Heal
-        case 24171:                                         // Resurrection Impact Visual
-        {
+        if (!location->mapId)
             return SPELL_CAST_OK;
-        }
-#endif
+
+        if (!player || player->GetMapId() != location->mapId || !player->InBattleGround())
+            return SPELL_FAILED_REQUIRES_AREA;
+
+        BattleGround const* bg = player->GetBattleGround();
+        if (location->battleGroundStarted && (!bg || bg->GetStatus() == STATUS_WAIT_JOIN))
+            return SPELL_FAILED_REQUIRES_AREA;
+
+        return SPELL_CAST_OK;
     }
 
     if (caster)
@@ -2776,13 +2577,8 @@ uint32 SpellMgr::GetRequiredAreaForSpell(uint32 spellId)
     }
 
     // Not defined in database.
-    switch (spellId)
-    {
-        // Warsong Gulch
-        case 23333: // Warsong Flag
-        case 23335: // Silverwing Flag
-            return 3277;
-    }
+    if (SpellLocation const* location = GetSpellLocation(spellId))
+        return location->requiredArea;
 
     return 0;
 }
@@ -3357,13 +3153,7 @@ namespace SpellInternal
         if (spellInfo->IsCCSpell())
             return true;
 
-        // Flash of Light triggers another spell to do the heal.
-        if (spellInfo->SpellFamilyName == SPELLFAMILY_PALADIN && spellInfo->SpellIconID == 242)
-            return true;
-
-        // Demonic Sacrifice should be batched, so it's possible to use it together with Voidwalker's Sacrifice.
-        // https://www.youtube.com/watch?v=mrEsmmJomsg
-        if (spellInfo->Id == 18788)
+        if (spellInfo->Extra & SPELL_EXTRA_DELAYABLE_EFFECTS)
             return true;
 
         // Execute should be batched.
@@ -3438,10 +3228,8 @@ namespace SpellInternal
         }
         isBinary = foundNoDamageAura;
 
-        if (spellInfo->Id == 26143)    // SPELL_MIND_FLAY (C'Thuns Eye Tentacles)
+        if (spellInfo->Extra & SPELL_EXTRA_BINARY)
             isBinary = true;
-        else if (spellInfo->Id == 26478)
-            isBinary = true;           // SPELL_GROUND_RUPTURE_NATURE (C'thuns Giant tentacles ground rupture)
 
         return isBinary;
     }
@@ -3529,6 +3317,138 @@ namespace SpellInternal
 
         return targetMask;
     }
+}
+
+void SpellMgr::LoadSpellFixedCoefficients()
+{
+    std::unique_ptr<QueryResult> result(WorldDatabase.Query("SELECT `spell_id`, `done_coefficient`, `taken_coefficient` FROM `spell_fixed_coefficient`"));
+    uint32 count = 0;
+    if (result)
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            uint32 const spellId = fields[0].GetUInt32();
+            if (spellId >= mSpellEntryMap.size() || !mSpellEntryMap[spellId])
+            {
+                sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `spell_fixed_coefficient` names spell %u which does not exist.", spellId);
+                continue;
+            }
+
+            mSpellEntryMap[spellId]->FixedDoneCoefficient = fields[1].GetFloat();
+            mSpellEntryMap[spellId]->FixedTakenCoefficient = fields[2].GetFloat();
+            ++count;
+        }
+        while (result->NextRow());
+    }
+
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u fixed spell coefficients", count);
+}
+
+// spell_cast_refusal.result: client independent codes (the client result numbers differ per build)
+static SpellCastResult RefusalResult(uint32 code)
+{
+    switch (code)
+    {
+        case 1: return SPELL_FAILED_SPELL_UNAVAILABLE;
+        case 2: return SPELL_FAILED_ONLY_BATTLEGROUNDS;
+        case 3: return SPELL_FAILED_NO_MOUNTS_ALLOWED;
+        case 4: return SPELL_FAILED_FIZZLE;
+    }
+
+    sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `spell_cast_refusal` has unknown result %u.", code);
+    return SPELL_FAILED_FIZZLE;
+}
+
+void SpellMgr::LoadSpellCastRefusals()
+{
+    mSpellCastRefusals.clear();                             // need for reload case
+
+    std::unique_ptr<QueryResult> result(WorldDatabase.Query("SELECT `spell_id`, `spell_effect`, `map_id`, `area_id`, `caster_min_map`, `team_only`, `result` FROM `spell_cast_refusal`"));
+    if (result)
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            mSpellCastRefusals.push_back({ fields[0].GetUInt32(), fields[1].GetUInt32(), fields[2].GetInt32(), fields[3].GetUInt32(),
+                fields[4].GetUInt32(), fields[5].GetInt32(), RefusalResult(fields[6].GetUInt32()) });
+        }
+        while (result->NextRow());
+    }
+
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u spell cast refusals", uint32(mSpellCastRefusals.size()));
+}
+
+SpellCastResult SpellMgr::GetSpellCastRefusal(SpellEntry const* spellInfo, Unit const* caster, Player const* player) const
+{
+    for (SpellCastRefusal const& refusal : mSpellCastRefusals)
+    {
+        if ((refusal.spellId && refusal.spellId != spellInfo->Id) || (refusal.effect && !spellInfo->HasEffect(SpellEffects(refusal.effect))))
+            continue;
+        if (refusal.casterMinMap && !(caster && caster->GetMapId() >= refusal.casterMinMap))
+            continue;
+        if (refusal.mapId >= 0 && !(player && player->GetMapId() == uint32(refusal.mapId)))
+            continue;
+        if (refusal.areaId && !(player && player->GetCachedAreaId() == refusal.areaId))
+            continue;
+        if (refusal.teamOnly >= 0 && !(player && player->InBattleGround() && int32(player->GetTeamId()) != refusal.teamOnly))
+            continue;
+
+        return refusal.result;
+    }
+
+    return SPELL_CAST_OK;
+}
+
+void SpellMgr::LoadSpellExtraFlags()
+{
+    mDuelSurrenderSpell = 0;
+    mPassCreatureTypeAuras.clear();
+
+    std::unique_ptr<QueryResult> result(WorldDatabase.Query("SELECT `spell_id`, `flags`, `positive_effects`, `negative_effects`, `traits`, `dispel_max_level` FROM `spell_extra_flag`"));
+    uint32 count = 0;
+    if (result)
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            uint32 const spellId = fields[0].GetUInt32();
+            if (spellId >= mSpellEntryMap.size() || !mSpellEntryMap[spellId])
+            {
+                sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `spell_extra_flag` names spell %u which does not exist.", spellId);
+                continue;
+            }
+
+            mSpellEntryMap[spellId]->Extra = fields[1].GetUInt32();
+            mSpellEntryMap[spellId]->PositiveEffects = fields[2].GetUInt8();
+            mSpellEntryMap[spellId]->NegativeEffects = fields[3].GetUInt8();
+            mSpellEntryMap[spellId]->Traits = fields[4].GetUInt32();
+            mSpellEntryMap[spellId]->DispelMaxLevel = fields[5].GetUInt32();
+            if (mSpellEntryMap[spellId]->Traits & SPELL_TRAIT_PASSES_CREATURE_TYPE)
+                mPassCreatureTypeAuras.push_back(spellId);
+            if (mSpellEntryMap[spellId]->Extra & SPELL_EXTRA_DUEL_SURRENDER)
+                mDuelSurrenderSpell = spellId;
+            ++count;
+        }
+        while (result->NextRow());
+    }
+
+    result = WorldDatabase.Query("SELECT `spell_id`, `flag` FROM `spell_trait`");
+    if (result)
+    {
+        do
+        {
+            Field* fields = result->Fetch();
+            uint32 const spellId = fields[0].GetUInt32();
+            if (spellId >= mSpellEntryMap.size() || !mSpellEntryMap[spellId])
+                continue;                                   // the rows are selected from every build
+            mSpellEntryMap[spellId]->Extra |= fields[1].GetUInt32();
+            ++count;
+        }
+        while (result->NextRow());
+    }
+
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u spell extra flags", count);
 }
 
 void SpellMgr::AssignInternalSpellFlags()

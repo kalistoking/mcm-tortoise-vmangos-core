@@ -5,6 +5,9 @@
                   [--core-dir <dir>] [--host 127.0.0.1] [--port 3306] [--user mangos] [--mysql mysql] [--dry-run]
 
 States: on = the module's C++ runs; rows = its C++ is off and its database rows run; disabled = its content is gone.
+--print-states (with --world and --conf-dir, no --set) writes nothing and prints "<module> <state>" for every module
+that can be switched; the installers' database update reads it, so that it keeps what was switched here.
+
 The password is read from MYSQL_PWD. Stop the world server (or restart it afterwards).
 
 The world database holds different rows per state. The tool builds, in two scratch databases beside the world, the world
@@ -179,11 +182,12 @@ def quoted(literal):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--db-repo", required=True)
+    parser.add_argument("--db-repo")
     parser.add_argument("--core-dir", default=os.path.join(HERE, "..", ".."))
     parser.add_argument("--world", required=True)
     parser.add_argument("--conf-dir", required=True)
-    parser.add_argument("--set", action="append", required=True, metavar="MODULE=STATE")
+    parser.add_argument("--set", action="append", default=[], metavar="MODULE=STATE")
+    parser.add_argument("--print-states", action="store_true")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=3306)
     parser.add_argument("--user", default="mangos")
@@ -191,6 +195,8 @@ def main(argv=None):
     parser.add_argument("--scratch-prefix", help="names of the scratch databases (default: <world>_state)")
     parser.add_argument("--dry-run", action="store_true", help="list the tables that would change; write nothing")
     args = parser.parse_args(argv)
+    if not args.print_states and not (args.db_repo and args.set):
+        parser.error("--db-repo and --set are required")
 
     modules = sorted(os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(args.core_dir, "modules", "*", "src")))
     wanted = {}
@@ -204,6 +210,10 @@ def main(argv=None):
 
     server = Server(args)
     old, built = current_states(server, args, modules)
+    if args.print_states:
+        for module in sorted(built):
+            print(module, old[module])
+        return 0
     missing = sorted(set(wanted) - built)
     if missing:
         parser.error("not built (no config in %s): %s" % (args.conf_dir, ", ".join(missing)))

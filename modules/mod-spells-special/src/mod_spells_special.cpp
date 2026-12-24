@@ -119,6 +119,11 @@ public:
 };
 }
 
+namespace mod_spells_special
+{
+    void AddSC_spell_effects();
+}
+
 void Addmod_spells_specialScripts()
 {
     using namespace mod_spells_special;
@@ -127,6 +132,7 @@ void Addmod_spells_specialScripts()
         sLog.outString("[mod-spells-special] disabled by mod-spells-special.Enable -- no script registered");
         return;
     }
+    mod_spells_special::AddSC_spell_effects();
     RegisterSpecialScripts();
     RegisterTurtleScripts();
     McmWantHook(MCM_HOOK_UNIT_DAMAGE_TAKEN);

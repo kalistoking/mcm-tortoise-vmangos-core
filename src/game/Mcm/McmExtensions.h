@@ -88,6 +88,10 @@ WorldObject* McmResolveTargetType(uint8 id, WorldObject* source, WorldObject* ta
 // module's commands and target types read them; the core scheduler does not act on them.
 void McmRegisterScriptFlags(uint32 mask);
 uint32 McmScriptFlagMask();
+// A command whose handler, with this flag set, reads the step's target_param1/2 for a pick of its own (a second target beside the
+// step's target): the loader then does not warn that a parameterless target_type ignores them.
+void McmRegisterScriptParamFlag(uint32 command, uint32 flag);
+bool McmScriptReadsTargetParams(uint32 command, uint32 flags);
 
 // ---- early module loading ------------------------------------------------------------------------------------------------------
 // The tables the translators and registries serve are read before ScriptMgr::Initialize adds the modules' script objects. The host

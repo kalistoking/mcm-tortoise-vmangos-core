@@ -44,7 +44,7 @@ Unit* SpellCaster::SelectMagnetTarget(Unit* victim, Spell* spell, SpellEffectInd
     if (pProto && (pProto->AttributesEx3 & SPELL_ATTR_EX3_SUPPRESS_TARGET_PROCS))
         return victim;
 
-    if (pProto && (pProto->DmgClass == SPELL_DAMAGE_CLASS_MAGIC || pProto->SpellVisual == 7250) && pProto->Dispel != DISPEL_POISON && !(pProto->Attributes & SPELL_ATTR_IS_ABILITY))
+    if (pProto && (pProto->DmgClass == SPELL_DAMAGE_CLASS_MAGIC || (pProto->Traits & SPELL_TRAIT_MAGNET_REDIRECTABLE)) && pProto->Dispel != DISPEL_POISON && !(pProto->Attributes & SPELL_ATTR_IS_ABILITY))
     {
         Unit::AuraList const& magnetAuras = victim->GetAurasByType(SPELL_AURA_SPELL_MAGNET);
         for (const auto magnetAura : magnetAuras)
@@ -398,7 +398,7 @@ float SpellCaster::GetMeleeMissChance(Unit const* pVictim, WeaponAttackType attT
         else
         {
             for (auto const& aura : pUnit->GetAurasByType(SPELL_AURA_MOD_HIT_CHANCE))
-                if (attType == RANGED_ATTACK || aura->GetId() != 22780)    // [Ranged Hit Bonus +3]
+                if (attType == RANGED_ATTACK || !(aura->GetSpellProto()->Traits & SPELL_TRAIT_RANGED_HIT_AURA))
                     hitChance += aura->GetModifier()->m_amount;
         }
 
@@ -760,8 +760,8 @@ SpellMissInfo SpellCaster::MeleeSpellHitResult(Unit const* pVictim, SpellEntry c
 {
     WeaponAttackType const attType = pSpellEntry->DmgClass == SPELL_DAMAGE_CLASS_RANGED ? RANGED_ATTACK : BASE_ATTACK;
 
-    // Warrior spell Execute (5308) should never dodge, miss, resist ... Only the trigger can (20647)
-    if (pSpellEntry->IsFitToFamily<SPELLFAMILY_WARRIOR, CF_WARRIOR_EXECUTE>() && pSpellEntry->Id != 20647)
+    // Warrior spell Execute should never dodge, miss, resist ... Only the trigger can
+    if (pSpellEntry->IsFitToFamily<SPELLFAMILY_WARRIOR, CF_WARRIOR_EXECUTE>() && !(pSpellEntry->Traits & SPELL_TRAIT_ROLLS_HIT))
         return SPELL_MISS_NONE;
 
     // Hammer of Wrath should not use weapon skill, but Bloodthirst should.
@@ -1695,32 +1695,25 @@ float SpellCaster::SpellHealingBonusDone(Unit const* pVictim, SpellEntry const* 
                 continue;
             switch (i->GetModifier()->m_miscvalue)
             {
-                case 4415: // Increased Rejuvenation Healing
-                    DoneTotal += i->GetModifier()->m_amount / 4; // 4 ticks
-                    break;
-                case 3736: // Hateful Totem of the Third Wind / Increased Lesser Healing Wave / Savage Totem of the Third Wind
-                    DoneTotal += i->GetModifier()->m_amount;
-                    break;
-                case 5069: // Spiritual Healing
-                    DoneTotalMod *= (100.0f + i->GetModifier()->m_amount) / 100.0f;
-                    break;
-                case 5065: // Empowered Recovery
+                default:
                 {
-                    if (!pVictim)
-                        break;
-
-                    for (Aura const* aura : pVictim->GetAurasByType(SPELL_AURA_PERIODIC_HEAL))
+                    if (McmHookWanted(MCM_HOOK_CLASS_SCRIPT_HEAL))
                     {
-                        if (aura->GetSpellProto()->IsFitToFamily<SPELLFAMILY_PRIEST, CF_PRIEST_RENEW>())
-                        {
-                            DoneTotalMod *= (100.0f + i->GetModifier()->m_amount) / 100.0f;
-                            break;
-                        }
+                        McmHookClassScriptHeal hook;
+                        McmHookInit(hook, MCM_HOOK_CLASS_SCRIPT_HEAL);
+                        hook.owner = owner;
+                        hook.victim = pVictim;
+                        hook.aura = i;
+                        hook.script = i->GetModifier()->m_miscvalue;
+                        hook.amount = i->GetModifier()->m_amount;
+                        hook.total_mod = DoneTotalMod;
+                        hook.total = DoneTotal;
+                        McmFireHook(hook);
+                        DoneTotalMod = hook.total_mod;
+                        DoneTotal = hook.total;
                     }
                     break;
                 }
-                default:
-                    break;
             }
         }
     }
@@ -1897,46 +1890,6 @@ float SpellCaster::SpellDamageBonusDone(Unit const* pVictim, SpellEntry const* s
                 continue;
             switch (i->GetModifier()->m_miscvalue)
             {
-                case 4418: // Increased Shock Damage
-                case 4554: // Increased Lightning Damage
-                {
-                    DoneTotal += i->GetModifier()->m_amount;
-                    break;
-                }
-                case 4555: // Improved Moonfire
-                {
-                    DoneTotalMod += i->GetModifier()->m_amount / 100.0f;
-                    break;
-                }
-                case 5067: // Trap Mastery
-                {
-                    DoneTotalMod += i->GetModifier()->m_amount / 100.0f;
-                    break;
-                }
-                case 5068: // Untamed Trapper
-                {
-                    float const attackPower = owner->GetTotalAttackPowerValue(BASE_ATTACK);
-                    switch (spellProto->Id)
-                    {
-                        case 13797: // Immolation Trap
-                        case 14298:
-                        case 14299:
-                        case 14300:
-                        case 14301:
-                            if (effectIndex == EFFECT_INDEX_0)
-                                DoneTotalNoCoeff += int32(attackPower / 10.0f);
-                            break;
-                        case 13812: // Explosive Trap
-                        case 14314:
-                        case 14315:
-                            if (effectIndex == EFFECT_INDEX_0)
-                                DoneTotalNoCoeff += int32(attackPower / 6.5f);
-                            else if (effectIndex == EFFECT_INDEX_1)
-                                DoneTotalNoCoeff += int32(attackPower / 30.0f);
-                            break;
-                    }
-                    break;
-                }
                 default:
                 {
                     if (McmHookWanted(MCM_HOOK_CLASS_SCRIPT_DAMAGE))
@@ -1947,8 +1900,14 @@ float SpellCaster::SpellDamageBonusDone(Unit const* pVictim, SpellEntry const* s
                         hook.script = i->GetModifier()->m_miscvalue;
                         hook.amount = i->GetModifier()->m_amount;
                         hook.total_mod = DoneTotalMod;
+                        hook.spell_info = spellProto;
+                        hook.effect_index = effectIndex;
+                        hook.total_no_coeff = DoneTotalNoCoeff;
+                        hook.total = DoneTotal;
                         McmFireHook(hook);
+                        DoneTotal = hook.total;
                         DoneTotalMod = hook.total_mod;
+                        DoneTotalNoCoeff = hook.total_no_coeff;
                     }
                     break;
                 }
@@ -2093,11 +2052,21 @@ float SpellCaster::SpellBonusWithCoeffs(SpellEntry const* spellProto, SpellEffec
 void SpellCaster::DealDamageMods(Unit* victim, uint32& damage, uint32* absorb)
 {
     Unit* pUnit = ToUnit();
-    // [Nostalrius] Pas de degats sous esprit de redemption
-    if (!victim->IsAlive() ||
+    bool prevented = !victim->IsAlive() ||
         victim->IsTaxiFlying() ||
-        (victim->IsCreature() && static_cast<Creature*>(victim)->IsInEvadeMode()) ||
-        (pUnit && pUnit->GetClass() == CLASS_PRIEST && pUnit->HasAura(27827)))
+        (victim->IsCreature() && static_cast<Creature*>(victim)->IsInEvadeMode());
+
+    if (!prevented && pUnit && McmHookWanted(MCM_HOOK_DAMAGE_PREVENTED))
+    {
+        McmHookDamagePrevented hook;
+        McmHookInit(hook, MCM_HOOK_DAMAGE_PREVENTED);
+        hook.dealer = pUnit;
+        hook.victim = victim;
+        McmFireHook(hook);
+        prevented = hook.prevented != 0;
+    }
+
+    if (prevented)
     {
         if (absorb)
             *absorb += damage;

@@ -323,7 +323,7 @@ void WorldSession::HandleTrainerBuySpellOpcode(WorldPackets::Npc::TrainerBuySpel
     _player->RemoveSpellsCausingAura(SPELL_AURA_MOUNTED);
 
     Spell* spell;
-    if (proto->SpellVisual == 222)
+    if (proto->Extra & SPELL_EXTRA_TRAINER_CAST_BY_PLAYER)
         spell = new Spell(_player, proto, false);
     else
         spell = new Spell(unit, proto, false);

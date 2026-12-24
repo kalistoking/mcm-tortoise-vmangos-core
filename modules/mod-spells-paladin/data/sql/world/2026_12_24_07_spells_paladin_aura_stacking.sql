@@ -1,0 +1,2 @@
+-- Blessings stack with the auras that otherwise exclude each other (customFlags 0x10000).
+UPDATE `spell_template` SET `customFlags` = `customFlags` | 0x10000 WHERE `entry` IN (1022, 1038, 1044, 5599, 6940, 10278, 19740, 19742, 19834, 19835, 19836, 19837, 19838, 19850, 19852, 19853, 19854, 19977, 19978, 19979, 20204, 20217, 20729, 20911, 20912, 20913, 20914, 23415, 25282, 25290, 25291, 25782, 25890, 25894, 25895, 25898, 25899, 25916, 25918);

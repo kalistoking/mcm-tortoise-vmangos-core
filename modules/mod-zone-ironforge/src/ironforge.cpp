@@ -205,7 +205,6 @@ public:
             m_uiChargeTimer -= uiDiff;
 
         DoMeleeAttackIfReady();
-        EnterEvadeIfOutOfCombatArea(uiDiff);
     }
 
 private:

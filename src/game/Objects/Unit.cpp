@@ -67,6 +67,7 @@
 
 #include <limits>
 #include "Mcm/McmHookCall.h"
+#include "CoreDataTables.h"
 #include "ServerTrace.h"
 #include "ServerTraceTest.h"
 
@@ -1047,7 +1048,8 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
             he->m_duel->opponent->CombatStopWithPets(true);
             he->CombatStopWithPets(true);
 
-            he->CastSpell(he, 7267, true);                  // beg
+            if (uint32 const beg = sSpellMgr.GetDuelSurrenderSpell())
+                he->CastSpell(he, beg, true);
             he->DuelComplete(DUEL_WON);
         }
     }
@@ -1070,12 +1072,23 @@ void Unit::Kill(Unit* pVictim, SpellEntry const* spellProto, bool durabilityLoss
 {
     // Prevent killing a unit twice (and giving the reward twice). The twin emperors (15275, 15276) are the exception:
     // one twin has to die from a script because they share a pool, and the script stops here when its health is 0 and it is not dead.
-    if (!pVictim->GetHealth() && (pVictim->GetEntry() != 15275 && pVictim->GetEntry() != 15276))
+    CreatureTrait const* victimTrait = sObjectMgr.GetCreatureTrait(pVictim->GetEntry());
+    if (!pVictim->GetHealth() && !(victimTrait && victimTrait->killedAtZeroHealth))
         return;
 
-    // Prevent killing Spirit of Redemption twice
-    if (pVictim->HasAura(27827))
-        return;
+    // a module may say the victim cannot be killed now (MCM_HOOK_KILL_REFUSED, Mcm/McmHooks.h)
+    if (McmHookWanted(MCM_HOOK_KILL_REFUSED))
+    {
+        McmHookKill args;
+        McmHookInit(args, MCM_HOOK_KILL_REFUSED);
+        args.killer = this;
+        args.victim = pVictim;
+        args.spell_info = nullptr;
+        args.answer = 0;
+        McmFireHook(args);
+        if (args.answer)
+            return;
+    }
 
     // find player: owner of controlled `this` or `this` itself maybe
     // for loot will be sued only if pGroupTap == nullptr
@@ -1219,8 +1232,20 @@ void Unit::Kill(Unit* pVictim, SpellEntry const* spellProto, bool durabilityLoss
         McmFireHook(mcmHook);
     }
 
-    // the damage of Spirit of Redemption's own ending is no kill for honor
-    if (pPlayerVictim && !(spellProto && spellProto->Id == 27965))
+    // a module may say this death was counted before: no honor, no PvP death mark (MCM_HOOK_KILL_NO_HONOR)
+    bool noHonor = false;
+    if (pPlayerVictim && McmHookWanted(MCM_HOOK_KILL_NO_HONOR))
+    {
+        McmHookKill args;
+        McmHookInit(args, MCM_HOOK_KILL_NO_HONOR);
+        args.killer = this;
+        args.victim = pVictim;
+        args.spell_info = spellProto;
+        args.answer = 0;
+        McmFireHook(args);
+        noHonor = args.answer != 0;
+    }
+    if (pPlayerVictim && !noHonor)
         pPlayerVictim->RewardHonorOnDeath();
 
     // To be replaced if possible using ProcDamageAndSpell
@@ -1232,46 +1257,21 @@ void Unit::Kill(Unit* pVictim, SpellEntry const* spellProto, bool durabilityLoss
 
     DEBUG_FILTER_LOG(LOG_FILTER_DAMAGE, "DealDamageAttackStop");
 
-    bool const damageFromSpiritOfRedemptionTalent = (spellProto && spellProto->Id == 27965);
-    bool const spiritOfRedemptionTalentImmune = pVictim->GetClass() == CLASS_PRIEST && !damageFromSpiritOfRedemptionTalent && pVictim->HasAura(20711);
-
-    // handle spirit of redemption talent
-    if (spiritOfRedemptionTalentImmune)
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_9_4
+    // a module may keep the victim from dying here and do something else (MCM_HOOK_DEATH_REPLACED)
+    bool deathReplaced = false;
+    if (McmHookWanted(MCM_HOOK_DEATH_REPLACED))
     {
-        pVictim->InterruptNonMeleeSpells(false);
-
-        // save value before aura remove
-        uint32 ressSpellId = 0;
-#if SUPPORTED_CLIENT_BUILD >= CLIENT_BUILD_1_6_1
-        ressSpellId = pVictim->GetUInt32Value(PLAYER_SELF_RES_SPELL);
-        if (!ressSpellId)
-            ressSpellId = ((Player*)pVictim)->SelectResurrectionSpellId();
-#else
-        if (HasFlag(PLAYER_FLAGS, PLAYER_FLAGS_CAN_SELF_RESURRECT))
-            ressSpellId = ((Player*)pVictim)->GetResurrectionSpellId();
-#endif
-
-        pVictim->RemoveAllAurasOnDeath();
-
-        // restore for use at real death
-#if SUPPORTED_CLIENT_BUILD >= CLIENT_BUILD_1_6_1
-        pVictim->SetUInt32Value(PLAYER_SELF_RES_SPELL, ressSpellId);
-#else
-        pPlayerVictim->SetResurrectionSpellId(ressSpellId);
-        if (ressSpellId)
-            SetFlag(PLAYER_FLAGS, PLAYER_FLAGS_CAN_SELF_RESURRECT);
-#endif
-
-        pVictim->CastCustomSpell(pVictim, 27827, pVictim->GetMaxHealth(), {}, {}, true);
+        McmHookKill args;
+        McmHookInit(args, MCM_HOOK_DEATH_REPLACED);
+        args.killer = this;
+        args.victim = pVictim;
+        args.spell_info = spellProto;
+        args.answer = 0;
+        McmFireHook(args);
+        deathReplaced = args.answer != 0;
     }
-    else
-#else
-    {
-        pVictim->CastSpell(pVictim->GetPositionX(), pVictim->GetPositionY(), pVictim->GetPositionZ(), 20713, true);
-    }
-    // no else
-#endif
+
+    if (!deathReplaced)
     {
         pVictim->SetHealth(0);
         DEBUG_FILTER_LOG(LOG_FILTER_DAMAGE, "SET JUST_DIED");
@@ -1314,9 +1314,8 @@ void Unit::Kill(Unit* pVictim, SpellEntry const* spellProto, bool durabilityLoss
 
     DEBUG_FILTER_LOG(LOG_FILTER_DAMAGE, "DealDamageHealth1");
 
-    // remember victim PvP death for corpse type and corpse reclaim delay
-    // at original death (not at SpiritOfRedemptionTalent timeout)
-    if (pPlayerVictim && !damageFromSpiritOfRedemptionTalent)
+    // remember victim PvP death for corpse type and corpse reclaim delay, unless the death was counted before
+    if (pPlayerVictim && !noHonor)
         pPlayerVictim->SetPvPDeath(pPlayerTap != nullptr);
 
     // Call KilledUnit for creatures
@@ -2166,26 +2165,6 @@ void Unit::CalculateDamageAbsorbAndResist(SpellCaster* pCaster, SpellSchoolMask 
             if (mod->m_amount <= 0)
                 existExpired = true;
 
-#if SUPPORTED_CLIENT_BUILD <= CLIENT_BUILD_1_10_2
-            // Patch 1.11.0 changed Mage talent Improved Frost Ward to Frost Warding.
-            // Improved Frost Ward - 50% of the damage absorbed by your Frost Ward is added to your mana.
-            SpellEntry const* absorbProto = (*i)->GetSpellProto();
-            if (absorbProto->IsFitToFamily<SPELLFAMILY_MAGE, CF_MAGE_FROST_WARD>() && HasAura(11189))
-                CastCustomSpell(this, 27679, currentAbsorb / 2, {}, {}, true);
-            else if (absorbProto->IsFitToFamily<SPELLFAMILY_MAGE, CF_MAGE_FIRE_WARD>())
-            {
-                Unit::AuraList const& mOverrideClassScript = GetAurasByType(SPELL_AURA_OVERRIDE_CLASS_SCRIPTS);
-                for (const auto i : mOverrideClassScript)
-                    // Patch 1.11.0 changed Mage talent Improved Fire Ward.
-                    // Old effect - Causes your Fire Ward to reflect 20%/35% of the Fire damage absorbed back to the caster.
-                    // The % values don't show up anywhere in dbcs other than the tooltip
-                    if (i->GetModifier()->m_miscvalue == 948)
-                        if (i->GetId() == 11094) // Improved Fire Ward 1
-                            CastCustomSpell(pCaster->ToUnit(), 12559, 0.2f * currentAbsorb, {}, {}, true);
-                        else if (i->GetId() == 13043) // Improved Fire Ward 2
-                            CastCustomSpell(pCaster->ToUnit(), 12559, 0.35f * currentAbsorb, {}, {}, true);
-            }
-#endif
         }
 
         // Remove all expired absorb auras
@@ -3218,9 +3197,8 @@ float Unit::GetTotalAuraModifier(AuraType auratype) const
     AuraList const& mTotalAuraList = GetAurasByType(auratype);
     for (const auto& i : mTotalAuraList)
     {
-        // Exception for stealth detection, remove hidden trap detection (id:2836) from stealth modifier (should not be taken into account)
-        // If it was the cast, rogue will see others rogue at 40 meters
-        if (i->GetId() != 2836)
+        // Hidden trap detection must not count as stealth detection (spell_extra_flag)
+        if (!(i->GetSpellProto()->Extra & SPELL_EXTRA_NOT_IN_AURA_TOTALS))
         {
             if (auratype == SPELL_AURA_MOD_STEALTH)
                 modifier = std::max (modifier, i->GetModifier()->m_amount);
@@ -3537,7 +3515,6 @@ bool Unit::AddSpellAuraHolder(SpellAuraHolder* holder)
         sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, ">> Aura %u is deleted", holder->GetId());
         return false;
     }
-    holder->HandleSpellSpecificBoosts(true);
 
     // Check debuff limit
     //sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "AddSpellAuraHolder: Adding spell %d, debuff limit affected: %d", holder->GetId(), holder->IsAffectedByVisibleSlotLimit());
@@ -3733,18 +3710,10 @@ bool Unit::RemoveNoStackAurasDueToAuraHolder(SpellAuraHolder* holder)
         if (i_spellId == spellId)
         {
             // Nostalrius - fix stack same HoT rank / diff caster
-            if (firstInChain && spellId != 41592)          // Frostmane Ritual heals stack between casters
+            if (firstInChain && !(spellProto->Extra & SPELL_EXTRA_HEAL_STACKS_CASTERS))
                 aurasToRemove.emplace_back(spellId, i.second->GetCasterGuid());
-            else switch (spellId)
-            {
-            // Blessing of Light does not stack between casters.
-                case 19977:
-                case 19978:
-                case 19979:
-                case 25890:
-                    aurasToRemove.emplace_back(spellId, i.second->GetCasterGuid());
-                    break;
-            }
+            else if (spellProto->Extra & SPELL_EXTRA_ONE_ACROSS_CASTERS)
+                aurasToRemove.emplace_back(spellId, i.second->GetCasterGuid());
             continue;
         }
 
@@ -4130,7 +4099,6 @@ void Unit::RemoveSpellAuraHolder(SpellAuraHolder* holder, AuraRemoveMode mode)
 
     holder->SetRemoveMode(mode);
     holder->UnregisterSingleCastHolder();
-    holder->HandleCastOnAuraRemoval();
 
     for (const auto aura : holder->m_auras)
     {
@@ -4142,9 +4110,6 @@ void Unit::RemoveSpellAuraHolder(SpellAuraHolder* holder, AuraRemoveMode mode)
         ServerTrace::AuraRemove(this, holder, mode);
 
     holder->_RemoveSpellAuraHolder();
-
-    if (mode != AURA_REMOVE_BY_DELETE)
-        holder->HandleSpellSpecificBoosts(false);
 
     uint32 auraSpellId = holder->GetId();
 
@@ -5607,24 +5572,19 @@ float Unit::GetSpellCritChance(Unit const* pVictim, SpellEntry const* spellProto
                 {
                     if (i->GetSpellProto()->SpellFamilyName != spellProto->SpellFamilyName)
                         continue;
-#if SUPPORTED_CLIENT_BUILD <= CLIENT_BUILD_1_10_2
-                    // 1.11.0 - Mage talent Shatter was changed to affect all spells, previously limited to Frost spells.
-                    SpellEntry const* modSpellProto = i->GetSpellProto();
-                    if (modSpellProto->EffectItemType[0] && !spellProto->IsFitToFamily(SpellFamily(modSpellProto->SpellFamilyName), modSpellProto->EffectItemType[0]))
-                        continue;
-#endif
-                    switch (i->GetModifier()->m_miscvalue)
+                    // the class scripts are the modules' (MCM_HOOK_CLASS_SCRIPT_CRIT)
+                    if (McmHookWanted(MCM_HOOK_CLASS_SCRIPT_CRIT))
                     {
-                        // Shatter
-                        case 849:
-                        case 910:
-                        case 911:
-                        case 912:
-                        case 913:
-                            if (pVictim->IsFrozen()) critChance += i->GetModifier()->m_amount;
-                            break;
-                        default:
-                            break;
+                        McmHookClassScriptCrit args;
+                        McmHookInit(args, MCM_HOOK_CLASS_SCRIPT_CRIT);
+                        args.caster = const_cast<Unit*>(this);
+                        args.victim = const_cast<Unit*>(pVictim);
+                        args.spell_info = spellProto;
+                        args.misc_value = i->GetModifier()->m_miscvalue;
+                        args.amount = i->GetModifier()->m_amount;
+                        args.crit = critChance;
+                        McmFireHook(args);
+                        critChance = args.crit;
                     }
                 }
                 break;
@@ -5692,37 +5652,20 @@ float Unit::SpellHealingBonusTaken(SpellCaster const* pCaster, SpellEntry const*
         if (AuraScript* script = itr->GetAuraScript())
             script->OnSpellHealingBonusTaken(itr, pCaster, spellProto, effectIndex, healamount, damagetype, stack, spell, takenTotalMod);
 
-    // Taken mods
-    // Healing Wave cast
-    if (spellProto->IsFitToFamily<SPELLFAMILY_SHAMAN, CF_SHAMAN_HEALING_WAVE>())
-    {
-        // Search for Healing Way on Victim (an aura with a script applies its own mod above)
-        Unit::AuraList const& auraDummy = GetAurasByType(SPELL_AURA_DUMMY);
-        for (const auto& itr : auraDummy)
-            if (itr->GetId() == 29203 && !itr->GetAuraScript())
-                takenTotalMod *= (itr->GetModifier()->m_amount + 100.0f) / 100.0f;
-    }
-
     // Healing Done
     // Done total percent damage auras
     float takenFlatMod = SpellBaseHealingBonusTaken(spellProto->GetSpellSchoolMask());
 
-    // Blessing of Light dummy effects healing taken from Holy Light and Flash of Light
-    if (spellProto->IsFitToFamily<SPELLFAMILY_PALADIN, CF_PALADIN_FLASH_OF_LIGHT1, CF_PALADIN_HOLY_LIGHT2>())
+    // a module may add flat healing taken (MCM_HOOK_HEALING_TAKEN_FLAT, Mcm/McmHooks.h)
+    if (McmHookWanted(MCM_HOOK_HEALING_TAKEN_FLAT))
     {
-        AuraList const& mDummyAuras = GetAurasByType(SPELL_AURA_DUMMY);
-        for (const auto& i : mDummyAuras)
-        {
-            if (i->GetSpellProto()->IsFitToFamilyMask<CF_PALADIN_BLESSINGS>() && i->GetSpellProto()->SpellVisual == 300)
-            {
-                // Holy Light
-                if (spellProto->IsFitToFamilyMask<CF_PALADIN_HOLY_LIGHT2>() && i->GetEffIndex() == EFFECT_INDEX_0)
-                    takenFlatMod += i->GetModifier()->m_amount;
-                // Flash of Light
-                else if (spellProto->IsFitToFamilyMask<CF_PALADIN_FLASH_OF_LIGHT1>() && i->GetEffIndex() == EFFECT_INDEX_1)
-                    takenFlatMod += i->GetModifier()->m_amount;
-            }
-        }
+        McmHookHealingTakenFlat args;
+        McmHookInit(args, MCM_HOOK_HEALING_TAKEN_FLAT);
+        args.target = const_cast<Unit*>(this);
+        args.spell_info = spellProto;
+        args.bonus = takenFlatMod;
+        McmFireHook(args);
+        takenFlatMod = args.bonus;
     }
 
     // apply benefit affected by spell power implicit coeffs and spell level penalties
@@ -6049,9 +5992,8 @@ float Unit::MeleeDamageBonusTaken(SpellCaster const* pCaster, float pdamage, Wea
     if (spellProto && spellProto->HasAttribute(SPELL_ATTR_EX4_IGNORE_DAMAGE_TAKEN_MODIFIERS))
         return pdamage;
 
-    // Exception for Seal of Command and Seal of Righteousness
-    // already with coeff!
-    if (spellProto && (spellProto->Id == 20424 ||
+    // Spells whose damage already carries the taken bonus (spell_extra_flag), and paladin melee spells
+    if (spellProto && ((spellProto->Extra & SPELL_EXTRA_NO_TAKEN_BONUS) ||
         (spellProto->SpellFamilyName == SPELLFAMILY_PALADIN && spellProto->DmgClass == SPELL_DAMAGE_CLASS_MELEE))) // SoR is the only pala spell with melee dmg class
         return pdamage;
 
@@ -8165,9 +8107,10 @@ bool Unit::IsVisibleForInState(WorldObject const* pDetector, WorldObject const* 
 // returns true if creature can't be seen by alive units
 bool Unit::IsInvisibleForAlive() const
 {
-    // Ghost
-    if (HasAura(9036))
-        return true;
+    // Ghost (ghost_sight_aura)
+    for (uint32 const spellId : sCoreDataTables.GetGhostSightAuras())
+        if (HasAura(spellId))
+            return true;
 
     // TODO: maybe spiritservices also have just an aura
     return IsSpiritService();
@@ -9631,9 +9574,9 @@ void Unit::SendPetDismissSound()
 
     uint32 modelId;
 
-    // Imp special case
-    if (GetUInt32Value(UNIT_CREATED_BY_SPELL) == 688)
-        modelId = 11;
+    // a summoned pet may sound like another model (pet_dismiss_sound)
+    if (uint32 const soundModel = sCoreDataTables.GetPetDismissModel(GetUInt32Value(UNIT_CREATED_BY_SPELL)))
+        modelId = soundModel;
     else
         modelId = pDisplayInfo->ModelId;
 
@@ -10301,17 +10244,9 @@ bool Unit::IsSecondaryThreatTarget() const
             if (!spellInfo)
                 return true;
 
-            switch (spellInfo->SpellIconID)
-            {
-                // Fire Nova Totem / Magma Totem / Searing Totem / Stoneclaw Totem do have threat
-                case 33:
-                case 37:
-                case 680:
-                case 689:
-                    break;
-                default:
-                    return true;
-            }
+            // totems that attack or taunt draw threat like anything else (totem_threat_icon)
+            if (!sCoreDataTables.IsThreatTotemIcon(spellInfo->SpellIconID))
+                return true;
         }
     }
     return false;
@@ -11133,30 +11068,18 @@ bool Unit::IsCaster() const
     if (IsNonMeleeSpellCasted(true, false, true))
         return true;
 
-    switch (GetClass())
+    // class_caster_rule: the class's row without a spell is its default, a spell the unit has overrides it
+    bool caster = false;
+    for (auto const& rule : sCoreDataTables.GetCasterRules())
     {
-        case CLASS_WARRIOR:
-        case CLASS_ROGUE:
-            return false;
-        case CLASS_MAGE:
-        case CLASS_PRIEST:
-        case CLASS_SHAMAN:
-        case CLASS_HUNTER:
-        case CLASS_WARLOCK:
-            return true;
-        // Pala heal si faveur divine. Sinon CaC.
-        case CLASS_PALADIN:
-            return HasSpell(20216);
-        // Druide caster ?
-        case CLASS_DRUID:
-            if (HasAura(14858)) // Forme de Selenien
-                return true;
-            if (HasAuraType(SPELL_AURA_MOD_SHAPESHIFT)) // Dans une forme (donc CaC, ou voyage ou aquatique)
-                return false;
-            return true; // Pas en changeforme, on suppose qu'il est casteur.
-        default:
-            return false;
+        if (rule.classId != GetClass())
+            continue;
+        if (!rule.spellId)
+            caster = rule.caster;
+        else if (HasSpell(rule.spellId))
+            return rule.caster;
     }
+    return caster;
 }
 
 bool Unit::IsImmuneToSchoolMask(uint32 schoolMask) const

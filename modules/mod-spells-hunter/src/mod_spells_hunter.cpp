@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Tortoise hunter spell scripts, ported verbatim to the MCM core's spell and aura script API.
 // Each struct carries the Tortoise file and line it was taken from. The names that the core's own
-// src/scripts/spells/spell_hunter.cpp registers as well (wyvern_sting, readiness, refocus,
+// src/scripts/spells/spell_hunter.cpp registers as well (readiness, refocus,
 // mongoose_bite, counterattack, frost_trap_aura) are registered here after the core ran its AddSC, and
 // Script::RegisterSelf stores by script id, so the module's script is the one that is bound.
 #include "scriptPCH.h"
@@ -131,6 +131,15 @@ void RegisterAuraScript(char const* name, AuraScript* (*getter)(SpellEntry const
     script->RegisterSelf();
 }
 
+void RegisterSpellAndAuraScript(char const* name, SpellScript* (*spellGetter)(SpellEntry const*), AuraScript* (*auraGetter)(SpellEntry const*))
+{
+    Script* script = new Script;
+    script->Name = name;
+    script->GetSpellScript = spellGetter;
+    script->GetAuraScript = auraGetter;
+    script->RegisterSelf();
+}
+
 // Shim: Tortoise RemoveSpellCooldown(uint32 spellId, bool); the core removes by SpellEntry.
 void RemoveCooldownById(Unit* unit, uint32 spellId)
 {
@@ -206,15 +215,6 @@ void PopLockAndLoadLineShot(Unit const* caster, Unit const* target, SpellEntry c
 }
 
 void ApplyStingingNettle(Spell* spell);
-
-// Tortoise spell_hunter.cpp:187
-struct spell_hunter_wyvern_sting : public SpellScript
-{
-    void OnSetTargetMap(Spell* /*spell*/, SpellEffectIndex /*effIdx*/, uint32& /*targetMode*/, float& /*radius*/, uint32& /*unMaxTargets*/, bool& selectClosestTargets) const override
-    {
-        selectClosestTargets = true;
-    }
-};
 
 // Tortoise spell_hunter.cpp:195
 struct spell_hunter_refocus : public SpellScript
@@ -421,6 +421,25 @@ struct spell_hunter_bestial_wrath : public SpellScript
 
         holder->SetAuraMaxDuration(BESTIAL_WRATH_DURATION);
         holder->SetAuraDuration(BESTIAL_WRATH_DURATION);
+    }
+};
+
+// The Beast Within and Bestial Wrath: the immunity auras
+struct spell_hunter_bestial_wrath_immunity : public AuraScript
+{
+    void OnAfterRealApply(Aura* aura, bool apply) override
+    {
+        Unit* target = aura->GetTarget();
+        for (uint32 spellId : { 24395, 24396, 24397, 26592 })
+        {
+            if (!apply)
+            {
+                if (aura->GetRemoveMode() != AURA_REMOVE_BY_DELETE)
+                    target->RemoveAurasByCasterSpell(spellId, aura->GetCasterGuid());
+            }
+            else if (!aura->GetHolder()->IsDeleted())
+                target->CastSpell(target, spellId, true, nullptr, nullptr, aura->GetCasterGuid());
+        }
     }
 };
 
@@ -1116,6 +1135,22 @@ struct spell_hunter_eyes_of_the_beast : public AuraScript
 };
 }
 
+// Aspect of the Cheetah and Aspect of the Pack
+struct spell_hunter_aspect_dazed : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit*, Unit*, uint32 damage, int32, Aura* aura, SpellEntry const*, uint32, uint32, uint32) override
+    {
+        if (aura->GetModifier()->m_auraname != SPELL_AURA_PROC_TRIGGER_SPELL)
+            return {};
+
+        // no daze from non damaging spells, the amount is 1 for those when they hit
+        if (damage <= 1)
+            return SPELL_AURA_PROC_FAILED;
+
+        return {};
+    }
+};
+
 } // namespace mod_spells_hunter
 
 namespace
@@ -1162,6 +1197,31 @@ public:
 
 namespace
 {
+class HunterLightningReflexes : public WorldScript
+{
+public:
+    HunterLightningReflexes() : WorldScript("mod-spells-hunter_HunterLightningReflexes") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args || id != MCM_HOOK_MELEE_ATTACK_POWER || args->size < sizeof(McmHookMeleeAttackPower))
+            return false;
+        auto* h = static_cast<McmHookMeleeAttackPower*>(const_cast<McmHookArgs*>(args));
+        Unit* unit = static_cast<Unit*>(h->unit);
+        if (unit->GetClass() != CLASS_HUNTER)
+            return false;
+        // Lightning Reflexes: melee attack power from agility, highest rank only
+        static constexpr std::pair<uint32, float> ranks[] =
+            { { 19168, 0.20f }, { 19180, 0.40f }, { 19181, 0.60f }, { 24296, 0.80f }, { 24297, 1.00f } };
+        float share = 0.0f;
+        for (auto const& rank : ranks)
+            if (rank.second > share && unit->HasAura(rank.first))
+                share = rank.second;
+        h->value += h->agility * share;
+        return true;
+    }
+};
+
 class HunterPlanningAhead : public WorldScript
 {
 public:
@@ -1181,6 +1241,31 @@ public:
                 // 5066 Planning Ahead; its dummy aura 51578 switches the bonus off
                 if (h->script == 5066 && !static_cast<Unit*>(h->owner)->HasAura(51578))
                     h->total_mod += h->amount / 100.0f;
+                else if (h->script == 5067) // Trap Mastery
+                    h->total_mod += h->amount / 100.0f;
+                else if (h->script == 5068) // Untamed Trapper: traps gain from attack power
+                {
+                    float const attackPower = static_cast<Unit*>(h->owner)->GetTotalAttackPowerValue(BASE_ATTACK);
+                    switch (static_cast<SpellEntry const*>(h->spell_info)->Id)
+                    {
+                        case 13797: // Immolation Trap
+                        case 14298:
+                        case 14299:
+                        case 14300:
+                        case 14301:
+                            if (h->effect_index == EFFECT_INDEX_0)
+                                h->total_no_coeff += int32(attackPower / 10.0f);
+                            break;
+                        case 13812: // Explosive Trap
+                        case 14314:
+                        case 14315:
+                            if (h->effect_index == EFFECT_INDEX_0)
+                                h->total_no_coeff += int32(attackPower / 6.5f);
+                            else if (h->effect_index == EFFECT_INDEX_1)
+                                h->total_no_coeff += int32(attackPower / 30.0f);
+                            break;
+                    }
+                }
                 return true;
             }
             case MCM_HOOK_SPELL_DURATION:
@@ -1221,7 +1306,27 @@ public:
 };
 }
 
+namespace mod_spells_hunter
+{
+    void AddSC_spell_effects();
+}
+
 // Tortoise spell_hunter.cpp:1066 (AddSC_hunter_spell_scripts)
+namespace mod_spells_hunter
+{
+void AddSC_mod_spells_hunter_dummy_auras();
+}
+
+namespace mod_spells_hunter
+{
+void AddSC_mod_spells_hunter_apply_auras();
+}
+
+namespace mod_spells_hunter
+{
+void AddSC_mod_spells_hunter_form_auras();
+}
+
 void Addmod_spells_hunterScripts()
 {
     using namespace mod_spells_hunter;
@@ -1231,7 +1336,10 @@ void Addmod_spells_hunterScripts()
         sLog.outString("[mod-spells-hunter] disabled by mod-spells-hunter.Enable -- no script registered");
         return;
     }
-    RegisterSpellScript("spell_hunter_wyvern_sting", &GetSpellScript<spell_hunter_wyvern_sting>);
+    mod_spells_hunter::AddSC_spell_effects();
+    mod_spells_hunter::AddSC_mod_spells_hunter_form_auras();
+    mod_spells_hunter::AddSC_mod_spells_hunter_apply_auras();
+    mod_spells_hunter::AddSC_mod_spells_hunter_dummy_auras();
     RegisterSpellScript("spell_hunter_refocus", &GetSpellScript<spell_hunter_refocus>);
     RegisterSpellScript("spell_hunter_readiness", &GetSpellScript<spell_hunter_readiness>);
     RegisterSpellScript("spell_hunter_counterattack", &GetSpellScript<spell_hunter_counterattack>);
@@ -1239,7 +1347,7 @@ void Addmod_spells_hunterScripts()
     RegisterSpellScript("spell_hunter_stinging_nettle_fire_trap", &GetSpellScript<spell_hunter_stinging_nettle_fire_trap>);
     RegisterSpellScript("spell_hunter_trap", &GetSpellScript<spell_hunter_trap>);
     RegisterSpellScript("spell_hunter_lacerate", &GetSpellScript<spell_hunter_lacerate>);
-    RegisterSpellScript("spell_hunter_bestial_wrath", &GetSpellScript<spell_hunter_bestial_wrath>);
+    RegisterSpellAndAuraScript("spell_hunter_bestial_wrath", &GetSpellScript<spell_hunter_bestial_wrath>, &GetAuraScript<spell_hunter_bestial_wrath_immunity>);
     RegisterSpellScript("spell_hunter_kill_command", &GetSpellScript<spell_hunter_kill_command>);
     RegisterSpellScript("spell_hunter_kill_command_damage", &GetSpellScript<spell_hunter_kill_command_damage>);
     RegisterSpellScript("spell_hunter_strike_together_damage", &GetSpellScript<spell_hunter_strike_together_damage>);
@@ -1262,7 +1370,10 @@ void Addmod_spells_hunterScripts()
     McmWantHook(MCM_HOOK_CLASS_SCRIPT_DAMAGE);
     McmWantHook(MCM_HOOK_SPELL_DURATION);
     new HunterPlanningAhead();
+    McmWantHook(MCM_HOOK_MELEE_ATTACK_POWER);
+    new HunterLightningReflexes();
     McmWantHook(MCM_HOOK_WORLD_BOSS_IMMUNE);
     new HunterWorldBossImmunity();
     sLog.outString("[mod-spells-hunter] Tortoise hunter spell scripts registered from the module");
+    RegisterAuraScript("spell_hunter_aspect_dazed", &GetAuraScript<spell_hunter_aspect_dazed>);
 }

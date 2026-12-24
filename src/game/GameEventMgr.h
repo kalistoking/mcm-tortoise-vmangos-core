@@ -34,12 +34,6 @@ class Creature;
 class GameObject;
 class MapPersistentState;
 
-enum SilithusPVPEventState
-{
-    SILITHUS_PVP_EVENT_OFF    = 0,
-    SILITHUS_PVP_EVENT_ON     = 103
-};
-
 struct GameEventData
 {
     GameEventData() : start(1), end(0), occurence(0), length(0), holiday_id(HOLIDAY_NONE), hardcoded(0), disabled(0), leapDays(0)
@@ -111,9 +105,6 @@ class GameEventMgr
         void Initialize(MapPersistentState* state);         // called at new MapPersistentState object create
         uint32 Update(ActiveEvents const* activeAtShutdown = nullptr);
 
-        void UpdateSilithusPVP(); // TODO - check this event
-        void SetSilithusPVPEventCompleted(bool state);
-        bool GetSilithusPVPEventCompleted() const;
 
         bool IsValidEvent(uint16 event_id) const { return event_id < mGameEvent.size() && mGameEvent[event_id].isValid(); }
         bool IsActiveEvent(uint16 event_id) const { return m_ActiveEvents.find(event_id) != m_ActiveEvents.end(); }
@@ -169,7 +160,6 @@ class GameEventMgr
         std::vector<HardcodedEventOwner> m_hardcodedEventOwners;
         std::vector<GameEventSchedule> m_eventSchedule;     // indexed by event id
         void WakeEventsPass();
-        bool m_IsSilithusEventCompleted;
         void ApplyNewEvent(uint16 event_id, bool resume);
         void UnApplyEvent(uint16 event_id);
         void GameEventSpawn(int16 event_id);

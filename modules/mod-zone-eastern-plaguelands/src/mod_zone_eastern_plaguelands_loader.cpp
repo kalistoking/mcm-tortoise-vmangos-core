@@ -11,6 +11,11 @@ namespace mod_zone_eastern_plaguelands
     void RegisterOutdoorPvPEasternPlaguelands();
 }
 
+namespace mod_zone_eastern_plaguelands
+{
+    void AddSC_spell_effects();
+}
+
 void Addmod_zone_eastern_plaguelandsScripts()
 {
     // conf/mod-zone-eastern-plaguelands.conf: off, nothing is registered -- the world database's names find no script.
@@ -19,6 +24,7 @@ void Addmod_zone_eastern_plaguelandsScripts()
         sLog.outString("[mod-zone-eastern-plaguelands] disabled by mod-zone-eastern-plaguelands.Enable -- no script registered");
         return;
     }
+    mod_zone_eastern_plaguelands::AddSC_spell_effects();
     mod_zone_eastern_plaguelands::AddSC_eastern_plaguelands();
     mod_zone_eastern_plaguelands::RegisterOutdoorPvPEasternPlaguelands();
     sLog.outString("[mod-zone-eastern-plaguelands] Eastern Plaguelands's scripts registered from the module");

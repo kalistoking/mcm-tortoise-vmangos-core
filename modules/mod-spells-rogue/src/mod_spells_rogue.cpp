@@ -4,6 +4,7 @@
 // with only API shims (see README.md). The names that the core's own src/scripts/spells/spell_rogue.cpp
 // registers as well (eviscerate, vanish) are registered here after the core ran its AddSC, and
 // Script::RegisterSelf stores by script id, so the module's script is the one that is bound.
+#include "Spells/Spell.h"
 #include "scriptPCH.h"
 #include "ScriptObjects.h"
 #include "Mcm/McmHooks.h"
@@ -724,6 +725,42 @@ struct spell_rogue_improved_sap_vanish : public SpellScript
 };
 }
 
+// Ruthlessness, Seal Fate
+struct spell_rogue_combo_after_finisher : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit*, uint32, int32, Aura* aura, SpellEntry const*, uint32, uint32, uint32) override
+    {
+        if (aura->GetModifier()->m_auraname != SPELL_AURA_PROC_TRIGGER_SPELL)
+            return {};
+
+        // the combo point must be added after the finishing move, or the move drops it
+        Spell* spell = owner->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+        if (!spell)
+            return SPELL_AURA_PROC_FAILED;
+
+        spell->AddTriggeredSpell(aura->GetSpellProto()->EffectTriggerSpell[aura->GetEffIndex()]);
+        return SPELL_AURA_PROC_OK;
+    }
+};
+
+struct spell_rogue_relentless_strikes : public AuraScript
+{
+    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit*, uint32, int32, Aura* aura, SpellEntry const*, uint32, uint32, uint32) override
+    {
+        if (aura->GetModifier()->m_auraname != SPELL_AURA_ADD_TARGET_TRIGGER)
+            return {};
+
+        SpellEntry const* auraSpell = aura->GetSpellProto();
+        float const chance = auraSpell->EffectBasePoints[0] != -1 ? float(auraSpell->EffectBasePoints[0]) : 0.0f;
+        if (!roll_chance_f(chance))
+            return SPELL_AURA_PROC_FAILED;
+
+        if (uint32 const triggerSpellId = auraSpell->EffectTriggerSpell[0])
+            owner->CastSpell(owner, triggerSpellId, true, nullptr, aura);
+        return SPELL_AURA_PROC_OK;
+    }
+};
+
 } // namespace mod_spells_rogue
 
 namespace
@@ -770,6 +807,27 @@ public:
                     h->veto = 1;
                 return true;
             }
+            case MCM_HOOK_SPELL_BREAKS_STEALTH:
+            {
+                if (args->size < sizeof(McmHookSpellBreaksStealth))
+                    return false;
+                auto* h = static_cast<McmHookSpellBreaksStealth*>(const_cast<McmHookArgs*>(args));
+                Spell* spell = static_cast<Spell*>(h->spell);
+                Unit* caster = spell->m_casterUnit;
+                // Improved Sap: a chance to stay stealthed
+                if (!caster || !caster->IsPlayer() || spell->m_spellInfo->SpellIconID != 249)
+                    return false;
+                uint32 chance = 0;
+                if (caster->HasAura(14076))         // rank 1
+                    chance = 30;
+                else if (caster->HasAura(14094))    // rank 2
+                    chance = 60;
+                else if (caster->HasAura(14095))    // rank 3
+                    chance = 90;
+                if (chance && roll_chance_u(chance))
+                    h->breaks = 0;
+                return true;
+            }
         }
         return false;
     }
@@ -777,6 +835,16 @@ public:
 }
 
 // Tortoise spell_rogue.cpp:634 (AddSC_rogue_spell_scripts)
+namespace mod_spells_rogue
+{
+void AddSC_mod_spells_rogue_form_auras();
+}
+
+namespace mod_spells_rogue
+{
+void AddSC_mod_spells_rogue_formula_seams();
+}
+
 void Addmod_spells_rogueScripts()
 {
     using namespace mod_spells_rogue;
@@ -786,6 +854,7 @@ void Addmod_spells_rogueScripts()
         sLog.outString("[mod-spells-rogue] disabled by mod-spells-rogue.Enable -- no script registered");
         return;
     }
+    mod_spells_rogue::AddSC_mod_spells_rogue_form_auras();
     RegisterSpellScript("spell_rogue_eviscerate", &GetSpellScript<spell_rogue_eviscerate>);
     RegisterSpellScript("spell_rogue_surprise_attack", &GetSpellScript<spell_rogue_surprise_attack>);
     // the dodge that makes Surprise Attack usable (MCM_HOOK_UNIT_ATTACK_OUTCOME, API minor 58)
@@ -809,6 +878,10 @@ void Addmod_spells_rogueScripts()
     RegisterSpellScript("spell_rogue_improved_sap_vanish", &GetSpellScript<spell_rogue_improved_sap_vanish>);
     McmWantHook(MCM_HOOK_CHARGE_CONSUME_CHANCE);
     McmWantHook(MCM_HOOK_AURA_PROC_VETO);
+    McmWantHook(MCM_HOOK_SPELL_BREAKS_STEALTH);
     new RogueSeams();
     sLog.outString("[mod-spells-rogue] Tortoise rogue spell scripts registered from the module");
+    RegisterAuraScript("spell_rogue_combo_after_finisher", &GetAuraScript<spell_rogue_combo_after_finisher>);
+    RegisterAuraScript("spell_rogue_relentless_strikes", &GetAuraScript<spell_rogue_relentless_strikes>);
+    mod_spells_rogue::AddSC_mod_spells_rogue_formula_seams();
 }

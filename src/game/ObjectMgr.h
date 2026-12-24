@@ -22,6 +22,7 @@
 
 #include "Common.h"
 #include "Object.h"
+#include "WorldRules.h"
 #include "CreatureDefines.h"
 #include "GameObject.h"
 #include "Corpse.h"
@@ -38,6 +39,7 @@
 #include <string>
 #include <map>
 #include <limits>
+#include <unordered_set>
 #include "nonstd/shared_mutex.hpp"
 
 class Group;
@@ -526,6 +528,25 @@ struct PlayerPremadeSpecTemplate
 typedef std::unordered_map<uint32, PlayerPremadeGearTemplate> PlayerPremadeGearMap;
 typedef std::unordered_map<uint32, PlayerPremadeSpecTemplate> PlayerPremadeSpecMap;
 
+struct GameObjectTrait
+{
+    float trapRadius;        // 0: the template's
+    bool usesSummonTarget;   // a summoning ritual whose spell is cast on the summoned player
+    bool lootIgnoresLos;     // a chest that may be opened without line of sight
+    bool keptByClient;       // once sent, never taken out of a client's world by distance
+};
+
+struct CreatureTrait
+{
+    bool killedAtZeroHealth = false;            // may be killed while its health already is 0 (shared health)
+    bool petNoMelee = false;                    // as a pet it never swings
+    float petAttackPowerPerStrength = 0.0f;     // as a pet: attack power = this * (strength - 10); 0: the core's 2
+    uint32 petSummonText = 0;                   // script_texts entry said when the pet is called ...
+    uint32 petSummonTextBuildMax = 0;           // ... by a server of at most this client build
+    uint32 petAggroTextChance = 0;              // percent, when the pet starts a fight
+    std::vector<int32> petAggroTexts;           // script_texts entries, one picked at random
+};
+
 class ObjectMgr
 {
     friend class PlayerDumpReader;
@@ -885,6 +906,31 @@ class ObjectMgr
         void FillObtainedItemsList(std::set<uint32>&);
         void CorrectItemEffects(uint32, _ItemSpell&);
         void CorrectItemDisplayIds(uint32, uint32&);
+        void CorrectDisplayId(uint8 objectType, uint32 entry, uint32& displayId) const;
+        // item_spell_correction and display_id_correction; before the item and creature templates load
+        void LoadDataCorrections();
+        // gameobject_trait, before the game objects spawn
+        void LoadWorldRules();                                  // see WorldRules.h; before transports, terrain queries and scripts
+        WorldRules const& GetWorldRules() const { return m_worldRules; }
+        MapTrait const& GetMapTrait(uint32 mapId) const
+        {
+            static MapTrait const none;
+            auto const itr = m_worldRules.maps.find(mapId);
+            return itr != m_worldRules.maps.end() ? itr->second : none;
+        }
+        void LoadGameObjectTraits();
+        void LoadCreatureTraits();                              // creature_trait
+        CreatureTrait const* GetCreatureTrait(uint32 entry) const
+        {
+            auto const itr = m_creatureTraits.find(entry);
+            return itr != m_creatureTraits.end() ? &itr->second : nullptr;
+        }
+        GameObjectTrait const* GetGameObjectTrait(uint32 entry) const
+        {
+            auto const itr = m_gameObjectTraits.find(entry);
+            return itr != m_gameObjectTraits.end() ? &itr->second : nullptr;
+        }
+        bool HasGameObjectCustomAnim(uint32 displayId) const { return m_customAnimDisplays.count(displayId) != 0; }
         void LoadItemRequiredTarget();
         void LoadItemLocales();
         void LoadQuestLocales();
@@ -1577,6 +1623,14 @@ class ObjectMgr
         CreatureSpellsMap m_CreatureSpellsMap;
         CreatureCLSMap m_CreatureCLSMap;
         std::unordered_map<uint32, std::map<uint32, CreatureClassLevelStats>> m_creatureTemplateStats;
+        struct ItemSpellCorrection { uint32 itemId; int32 trigger; int32 newSpellId; int32 newTrigger; uint8 patchMin; uint8 patchMax; };
+        struct DisplayIdCorrection { uint32 displayId; uint32 newDisplayId; uint8 patchMin; uint8 patchMax; };
+        std::unordered_map<uint32, std::vector<ItemSpellCorrection>> m_itemSpellCorrections;
+        std::unordered_multimap<uint64, DisplayIdCorrection> m_displayIdCorrections;
+        WorldRules m_worldRules;
+        std::unordered_map<uint32, GameObjectTrait> m_gameObjectTraits;
+        std::unordered_set<uint32> m_customAnimDisplays;
+        std::unordered_map<uint32, CreatureTrait> m_creatureTraits;
         CreatureEquipmentMap m_CreatureEquipmentMap;
         GameObjectDataMap m_GameObjectDataMap;
         GameObjectLocaleMap m_GameObjectLocaleMap;

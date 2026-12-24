@@ -11,6 +11,11 @@ namespace mod_zone_ungoro_crater
     void AddSC_ungoro_crater();
 }
 
+namespace mod_zone_ungoro_crater
+{
+    void AddSC_spell_effects();
+}
+
 void Addmod_zone_ungoro_craterScripts()
 {
     // conf/mod-zone-ungoro-crater.conf: off, nothing is registered -- the world database's names find no script.
@@ -19,6 +24,7 @@ void Addmod_zone_ungoro_craterScripts()
         sLog.outString("[mod-zone-ungoro-crater] disabled by mod-zone-ungoro-crater.Enable -- no script registered");
         return;
     }
+    mod_zone_ungoro_crater::AddSC_spell_effects();
     if (ModuleCppEnabled("mod-zone-ungoro-crater"))
     {
         mod_zone_ungoro_crater::AddSC_ungoro_crater();
