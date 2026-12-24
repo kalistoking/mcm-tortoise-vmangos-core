@@ -362,6 +362,11 @@ like the files themselves.
 
 World rows that a module's SQL carries are set to the module's values again: a change made by hand to such a row is lost.
 
+A rows world installed before the content scripts left the core gets six boss spell scripts back with `-UpdateDb`
+(Naxxramas: Mutating Injection, both Thaddius charges, gargoyle stoneform; Blackwing Lair: Nefarian's corrupted
+totems; Stratholme: haunting phantoms). Players see the difference at Grobbulus: without the script the Mutating Injection
+explosion is not scaled (x1.5 on expiry, /1.5 on a dispel).
+
 ## Linux status (first real run PASS on lab-dev, 2026-12-16)
 
 Both installers build with a capped job count (`cmake --build --parallel N`): min(logical cores, free memory in GiB / 2), at least 1, printed in the build targets line. `MCM_BUILD_JOBS=N` overrides it. A bare `--parallel` is an unlimited `-j` under GNU make and ran a 150-module build out of memory. Under Visual Studio the installer also sets `UseMultiToolTask`, `EnforceProcessCountAcrossBuilds` and `CL_MPCount=N`, so that projects built side by side share N compiler processes and do not start N each.
