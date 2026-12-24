@@ -416,6 +416,16 @@ int Master::Run()
         b[3].Event.KeyEvent.wRepeatCount = 1;
         DWORD numb;
         ::WriteConsoleInput(hStdIn, b, 4, &numb);
+
+        // Those keys only reach a console. When stdin is a pipe (launcher, wrapper, test harness) the CLI
+        // thread stays in a read that nothing else ends, so cancel it. Repeat until the thread is gone:
+        // a cancel that arrives before the read has started does nothing.
+        if (cliThread->joinable())
+        {
+            HANDLE hCliThread = static_cast<HANDLE>(cliThread->native_handle());
+            while (::WaitForSingleObject(hCliThread, 100) == WAIT_TIMEOUT)
+                ::CancelSynchronousIo(hCliThread);
+        }
 #else
         ::fclose(stdin);
 #endif
