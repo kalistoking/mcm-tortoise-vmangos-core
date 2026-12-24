@@ -2534,7 +2534,12 @@ void ObjectMgr::LoadCreatures(bool reload)
                     curhealth = 100.0f;
                 }
 
-                if (!(cInfo->static_flags1 & CREATURE_STATIC_FLAG_NO_AUTOMATIC_REGEN) && (cInfo->unit_class != CLASS_WARRIOR) && (curmana < 100.0f))
+                // Only a creature that has mana can spawn low on it (a rogue class, or Turtle statistics without mana)
+                CreatureClassLevelStats const* pStats = GetCreatureTemplateStats(first_entry, cInfo->level_min);
+                if (!pStats && cInfo->unit_class)
+                    pStats = GetCreatureClassLevelStats(cInfo->unit_class, cInfo->level_min);
+
+                if (!(cInfo->static_flags1 & CREATURE_STATIC_FLAG_NO_AUTOMATIC_REGEN) && (cInfo->unit_class != CLASS_WARRIOR) && (curmana < 100.0f) && pStats && (pStats->mana > 0))
                 {
                     sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `creature` have creature (GUID: %u Entry: %u) with no CREATURE_STATIC_FLAG_NO_AUTOMATIC_REGEN and low current mana percent (%g%%).", guid, first_entry, curmana);
                     sLog.Out(LOG_DBERRFIX, LOG_LVL_MINIMAL, "UPDATE `creature` SET `mana_percent`=100 WHERE `guid`=%u AND `id`=%u;", guid, first_entry);
