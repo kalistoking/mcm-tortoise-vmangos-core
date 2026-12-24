@@ -71,7 +71,11 @@ struct boss_twin_golemAI : public ScriptedAI
     void JustDied(Unit* pKiller) override
     {
         if (Creature* pTwin = GetTwin())
-            pKiller->Kill(pTwin, nullptr, false);
+        {
+            // a death without a killer is credited to the golem itself
+            Unit* killer = pKiller ? pKiller : m_creature;
+            killer->Kill(pTwin, nullptr, false);
+        }
     }
 
     void UpdateAI(const uint32 uiDiff) override
