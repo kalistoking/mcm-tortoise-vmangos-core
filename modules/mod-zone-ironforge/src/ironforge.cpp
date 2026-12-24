@@ -21,6 +21,7 @@ SDCategory: Ironforge
 EndScriptData */
 
 #include "scriptPCH.h"
+#include "WorldObjectRef.h"
 
 namespace mod_zone_ironforge
 {
@@ -66,12 +67,15 @@ bool GossipSelect_npc_tinker_mekkatorque(Player* pPlayer, Creature* pCreature, u
 
         pCreature->HandleEmote(EMOTE_ONESHOT_TALK_NOSHEATHE);
 
-        DoAfterTime(pCreature, 3 * IN_MILLISECONDS, [player = pPlayer, creature = pCreature]()
+        DoAfterTime(pCreature, 3 * IN_MILLISECONDS, [playerRef = WorldObjectRef(pPlayer), creature = pCreature]()
             {
-                creature->MonsterSayToPlayer("You can count on the gnomes to support the high elven ascension into the Alliance!", player);
+                Player* player = playerRef.GetPlayer();     // may have logged out meanwhile
+                if (player)
+                    creature->MonsterSayToPlayer("You can count on the gnomes to support the high elven ascension into the Alliance!", player);
                 creature->HandleEmote(EMOTE_ONESHOT_YES);
 
-                player->AddItem(83019, 1);
+                if (player)
+                    player->AddItem(83019, 1);
 
                 creature->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
                 creature->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);

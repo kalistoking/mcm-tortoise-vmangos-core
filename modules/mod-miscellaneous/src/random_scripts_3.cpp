@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "scriptPCH.h"
 #include "mcm_compat.h"
+#include "WorldObjectRef.h"
 #include "../../mod-player-state/src/mod_player_state_api.h"
 #include "../../mod-shell-coin/src/mod_shell_coin_api.h"
 #include "../../mod-shop/src/mod_shop_api.h"
@@ -150,7 +151,11 @@ bool GossipSelect_the_cow_king(Player* pPlayer, Creature* pCreature, uint32 uiSe
 {
     if (uiAction == GOSSIP_ACTION_INFO_DEF + 1)
     {
-        DoAfterTime(pPlayer, 3 * IN_MILLISECONDS, [player = pPlayer, creature = pCreature]() {
+        DoAfterTime(pPlayer, 3 * IN_MILLISECONDS, [player = pPlayer, creatureRef = WorldObjectRef(pCreature)]() {
+            Creature* creature = creatureRef.GetCreature();
+            if (!creature)
+                return;
+
             creature->MonsterSayToPlayer(66638, player);
             creature->SetFactionTemporary(14, TEMPFACTION_RESTORE_COMBAT_STOP);
             creature->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
@@ -292,18 +297,34 @@ bool QuestAccept_npc_wendo_wobblefizz(Player* pPlayer, Creature* pQuestGiver, Qu
     {
         pQuestGiver->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
 
-        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->HandleEmote(EMOTE_STATE_WORK);
             });
-        DoAfterTime(pPlayer, 5 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 5 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66821, player);
             });
-        DoAfterTime(pPlayer, 9 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 9 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66822, player);
             });
-        DoAfterTime(pPlayer, 13 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
-            npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
-            npc->HandleEmote(EMOTE_STATE_NONE);
+        DoAfterTime(pPlayer, 13 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (npc)
+            {
+                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
+                npc->HandleEmote(EMOTE_STATE_NONE);
+            }
             if (CreatureInfo const* cInfo = sObjectMgr.GetCreatureTemplate(60319))
                 player->KilledMonster(cInfo, ObjectGuid());
             });
@@ -726,18 +747,29 @@ bool GossipSelect_npc_samuel_boran(Player* pPlayer, Creature* pCreature, uint32 
             pPlayer->DestroyItemCount(60205, 1, true);
             pPlayer->SaveInventoryAndGoldToDB();
         }
-        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
+        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66643, player);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
-        DoAfterTime(pPlayer, 5 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
-            npc->MonsterSayToPlayer(66644, player);
-            npc->HandleEmote(EMOTE_ONESHOT_TALK);
+        DoAfterTime(pPlayer, 5 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (npc)
+            {
+                npc->MonsterSayToPlayer(66644, player);
+                npc->HandleEmote(EMOTE_ONESHOT_TALK);
+            }
             player->AddItem(60203, 1);
             if (CreatureInfo const* cInfo = sObjectMgr.GetCreatureTemplate(60326))
                 player->KilledMonster(cInfo, ObjectGuid());
-            npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
-            npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
+            if (npc)
+            {
+                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
+                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
+            }
             });
     }
 
@@ -769,18 +801,29 @@ bool GossipSelect_npc_karl_boran(Player* pPlayer, Creature* pCreature, uint32 ui
             pPlayer->DestroyItemCount(60204, 1, true);
             pPlayer->SaveInventoryAndGoldToDB();
         }
-        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
+        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66645, player);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
-        DoAfterTime(pPlayer, 5 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
-            npc->MonsterSayToPlayer(66646, player);
-            npc->HandleEmote(EMOTE_ONESHOT_TALK);
+        DoAfterTime(pPlayer, 5 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (npc)
+            {
+                npc->MonsterSayToPlayer(66646, player);
+                npc->HandleEmote(EMOTE_ONESHOT_TALK);
+            }
             player->AddItem(60202, 1);
             if (CreatureInfo const* cInfo = sObjectMgr.GetCreatureTemplate(60325))
                 player->KilledMonster(cInfo, ObjectGuid());
-            npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
-            npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
+            if (npc)
+            {
+                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
+                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
+            }
             });
     }
 
@@ -1057,25 +1100,44 @@ bool GossipSelect_npc_garfield_sparkblast(Player* pPlayer, Creature* pCreature, 
     {
         pCreature->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_SPAWNING);
 
-        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
+        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66662, player);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
-        DoAfterTime(pPlayer, 3 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
+        DoAfterTime(pPlayer, 3 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66663, player);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
-        DoAfterTime(pPlayer, 8 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
+        DoAfterTime(pPlayer, 8 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterYell(66426);
             npc->HandleEmote(EMOTE_ONESHOT_APPLAUD);
             });
-        DoAfterTime(pPlayer, 12 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
-            npc->MonsterYell(66427);
-            npc->HandleEmote(EMOTE_ONESHOT_CHEER);
+        DoAfterTime(pPlayer, 12 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (npc)
+            {
+                npc->MonsterYell(66427);
+                npc->HandleEmote(EMOTE_ONESHOT_CHEER);
+            }
             if (CreatureInfo const* cInfo = sObjectMgr.GetCreatureTemplate(60331))
                 player->KilledMonster(cInfo, ObjectGuid());
-            npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
-            npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
+            if (npc)
+            {
+                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
+                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
+            }
             });
     }
 
@@ -1085,11 +1147,15 @@ bool GossipSelect_npc_garfield_sparkblast(Player* pPlayer, Creature* pCreature, 
         pCreature->MonsterSay(66404);
         pCreature->HandleEmote(EMOTE_ONESHOT_TALK);
 
-        DoAfterTime(pPlayer, 5 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
+        DoAfterTime(pPlayer, 5 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
             if (CreatureInfo const* cInfo = sObjectMgr.GetCreatureTemplate(60354))
                 player->KilledMonster(cInfo, ObjectGuid());
-            npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
-            npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
+            if (npc)
+            {
+                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
+                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
+            }
             });
     }
 
@@ -1141,7 +1207,11 @@ bool QuestRewarded_npc_thirael_ghost(Player* pPlayer, Creature* pQuestGiver, Que
 
     if (pQuest->GetQuestId() == 40184) // No Hope for Tomorrow
     {
-        DoAfterTime(pPlayer, 5 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 5 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->ForcedDespawn();
             });
     }
@@ -1156,11 +1226,19 @@ bool QuestRewarded_npc_blazno(Player* pPlayer, Creature* pQuestGiver, Quest cons
     if (pQuest->GetQuestId() == 40190) // The Blazno Touch
     {
         pQuestGiver->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_SPAWNING);
-        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66665, player);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
-        DoAfterTime(pPlayer, 12 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 12 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66666, player);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
@@ -1197,11 +1275,19 @@ bool GossipSelect_npc_old_greypaw(Player* pPlayer, Creature* pCreature, uint32 u
 {
     if (uiAction == GOSSIP_ACTION_INFO_DEF + 1)
     {
-        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
+        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66668, player);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
-        DoAfterTime(pPlayer, 5 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
+        DoAfterTime(pPlayer, 5 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66669, player);
             npc->SetFactionTemporary(14, TEMPFACTION_RESTORE_COMBAT_STOP);
             npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
@@ -1367,52 +1453,56 @@ void insomniDialogue(Player* pPlayer, Creature* pQuestGiver)
 
     auto pGuid = pPlayer->GetObjectGuid();
 
-    DoAfterTime(pQuestGiver, 1 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+    DoAfterTime(pQuestGiver, 1 * IN_MILLISECONDS, [playerRef = WorldObjectRef(pPlayer), npc = pQuestGiver]() {
+        Player* player = playerRef.GetPlayer();
+        if (!player)
+            return;
+
         {
             npc->SetWalk(true);
             npc->GetMotionMaster()->MovePoint(0, -12864.27F, 2809.63F, -6.85F, 0, 3.0F);
             npc->PMonsterSay(66408, player->GetName());
         }
         });
-    DoAfterTime(pQuestGiver, 39 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+    DoAfterTime(pQuestGiver, 39 * IN_MILLISECONDS, [npc = pQuestGiver]() {
         {
             npc->MonsterSay(66409);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
         }
         });
-    DoAfterTime(pQuestGiver, 42 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+    DoAfterTime(pQuestGiver, 42 * IN_MILLISECONDS, [npc = pQuestGiver]() {
         {
             npc->GetMotionMaster()->MovePoint(0, -12865.99F, 2821.96F, -0.82F, 0, 3.0F);
         }
         });
-    DoAfterTime(pQuestGiver, 47 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+    DoAfterTime(pQuestGiver, 47 * IN_MILLISECONDS, [npc = pQuestGiver]() {
         {
             npc->MonsterSay(66410);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
         }
         });
-    DoAfterTime(pQuestGiver, 48 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+    DoAfterTime(pQuestGiver, 48 * IN_MILLISECONDS, [npc = pQuestGiver]() {
         {
             npc->GetMotionMaster()->MovePoint(0, -12864.54F, 2908.59F, 10.24F, 0, 3.0F);
         }
         });
-    DoAfterTime(pQuestGiver, 61 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+    DoAfterTime(pQuestGiver, 61 * IN_MILLISECONDS, [npc = pQuestGiver]() {
         {
             npc->GetMotionMaster()->MovePoint(0, -12865.12F, 2873.97F, 1.67F, 0, 3.0F);
         }
         });
-    DoAfterTime(pQuestGiver, 65 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+    DoAfterTime(pQuestGiver, 65 * IN_MILLISECONDS, [npc = pQuestGiver]() {
         {
             npc->GetMotionMaster()->MovePoint(0, -12864.54F, 2908.59F, 10.24F, 0, 3.0F, 0.62F);
         }
         });
-    DoAfterTime(pQuestGiver, 78 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+    DoAfterTime(pQuestGiver, 78 * IN_MILLISECONDS, [npc = pQuestGiver]() {
         {
             npc->MonsterSay(66411);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
         }
         });
-    DoAfterTime(pQuestGiver, 82 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+    DoAfterTime(pQuestGiver, 82 * IN_MILLISECONDS, [npc = pQuestGiver]() {
         {
             npc->CastSpell(npc, 13236, false);
             GameObject* riftSpell = npc->SummonGameObject(7000035, -12853.94f, 2915.04f, 10.81f, 0);
@@ -1555,13 +1645,21 @@ bool QuestRewarded_npc_lorthiras(Player* pPlayer, Creature* pQuestGiver, Quest c
         pQuestGiver->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_SPAWNING);
         pQuestGiver->CastSpell(pQuestGiver, 698, false); // Ritual of Summoning
 
-        DoAfterTime(pPlayer, 6 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 6 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66675, player);
             npc->CastSpell(npc, 1456, false); // Life Tap
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
 
-        DoAfterTime(pPlayer, 16 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 16 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
             npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
             });
@@ -1640,9 +1738,13 @@ bool GossipSelect_npc_iselus(Player* pPlayer, Creature* pCreature, uint32 uiSend
 {
     if (uiAction == GOSSIP_ACTION_INFO_DEF + 1)
     {
-        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
-            npc->MonsterSayToPlayer(66677, player);
-            npc->HandleEmote(EMOTE_ONESHOT_TALK);
+        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (npc)
+            {
+                npc->MonsterSayToPlayer(66677, player);
+                npc->HandleEmote(EMOTE_ONESHOT_TALK);
+            }
             if (CreatureInfo const* dummy_bunny = sObjectMgr.GetCreatureTemplate(60340))
                 player->KilledMonster(dummy_bunny, ObjectGuid());
             });
@@ -1745,41 +1847,66 @@ bool GossipSelect_npc_lord_crukzogg(Player* pPlayer, Creature* pCreature, uint32
     if (uiAction == GOSSIP_ACTION_INFO_DEF + 1)
     {
         pCreature->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_SPAWNING);
-        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
+        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66683, player);
             npc->HandleEmote(EMOTE_ONESHOT_LAUGH);
             });
-        DoAfterTime(pPlayer, 4 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
-            npc->MonsterSayToPlayer(67027, player);
-            npc->HandleEmote(EMOTE_ONESHOT_TALK);
+        DoAfterTime(pPlayer, 4 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (npc)
+            {
+                npc->MonsterSayToPlayer(67027, player);
+                npc->HandleEmote(EMOTE_ONESHOT_TALK);
+            }
             if (CreatureInfo const* dummy_bunny = sObjectMgr.GetCreatureTemplate(60337))
                 player->KilledMonster(dummy_bunny, ObjectGuid());
-            npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
-            npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
+            if (npc)
+            {
+                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
+                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
+            }
             });
     }
 
     if (uiAction == GOSSIP_ACTION_INFO_DEF + 2)
     {
         pCreature->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_SPAWNING);
-        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
-            npc->SendPlaySpellVisualKit(SPELL_VISUAL_KIT_DRINK);
+        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (npc)
+                npc->SendPlaySpellVisualKit(SPELL_VISUAL_KIT_DRINK);
             player->DestroyItemCount(60345, 1, true);
             player->SaveInventoryAndGoldToDB();
             });
-        DoAfterTime(pPlayer, 4 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
+        DoAfterTime(pPlayer, 4 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66385, player);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
-        DoAfterTime(pPlayer, 12 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
+        DoAfterTime(pPlayer, 12 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66475, player);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
-        DoAfterTime(pPlayer, 14 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
+        DoAfterTime(pPlayer, 14 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
             if (CreatureInfo const* dummy_bunny = sObjectMgr.GetCreatureTemplate(60339))
                 player->KilledMonster(dummy_bunny, ObjectGuid());
-            npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
-            npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
+            if (npc)
+            {
+                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
+                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
+            }
             });
     }
 
@@ -1805,20 +1932,32 @@ bool GossipSelect_npc_seer_bolukk(Player* pPlayer, Creature* pCreature, uint32 u
     if (uiAction == GOSSIP_ACTION_INFO_DEF + 1)
     {
         pCreature->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_SPAWNING);
-        DoAfterTime(pPlayer, 3 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
+        DoAfterTime(pPlayer, 3 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66685, player);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
         pCreature->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_SPAWNING);
-        DoAfterTime(pPlayer, 23 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
+        DoAfterTime(pPlayer, 23 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66686, player);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
-        DoAfterTime(pPlayer, 33 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
+        DoAfterTime(pPlayer, 33 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
             if (CreatureInfo const* dummy_bunny = sObjectMgr.GetCreatureTemplate(60338))
                 player->KilledMonster(dummy_bunny, ObjectGuid());
-            npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
-            npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
+            if (npc)
+            {
+                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
+                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
+            }
             });
     }
 
@@ -1896,9 +2035,13 @@ bool GossipSelect_npc_katokar_bladewind(Player* pPlayer, Creature* pCreature, ui
 {
     if (uiAction == GOSSIP_ACTION_INFO_DEF + 1)
     {
-        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
-            npc->MonsterSayToPlayer(66688, player);
-            npc->HandleEmote(EMOTE_ONESHOT_TALK);
+        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (npc)
+            {
+                npc->MonsterSayToPlayer(66688, player);
+                npc->HandleEmote(EMOTE_ONESHOT_TALK);
+            }
             if (CreatureInfo const* dummy_bunny = sObjectMgr.GetCreatureTemplate(60341))
                 player->KilledMonster(dummy_bunny, ObjectGuid());
             });
@@ -1987,7 +2130,11 @@ bool QuestAccept_npc_yhargosh(Player* pPlayer, Creature* pQuestGiver, Quest cons
                 pQuestGiver->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
             }, 79500);
 
-        DoAfterTime(pPlayer, 80 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 80 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             {
                 npc->GetMotionMaster()->MovePoint(0, 4992.68F, -6045.22F, 89.02F, 0, 3.0F, 2.46F);
                 if (CreatureInfo const* dummy_bunny = sObjectMgr.GetCreatureTemplate(60342))
@@ -2006,7 +2153,11 @@ bool QuestRewarded_npc_colonel_hardinus(Player* pPlayer, Creature* pQuestGiver, 
     {
         pQuestGiver->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_SPAWNING);
         pQuestGiver->HandleEmote(EMOTE_ONESHOT_CHEER);
-        DoAfterTime(pPlayer, 1.75 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 1.75 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(67028, player);
             npc->HandleEmote(EMOTE_ONESHOT_SHOUT);
             npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
@@ -2020,16 +2171,32 @@ bool QuestRewarded_npc_colonel_hardinus(Player* pPlayer, Creature* pQuestGiver, 
 
         if (NPC_cheer1)
         {
-            DoAfterTime(pPlayer, 2.3 * IN_MILLISECONDS, [player = pPlayer, npc = NPC_cheer1]() {
+            DoAfterTime(pPlayer, 2.3 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(NPC_cheer1)]() {
+                Creature* npc = npcRef.GetCreature();
+                if (!npc)
+                    return;
+
                 npc->HandleEmote(EMOTE_ONESHOT_CHEER);
                 });
-            DoAfterTime(pPlayer, 2.5 * IN_MILLISECONDS, [player = pPlayer, npc = NPC_cheer2]() {
+            DoAfterTime(pPlayer, 2.5 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(NPC_cheer2)]() {
+                Creature* npc = npcRef.GetCreature();
+                if (!npc)
+                    return;
+
                 npc->HandleEmote(EMOTE_ONESHOT_CHEER);
                 });
-            DoAfterTime(pPlayer, 2.7 * IN_MILLISECONDS, [player = pPlayer, npc = NPC_cheer3]() {
+            DoAfterTime(pPlayer, 2.7 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(NPC_cheer3)]() {
+                Creature* npc = npcRef.GetCreature();
+                if (!npc)
+                    return;
+
                 npc->HandleEmote(EMOTE_ONESHOT_CHEER);
                 });
-            DoAfterTime(pPlayer, 2.9 * IN_MILLISECONDS, [player = pPlayer, npc = NPC_cheer4]() {
+            DoAfterTime(pPlayer, 2.9 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(NPC_cheer4)]() {
+                Creature* npc = npcRef.GetCreature();
+                if (!npc)
+                    return;
+
                 npc->HandleEmote(EMOTE_ONESHOT_CHEER);
                 });
             return true;
@@ -2052,18 +2219,29 @@ bool QuestAccept_npc_korgan(Player* pPlayer, Creature* pQuestGiver, Quest const*
         pQuestGiver->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
         pQuestGiver->CastSpell(pQuestGiver, 23017, false); // Arcane Channeling
 
-        DoAfterTime(pPlayer, 14 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 14 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->HandleEmote(EMOTE_ONESHOT_YES);
             npc->CastSpell(npc, 1449, false);
             });
-        DoAfterTime(pPlayer, 15 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 15 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
             {
-                npc->MonsterSayToPlayer(66689, player);
-                npc->HandleEmote(EMOTE_ONESHOT_TALK);
+                if (npc)
+                {
+                    npc->MonsterSayToPlayer(66689, player);
+                    npc->HandleEmote(EMOTE_ONESHOT_TALK);
+                }
                 if (CreatureInfo const* dummy_bunny = sObjectMgr.GetCreatureTemplate(60344))
                     player->KilledMonster(dummy_bunny, ObjectGuid());
-                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
-                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
+                if (npc)
+                {
+                    npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
+                    npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
+                }
                 return true;
             }
             });
@@ -2085,18 +2263,29 @@ bool QuestAccept_npc_magus_ariden_dusktower(Player* pPlayer, Creature* pQuestGiv
         pQuestGiver->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
         pQuestGiver->CastSpell(pQuestGiver, 23017, false); // Arcane Channeling
 
-        DoAfterTime(pPlayer, 14 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 14 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->HandleEmote(EMOTE_ONESHOT_YES);
             npc->CastSpell(npc, 1449, false);
             });
-        DoAfterTime(pPlayer, 15 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 15 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
             {
-                npc->MonsterSayToPlayer(66690, player);
-                npc->HandleEmote(EMOTE_ONESHOT_TALK);
+                if (npc)
+                {
+                    npc->MonsterSayToPlayer(66690, player);
+                    npc->HandleEmote(EMOTE_ONESHOT_TALK);
+                }
                 if (CreatureInfo const* dummy_bunny = sObjectMgr.GetCreatureTemplate(60345))
                     player->KilledMonster(dummy_bunny, ObjectGuid());
-                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
-                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
+                if (npc)
+                {
+                    npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
+                    npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
+                }
                 return true;
             }
             });
@@ -2198,23 +2387,39 @@ bool GossipSelect_npc_tholdan_mountainheart(Player* pPlayer, Creature* pCreature
     if (uiAction == GOSSIP_ACTION_INFO_DEF + 1)
     {
         pCreature->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_SPAWNING);
-        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
+        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66695, player);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
-        DoAfterTime(pPlayer, 21 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
+        DoAfterTime(pPlayer, 21 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66696, player);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
-        DoAfterTime(pPlayer, 41 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
+        DoAfterTime(pPlayer, 41 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66697, player);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
-        DoAfterTime(pPlayer, 48 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
+        DoAfterTime(pPlayer, 48 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pCreature)]() {
+            Creature* npc = npcRef.GetCreature();
             if (CreatureInfo const* dummy_bunny = sObjectMgr.GetCreatureTemplate(60347))
                 player->KilledMonster(dummy_bunny, ObjectGuid());
-            npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
-            npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
+            if (npc)
+            {
+                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
+                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
+            }
             });
     }
 
@@ -2235,22 +2440,39 @@ bool QuestAccept_npc_sage_palerunner(Player* pPlayer, Creature* pQuestGiver, Que
         pQuestGiver->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
         pQuestGiver->CastSpell(pQuestGiver, 13236, false);
 
-        DoAfterTime(pPlayer, 3 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 3 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66698, player);
             });
-        DoAfterTime(pPlayer, 13 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 13 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66699, player);
             });
-        DoAfterTime(pPlayer, 23 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 23 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->HandleEmote(EMOTE_ONESHOT_YES);
             npc->CastSpell(npc, 5906, false);
             });
-        DoAfterTime(pPlayer, 26 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
-                npc->MonsterSayToPlayer(66700, player);
+        DoAfterTime(pPlayer, 26 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+                Creature* npc = npcRef.GetCreature();
+                if (npc)
+                    npc->MonsterSayToPlayer(66700, player);
                 if (CreatureInfo const* dummy_bunny = sObjectMgr.GetCreatureTemplate(60348))
                     player->KilledMonster(dummy_bunny, ObjectGuid());
-                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
-                npc->InterruptNonMeleeSpells(true);
+                if (npc)
+                {
+                    npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
+                    npc->InterruptNonMeleeSpells(true);
+                }
                 return true;
             });
     }
@@ -2356,12 +2578,17 @@ bool QuestAccept_npc_bombay(Player* pPlayer, Creature* pQuestGiver, Quest const*
         pQuestGiver->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
         pQuestGiver->CastSpell(pQuestGiver, 13236, false);
 
-        DoAfterTime(pPlayer, 10 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
-            npc->HandleEmote(EMOTE_ONESHOT_YES);
-            npc->CastSpell(npc, 5906, false);
-            npc->MonsterSayToPlayer(66702, player);
+        DoAfterTime(pPlayer, 10 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (npc)
+            {
+                npc->HandleEmote(EMOTE_ONESHOT_YES);
+                npc->CastSpell(npc, 5906, false);
+                npc->MonsterSayToPlayer(66702, player);
+            }
             player->CompleteQuest(40351);
-            npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
+            if (npc)
+                npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
             return true;
             });
     }
@@ -2406,12 +2633,20 @@ bool QuestRewarded_npc_nribbi(Player* pPlayer, Creature* pQuestGiver, Quest cons
         pQuestGiver->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE | UNIT_FLAG_SPAWNING);
         pPlayer->LearnSpell(45504, false);
 
-        DoAfterTime(pPlayer, 7 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 7 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
             npc->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SPAWNING);
             });
 
-        DoAfterTime(pPlayer, 30 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 30 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->RemoveAurasAtReset();
             });
 
@@ -2421,23 +2656,28 @@ bool QuestRewarded_npc_nribbi(Player* pPlayer, Creature* pQuestGiver, Quest cons
 
         if (NPC_cheer1 && NPC_cheer2 && NPC_cheer3)
         {
-            DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npc = NPC_cheer1]() {
+            DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(NPC_cheer1)]() {
+                Creature* npc = npcRef.GetCreature();
                 if (npc)
                     npc->MonsterSay(66704);
                 });
-            DoAfterTime(pPlayer, 3 * IN_MILLISECONDS, [player = pPlayer, npc = NPC_cheer2]() {
+            DoAfterTime(pPlayer, 3 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(NPC_cheer2)]() {
+                Creature* npc = npcRef.GetCreature();
                 if (npc)
                     npc->MonsterSay(66705);
                 });
-            DoAfterTime(pPlayer, 4 * IN_MILLISECONDS, [player = pPlayer, npc = NPC_cheer3]() {
+            DoAfterTime(pPlayer, 4 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(NPC_cheer3)]() {
+                Creature* npc = npcRef.GetCreature();
                 if (npc)
                     npc->MonsterSay(66706);
                 });
-            DoAfterTime(pPlayer, 5 * IN_MILLISECONDS, [player = pPlayer, npc = NPC_cheer1]() {
+            DoAfterTime(pPlayer, 5 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(NPC_cheer1)]() {
+                Creature* npc = npcRef.GetCreature();
                 if (npc)
                     npc->MonsterSay(66707);
                 });
-            DoAfterTime(pPlayer, 7 * IN_MILLISECONDS, [player = pPlayer, npc = NPC_cheer2]() {
+            DoAfterTime(pPlayer, 7 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(NPC_cheer2)]() {
+                Creature* npc = npcRef.GetCreature();
                 if (npc)
                     npc->MonsterSay(66708);
                 });
@@ -2683,7 +2923,11 @@ bool QuestRewarded_npc_niremius(Player* pPlayer, Creature* pQuestGiver, Quest co
 
     if (pQuest->GetQuestId() == 40399) // By Any Means Necessary III
     {
-        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSay(66424);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
@@ -2701,13 +2945,21 @@ bool QuestAccept_npc_niremius(Player* pPlayer, Creature* pQuestGiver, Quest cons
         pQuestGiver->SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
         pQuestGiver->CastSpell(pQuestGiver, 17447, false);
 
-        DoAfterTime(pPlayer, 10 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 10 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66718, player);
             });
 
-        DoAfterTime(pPlayer, 25 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
-            npc->HandleEmote(EMOTE_ONESHOT_BOW);
-            npc->MonsterSayToPlayer(66719, player);
+        DoAfterTime(pPlayer, 25 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (npc)
+            {
+                npc->HandleEmote(EMOTE_ONESHOT_BOW);
+                npc->MonsterSayToPlayer(66719, player);
+            }
             player->CompleteQuest(40401);
             });
 
@@ -2960,7 +3212,11 @@ bool QuestRewarded_npc_watcher_mahar_ba(Player* pPlayer, Creature* pQuestGiver, 
 
     if (pQuest->GetQuestId() == 40441) // Fel Energy Irregularities IV
     {
-        DoAfterTime(pPlayer, 10 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 10 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(66734, player);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
@@ -2969,7 +3225,11 @@ bool QuestRewarded_npc_watcher_mahar_ba(Player* pPlayer, Creature* pQuestGiver, 
 
         if (NPC_riftwatcher_say)
         {
-            DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npc = NPC_riftwatcher_say]() {
+            DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(NPC_riftwatcher_say)]() {
+                Creature* npc = npcRef.GetCreature();
+                if (!npc)
+                    return;
+
                 npc->MonsterSayToPlayer(66735, player);
                 npc->HandleEmote(EMOTE_ONESHOT_TALK);
                 });
@@ -3075,15 +3335,27 @@ bool QuestRewarded_npc_maltimor_gartside(Player* pPlayer, Creature* pQuestGiver,
         pQuestGiver->MonsterSay(66434);
         pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
 
-        DoAfterTime(pPlayer, 5 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 5 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSay(66435);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
-        DoAfterTime(pPlayer, 10 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 10 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSay(66436);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
-        DoAfterTime(pPlayer, 15 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 15 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->HandleEmote(EMOTE_ONESHOT_CHEER);
             });
     }
@@ -3224,19 +3496,35 @@ bool QuestRewarded_npc_franklin_hamar(Player* pPlayer, Creature* pQuestGiver, Qu
         pQuestGiver->MonsterSay(66439);
         pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
 
-        DoAfterTime(pPlayer, 8 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 8 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSay(66440);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
-        DoAfterTime(pPlayer, 16 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 16 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSay(66441);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
-        DoAfterTime(pPlayer, 24 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 24 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSay(66442);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
-        DoAfterTime(pPlayer, 32 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 32 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSay(66443);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
@@ -3309,7 +3597,11 @@ bool QuestRewarded_npc_darkseer_geshtol(Player* pPlayer, Creature* pQuestGiver, 
         pQuestGiver->MonsterSay(66445);
         pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
 
-        DoAfterTime(pPlayer, 5 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 5 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+        Creature* npc = npcRef.GetCreature();
+        if (!npc)
+            return;
+
         npc->HandleEmote(EMOTE_ONESHOT_LAUGH);
             });
     }
@@ -3364,13 +3656,17 @@ bool QuestRewarded_npc_karfang(Player* pPlayer, Creature* pQuestGiver, Quest con
         pQuestGiver->MonsterSay(66446);
         pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
 
-        DoAfterTime(pPlayer, 2 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
-            npc->HandleEmote(EMOTE_ONESHOT_SALUTE);
+        DoAfterTime(pPlayer, 2 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (npc)
+                npc->HandleEmote(EMOTE_ONESHOT_SALUTE);
 
-            Creature* molk = npc->FindNearestCreature(60769, 15.0F);
-            molk->HandleEmote(EMOTE_ONESHOT_SALUTE);
-            Creature* councilor_vargek = npc->FindNearestCreature(60772, 15.0F);
-            councilor_vargek->HandleEmote(EMOTE_ONESHOT_SALUTE);
+            Creature* molk = npc ? npc->FindNearestCreature(60769, 15.0F) : nullptr;
+            if (molk)
+                molk->HandleEmote(EMOTE_ONESHOT_SALUTE);
+            Creature* councilor_vargek = npc ? npc->FindNearestCreature(60772, 15.0F) : nullptr;
+            if (councilor_vargek)
+                councilor_vargek->HandleEmote(EMOTE_ONESHOT_SALUTE);
             });
     }
 
@@ -3380,11 +3676,19 @@ bool QuestRewarded_npc_karfang(Player* pPlayer, Creature* pQuestGiver, Quest con
         pQuestGiver->MonsterSay(66447);
         pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
 
-        DoAfterTime(pPlayer, 6 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 6 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSay(66448);
             });
 
-        DoAfterTime(pPlayer, 8 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 8 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->HandleEmote(EMOTE_ONESHOT_BOW);
             });
     }
@@ -3559,7 +3863,7 @@ bool GossipSelect_npc_ancient_spirit_wolf(Player* pPlayer, Creature* pCreature, 
                 pCreature->MonsterSay(66457);
             }, 18000);
 
-        DoAfterTime(pPlayer, 28 * IN_MILLISECONDS, [player = pPlayer, npc = pCreature]() {
+        DoAfterTime(pPlayer, 28 * IN_MILLISECONDS, [player = pPlayer]() {
             if (CreatureInfo const* cInfo = sObjectMgr.GetCreatureTemplate(60379))
                 player->KilledMonster(cInfo, ObjectGuid());
             });
@@ -4188,7 +4492,11 @@ bool QuestRewarded_npc_war_crier_darnakk(Player* pPlayer, Creature* pQuestGiver,
         pQuestGiver->MonsterSay(66474);
         pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
 
-        DoAfterTime(pPlayer, 6 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 6 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSayToPlayer(67029, player);
             npc->HandleEmote(EMOTE_ONESHOT_BOW);
             });
@@ -4213,28 +4521,48 @@ bool QuestRewarded_npc_gowlfang(Player* pPlayer, Creature* pQuestGiver, Quest co
 
         if (NPC_cheer1)
         {
-            DoAfterTime(pPlayer, 6 * IN_MILLISECONDS, [player = pPlayer, npc = NPC_cheer1]() {
+            DoAfterTime(pPlayer, 6 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(NPC_cheer1)]() {
+                Creature* npc = npcRef.GetCreature();
+                if (!npc)
+                    return;
+
                 npc->MonsterSayToPlayer(66770, player);
                 });
-            DoAfterTime(pPlayer, 14 * IN_MILLISECONDS, [player = pPlayer, npc = NPC_cheer1]() {
+            DoAfterTime(pPlayer, 14 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(NPC_cheer1)]() {
+                Creature* npc = npcRef.GetCreature();
+                if (!npc)
+                    return;
+
                 npc->MonsterSayToPlayer(66771, player);
                 });
         }
         if (NPC_cheer2)
         {
-            DoAfterTime(pPlayer, 14.2 * IN_MILLISECONDS, [player = pPlayer, npc = NPC_cheer2]() {
+            DoAfterTime(pPlayer, 14.2 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(NPC_cheer2)]() {
+                Creature* npc = npcRef.GetCreature();
+                if (!npc)
+                    return;
+
                 npc->MonsterSayToPlayer(66771, player);
                 });
         }
         if (NPC_cheer3)
         {
-            DoAfterTime(pPlayer, 14.4 * IN_MILLISECONDS, [player = pPlayer, npc = NPC_cheer3]() {
+            DoAfterTime(pPlayer, 14.4 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(NPC_cheer3)]() {
+                Creature* npc = npcRef.GetCreature();
+                if (!npc)
+                    return;
+
                 npc->MonsterSayToPlayer(66771, player);
                 });
         }
         if (NPC_cheer4)
         {
-            DoAfterTime(pPlayer, 14.6 * IN_MILLISECONDS, [player = pPlayer, npc = NPC_cheer4]() {
+            DoAfterTime(pPlayer, 14.6 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(NPC_cheer4)]() {
+                Creature* npc = npcRef.GetCreature();
+                if (!npc)
+                    return;
+
                 npc->MonsterSayToPlayer(66771, player);
                 });
         }
@@ -4341,8 +4669,12 @@ bool GossipSelect_npc_falgran_hastil(Player* pPlayer, Creature* pCreature, uint3
                     pCreature->MonsterSay(66478);
                     pCreature->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 5000);
-            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORO]()
+            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORORef = WorldObjectRef(NPC_KAGORO)]()
                 {
+                    Creature* NPC_KAGORO = NPC_KAGORORef.GetCreature();
+                    if (!NPC_KAGORO)
+                        return;
+
                     NPC_KAGORO->MonsterSay(66479);
                     NPC_KAGORO->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 13000);
@@ -4351,17 +4683,29 @@ bool GossipSelect_npc_falgran_hastil(Player* pPlayer, Creature* pCreature, uint3
                     pCreature->MonsterSay(66480);
                     pCreature->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 21000);
-            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORO]()
+            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORORef = WorldObjectRef(NPC_KAGORO)]()
                 {
+                    Creature* NPC_KAGORO = NPC_KAGORORef.GetCreature();
+                    if (!NPC_KAGORO)
+                        return;
+
                     NPC_KAGORO->MonsterSay(66481);
                     NPC_KAGORO->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 29000);
-            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORO]()
+            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORORef = WorldObjectRef(NPC_KAGORO)]()
                 {
+                    Creature* NPC_KAGORO = NPC_KAGORORef.GetCreature();
+                    if (!NPC_KAGORO)
+                        return;
+
                     NPC_KAGORO->PMonsterEmote(66482);
                 }, 32000);
-            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORO]()
+            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORORef = WorldObjectRef(NPC_KAGORO)]()
                 {
+                    Creature* NPC_KAGORO = NPC_KAGORORef.GetCreature();
+                    if (!NPC_KAGORO)
+                        return;
+
                     NPC_KAGORO->MonsterSay(66483);
                     NPC_KAGORO->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 37000);
@@ -4370,8 +4714,12 @@ bool GossipSelect_npc_falgran_hastil(Player* pPlayer, Creature* pCreature, uint3
                     pCreature->MonsterSay(66484);
                     pCreature->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 47000);
-            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORO]()
+            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORORef = WorldObjectRef(NPC_KAGORO)]()
                 {
+                    Creature* NPC_KAGORO = NPC_KAGORORef.GetCreature();
+                    if (!NPC_KAGORO)
+                        return;
+
                     NPC_KAGORO->MonsterSay(66485);
                     NPC_KAGORO->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 55000);
@@ -4380,8 +4728,12 @@ bool GossipSelect_npc_falgran_hastil(Player* pPlayer, Creature* pCreature, uint3
                     pCreature->MonsterSay(66486);
                     pCreature->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 63000);
-            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORO]()
+            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORORef = WorldObjectRef(NPC_KAGORO)]()
                 {
+                    Creature* NPC_KAGORO = NPC_KAGORORef.GetCreature();
+                    if (!NPC_KAGORO)
+                        return;
+
                     NPC_KAGORO->MonsterSay(66487);
                     NPC_KAGORO->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 68000);
@@ -4390,8 +4742,12 @@ bool GossipSelect_npc_falgran_hastil(Player* pPlayer, Creature* pCreature, uint3
                     pCreature->MonsterSay(66488);
                     pCreature->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 73000);
-            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORO]()
+            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORORef = WorldObjectRef(NPC_KAGORO)]()
                 {
+                    Creature* NPC_KAGORO = NPC_KAGORORef.GetCreature();
+                    if (!NPC_KAGORO)
+                        return;
+
                     NPC_KAGORO->MonsterSay(66489);
                     NPC_KAGORO->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 78000);
@@ -4400,8 +4756,12 @@ bool GossipSelect_npc_falgran_hastil(Player* pPlayer, Creature* pCreature, uint3
                     pCreature->MonsterSay(66490);
                     pCreature->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 81000);
-            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORO]()
+            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORORef = WorldObjectRef(NPC_KAGORO)]()
                 {
+                    Creature* NPC_KAGORO = NPC_KAGORORef.GetCreature();
+                    if (!NPC_KAGORO)
+                        return;
+
                     NPC_KAGORO->PMonsterEmote(66491);
                 }, 85000);
             pCreature->m_Events.AddLambdaEventAtOffset([pCreature]()
@@ -4409,8 +4769,12 @@ bool GossipSelect_npc_falgran_hastil(Player* pPlayer, Creature* pCreature, uint3
                     pCreature->MonsterSay(66492);
                     pCreature->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 88000);
-            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORO]()
+            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORORef = WorldObjectRef(NPC_KAGORO)]()
                 {
+                    Creature* NPC_KAGORO = NPC_KAGORORef.GetCreature();
+                    if (!NPC_KAGORO)
+                        return;
+
                     NPC_KAGORO->MonsterSay(66493);
                     NPC_KAGORO->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 100000);
@@ -4419,8 +4783,12 @@ bool GossipSelect_npc_falgran_hastil(Player* pPlayer, Creature* pCreature, uint3
                     pCreature->MonsterSay(66494);
                     pCreature->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 110000);
-            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORO]()
+            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORORef = WorldObjectRef(NPC_KAGORO)]()
                 {
+                    Creature* NPC_KAGORO = NPC_KAGORORef.GetCreature();
+                    if (!NPC_KAGORO)
+                        return;
+
                     NPC_KAGORO->MonsterSay(66495);
                     NPC_KAGORO->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 122000);
@@ -4429,8 +4797,12 @@ bool GossipSelect_npc_falgran_hastil(Player* pPlayer, Creature* pCreature, uint3
                     pCreature->MonsterSay(66496);
                     pCreature->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 136000);
-            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORO]()
+            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORORef = WorldObjectRef(NPC_KAGORO)]()
                 {
+                    Creature* NPC_KAGORO = NPC_KAGORORef.GetCreature();
+                    if (!NPC_KAGORO)
+                        return;
+
                     NPC_KAGORO->MonsterSay(66497);
                     NPC_KAGORO->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 144000);
@@ -4439,8 +4811,12 @@ bool GossipSelect_npc_falgran_hastil(Player* pPlayer, Creature* pCreature, uint3
                     pCreature->MonsterSay(66498);
                     pCreature->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 156000);
-            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORO]()
+            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORORef = WorldObjectRef(NPC_KAGORO)]()
                 {
+                    Creature* NPC_KAGORO = NPC_KAGORORef.GetCreature();
+                    if (!NPC_KAGORO)
+                        return;
+
                     NPC_KAGORO->MonsterSay(66499);
                     NPC_KAGORO->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 164000);
@@ -4449,8 +4825,12 @@ bool GossipSelect_npc_falgran_hastil(Player* pPlayer, Creature* pCreature, uint3
                     pCreature->MonsterSay(66500);
                     pCreature->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 174000);
-            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORO]()
+            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORORef = WorldObjectRef(NPC_KAGORO)]()
                 {
+                    Creature* NPC_KAGORO = NPC_KAGORORef.GetCreature();
+                    if (!NPC_KAGORO)
+                        return;
+
                     NPC_KAGORO->MonsterSay(66501);
                     NPC_KAGORO->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 182000);
@@ -4474,8 +4854,12 @@ bool GossipSelect_npc_falgran_hastil(Player* pPlayer, Creature* pCreature, uint3
                     pCreature->MonsterSay(66502);
                     pCreature->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 5000);
-            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORO]()
+            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORORef = WorldObjectRef(NPC_KAGORO)]()
                 {
+                    Creature* NPC_KAGORO = NPC_KAGORORef.GetCreature();
+                    if (!NPC_KAGORO)
+                        return;
+
                     NPC_KAGORO->MonsterSay(66503);
                     NPC_KAGORO->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 8000);
@@ -4484,8 +4868,12 @@ bool GossipSelect_npc_falgran_hastil(Player* pPlayer, Creature* pCreature, uint3
                     pCreature->MonsterSay(66504);
                     pCreature->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 10000);
-            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORO]()
+            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORORef = WorldObjectRef(NPC_KAGORO)]()
                 {
+                    Creature* NPC_KAGORO = NPC_KAGORORef.GetCreature();
+                    if (!NPC_KAGORO)
+                        return;
+
                     NPC_KAGORO->MonsterSay(66505);
                     NPC_KAGORO->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 20000);
@@ -4494,8 +4882,12 @@ bool GossipSelect_npc_falgran_hastil(Player* pPlayer, Creature* pCreature, uint3
                     pCreature->MonsterSay(66506);
                     pCreature->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 27000);
-            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORO]()
+            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORORef = WorldObjectRef(NPC_KAGORO)]()
                 {
+                    Creature* NPC_KAGORO = NPC_KAGORORef.GetCreature();
+                    if (!NPC_KAGORO)
+                        return;
+
                     NPC_KAGORO->MonsterSay(66507);
                     NPC_KAGORO->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 35000);
@@ -4504,8 +4896,12 @@ bool GossipSelect_npc_falgran_hastil(Player* pPlayer, Creature* pCreature, uint3
                     pCreature->MonsterSay(66508);
                     pCreature->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 41000);
-            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORO]()
+            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORORef = WorldObjectRef(NPC_KAGORO)]()
                 {
+                    Creature* NPC_KAGORO = NPC_KAGORORef.GetCreature();
+                    if (!NPC_KAGORO)
+                        return;
+
                     NPC_KAGORO->MonsterSay(66509);
                     NPC_KAGORO->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 54000);
@@ -4514,8 +4910,12 @@ bool GossipSelect_npc_falgran_hastil(Player* pPlayer, Creature* pCreature, uint3
                     pCreature->MonsterSay(66510);
                     pCreature->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 57000);
-            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORO]()
+            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORORef = WorldObjectRef(NPC_KAGORO)]()
                 {
+                    Creature* NPC_KAGORO = NPC_KAGORORef.GetCreature();
+                    if (!NPC_KAGORO)
+                        return;
+
                     NPC_KAGORO->MonsterSay(66511);
                     NPC_KAGORO->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 65000);
@@ -4524,8 +4924,12 @@ bool GossipSelect_npc_falgran_hastil(Player* pPlayer, Creature* pCreature, uint3
                     pCreature->MonsterSay(66512);
                     pCreature->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 72000);
-            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORO]()
+            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORORef = WorldObjectRef(NPC_KAGORO)]()
                 {
+                    Creature* NPC_KAGORO = NPC_KAGORORef.GetCreature();
+                    if (!NPC_KAGORO)
+                        return;
+
                     NPC_KAGORO->MonsterSay(66513);
                     NPC_KAGORO->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 80000);
@@ -4534,8 +4938,12 @@ bool GossipSelect_npc_falgran_hastil(Player* pPlayer, Creature* pCreature, uint3
                     pCreature->MonsterSay(66514);
                     pCreature->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 88000);
-            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORO]()
+            pCreature->m_Events.AddLambdaEventAtOffset([NPC_KAGORORef = WorldObjectRef(NPC_KAGORO)]()
                 {
+                    Creature* NPC_KAGORO = NPC_KAGORORef.GetCreature();
+                    if (!NPC_KAGORO)
+                        return;
+
                     NPC_KAGORO->MonsterSay(66515);
                     NPC_KAGORO->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 98000);
@@ -4728,39 +5136,44 @@ bool GOSelect_go_gong_of_corthan(Player* pPlayer, GameObject* pGo, uint32 sender
             Creature* echo_of_forgotten_warlord = pGo->SummonCreature(61068, -6379.24F, -3021.03F, 403.46F, 4.36F, TEMPSUMMON_TIMED_DESPAWN, 22 * IN_MILLISECONDS);
             Creature* echo_of_forgotten_chieftain = pGo->SummonCreature(61067, -6383.77F, -3020.89F, 403.37F, 5.03F, TEMPSUMMON_TIMED_DESPAWN, 22 * IN_MILLISECONDS);
 
-            pGo->m_Events.AddLambdaEventAtOffset([echo_of_forgotten_warlord, echo_of_forgotten_chieftain]()
+            pGo->m_Events.AddLambdaEventAtOffset([echo_of_forgotten_warlordRef = WorldObjectRef(echo_of_forgotten_warlord), echo_of_forgotten_chieftainRef = WorldObjectRef(echo_of_forgotten_chieftain)]()
                 {
+                    Creature* echo_of_forgotten_warlord = echo_of_forgotten_warlordRef.GetCreature();
+                    Creature* echo_of_forgotten_chieftain = echo_of_forgotten_chieftainRef.GetCreature();
                     if (echo_of_forgotten_warlord && echo_of_forgotten_chieftain)
                     {
                         echo_of_forgotten_warlord->HandleEmote(EMOTE_STATE_KNEEL);
                         echo_of_forgotten_chieftain->HandleEmote(EMOTE_STATE_KNEEL);
                     }
                 }, 1000);
-            pGo->m_Events.AddLambdaEventAtOffset([echo_of_corthan]()
+            pGo->m_Events.AddLambdaEventAtOffset([echo_of_corthanRef = WorldObjectRef(echo_of_corthan)]()
                 {
+                    Creature* echo_of_corthan = echo_of_corthanRef.GetCreature();
                     if (echo_of_corthan)
                     {
                         echo_of_corthan->MonsterSay(66526);
                         echo_of_corthan->HandleEmote(EMOTE_ONESHOT_TALK);
                     }
                 }, 4000);
-            pGo->m_Events.AddLambdaEventAtOffset([echo_of_forgotten_warlord, echo_of_forgotten_chieftain]()
+            pGo->m_Events.AddLambdaEventAtOffset([echo_of_forgotten_warlordRef = WorldObjectRef(echo_of_forgotten_warlord)]()
                 {
+                    Creature* echo_of_forgotten_warlord = echo_of_forgotten_warlordRef.GetCreature();
                     if (echo_of_forgotten_warlord)
                     {
                         echo_of_forgotten_warlord->MonsterSay(66527);
                         echo_of_forgotten_warlord->HandleEmote(EMOTE_ONESHOT_TALK);
                     }
                 }, 11000);
-            pGo->m_Events.AddLambdaEventAtOffset([echo_of_forgotten_warlord, echo_of_forgotten_chieftain]()
+            pGo->m_Events.AddLambdaEventAtOffset([echo_of_forgotten_chieftainRef = WorldObjectRef(echo_of_forgotten_chieftain)]()
                 {
+                    Creature* echo_of_forgotten_chieftain = echo_of_forgotten_chieftainRef.GetCreature();
                     if (echo_of_forgotten_chieftain)
                     {
                         echo_of_forgotten_chieftain->MonsterSay(66528);
                         echo_of_forgotten_chieftain->HandleEmote(EMOTE_ONESHOT_TALK);
                     }
                 }, 12000);
-            DoAfterTime(pPlayer, 22 * IN_MILLISECONDS, [player = pPlayer, gob = pGo]() {
+            DoAfterTime(pPlayer, 22 * IN_MILLISECONDS, [player = pPlayer]() {
                 if (CreatureInfo const* cInfo = sObjectMgr.GetCreatureTemplate(60009))
                     player->KilledMonster(cInfo, ObjectGuid());
                 });
@@ -4845,8 +5258,12 @@ bool QuestAccept_npc_kagoro(Player* pPlayer, Creature* pQuestGiver, Quest const*
                     pQuestGiver->MonsterSay(66529);
                     pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 1000);
-            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRAN]()
+            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRANRef = WorldObjectRef(NPC_FALGRAN)]()
                 {
+                    Creature* NPC_FALGRAN = NPC_FALGRANRef.GetCreature();
+                    if (!NPC_FALGRAN)
+                        return;
+
                     NPC_FALGRAN->MonsterSay(66530);
                     NPC_FALGRAN->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 10000);
@@ -4864,8 +5281,12 @@ bool QuestAccept_npc_kagoro(Player* pPlayer, Creature* pQuestGiver, Quest const*
                     pQuestGiver->MonsterSay(66533);
                     pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 26000);
-            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRAN]()
+            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRANRef = WorldObjectRef(NPC_FALGRAN)]()
                 {
+                    Creature* NPC_FALGRAN = NPC_FALGRANRef.GetCreature();
+                    if (!NPC_FALGRAN)
+                        return;
+
                     NPC_FALGRAN->MonsterSay(66534);
                     NPC_FALGRAN->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 36000);
@@ -4874,8 +5295,12 @@ bool QuestAccept_npc_kagoro(Player* pPlayer, Creature* pQuestGiver, Quest const*
                     pQuestGiver->MonsterSay(66535);
                     pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 44000);
-            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRAN]()
+            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRANRef = WorldObjectRef(NPC_FALGRAN)]()
                 {
+                    Creature* NPC_FALGRAN = NPC_FALGRANRef.GetCreature();
+                    if (!NPC_FALGRAN)
+                        return;
+
                     NPC_FALGRAN->MonsterSay(66536);
                     NPC_FALGRAN->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 52000);
@@ -4884,8 +5309,12 @@ bool QuestAccept_npc_kagoro(Player* pPlayer, Creature* pQuestGiver, Quest const*
                     pQuestGiver->MonsterSay(66537);
                     pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 60000);
-            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRAN]()
+            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRANRef = WorldObjectRef(NPC_FALGRAN)]()
                 {
+                    Creature* NPC_FALGRAN = NPC_FALGRANRef.GetCreature();
+                    if (!NPC_FALGRAN)
+                        return;
+
                     NPC_FALGRAN->MonsterSay(66538);
                     NPC_FALGRAN->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 65000);
@@ -4894,8 +5323,12 @@ bool QuestAccept_npc_kagoro(Player* pPlayer, Creature* pQuestGiver, Quest const*
                     pQuestGiver->MonsterSay(66539);
                     pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 70000);
-            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRAN]()
+            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRANRef = WorldObjectRef(NPC_FALGRAN)]()
                 {
+                    Creature* NPC_FALGRAN = NPC_FALGRANRef.GetCreature();
+                    if (!NPC_FALGRAN)
+                        return;
+
                     NPC_FALGRAN->MonsterSay(66540);
                     NPC_FALGRAN->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 73000);
@@ -4903,8 +5336,12 @@ bool QuestAccept_npc_kagoro(Player* pPlayer, Creature* pQuestGiver, Quest const*
                 {
                     pQuestGiver->PMonsterEmote(66491);
                 }, 77000);
-            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRAN]()
+            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRANRef = WorldObjectRef(NPC_FALGRAN)]()
                 {
+                    Creature* NPC_FALGRAN = NPC_FALGRANRef.GetCreature();
+                    if (!NPC_FALGRAN)
+                        return;
+
                     NPC_FALGRAN->MonsterSay(66541);
                     NPC_FALGRAN->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 80000);
@@ -4913,8 +5350,12 @@ bool QuestAccept_npc_kagoro(Player* pPlayer, Creature* pQuestGiver, Quest const*
                     pQuestGiver->MonsterSay(66542);
                     pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 92000);
-            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRAN]()
+            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRANRef = WorldObjectRef(NPC_FALGRAN)]()
                 {
+                    Creature* NPC_FALGRAN = NPC_FALGRANRef.GetCreature();
+                    if (!NPC_FALGRAN)
+                        return;
+
                     NPC_FALGRAN->MonsterSay(66543);
                     NPC_FALGRAN->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 102000);
@@ -4923,8 +5364,12 @@ bool QuestAccept_npc_kagoro(Player* pPlayer, Creature* pQuestGiver, Quest const*
                     pQuestGiver->MonsterSay(66544);
                     pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 114000);
-            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRAN]()
+            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRANRef = WorldObjectRef(NPC_FALGRAN)]()
                 {
+                    Creature* NPC_FALGRAN = NPC_FALGRANRef.GetCreature();
+                    if (!NPC_FALGRAN)
+                        return;
+
                     NPC_FALGRAN->MonsterSay(66545);
                     NPC_FALGRAN->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 128000);
@@ -4933,8 +5378,12 @@ bool QuestAccept_npc_kagoro(Player* pPlayer, Creature* pQuestGiver, Quest const*
                     pQuestGiver->MonsterSay(66546);
                     pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 136000);
-            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRAN]()
+            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRANRef = WorldObjectRef(NPC_FALGRAN)]()
                 {
+                    Creature* NPC_FALGRAN = NPC_FALGRANRef.GetCreature();
+                    if (!NPC_FALGRAN)
+                        return;
+
                     NPC_FALGRAN->MonsterSay(66547);
                     NPC_FALGRAN->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 144000);
@@ -4943,8 +5392,12 @@ bool QuestAccept_npc_kagoro(Player* pPlayer, Creature* pQuestGiver, Quest const*
                     pQuestGiver->MonsterSay(66548);
                     pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 152000);
-            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRAN]()
+            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRANRef = WorldObjectRef(NPC_FALGRAN)]()
                 {
+                    Creature* NPC_FALGRAN = NPC_FALGRANRef.GetCreature();
+                    if (!NPC_FALGRAN)
+                        return;
+
                     NPC_FALGRAN->MonsterSay(66549);
                     NPC_FALGRAN->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 162000);
@@ -4970,8 +5423,12 @@ bool QuestAccept_npc_kagoro(Player* pPlayer, Creature* pQuestGiver, Quest const*
             Creature* controller = pQuestGiver->SummonCreature(10, pQuestGiver->GetPositionX(), pQuestGiver->GetPositionY(), pQuestGiver->GetPositionZ(), pQuestGiver->GetOrientation(), TEMPSUMMON_TIMED_OR_CORPSE_DESPAWN, 130 * IN_MILLISECONDS);
             Creature* NPC_FALGRAN = pQuestGiver->FindNearestCreature(5088, 30.0F);
 
-            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRAN]()
+            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRANRef = WorldObjectRef(NPC_FALGRAN)]()
                 {
+                    Creature* NPC_FALGRAN = NPC_FALGRANRef.GetCreature();
+                    if (!NPC_FALGRAN)
+                        return;
+
                     NPC_FALGRAN->MonsterSay(66550);
                     NPC_FALGRAN->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 1000);
@@ -4980,8 +5437,12 @@ bool QuestAccept_npc_kagoro(Player* pPlayer, Creature* pQuestGiver, Quest const*
                     pQuestGiver->MonsterSay(66551);
                     pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 14000);
-            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRAN]()
+            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRANRef = WorldObjectRef(NPC_FALGRAN)]()
                 {
+                    Creature* NPC_FALGRAN = NPC_FALGRANRef.GetCreature();
+                    if (!NPC_FALGRAN)
+                        return;
+
                     NPC_FALGRAN->MonsterSay(66552);
                     NPC_FALGRAN->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 24000);
@@ -4990,8 +5451,12 @@ bool QuestAccept_npc_kagoro(Player* pPlayer, Creature* pQuestGiver, Quest const*
                     pQuestGiver->MonsterSay(66553);
                     pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 34000);
-            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRAN]()
+            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRANRef = WorldObjectRef(NPC_FALGRAN)]()
                 {
+                    Creature* NPC_FALGRAN = NPC_FALGRANRef.GetCreature();
+                    if (!NPC_FALGRAN)
+                        return;
+
                     NPC_FALGRAN->MonsterSay(66554);
                     NPC_FALGRAN->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 42000);
@@ -5000,8 +5465,12 @@ bool QuestAccept_npc_kagoro(Player* pPlayer, Creature* pQuestGiver, Quest const*
                     pQuestGiver->MonsterSay(66555);
                     pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 57000);
-            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRAN]()
+            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRANRef = WorldObjectRef(NPC_FALGRAN)]()
                 {
+                    Creature* NPC_FALGRAN = NPC_FALGRANRef.GetCreature();
+                    if (!NPC_FALGRAN)
+                        return;
+
                     NPC_FALGRAN->MonsterSay(66556);
                     NPC_FALGRAN->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 62000);
@@ -5010,8 +5479,12 @@ bool QuestAccept_npc_kagoro(Player* pPlayer, Creature* pQuestGiver, Quest const*
                     pQuestGiver->MonsterSay(66557);
                     pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 72000);
-            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRAN]()
+            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRANRef = WorldObjectRef(NPC_FALGRAN)]()
                 {
+                    Creature* NPC_FALGRAN = NPC_FALGRANRef.GetCreature();
+                    if (!NPC_FALGRAN)
+                        return;
+
                     NPC_FALGRAN->MonsterSay(66558);
                     NPC_FALGRAN->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 82000);
@@ -5020,8 +5493,12 @@ bool QuestAccept_npc_kagoro(Player* pPlayer, Creature* pQuestGiver, Quest const*
                     pQuestGiver->MonsterSay(66559);
                     pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 92000);
-            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRAN]()
+            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRANRef = WorldObjectRef(NPC_FALGRAN)]()
                 {
+                    Creature* NPC_FALGRAN = NPC_FALGRANRef.GetCreature();
+                    if (!NPC_FALGRAN)
+                        return;
+
                     NPC_FALGRAN->MonsterSay(66560);
                     NPC_FALGRAN->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 100000);
@@ -5030,8 +5507,12 @@ bool QuestAccept_npc_kagoro(Player* pPlayer, Creature* pQuestGiver, Quest const*
                     pQuestGiver->MonsterSay(66561);
                     pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 113000);
-            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRAN]()
+            pQuestGiver->m_Events.AddLambdaEventAtOffset([NPC_FALGRANRef = WorldObjectRef(NPC_FALGRAN)]()
                 {
+                    Creature* NPC_FALGRAN = NPC_FALGRANRef.GetCreature();
+                    if (!NPC_FALGRAN)
+                        return;
+
                     NPC_FALGRAN->MonsterSay(66562);
                     NPC_FALGRAN->HandleEmote(EMOTE_ONESHOT_TALK);
                 }, 116000);
@@ -6723,10 +7204,12 @@ bool QuestAccept_npc_buthok_cloudhorn(Player* pPlayer, Creature* pQuestGiver, Qu
                 pQuestGiver->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE);
             }, 9500);
 
-        DoAfterTime(pPlayer, 10 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 10 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
             if (CreatureInfo const* dummy_bunny = sObjectMgr.GetCreatureTemplate(60048))
                 player->KilledMonster(dummy_bunny, ObjectGuid());
-            npc->InterruptNonMeleeSpells(true);
+            if (npc)
+                npc->InterruptNonMeleeSpells(true);
             return true;
             });
     }
@@ -6922,7 +7405,11 @@ bool QuestRewarded_npc_arch_druid_dreamwind(Player* pPlayer, Creature* pQuestGiv
 
     if (pQuest->GetQuestId() == 41020) // Lord Xanvarak
     {
-        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npc = pQuestGiver]() {
+        DoAfterTime(pPlayer, 1 * IN_MILLISECONDS, [player = pPlayer, npcRef = WorldObjectRef(pQuestGiver)]() {
+            Creature* npc = npcRef.GetCreature();
+            if (!npc)
+                return;
+
             npc->MonsterSay(66617);
             npc->HandleEmote(EMOTE_ONESHOT_TALK);
             });
@@ -7979,8 +8466,12 @@ bool GOSelect_go_beacon_of_power(Player* pPlayer, GameObject* pGo, uint32 sender
         {
             pGo->SummonCreature(10, pGo->GetPositionX(), pGo->GetPositionY(), pGo->GetPositionZ(), pPlayer->GetOrientation(), TEMPSUMMON_TIMED_COMBAT_OR_DEAD_DESPAWN, 9 * IN_MILLISECONDS); // invisible multi spawn controller
 
-            pGo->m_Events.AddLambdaEventAtOffset([pGo, pPlayer]()
+            pGo->m_Events.AddLambdaEventAtOffset([pGo, pPlayerRef = WorldObjectRef(pPlayer)]()
                 {
+                    Player* pPlayer = pPlayerRef.GetPlayer();
+                    if (!pPlayer)
+                        return;
+
                     pPlayer->GetSession()->SendNotification("The Beacon of Power begins to react with the Orb of Vorgendor. A foul energy can be felt.");
                 }, 3000);
 

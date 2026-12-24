@@ -2,6 +2,7 @@
 // Tortoise spell_special.cpp, ported to the MCM core spell and aura script API.
 // Each script carries the Tortoise file and line it was taken from.
 #include "mod_spells_special.h"
+#include "WorldObjectRef.h"
 #include "MoveSpline.h"
 #include <algorithm>
 #include <set>
@@ -527,9 +528,10 @@ struct spell_turtle_av_tied_up_aura : public AuraScript
 
             if (cook->IsFriendlyTo(target))
             {
-                cook->m_Events.AddLambdaEventAtOffset([cook, target]
+                cook->m_Events.AddLambdaEventAtOffset([cook, targetRef = WorldObjectRef(target)]
                 {
-                    cook->SetFacingToObject(target);
+                    if (Unit* target = targetRef.GetUnit())
+                        cook->SetFacingToObject(target);
                     cook->MonsterSay("Why have you brought me one of our own? Imbecile!");
                 }, 1000);
 
@@ -551,10 +553,15 @@ struct spell_turtle_av_tied_up_aura : public AuraScript
 
                 caster->AreaExploredOrEventHappens(aura->GetId() == 46433 ? 40005 : 40006);
 
-                cook->m_Events.AddLambdaEventAtOffset([cook, target, text]
+                cook->m_Events.AddLambdaEventAtOffset([cook, targetRef = WorldObjectRef(target), text]
                 {
-                    cook->SetFacingToObject(target);
+                    Unit* target = targetRef.GetUnit();     // may be gone by now
+                    if (target)
+                        cook->SetFacingToObject(target);
                     cook->MonsterSay(text);
+                    if (!target)
+                        return;
+
                     target->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_NPC);
                     cook->CastSpell(target, 13608, true);
                 }, 1000);
