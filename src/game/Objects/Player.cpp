@@ -18743,9 +18743,10 @@ void Player::ContinueTaxiFlight()
     uint32 mountDisplayId = sObjectMgr.GetTaxiMountDisplayId(sourceNode, GetTeam(), true);
     uint32 path = m_taxi.GetCurrentTaxiPath();
 
-    if (path >= sTaxiPathNodesByPath.size())
+    // the table has holes: a path id below its size may have no nodes
+    if (path >= sTaxiPathNodesByPath.size() || sTaxiPathNodesByPath[path].empty())
     {
-        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "ContinueTaxiFlight: %s attempts to continue out of bounds taxi path %u", GetName(), path);
+        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "ContinueTaxiFlight: %s attempts to continue out of bounds or empty taxi path %u", GetName(), path);
         m_taxi.ClearTaxiDestinations();
         return;
     }
