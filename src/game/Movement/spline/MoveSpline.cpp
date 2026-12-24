@@ -20,6 +20,8 @@
 #include <sstream>
 #include "Log.h"
 #include "Unit.h"
+#include "Timer.h"
+#include <atomic>
 
 namespace Movement
 {
@@ -244,7 +246,16 @@ MoveSpline::UpdateResult MoveSpline::_updateState(int32& ms_time_diff)
     UpdateResult result = Result_None;
 
     int32 minimal_diff = std::min(ms_time_diff, segment_time_elapsed());
-    MANGOS_ASSERT(minimal_diff >= 0);
+    if (minimal_diff < 0)
+    {
+        // the segment already ended: count nothing for it and let it finish
+        static std::atomic<uint32> lastReport(0);           // shared by the map threads
+        uint32 const now = WorldTimer::getMSTime();
+        uint32 last = lastReport.load();
+        if ((!last || WorldTimer::getMSTimeDiff(last, now) >= 60000) && lastReport.compare_exchange_strong(last, now))
+            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "MoveSpline::_updateState: negative step %d (point %d, time %d, diff %d), treated as 0.", minimal_diff, point_Idx, time_passed, ms_time_diff);
+        minimal_diff = 0;
+    }
     time_passed += minimal_diff;
     ms_time_diff -= minimal_diff;
 
