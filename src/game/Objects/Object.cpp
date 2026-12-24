@@ -3763,7 +3763,8 @@ ReputationRank WorldObject::GetReactionTo(WorldObject const* target) const
     }
 
     // a possessed unit counts as player controlled, either side
-    bool const isPossessed = HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_POSSESSED) || target->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_POSSESSED);
+    bool const isPossessed = (IsUnit() && HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_POSSESSED)) ||
+                             (target->IsUnit() && target->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_POSSESSED));
     if (IsUnit() && (HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PLAYER_CONTROLLED) || isPossessed))
     {
         if (target->IsUnit() && (target->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_PLAYER_CONTROLLED) || isPossessed))
