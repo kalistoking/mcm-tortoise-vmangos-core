@@ -1448,10 +1448,10 @@ function Invoke-CoreMigrationSync {
     if (-not (Test-Path -LiteralPath $migrationsDir -PathType Container)) {
         return
     }
-    # world -> <prefix>, characters -> <prefix>_characters (DbNames order: world, characters, logon, logs).
+    # world -> <prefix>, characters -> <prefix>_characters, logon -> <prefix>_logon (DbNames order: world, characters, logon, logs).
     # Files are <14-digit id>_<suffix>.sql; each is applied in id order when its id is not in that database's migrations
     # table, and must record its id there. A characters database without a migrations table is an error, not a skip.
-    foreach ($target in @(@{ Suffix = "world"; Db = $Context.DbNames[0] }, @{ Suffix = "characters"; Db = $Context.DbNames[1] })) {
+    foreach ($target in @(@{ Suffix = "world"; Db = $Context.DbNames[0] }, @{ Suffix = "characters"; Db = $Context.DbNames[1] }, @{ Suffix = "logon"; Db = $Context.DbNames[2] })) {
         $db = $target.Db
         $files = @(Get-ChildItem -LiteralPath $migrationsDir -Filter ("*_" + $target.Suffix + ".sql") -File | Sort-Object Name)
         if ($files.Count -eq 0) { continue }

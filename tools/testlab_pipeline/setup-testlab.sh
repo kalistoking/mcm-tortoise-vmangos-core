@@ -2148,9 +2148,9 @@ sync_core_migrations() {
     if [[ ! -d "$dir" ]]; then
         return 0
     fi
-    # world -> $DB_WORLD, characters -> $DB_CHARACTERS: same id order, same recorded-id check.
+    # world -> $DB_WORLD, characters -> $DB_CHARACTERS, logon -> $DB_LOGON: same id order, same recorded-id check.
     local pair suffix db applied_ids f base ts
-    for pair in "world:$DB_WORLD" "characters:$DB_CHARACTERS"; do
+    for pair in "world:$DB_WORLD" "characters:$DB_CHARACTERS" "logon:$DB_LOGON"; do
         suffix="${pair%%:*}"
         db="${pair#*:}"
         if ! applied_ids="$(mysql_run "$db" -N -B -e "SELECT id FROM \`migrations\`" 2>/dev/null)"; then

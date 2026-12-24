@@ -33,7 +33,7 @@ def core_health(class_health, multiplier):
     return max(1, int(math.floor(p + 0.5))) if p >= 0 else 1
 
 
-def compare(templates, class_health, reference, exceptions=EXCEPTIONS):
+def compare(templates, class_health, reference, exceptions=EXCEPTIONS, absolute=None):
     """templates [(entry, unit_class, level_max, multiplier)]; class_health {(class, level): health}; reference {entry: health}.
     -> (compared, wrong [(entry, core, wanted)], excepted [(entry, core, wanted)])"""
     compared, wrong, excepted = 0, [], []
@@ -43,7 +43,8 @@ def compare(templates, class_health, reference, exceptions=EXCEPTIONS):
         if want <= 0 or not ch:
             continue
         compared += 1
-        cur = core_health(ch, mult)
+        # a creature_template_stats row is the core's health as it stands: no class value, no multiplier
+        cur = absolute[entry] if absolute and entry in absolute else core_health(ch, mult)
         if cur != want:
             (excepted if entry in exceptions else wrong).append((entry, cur, want))
     return compared, wrong, excepted
@@ -85,6 +86,11 @@ def main(argv=None):
         cls = {(int(x), int(y)): int(h) for x, y, h in query(a, "SELECT class, level, health FROM creature_classlevelstats", a.db)}
         tpl = [(int(e), int(u), int(l), float(m)) for e, u, l, m in
                query(a, "SELECT entry, unit_class, level_max, CAST(health_multiplier AS DOUBLE) FROM creature_template", a.db)]
+        absolute = {}
+        if query(a, "SHOW TABLES LIKE 'creature_template_stats'", a.db):
+            absolute = {int(e): int(h) for e, h in
+                        query(a, "SELECT entry, IF(level_min = level_max, LEAST(health_min, health_max), "
+                              "GREATEST(health_min, health_max)) FROM creature_template_stats", a.db)}
         if a.ref_db:
             ref = {int(e): int(h) for e, h in query(a, "SELECT entry, health_max FROM creature_template", a.ref_db)}
             src = a.ref_db
@@ -93,7 +99,7 @@ def main(argv=None):
     except (RuntimeError, OSError, ValueError) as ex:
         print("health_exact: cannot read: %s" % ex)
         return 2
-    compared, wrong, excepted = compare(tpl, cls, ref, EXCEPTIONS | set(a.exc))
+    compared, wrong, excepted = compare(tpl, cls, ref, EXCEPTIONS | set(a.exc), absolute)
     if not a.json_only:
         for e, cur, want in wrong[:40]:
             print("  entry %d: core health %d, reference %d (%+d)" % (e, cur, want, cur - want))
