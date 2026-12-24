@@ -81,7 +81,7 @@ set (SCRIPTS_SRCS
     eastern_kingdoms/burning_steppes/molten_core/instance_molten_core.cpp
     eastern_kingdoms/burning_steppes/molten_core/molten_core.cpp
     eastern_kingdoms/dun_morogh/dun_morogh.cpp
-    eastern_kingdoms/dun_morogh/gnomeregan/instance_gnomeregan.cpp
+    eastern_kingdoms/dun_morogh/gnomeregan/spell_gnomeregan.cpp
     eastern_kingdoms/duskwood/duskwood.cpp
     eastern_kingdoms/eastern_plaguelands/eastern_plaguelands.cpp
     eastern_kingdoms/eastern_plaguelands/naxxramas/boss_anubrekhan.cpp

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Gnomeregan's scripts, registered from the module: the Matrix Punchographs, the instance, Emi Shortfuse, Kernobee,
-// Thermaplugg and the face buttons. Module scripts register after the core's, so for the names both define
-// (instance_gnomeregan, boss_thermaplugg, go_gnomeface_button) the module's Tortoise script is the one that runs.
+// Thermaplugg and the face buttons. The core registers none of these names, so with the module off they find no
+// script and the world database's rows run in their place.
 #include "scriptPCH.h"
 #include "Config/Config.h"
 

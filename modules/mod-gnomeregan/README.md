@@ -1,8 +1,8 @@
 # mod-gnomeregan
 
 Gnomeregan behaves as in Tortoise: this module's C++ over Tortoise's rows. Only the Crowd Pummeler (6229) follows
-upstream vmangos. The core also carries the upstream rework's `instance_gnomeregan.cpp`; the module registers after
-the core and replaces the scripts of the same name.
+upstream vmangos. The core registers none of the map's script names, so with the module off no C++ runs on the map
+and the database rows stand in (the core keeps only the Collecting Fallout spell script).
 
 Gnomeregan's C++ lives here and nowhere else:
 its files are gone from the core, with their lines in `src/scripts/CMakeLists.txt` and
