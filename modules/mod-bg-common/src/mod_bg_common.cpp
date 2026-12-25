@@ -3,6 +3,7 @@
 #include "scriptPCH.h"
 #include "Player.h"
 #include "ScriptObjects.h"
+#include "Mcm/McmHooks.h"
 #include <map>
 #include <mutex>
 #include "Config/Config.h"
@@ -11,6 +12,27 @@ void AddSC_battleground();
 
 namespace
 {
+    // No flag or banner while any school immunity is up, not only a total one.
+    class ModBgCommonImmunityFlag : public WorldScript
+    {
+    public:
+        ModBgCommonImmunityFlag() : WorldScript("mod_bg_common_immunity_flag") {}
+
+        bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+        {
+            if (!args || id != MCM_HOOK_BG_OBJECT_REFUSED || args->size < sizeof(McmHookBgObject))
+                return false;
+
+            auto* hook = static_cast<McmHookBgObject*>(const_cast<McmHookArgs*>(args));
+            Player* player = static_cast<Player*>(hook->player);
+            if (!player->HasAuraType(SPELL_AURA_SCHOOL_IMMUNITY))
+                return false;
+
+            hook->refuse = 1;
+            return true;
+        }
+    };
+
     // Whoever leaves a battleground gets full health and mana, loses the mount and gets back the Soul Shards spent there.
     class ModBgCommonLeaving : public PlayerScript
     {
@@ -68,4 +90,6 @@ void Addmod_bg_commonScripts()
     }
     AddSC_battleground();
     new ModBgCommonLeaving();
+    McmWantHook(MCM_HOOK_BG_OBJECT_REFUSED);
+    new ModBgCommonImmunityFlag();
 }
