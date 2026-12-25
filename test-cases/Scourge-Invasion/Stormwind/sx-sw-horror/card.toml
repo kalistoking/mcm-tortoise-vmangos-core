@@ -143,6 +143,10 @@ card_text = "Setup: god mode, the hop to the spot, the events not active, then O
 control = true
 timeout = 160
 actions = [
+  { lua = "if UnitIsDeadOrGhost('player') then TargetUnit('player') SendChatMessage('.revive', 'SAY') return 'lead revived' end return 'lead alive'" },   # FALLBACK, setup: a lead left dead by an earlier run is revived
+  { wait = 2 },
+  { lua = "ClearCursor() local n = 0 for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do if GetContainerItemLink(b, s) then PickupContainerItem(b, s) DeleteCursorItem() n = n + 1 end end end return 'lead bags emptied=' .. n .. ' end'" },   # FALLBACK, setup: what earlier runs left in the lead's bags is destroyed, so every reward and loot of this run fits
+  { wait = 1 },
   { mark = "s0" },
   { say = ".gm on" },
   { wait = 1 },
@@ -265,6 +269,7 @@ actions = [
   { mark = "f6x" },
 ]
 checks = [
+  { expect = "event started 129", log = "chat", after = "sm", within = 3, min = 1, premise = true, quote = "Premise: the card's own start made this horror (the event was off before it); otherwise a horror of an earlier invasion stands anywhere and F6 cannot be judged" },
   { expect = "sx f6h ok=no ", log = "lua", after = "f6", before = "f6x", min = 1, quote = "Expected: A5, F6: the horror has run off its point when the escorts are read (more than 7 yd from the pallid point 9.5 s after its create; its run is the module's walk, so on a rows world it waits on SX-WALK)" },
   { expect = "sx f6e ok=no ", any = ["sx f6e ok=yes ", "sx f6e none"], log = "lua", after = "f6", before = "f6x", min = 1, premise = true, quote = "Premise: the escorts' read was made (the nearest Flameshocker's place by `.gps`, or none in the client); otherwise F6 cannot be judged" },
   { forbid = "sx f6e ok=yes ", log = "lua", after = "f6", before = "f6x", quote = "Must not: F6: the four escorts follow the horror on its run (no walk of their own while it lives, `sie:383-403`): 9.5 s after the create the Flameshocker nearest to One (he stands 10 yd from the pallid point where the five were made) is not within 3 yd of that point; the city's own Flameshockers come from points 29 yd and more away. The wire cannot say it: the escorts and the city's Flameshockers are one entry 16383, and its moves do not say where a unit was made. The Stormwind mmtiles rebuilt with the city's floors give the follow its path (i1-20261123-034515: the horror 51.9 yd off, the nearest escort 58.3 yd off its point); the Undercity escorts follow (i1-20261122-145309 14:56:24.796)" },

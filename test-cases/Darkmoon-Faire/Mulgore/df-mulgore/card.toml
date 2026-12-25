@@ -62,6 +62,10 @@ card_text = "Setup: god mode, the hop to a far spot, the scheduler frozen, the o
 control = true
 timeout = 240
 actions = [
+  { lua = "if UnitIsDeadOrGhost('player') then TargetUnit('player') SendChatMessage('.revive', 'SAY') return 'lead revived' end return 'lead alive'" },   # FALLBACK, setup: a lead left dead by an earlier run is revived
+  { wait = 2 },
+  { lua = "ClearCursor() local n = 0 for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do if GetContainerItemLink(b, s) then PickupContainerItem(b, s) DeleteCursorItem() n = n + 1 end end end return 'lead bags emptied=' .. n .. ' end'" },   # FALLBACK, setup: what earlier runs left in the lead's bags is destroyed, so every reward and loot of this run fits
+  { wait = 1 },
   { mark = "s0" },
   { say = ".gm on" },
   { wait = 1 },

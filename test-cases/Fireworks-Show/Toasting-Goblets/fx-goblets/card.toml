@@ -50,12 +50,12 @@
 # NOT AS THE SHEET HAS IT: (1) the gossip of TG14 is read as `GetGossipText()` while the gossip frame is open (the
 # call keeps the last window's text after it closed); (2) TG9's window counts from the goblet's `go-`, not the click
 # (the Opening cast and the loot lie between them, about 6-10 s, TG8).
-# DROPPED OR REDUCED (2026-11-24: the card proves what the module decides, the start at minute 10, the
-# take and the respawn, the stop at minute 21, and nothing else; the schedule's minutes and hours are parameters): TG4
-# (no goblets in a day hour under a parent) is dropped: the hour gate is the same comparison as the minute gate, whose
-# edges the card proves; TG3 (none in the show's minutes 0-9) is reduced to its edge, the passes of 18:09 before the
-# start; TG2's "stays through minute 20" is the one pass the jump to 18:20 wakes; TG13 and TG14 negative before the
-# start are dropped (the negative after the stop stays); TG5 (no parent, no goblets) and its `.event 39` read are
+# DROPPED OR REDUCED (2026-11-24: the card proves what the module decides, the start at minute 10, the take and the
+# respawn, the stop at minute 21, and nothing else; the schedule's minutes and hours are parameters): TG4 (no goblets
+# in a day hour under a parent) is dropped: the hour gate is the same comparison as the minute gate, whose edges the
+# card proves; TG3 (none in the show's minutes 0-9) is reduced to its edge, the passes of 18:09 before the start;
+# TG2's "stays through minute 20" is the one pass the jump to 18:20 wakes; TG13 and TG14 negative before the start are
+# dropped (the negative after the stop stays); TG5 (no parent, no goblets) and its `.event 39` read are
 # fx-goblets-off's, not repeated here; the start and stop windows are 75 s (the passes run every minute at hh:mm:01 on
 # both modes), not 135 s.
 
@@ -103,6 +103,10 @@ card_text = "Setup: god mode, the hop to the Stormwind goblet stand, the decisio
 control = true
 timeout = 300
 actions = [
+  { lua = "if UnitIsDeadOrGhost('player') then TargetUnit('player') SendChatMessage('.revive', 'SAY') return 'lead revived' end return 'lead alive'" },   # FALLBACK, setup: a lead left dead by an earlier run is revived
+  { wait = 2 },
+  { lua = "ClearCursor() local n = 0 for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do if GetContainerItemLink(b, s) then PickupContainerItem(b, s) DeleteCursorItem() n = n + 1 end end end return 'lead bags emptied=' .. n .. ' end'" },   # FALLBACK, setup: what earlier runs left in the lead's bags is destroyed, so every reward and loot of this run fits
+  { wait = 1 },
   { mark = "s0" },
   { mark = "ai" },   # the lab proof is the mark alone: the card has no creature to fight, so no `.npc aiinfo` and no knob line (`lab = false`)
   { say = ".gm on" },
@@ -125,6 +129,8 @@ actions = [
   { lua = "return tgoffread('sv')" },   # the offset the decision clock shows
   { wait = 1 },
   { mark = "sve" },
+  { say = ".event start 38" },   # FALLBACK, setup: the parent event of the goblets, started by hand (an error when a lab window already runs it)
+  { wait = 2 },
   { mark = "v34" },
   { say = ".event 34" },   # FALLBACK, a GM read: the event as the server holds it
   { wait = 1.5 },
@@ -357,6 +363,8 @@ card_text = "The decision clock's offset is cleared (the world decides by its re
 timeout = 120
 actions = [
   { mark = "s4" },
+  { say = ".event stop 38" },   # FALLBACK, restore: the parent event the Setup started is stopped
+  { wait = 1 },
   { mark = "c0" },
   { lua = "return tgoffdrop()" },   # the stamp of the last `Decision clock:` line is dropped, so only the lines after the clear answer
   { say = ".debug clock clear" },   # FALLBACK, a GM act: the decision clock's offset cleared

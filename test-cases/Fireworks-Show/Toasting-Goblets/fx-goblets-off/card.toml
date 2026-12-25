@@ -44,12 +44,12 @@
 # active, `.event 39` read and TG21 judged, the real clock's gate); Window (a sync, the decision clock set to 18:09, a
 # sync, the gate; TG5: no `go+ 180754` from the shift through the passes of 18:09 and 18:10, up to 18:11:00); Event 39
 # (not active at 18:11, judged); Clock restored (`.debug clock clear`, the offset reads 0). NOT AS THE SHEET HAS IT:
-# TG5 is sampled at its edge, not over any hour's minutes 10:30-12:30 after a wait of up to 61 min (the owner,
-# 2026-11-24: the schedule's minutes are parameters; the card proves the edges): the decision clock is set to 18:09 of
-# a night hour (fx-goblets' own hour, where a parent would start the goblets at 18:10) and the passes of minutes 9
-# (the last before the goblets' minutes) and 10 (the opening, the one pass where a parent would start them) are
-# watched; minutes 11-20 add no claim of their own (2026-11-24: no watch of passes without a distinct
-# claim) and are not watched, nor any other hour.
+# TG5 is sampled at its edge, not over any hour's minutes 10:30-12:30 after a wait of up to 61 min (2026-11-24: the
+# schedule's minutes are parameters; the card proves the edges): the decision clock is set to 18:09 of a night hour
+# (fx-goblets' own hour, where a parent would start the goblets at 18:10) and the passes of minutes 9 (the last before
+# the goblets' minutes) and 10 (the opening, the one pass where a parent would start them) are watched; minutes 11-20
+# add no claim of their own (2026-11-24: no watch of passes without a distinct claim) and are not watched, nor any
+# other hour.
 
 timeout = 540
 trash = "n/a"
@@ -95,6 +95,10 @@ card_text = "Setup: god mode, the hop to the Stormwind goblet stand, the decisio
 control = true
 timeout = 300
 actions = [
+  { lua = "if UnitIsDeadOrGhost('player') then TargetUnit('player') SendChatMessage('.revive', 'SAY') return 'lead revived' end return 'lead alive'" },   # FALLBACK, setup: a lead left dead by an earlier run is revived
+  { wait = 2 },
+  { lua = "ClearCursor() local n = 0 for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do if GetContainerItemLink(b, s) then PickupContainerItem(b, s) DeleteCursorItem() n = n + 1 end end end return 'lead bags emptied=' .. n .. ' end'" },   # FALLBACK, setup: what earlier runs left in the lead's bags is destroyed, so every reward and loot of this run fits
+  { wait = 1 },
   { mark = "s0" },
   { mark = "ai" },   # the lab proof is the mark alone: the card has no creature to fight, so no `.npc aiinfo` and no knob line (`lab = false`)
   { say = ".gm on" },

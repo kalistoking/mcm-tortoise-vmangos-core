@@ -220,8 +220,13 @@ def duration_of(seconds):
     return "s" if seconds < 120 else "m" if seconds < 600 else "l" if seconds < 1800 else "x"
 
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "_common"))
+import lead_reset  # noqa: E402
+
+
 def finish(setup, steps):
     """Setup step first; every later step starts with a mark sN and ends its checks with the console clause."""
+    setup.actions = lead_reset.actions(lua, w) + setup.actions
     out = [setup]
     for i, st in enumerate(steps, 1):
         mk = "s%d" % i
@@ -648,7 +653,7 @@ class Card:
         self.timeout = timeout_of(est)
 
 
-def setup_step(spot, evs, extra_events=(), why="", pre=(), movegens=False):
+def setup_step(spot, evs, extra_events=(), why="", pre=(), movegens=False, early=()):
     """Setup: a GM for the hop only, god mode, the helpers, the premises (the events not active), the Argent Dawn standing, then a player again with 2 s of settling."""
     acts = [mark("s0"), say(".gm on"), w(1), say(".gm visible on", "FALLBACK, setup: One is visible (the lab account logs in GM-invisible, and `.gm off` keeps that): a unit sees, pulls and touches One as any player"), w(0.5), lua(lua_sx(SW_WP if spot[0] == "sw" else UC_WP, movegens), "the card's Lua helpers: the record of the dies-lines, the `.gps` parse, the swing and pull clocks, the quest dialog counters"),
             lua("return trtwatch()", "the record is armed"), SELF, w(0.5),
@@ -660,6 +665,7 @@ def setup_step(spot, evs, extra_events=(), why="", pre=(), movegens=False):
         chk += info_checks("v%d" % ev, ev)
     for ev in extra_events:
         acts += [say(".event start %d" % ev, "FALLBACK, a GM act: the quest enders' event %d is started by hand (the ender is the module's reward path)" % ev), w(1.5)]
+    acts += list(early)
     acts += [lua("trtAd0 = trtad() return 'sx ad0=' .. trtAd0 .. ' end'", "recorded: the Argent Dawn standing before the card (-1 = the faction is not listed yet)"), w(0.5)]
     acts += list(pre)
     acts += GM_OFF
@@ -708,7 +714,8 @@ def gm_stop(ev, back=None):
 def flameshocker_card():
     spot = ("sw", -8467.9, 820.3, 81.611, "10 yd east of the flameshocker point 1243130 at (-8458.27, 817.698, 81.61); the other points are 29 yd or more away")
     back = FLOOR.go(0, spot[1], spot[2], spot[3], spot[4])
-    setup = setup_step(spot, [129], movegens=True)
+    setup = setup_step(spot, [129], movegens=True, early=[
+        say(".modify rep 529 0", "FALLBACK, setup: the Argent Dawn standing back to 0: a kill adds to it only up to Honored, which earlier runs pass"), w(1)])
     # ---- Fight: the event starts and its point's Flameshocker is pulled before its first run (5 s after the create, the C++ move
     # timer), in one step: the runner holds a step after its last action to cover its windows, so a separate Start step ended 3.3 s
     # later and the pull came after the walker had left (i1-20261121-172725: `sx p none`). The attackers never take a player up by
@@ -1034,7 +1041,9 @@ def horror_card(city):
                 quote="A5: the horror's (16394 or 16382) first run within 6.85 s of its pick (the base AI's first pick is a fixed 5 s after the create, plus a tick and 0.5 s of slack; the pick lags the create by up to 0.5 s; "
                       "the few yards at a walk at the create are the default movement, not the module's run: i1-20261121-173943 17:42:27.104)"),
               F("move 16394 run to", "wire", any_=["move 16382 run to"], after="cr", within=4.0, quote="A5: no run of the horror before 4.0 s from its pick (5 s less the pick's 0.5 s and the slack)")]
-        ec = [E("sx f6h ok=no ", "lua", after="f6", before="f6x", mn=1,
+        ec = [E("event started %d" % ev, "chat", after="sm", within=3, mn=1, premise=True,
+                quote="the card's own start made this horror (the event was off before it); otherwise a horror of an earlier invasion stands anywhere and F6 cannot be judged"),
+              E("sx f6h ok=no ", "lua", after="f6", before="f6x", mn=1,
                 quote="A5, F6: the horror has run off its point when the escorts are read (more than 7 yd from the pallid point 9.5 s after its create; its run is the module's walk, so on a rows world it waits on SX-WALK)"),
               E("sx f6e ok=no ", "lua", after="f6", before="f6x", mn=1, premise=True, any_=["sx f6e ok=yes ", "sx f6e none"],
                 quote="the escorts' read was made (the nearest Flameshocker's place by `.gps`, or none in the client); otherwise F6 cannot be judged"),

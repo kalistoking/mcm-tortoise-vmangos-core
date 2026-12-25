@@ -222,8 +222,13 @@ def duration_of(seconds):
     return "s" if seconds < 120 else "m" if seconds < 600 else "l" if seconds < 1800 else "x"
 
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "_common"))
+import lead_reset  # noqa: E402
+
+
 def finish(setup, steps):
     """Setup step first; every later step starts with a mark sN and ends its checks with the console clause."""
+    setup.actions = lead_reset.actions(lua, w) + setup.actions
     out = [setup]
     for i, st in enumerate(steps, 1):
         mk = "s%d" % i
@@ -563,7 +568,7 @@ def elwynn_card():
     steps.append(Step("Barker", "Barker: Melnan in Ironforge gives the quest The Darkmoon Faire (7905)", a, chk, timeout=90))
 
     m = M()
-    a = hopc(56342, "Yebb Neblegear 14829") + [SELF, w(0.5), lua("return trtbase(19182)", "the ticket count before"),
+    a = hopc(56342, "Yebb Neblegear 14829") + [SELF, w(0.5), say(".modify rep 909 0", "FALLBACK, setup: Yebb's quest 7899 is not offered above 500 of faction 909, which earlier runs pass"), w(1), lua("return trtbase(19182)", "the ticket count before"),
                                               say(".additem 5134 5", "FALLBACK, a GM act: the five items of 7899 Small Furry Paws are given"), w(1.5),
                                               pick("Yebb Neblegear", every=0.5, mx=16), clickc(56342, "Yebb's gossip"), w(1.5)] + \
         quest_take("Small Furry Paws", "y") + quest_turn("Small Furry Paws", "y") + [lua("return trtgain(19182)", "the ticket count after")]

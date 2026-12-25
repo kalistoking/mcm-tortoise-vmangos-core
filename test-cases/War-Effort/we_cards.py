@@ -220,8 +220,13 @@ def duration_of(seconds):
     return "s" if seconds < 120 else "m" if seconds < 600 else "l" if seconds < 1800 else "x"
 
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "_common"))
+import lead_reset  # noqa: E402
+
+
 def finish(setup, steps):
     """Setup step first; every later step starts with a mark sN and ends its checks with the console clause."""
+    setup.actions = lead_reset.actions(lua, w) + setup.actions
     out = [setup]
     for i, st in enumerate(steps, 1):
         mk = "s%d" % i
@@ -521,6 +526,7 @@ def setup_core(spot, pre_wait=8):
     a = [mark("s0"), say(".gm on", "FALLBACK, setup: a GM for the hop"), w(1),
          say(".gm visible on", "FALLBACK, setup: the lead is visible (the lab account logs in GM-invisible, and `.gm off` keeps that): a unit sees, pulls and touches the lead as any player"), w(0.5)]
     a += lua_chunks() + [SELF, w(0.5)]
+    a += [say(".wareffort setstage 0", "FALLBACK, setup: a stage left behind by an earlier card goes back to COLLECTION"), w(3)]
     a += stage_read("v0")
     a += [lua("trtS0 = trtWeS trtG0 = trtWeG return 'we rec stage=' .. tostring(trtS0) .. ' gong=' .. tostring(trtG0) .. ' end'",
               "recorded: the stage and the gong ring time before the card (the Restore puts them back)"), w(1)]
@@ -777,6 +783,11 @@ def collector_org():
         a += [say(".quest remove %d" % qid, "FALLBACK, setup: the quest is out of the log and not rewarded, so the card starts from the beginning of the chain"), w(1)]
     a += [say(".additem 3576 40", "FALLBACK, setup: forty Tin Bars for the two turn-ins"), w(1.5)]
     a += [say(spot_t, "FALLBACK, setup: the hop to the spot, 8 yd in front of Grunt Maug (the floor is the server's, we_floor.tsv)"), w(8)]
+    a += [until("if UnitName('target') ~= 'Grunt Maug' then TargetByName('Grunt Maug', true) return false end return true", every=1, mx=8), w(0.5),
+          lua("if UnitName('target') == 'Grunt Maug' and UnitHealth('target') > 0 then SendChatMessage('.die', 'SAY') end return 'we p die'",
+              "FALLBACK, setup: Grunt Maug dies and is respawned, so an earlier card leaves no flag or gossip on him"), w(2),
+          until("if UnitName('target') ~= 'Grunt Maug' then TargetByName('Grunt Maug', true) return false end return true", every=0.5, mx=16),
+          say(".respawn", "FALLBACK, setup: the selected Grunt Maug comes back"), w(3)]
     a += GM_OFF
     a += pickl(MAUG) + [w(0.5)] + aiinfo_read("Grunt Maug") + [SELF, w(0.5)]
     chk = setup_checks() + [E("we rec cnt=2 end", "lua", after="v0", mn=1, premise=True, quote="G1: the stock counters 3576 and 4304 (Horde) were read; the Restore puts them back")]

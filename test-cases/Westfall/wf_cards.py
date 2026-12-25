@@ -222,8 +222,13 @@ def timeout_of(seconds):
 def duration_of(seconds):
     return "s" if seconds < 120 else "m" if seconds < 600 else "l" if seconds < 1800 else "x"
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "_common"))
+import lead_reset  # noqa: E402
+
+
 def finish(setup, steps):
     """Setup step first; every later step starts with a mark sN and ends its checks with the console clause."""
+    setup.actions = lead_reset.actions(lua, w) + setup.actions
     out = [setup]
     for i, st in enumerate(steps, 1):
         mk = "s%d" % i
@@ -1549,11 +1554,12 @@ def card_leprithus():
          lua("return trtlp()", "Leprithus as One finds him after the FALLBACK (the fight's premise)"), w(1), mark("h2"),
          lua("TargetUnit('player') return 'self'", "the GM command names One: `.modify hp` takes the server's selection"), w(0.5),
          say(".modify hp 500000", "FALLBACK, setup: One's health 500000 (it sets the maximum too): the poison must land and the kill is One's"), w(1),
-         mark("gf"), say(".god off", "FALLBACK, setup: god mode off after the hop and the heal (the poison must land)"), w(1), mark("gfe")]
+         mark("gf"), say(".god off", "FALLBACK, setup: god mode off after the hop and the heal (the poison must land)"), w(1), mark("gfe"),
+         say(hop_cmd(LP_AT, "his spot again"), "FALLBACK: the lead arrives once more, a player this time: a hostile does not start on a lead who stopped being a GM where he stands"), w(3)]
     chk = [E("Mode GOD : [OFF]", "chat", after="gf", before="gfe", mn=1, premise=True, quote="the lead's god mode is off (the poison must land)"),
-           spawns(LEPRITHUS, [LEP_G], "h0", "h1", "LP3: by night Leprithus' spawn 28458 (`geC150`) is at his spot at the arrival: a line of its guid from the hop to 13 s after the arrival "
-                                                  "(alive, or the corpse of an earlier kill: either way 150 has spawned him)"),
-           spawns(GHOUL, LP_GHOUL_G, "h0", "h1", "LP3: and the two Ghouls of his spot, spawns 1246384 and 1246385 (`geC150`): a line of each guid in the same window"),
+           spawns(LEPRITHUS, [LEP_G], "h0", "h2", "LP3: by night Leprithus' spawn 28458 (`geC150`) is at his spot at the arrival: a line of its guid from the hop to the end of the respawn FALLBACK "
+                                                  "(alive, the corpse of an earlier kill, or brought back by the FALLBACK after a looted corpse is gone: each way 150 has spawned him)"),
+           spawns(GHOUL, LP_GHOUL_G, "h0", "h2", "LP3: and the two Ghouls of his spot, spawns 1246384 and 1246385 (`geC150`): a line of each guid in the same window"),
            E("seen %d hp 0/" % LEPRITHUS, "wire", after="h0", before="h1", mn=0, mx=1000, quote="LP8 (recorded): his corpse at the arrival (a kill earlier this night), the case the `.respawn` FALLBACK is for"),
            E("wf lp=alive", "lua", after="h1", before="h2", mn=1, premise=True, quote="Leprithus is alive after the FALLBACK (the fight's premise); otherwise Hold, Kill and Loot cannot be judged")]
     s_hop = Step("Hop", "One hops to Leprithus' spot by night: Leprithus and two Ghouls are there (LP3)", a, chk, timeout=300)

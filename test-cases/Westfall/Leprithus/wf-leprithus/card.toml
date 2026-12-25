@@ -100,6 +100,10 @@ card_text = "Setup: god mode on (off after the hop and the heal), the decision c
 control = true
 timeout = 300
 actions = [
+  { lua = "if UnitIsDeadOrGhost('player') then TargetUnit('player') SendChatMessage('.revive', 'SAY') return 'lead revived' end return 'lead alive'" },   # FALLBACK, setup: a lead left dead by an earlier run is revived
+  { wait = 2 },
+  { lua = "ClearCursor() local n = 0 for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do if GetContainerItemLink(b, s) then PickupContainerItem(b, s) DeleteCursorItem() n = n + 1 end end end return 'lead bags emptied=' .. n .. ' end'" },   # FALLBACK, setup: what earlier runs left in the lead's bags is destroyed, so every reward and loot of this run fits
+  { wait = 1 },
   { mark = "s0" },
   { mark = "ai" },   # the lab proof is the mark alone: the card has no knob boss, so no `.npc aiinfo` (`lab = false`)
   { say = ".gm on" },
@@ -192,11 +196,13 @@ actions = [
   { say = ".god off" },   # FALLBACK, setup: god mode off after the hop and the heal (the poison must land)
   { wait = 1 },
   { mark = "gfe" },
+  { say = ".go xyz -10090.7 1558.1 41.01 0" },   # FALLBACK: the lead arrives once more, a player this time: a hostile does not start on a lead who stopped being a GM where he stands
+  { wait = 3 },
 ]
 checks = [
   { expect = "Mode GOD : [OFF]", log = "chat", after = "gf", before = "gfe", min = 1, premise = true, quote = "Premise: the lead's god mode is off (the poison must land)" },
-  { expect = "[0xf13000023c006f2a]", log = "wire", after = "h0", before = "h1", min = 1, per_caster = true, quote = "Expected: LP3: by night Leprithus' spawn 28458 (`geC150`) is at his spot at the arrival: a line of its guid from the hop to 13 s after the arrival (alive, or the corpse of an earlier kill: either way 150 has spawned him)" },
-  { expect = "[0xf13000034e1304b0]", any = ["[0xf13000034e1304b1]"], log = "wire", after = "h0", before = "h1", min = 2, per_caster = true, quote = "Expected: LP3: and the two Ghouls of his spot, spawns 1246384 and 1246385 (`geC150`): a line of each guid in the same window" },
+  { expect = "[0xf13000023c006f2a]", log = "wire", after = "h0", before = "h2", min = 1, per_caster = true, quote = "Expected: LP3: by night Leprithus' spawn 28458 (`geC150`) is at his spot at the arrival: a line of its guid from the hop to the end of the respawn FALLBACK (alive, the corpse of an earlier kill, or brought back by the FALLBACK after a looted corpse is gone: each way 150 has spawned him)" },
+  { expect = "[0xf13000034e1304b0]", any = ["[0xf13000034e1304b1]"], log = "wire", after = "h0", before = "h2", min = 2, per_caster = true, quote = "Expected: LP3: and the two Ghouls of his spot, spawns 1246384 and 1246385 (`geC150`): a line of each guid in the same window" },
   { expect = "seen 572 hp 0/", log = "wire", after = "h0", before = "h1", min = 0, max = 1000, quote = "Expected: LP8 (recorded): his corpse at the arrival (a kill earlier this night), the case the `.respawn` FALLBACK is for" },
   { expect = "wf lp=alive", log = "lua", after = "h1", before = "h2", min = 1, premise = true, quote = "Premise: Leprithus is alive after the FALLBACK (the fight's premise); otherwise Hold, Kill and Loot cannot be judged" },
   { forbid_err = true, log = "console", after = "s1", quote = "Must not: a console error while the card plays" },

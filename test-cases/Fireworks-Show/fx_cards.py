@@ -222,8 +222,13 @@ def duration_of(seconds):
     return "s" if seconds < 120 else "m" if seconds < 600 else "l" if seconds < 1800 else "x"
 
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "_common"))
+import lead_reset  # noqa: E402
+
+
 def finish(setup, steps):
     """Setup step first; every later step starts with a mark sN and ends its checks with the console clause."""
+    setup.actions = lead_reset.actions(lua, w) + setup.actions
     out = [setup]
     for i, st in enumerate(steps, 1):
         mk = "s%d" % i
@@ -1078,6 +1083,8 @@ def tg_setup(k, lo, hi, window, evs, text, parent=True, shift_to=None, dc=False)
         sa, sc = tg_sync("sv2", "the sync after the shift", dc=True)
         a += sa
         chk += sc
+    if parent:
+        a += [say(".event start 38", "FALLBACK, setup: the parent event of the goblets, started by hand (an error when a lab window already runs it)"), w(2)]
     for ev, st, why in evs:
         a += info_read("v%d" % ev, ev)
         chk.append(E("Event %d: " % ev, "chat", after="v%d" % ev, before="v%de" % ev, mn=1, premise=True, quote="G2: `.event %d` answers (the premise: the event is known)" % ev))
@@ -1199,6 +1206,7 @@ def card_goblets():
     s_stop = Step("Stop", "The decision clock jumps to 18:20; the goblets stay through that pass and leave at 18:21; then a kiss at the Reveler draws nothing (TG2, TG13, TG14, TG22 recorded)", a + kb, chk + kc2, timeout=300)
     # the offset goes: clear, read back
     s_clear = tg_clear_step()
+    s_clear.actions = [say(".event stop 38", "FALLBACK, restore: the parent event the Setup started is stopped"), w(1)] + s_clear.actions
     c = Card("fx-goblets", "Toasting-Goblets", "One",
              "Toasting Goblets: under the overlay of event 38 the goblets start at minute 10 of a night hour, are taken for a Toasting Goblet and come back, and stop at minute 21; the Reveler's kiss follows them (TG1-TG3, TG8-TG10, TG13, TG14, TG21, TG22)",
              [setup, s_gob, s_take, s_stop, s_clear], 540,

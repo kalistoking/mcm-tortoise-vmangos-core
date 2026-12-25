@@ -78,16 +78,16 @@
 # guid on a create); (3) the Tour is four steps, one per city, so a late city is cannot-judge alone; the Show and Stop
 # steps are cut so the cheer's anchor and window are in one step (the SHEET's cut put the anchor in the Show); (4) F5
 # (the rotation) has no clause (DECISIONS 5, with the rows package); (5) NOT AS THE SHEET HAS IT, the minutes are
-# sampled (2026-11-24: the schedule's minutes are parameters; the card proves the edges): T1 is read at
-# 20:10-20:11, the first minute after the show's minutes (the SHEET's any minute 10-59; the old card's any client
-# minute 12-55); the Tour runs at 21:01-21:04 and the Show at 21:07; the minutes 20:11-20:59 and the rest of the
-# Tour's minutes to 21:06 are jumped, where the old card only waited for the clock and judged nothing. The Stop
-# watches the 21:08 and 21:10 passes in real time; (6) the passes come every minute now (not every 2 minutes as the
-# SHEET's D16 and G10 say), and the old odd / even phase guess is gone; (7) REDUCED (2026-11-24: no step
-# waits for a clock minute or watches a pass without a claim of its own): the waits for 21:01:05 and 21:07:05 are a
-# jump early in the minute; the restart after the 21:08 pass and its stop by the 21:09 pass are dropped (G3 a second
-# time, and T4 after a restart, claim nothing the 21:08 pass and the Tour did not): the decision clock jumps to 21:09
-# after the 21:08 pass, and the one restart there stands through the stop cheer. About 8 min.
+# sampled (2026-11-24: the schedule's minutes are parameters; the card proves the edges): T1 is read at 20:10-20:11,
+# the first minute after the show's minutes (the SHEET's any minute 10-59; the old card's any client minute 12-55);
+# the Tour runs at 21:01-21:04 and the Show at 21:07; the minutes 20:11-20:59 and the rest of the Tour's minutes to
+# 21:06 are jumped, where the old card only waited for the clock and judged nothing. The Stop watches the 21:08 and
+# 21:10 passes in real time; (6) the passes come every minute now (not every 2 minutes as the SHEET's D16 and G10
+# say), and the old odd / even phase guess is gone; (7) REDUCED (2026-11-24: no step waits for a clock minute or
+# watches a pass without a claim of its own): the waits for 21:01:05 and 21:07:05 are a jump early in the minute; the
+# restart after the 21:08 pass and its stop by the 21:09 pass are dropped (G3 a second time, and T4 after a restart,
+# claim nothing the 21:08 pass and the Tour did not): the decision clock jumps to 21:09 after the 21:08 pass, and the
+# one restart there stands through the stop cheer. About 8 min.
 
 timeout = 930
 trash = "n/a"
@@ -134,6 +134,10 @@ card_text = "Setup: god mode, the hop to the Stormwind stand, the events 6, 34, 
 control = true
 timeout = 300
 actions = [
+  { lua = "if UnitIsDeadOrGhost('player') then TargetUnit('player') SendChatMessage('.revive', 'SAY') return 'lead revived' end return 'lead alive'" },   # FALLBACK, setup: a lead left dead by an earlier run is revived
+  { wait = 2 },
+  { lua = "ClearCursor() local n = 0 for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do if GetContainerItemLink(b, s) then PickupContainerItem(b, s) DeleteCursorItem() n = n + 1 end end end return 'lead bags emptied=' .. n .. ' end'" },   # FALLBACK, setup: what earlier runs left in the lead's bags is destroyed, so every reward and loot of this run fits
+  { wait = 1 },
   { mark = "s0" },
   { say = ".gm on" },
   { wait = 1 },

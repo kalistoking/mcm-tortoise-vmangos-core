@@ -75,6 +75,10 @@ card_text = "Setup: the stage read, the Horde counters recorded (3576 set to 100
 control = true
 timeout = 200
 actions = [
+  { lua = "if UnitIsDeadOrGhost('player') then TargetUnit('player') SendChatMessage('.revive', 'SAY') return 'lead revived' end return 'lead alive'" },   # FALLBACK, setup: a lead left dead by an earlier run is revived
+  { wait = 2 },
+  { lua = "ClearCursor() local n = 0 for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do if GetContainerItemLink(b, s) then PickupContainerItem(b, s) DeleteCursorItem() n = n + 1 end end end return 'lead bags emptied=' .. n .. ' end'" },   # FALLBACK, setup: what earlier runs left in the lead's bags is destroyed, so every reward and loot of this run fits
+  { wait = 1 },
   { mark = "s0" },
   { say = ".gm on" },   # FALLBACK, setup: a GM for the hop
   { wait = 1 },
@@ -85,6 +89,8 @@ actions = [
   { lua = "return trtwatch()" },   # the record is armed
   { lua = "TargetUnit('player') return 'self'" },   # the GM command names the lead: `.gps`, `.quest add`, `.quest remove`, `.quest status` take the server's selection
   { wait = 0.5 },
+  { say = ".wareffort setstage 0" },   # FALLBACK, setup: a stage left behind by an earlier card goes back to COLLECTION
+  { wait = 3 },
   { lua = "trtWeS = nil trtWeG = nil return 'we stage armed'" },
   { mark = "v0" },
   { say = ".wareffort info" },   # FALLBACK, a GM read: G1, the war effort's stage and the gong ring time
@@ -114,6 +120,13 @@ actions = [
   { wait = 1.5 },
   { say = ".go xyz 1658.26 -4110.67 34.15 1" },   # FALLBACK, setup: the hop to the spot, 8 yd in front of Grunt Maug (the floor is the server's, we_floor.tsv)
   { wait = 8 },
+  { until = "if UnitName('target') ~= 'Grunt Maug' then TargetByName('Grunt Maug', true) return false end return true", every = 1, max = 8 },
+  { wait = 0.5 },
+  { lua = "if UnitName('target') == 'Grunt Maug' and UnitHealth('target') > 0 then SendChatMessage('.die', 'SAY') end return 'we p die'" },   # FALLBACK, setup: Grunt Maug dies and is respawned, so an earlier card leaves no flag or gossip on him
+  { wait = 2 },
+  { until = "if UnitName('target') ~= 'Grunt Maug' then TargetByName('Grunt Maug', true) return false end return true", every = 0.5, max = 16 },
+  { say = ".respawn" },   # FALLBACK, setup: the selected Grunt Maug comes back
+  { wait = 3 },
   { say = ".gm off" },   # the lead is a player again: no GM
   { wait = 2 },
   { until = "if UnitName('target') ~= 'Grunt Maug' then TargetByName('Grunt Maug', true) return false end return true", every = 1, max = 8 },

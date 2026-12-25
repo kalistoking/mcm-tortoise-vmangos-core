@@ -76,6 +76,10 @@ card_text = "Setup: the stage read, the counters recorded and set (2840 to 100, 
 control = true
 timeout = 240
 actions = [
+  { lua = "if UnitIsDeadOrGhost('player') then TargetUnit('player') SendChatMessage('.revive', 'SAY') return 'lead revived' end return 'lead alive'" },   # FALLBACK, setup: a lead left dead by an earlier run is revived
+  { wait = 2 },
+  { lua = "ClearCursor() local n = 0 for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do if GetContainerItemLink(b, s) then PickupContainerItem(b, s) DeleteCursorItem() n = n + 1 end end end return 'lead bags emptied=' .. n .. ' end'" },   # FALLBACK, setup: what earlier runs left in the lead's bags is destroyed, so every reward and loot of this run fits
+  { wait = 1 },
   { mark = "s0" },
   { say = ".gm on" },   # FALLBACK, setup: a GM for the hop
   { wait = 1 },
@@ -86,6 +90,8 @@ actions = [
   { lua = "return trtwatch()" },   # the record is armed
   { lua = "TargetUnit('player') return 'self'" },   # the GM command names the lead: `.gps`, `.quest add`, `.quest remove`, `.quest status` take the server's selection
   { wait = 0.5 },
+  { say = ".wareffort setstage 0" },   # FALLBACK, setup: a stage left behind by an earlier card goes back to COLLECTION
+  { wait = 3 },
   { lua = "trtWeS = nil trtWeG = nil return 'we stage armed'" },
   { mark = "v0" },
   { say = ".wareffort info" },   # FALLBACK, a GM read: G1, the war effort's stage and the gong ring time
