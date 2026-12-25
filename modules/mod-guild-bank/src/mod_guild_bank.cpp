@@ -9,6 +9,7 @@
 #include "Chat.h"
 #include "Guild.h"
 #include "GuildMgr.h"
+#include "ObjectAccessor.h"
 #include "GuildBank.h"
 #include "../../mod-hardcore/src/mod_hardcore_api.h"
 
