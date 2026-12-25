@@ -504,6 +504,9 @@ enum ChatType
 
     CHAT_TYPE_MAX,
 
+    // A system message to every player in the world, in each one's locale (World::SendWorldBroadcastText).
+    // SCRIPT_COMMAND_TALK only: it is not below CHAT_TYPE_MAX, so the text tables do not take it.
+    CHAT_TYPE_WORLD_TEXT        = 8,
     CHAT_TYPE_ZONE_SAY          = 12,                       // a monster say to the whole zone; 8 to 11 are TALK numbers already in use
 };
 

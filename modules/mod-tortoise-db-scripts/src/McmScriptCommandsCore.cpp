@@ -386,7 +386,8 @@ bool Map::ScriptCommand_Talk(const TwScriptInfo& script, WorldObject* source, Wo
     }
 
     // say it map-wide as a creature entry, whether or not that creature is loaded
-    if (script.talk.simulateEntry)
+    // world text has no speaker: a simulated creature would say it on its own map only
+    if (script.talk.simulateEntry && script.talk.chatType != CHAT_TYPE_WORLD_TEXT)
     {
         // DoOrSimulateScriptTextForMap returns nothing: a text it would not find is looked up here, so ABORT_ON_FAILURE sees it
         if (textId >= 0 ? !sObjectMgr.GetBroadcastTextLocale(textId) : !sObjectMgr.GetMangosStringLocale(textId))

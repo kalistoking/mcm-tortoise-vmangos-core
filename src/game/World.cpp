@@ -297,6 +297,65 @@ void World::KickAccountSessions(uint32 accountId, std::string const& exceptPlaye
     }
 }
 
+/// SCRIPT_COMMAND_TALK chat type 8: one system message per line of the text, in each player's own locale
+void World::SendWorldBroadcastText(int32 textId, Unit const* pNameUnit)
+{
+    for (const auto& itr : m_sessions)
+    {
+        WorldSession* session = itr.second;
+        Player* player = session ? session->GetPlayer() : nullptr;
+        if (!player || !player->IsInWorld())
+            continue;
+
+        int32 const locIdx = session->GetSessionDbLocaleIndex();
+        char const* text = textId > 0 ? sObjectMgr.GetBroadcastText(uint32(textId), locIdx, player->GetGender()) : sObjectMgr.GetMangosString(textId, locIdx);
+        if (!text || !*text)
+            continue;
+
+        std::string all(text);
+        // the client does not resolve $n or $gA:B; in a system message: both are put in here
+        for (size_t at = all.find('$'); at != std::string::npos; at = all.find('$', at))
+        {
+            char const code = at + 1 < all.size() ? all[at + 1] : '\0';
+            if (pNameUnit && (code == 'n' || code == 'N'))
+            {
+                std::string const name = pNameUnit->GetNameForLocaleIdx(locIdx);
+                all.replace(at, 2, name);
+                at += name.size();
+                continue;
+            }
+            if (code == 'g' || code == 'G')
+            {
+                size_t const semicolon = all.find(';', at + 2);
+                size_t const colon = all.find(':', at + 2);
+                if (semicolon != std::string::npos && colon != std::string::npos && colon < semicolon)
+                {
+                    std::string const word = player->GetGender() == GENDER_FEMALE ? all.substr(colon + 1, semicolon - colon - 1) : all.substr(at + 2, colon - at - 2);
+                    all.replace(at, semicolon - at + 1, word);
+                    at += word.size();
+                    continue;
+                }
+            }
+            ++at;
+        }
+
+        size_t pos = 0;
+        while (pos < all.size())
+        {
+            size_t end = all.find('\n', pos);
+            if (end == std::string::npos)
+                end = all.size();
+            if (end > pos)
+            {
+                WorldPacket data;
+                ChatHandler::BuildChatPacket(data, CHAT_MSG_SYSTEM, all.substr(pos, end - pos).c_str());
+                player->SendDirectMessage(&data);
+            }
+            pos = end + 1;
+        }
+    }
+}
+
 /// Remove a given session by its accountId
 bool World::RemoveSession(uint32 accountId)
 {

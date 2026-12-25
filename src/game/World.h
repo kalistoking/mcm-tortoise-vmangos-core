@@ -50,6 +50,7 @@
 
 class ServerPacket;
 class Object;
+class Unit;
 class WorldSession;
 class Player;
 class SqlResultQueue;
@@ -812,6 +813,9 @@ class World
         void LoadConfigSettings(bool reload = false);
 
         void SendWorldText(int32 string_id, ...);
+        // a broadcast text (textId > 0) or a mangos string / script text (textId < 0), without format arguments, to every
+        // player in the world as a system message; pNameUnit fills $n, the reader's gender picks $gA:B;
+        void SendWorldBroadcastText(int32 textId, Unit const* pNameUnit = nullptr);
         void SendWorldTextToBGAndQueue(int32 string_id, uint32 queuedPlayerLevel, uint32 queueType, ...);
         void SendBroadcastTextToWorld(uint32 textId, ObjectGuid senderGuid = ObjectGuid());
 

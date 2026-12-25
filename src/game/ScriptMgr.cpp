@@ -730,7 +730,7 @@ void ScriptMgr::LoadScripts(ScriptMapMap& scripts, char const* tablename)
         {
             case SCRIPT_COMMAND_TALK:
             {
-                if (!IsChatType(tmp.talk.chatType) && !McmScriptCommandOverride(tmp.command))   // MCM: a module's own TALK reads the chat types it knows
+                if (!IsChatType(tmp.talk.chatType) && tmp.talk.chatType != CHAT_TYPE_WORLD_TEXT && !McmScriptCommandOverride(tmp.command))   // MCM: a module's own TALK reads the chat types it knows
                 {
                     sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `%s` has invalid CHAT_TYPE_ (datalong = %u) in SCRIPT_COMMAND_TALK for script id %u", tablename, tmp.talk.chatType, tmp.id);
                     continue;
@@ -3540,6 +3540,10 @@ void DoScriptText(int32 textId, WorldObject* pSource, Unit* pTarget, int32 chatT
             break;
         case CHAT_TYPE_ZONE_SAY:
             pSource->MonsterScriptToZone(textId, CHAT_MSG_MONSTER_SAY, languageId, pTarget);
+            break;
+        case CHAT_TYPE_WORLD_TEXT:
+            // the source only carries the step; $n in the text is the target
+            sWorld.SendWorldBroadcastText(textId, pTarget);
             break;
     }
 }
