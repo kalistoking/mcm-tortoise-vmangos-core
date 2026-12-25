@@ -3,6 +3,7 @@
 // player rows). In the Tortoise core they are members of ScriptMgr; upstream ScriptMgr has none of them.
 #pragma once
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 #include <map>
 #include <string>
@@ -26,6 +27,10 @@ class McmTwScripts
         // an area trigger's rows -- generic scripts started with the player stepping in
         // as source and target, where no C++ took the trigger.
         void StartAreaTriggerGenericScripts(Player* pPlayer, uint32 triggerId) const;
+
+        // `instance_outdoor_mount`: the maps where a mount may be cast outdoors (a C++ instance script keeps its own answer)
+        void LoadInstanceOutdoorMounts();
+        bool InstanceAllowsOutdoorMount(uint32 mapId) const { return m_instanceOutdoorMounts.count(mapId) != 0; }
 
         // a gameobject's rows (gameobject_use_generic_script, by entry) -- generic scripts run when it is used, respawns or
         // is summoned by a spell, the object the source. Not applied to an object a C++ script is bound to.
@@ -145,6 +150,7 @@ class McmTwScripts
             uint32 interval = 0;                            // ms between two ticks (map_player_script event 2); 0 for the other rows
         };
         std::unordered_multimap<uint32, AreaTriggerGenericScript> m_areaTriggerGenericScripts;
+        std::unordered_set<uint32> m_instanceOutdoorMounts;
         struct GameObjectUseGenericScript
         {
             uint32 scriptId;

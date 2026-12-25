@@ -19,6 +19,8 @@ class McmGenericInstanceData : public ScriptedInstance
         // A slot `instance_data_slot` counts as an encounter, at 1 (IN_PROGRESS): a raid is not
         // entered meanwhile (Map::CanEnter).
         bool IsEncounterInProgress() const override;
+        // outdoors on a map `instance_outdoor_mount` names
+        bool AllowsMountAt(Unit const* caster) const override;
 
         // the hooks a C++ instance script has, as rows (instance_hook_script, ScriptMgr::StartInstanceHookScripts).
         // A loaded C++ instance keeps its own; these are McmGenericInstanceData's only.

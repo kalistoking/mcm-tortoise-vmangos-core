@@ -27,6 +27,7 @@
 #include "InstanceData.h"
 #include "Database/DatabaseEnv.h"
 #include "Map.h"
+#include "GridMap.h"
 #include "McmTwGenericInstance.h"
 #include "ObjectMgr.h"
 #include "Player.h"
@@ -73,6 +74,15 @@ void McmGenericInstanceData::Load(char const* data)
                 m_slots[slot.first] = 0;
                 m_shadow[slot.first] = 0;
             }
+}
+
+bool McmGenericInstanceData::AllowsMountAt(Unit const* caster) const
+{
+    // the map's own terrain, and only for a caster on this map: a bot between two maps has no terrain of this one yet
+    if (!caster || !caster->IsInWorld() || caster->GetMap() != instance || !sMcmTw.InstanceAllowsOutdoorMount(instance->GetId()))
+        return false;
+    TerrainInfo const* terrain = instance->GetTerrain();
+    return terrain && terrain->IsOutdoors(caster->GetPositionX(), caster->GetPositionY(), caster->GetPositionZ());
 }
 
 bool McmGenericInstanceData::IsEncounterInProgress() const

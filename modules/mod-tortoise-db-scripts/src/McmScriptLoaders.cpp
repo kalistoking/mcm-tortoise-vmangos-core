@@ -113,6 +113,38 @@ void McmTwScripts::LoadAreaTriggerGenericScripts()
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u area trigger generic scripts", count);
 }
 
+void McmTwScripts::LoadInstanceOutdoorMounts()
+{
+    m_instanceOutdoorMounts.clear();
+
+    if (!ModuleTableExists("instance_outdoor_mount"))
+    {
+        sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded 0 instance outdoor mount maps (no `instance_outdoor_mount` table)");
+        return;
+    }
+    std::unique_ptr<QueryResult> result(WorldDatabase.Query("SELECT `map` FROM `instance_outdoor_mount`"));
+    if (!result)
+    {
+        sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded 0 instance outdoor mount maps");
+        return;
+    }
+
+    do
+    {
+        uint32 mapId = result->Fetch()[0].GetUInt32();
+        MapEntry const* map = sMapStorage.LookupEntry<MapEntry>(mapId);
+        if (!map || !map->IsDungeon())
+        {
+            sLog.Out(LOG_DBERROR, LOG_LVL_ERROR, "Table `instance_outdoor_mount` has map %u, which is no dungeon or raid, skipped.", mapId);
+            continue;
+        }
+        m_instanceOutdoorMounts.insert(mapId);
+    }
+    while (result->NextRow());
+
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u instance outdoor mount maps", uint32(m_instanceOutdoorMounts.size()));
+}
+
 void McmTwScripts::LoadGameObjectUseGenericScripts()
 {
     m_gameObjectUseGenericScripts.clear();
@@ -577,6 +609,10 @@ void McmTwScripts::LoadEventIdScripts()
 }
 
 void McmTwScripts::LoadMapPlayerScripts()
+{
+}
+
+void McmTwScripts::LoadInstanceOutdoorMounts()
 {
 }
 

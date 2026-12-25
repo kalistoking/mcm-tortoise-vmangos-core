@@ -118,6 +118,7 @@ namespace
         DropLegacyScripts();
         sMcmTw.LoadScriptPolygons();
         sMcmTw.LoadInstanceDataSlots();
+        sMcmTw.LoadInstanceOutdoorMounts();
         sMcmTw.LoadAreaTriggerGenericScripts();
         sMcmTw.LoadGameObjectUseGenericScripts();
         sMcmTw.LoadMapPlayerScripts();
