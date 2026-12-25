@@ -1064,7 +1064,8 @@ def tg_setup(k, lo, hi, window, evs, text, parent=True, shift_to=None, dc=False)
     dc = dc or bool(shift_to)
     a = [mark("s0"), mark("ai", "the lab proof is the mark alone: the card has no creature to fight, so no `.npc aiinfo` and no knob line (`lab = false`)"),
          say(".gm on"), w(1), lua(LUA_TG_DC if dc else LUA_TG, "the card's Lua helpers: the server clock and anchors, TG21's driver, the bag count, the gossip and the kiss"),
-         say(".god on", "FALLBACK, setup: god mode on in every card"), w(1), SELF, w(0.5),
+         say(".god on", "FALLBACK, setup: god mode on in every card"), w(1), SELF, w(0.5), say(".unaura 25947", "FALLBACK, setup: the Infatuation of an earlier run off the lead (a Reveler does not cast it on one who has it)"), w(0.5)] + ([say(".event start 38", "FALLBACK, setup: the parent event of the goblets, started by hand before the hop, so the Reveler is at the stand when it streams (an error when a lab window already runs it)"), w(2)] if parent else []) + [
+         say(".tele goldshire", "FALLBACK, setup: away from the stand first, so the hop streams it anew when the lead logged in there"), w(3),
          mark("g0"), say(FLOOR.go(*GOB_HOP), "FALLBACK, setup: the hop to the goblet stand (the floor is the server's, fx_floor.tsv)"), w(12)] + GM_OFF + [mark("g0e")]
     if parent:
         chk = [E("seen %d " % REVELER, "wire", after="g0", before="g0e", mn=1, premise=True,
@@ -1083,8 +1084,6 @@ def tg_setup(k, lo, hi, window, evs, text, parent=True, shift_to=None, dc=False)
         sa, sc = tg_sync("sv2", "the sync after the shift", dc=True)
         a += sa
         chk += sc
-    if parent:
-        a += [say(".event start 38", "FALLBACK, setup: the parent event of the goblets, started by hand (an error when a lab window already runs it)"), w(2)]
     for ev, st, why in evs:
         a += info_read("v%d" % ev, ev)
         chk.append(E("Event %d: " % ev, "chat", after="v%d" % ev, before="v%de" % ev, mn=1, premise=True, quote="G2: `.event %d` answers (the premise: the event is known)" % ev))
@@ -1206,7 +1205,7 @@ def card_goblets():
     s_stop = Step("Stop", "The decision clock jumps to 18:20; the goblets stay through that pass and leave at 18:21; then a kiss at the Reveler draws nothing (TG2, TG13, TG14, TG22 recorded)", a + kb, chk + kc2, timeout=300)
     # the offset goes: clear, read back
     s_clear = tg_clear_step()
-    s_clear.actions = [say(".event stop 38", "FALLBACK, restore: the parent event the Setup started is stopped"), w(1)] + s_clear.actions
+    # event 38 is not stopped here: the stop takes Revelers out with a script pending, which the server logs as an error
     c = Card("fx-goblets", "Toasting-Goblets", "One",
              "Toasting Goblets: under the overlay of event 38 the goblets start at minute 10 of a night hour, are taken for a Toasting Goblet and come back, and stop at minute 21; the Reveler's kiss follows them (TG1-TG3, TG8-TG10, TG13, TG14, TG21, TG22)",
              [setup, s_gob, s_take, s_stop, s_clear], 540,

@@ -527,6 +527,9 @@ def setup_core(spot, pre_wait=8):
          say(".gm visible on", "FALLBACK, setup: the lead is visible (the lab account logs in GM-invisible, and `.gm off` keeps that): a unit sees, pulls and touches the lead as any player"), w(0.5)]
     a += lua_chunks() + [SELF, w(0.5)]
     a += [say(".wareffort setstage 0", "FALLBACK, setup: a stage left behind by an earlier card goes back to COLLECTION"), w(3)]
+    for team in (0, 1):
+        for item in (2840, 8831, 4304, 6887, 14529):   # the saved counters 30024-30033, which an earlier card or run leaves behind
+            a += [say(".wareffortset %d 0 %d" % (item, team), "FALLBACK, setup: the shared stock counter %d of team %d starts empty" % (item, team)), w(0.5)]
     a += stage_read("v0")
     a += [lua("trtS0 = trtWeS trtG0 = trtWeG return 'we rec stage=' .. tostring(trtS0) .. ' gong=' .. tostring(trtG0) .. ' end'",
               "recorded: the stage and the gong ring time before the card (the Restore puts them back)"), w(1)]

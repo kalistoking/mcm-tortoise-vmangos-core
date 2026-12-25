@@ -174,6 +174,9 @@ card_text = "One hops to Leprithus' spot by night: Leprithus and two Ghouls are 
 timeout = 300
 actions = [
   { mark = "s1" },
+  { say = ".go xyz -10975 1612 46.15 0" },   # FALLBACK, setup: away first: a run that follows another one logs in at his spot, and nothing there would be streamed anew
+  { wait_streamed = true, within = 60 },   # the arrival: no teleport in flight, the loading cover down (a miss is cannot_judge)
+  { wait = 2 },
   { mark = "h0" },
   { say = ".go xyz -10090.7 1558.1 41.01 0" },   # FALLBACK, setup: the one hop to Leprithus' spot
   { wait_streamed = true, within = 60 },   # the arrival: no teleport in flight, the loading cover down (a miss is cannot_judge)
@@ -196,7 +199,11 @@ actions = [
   { say = ".god off" },   # FALLBACK, setup: god mode off after the hop and the heal (the poison must land)
   { wait = 1 },
   { mark = "gfe" },
-  { say = ".go xyz -10090.7 1558.1 41.01 0" },   # FALLBACK: the lead arrives once more, a player this time: a hostile does not start on a lead who stopped being a GM where he stands
+  { say = ".go xyz -10975 1612 46.15 0" },   # FALLBACK, setup: away again: the server looks for a new foe only after a move of some yards
+  { wait_streamed = true, within = 60 },   # the arrival: no teleport in flight, the loading cover down (a miss is cannot_judge)
+  { wait = 2 },
+  { say = ".go creature 28458" },   # FALLBACK: the lead arrives once more, a player this time, on Leprithus himself: a hostile does not start on a lead who stopped being a GM where he stands, and he sees a lead 41 levels above him only within 5 yd
+  { wait_streamed = true, within = 60 },   # the arrival: no teleport in flight, the loading cover down (a miss is cannot_judge)
   { wait = 3 },
 ]
 checks = [
@@ -233,13 +240,15 @@ actions = [
   { mark = "s3" },
   { lua = "trtL0 = trtcount(1314) + trtcount(1387) return 'wf bag0=' .. trtL0" },   # the bag count of Ghoul Fingers 1314 plus Ghoulfang 1387 before the kill
   { wait = 1 },
+  { say = ".god on" },   # FALLBACK: god mode for the kill (Wither Touch lowers Stamina, which takes the set health back to the lead's own)
+  { wait = 1 },
   { melee = true },   # One holds melee with him and swings (AttackTarget once he is within 9.9 yd)
-  { until = "return trtkill('Leprithus')", every = 1, max = 240, mark = "k1" },   # One attacks Leprithus and kills him: at most 4 min
-  { until = "return trtghouls()", every = 1, max = 180, mark = "g1" },   # the Ghouls after him: One fights each that comes, the nearest first, until none stands within 28 yd
+  { until = "if trtkill('Leprithus') then return true end if CheckInteractDistance('target', 3) then SendChatMessage('.damage 99999', 'SAY') end return false", every = 2, max = 60, mark = "k1" },   # FALLBACK, a GM act: One faces Leprithus and `.damage 99999` kills him in reach (the lead wears no weapon and has no weapon skill, so its swings do not end the fight); the kill is One's
+  { until = "if trtghouls() then return true end if CheckInteractDistance('target', 3) then SendChatMessage('.damage 99999', 'SAY') end return false", every = 2, max = 90, mark = "g1" },   # the Ghouls after him: One fights each that comes, the nearest first, until none stands within 28 yd
   { wait = 1 },
 ]
 checks = [
-  { expect = "hp- 572 0/", log = "wire", after = "s3", before = "k1", min = 1, premise = true, quote = "Premise: Leprithus died to One's swings (the wire's `hp- 572 0/`); otherwise there is no corpse to loot and LP7 cannot be judged" },
+  { expect = "hp- 572 0/", log = "wire", after = "s3", before = "k1", min = 1, premise = true, quote = "Premise: Leprithus died by One's hand (the wire's `hp- 572 0/`); otherwise there is no corpse to loot and LP7 cannot be judged" },
   { forbid_err = true, log = "console", after = "s3", quote = "Must not: a console error while the card plays" },
 ]
 

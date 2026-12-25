@@ -871,9 +871,11 @@ def jubjub_card():
     steps = []
     m = M()
     a = hopc(MORJA, "Morja 14871") + [pick("Morja", every=0.5, mx=16), clickc(MORJA, "Morja's gossip, if she has any", cont=True)] + \
-        read_gossip("b", "I'm so happy that Jubjub returned") + [lua("return trtclose()")]
+        read_gossip("b", "I'm so happy that Jubjub returned") + [lua("return trtclose()"),
+        # his despawn after a turn-in leaves a 300 s respawn: a run that follows another one waits for him
+        until("if UnitName('target') ~= 'Jubjub' then TargetByName('Jubjub', true) return false end return true", every=5, mx=70, c="Jubjub is at his spot again (300 s after a past run took him)")]
     chk = [E("df gxb text=no", "lua", after=m, within=10, mn=1, quote="J3: Morja's text 7401 is absent before the mug")]
-    steps.append(Step("Before", "Before: Morja does not say the 7401 text", a, chk, timeout=60))
+    steps.append(Step("Before", "Before: Morja does not say the 7401 text", a, chk, timeout=420))
 
     m = M()
     a = [SELF, w(0.5), say(".additem 11325 2", "FALLBACK, a GM act: two Dark Iron Ale Mugs (one for the cast, one for the quest)"), w(1.5), pick("Morja", every=0.5, mx=16),

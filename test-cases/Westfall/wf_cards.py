@@ -1546,7 +1546,8 @@ def card_leprithus():
     setup = Step("Setup", text0, acts, chk0, control=True, timeout=300)
 
     # Hop: LP3 at the arrival, the respawn FALLBACK (LP8, recorded), then One's health
-    a = [mark("h0"), say(hop_cmd(LP_AT, "his spot, 5 yd west of Leprithus; the Ghouls stand east of him"), "FALLBACK, setup: the one hop to Leprithus' spot"), ARRIVED, w(10),
+    a = [say(hop_cmd(GY, "the graveyard"), "FALLBACK, setup: away first: a run that follows another one logs in at his spot, and nothing there would be streamed anew"), ARRIVED, w(2),
+         mark("h0"), say(hop_cmd(LP_AT, "his spot, 5 yd west of Leprithus; the Ghouls stand east of him"), "FALLBACK, setup: the one hop to Leprithus' spot"), ARRIVED, w(10),
          say(".gm off", "One is a player from here on: a GM sees what a player does not"), w(2),
          say(".gm visible on", "One is visible: Leprithus and the Ghouls see him as any player"), w(1), mark("h1"),
          say(".respawn", "LP8, the FALLBACK, sent while nothing is selected: every dead creature in sight comes back (Leprithus has a 12 h respawn, so a kill earlier this night "
@@ -1555,7 +1556,9 @@ def card_leprithus():
          lua("TargetUnit('player') return 'self'", "the GM command names One: `.modify hp` takes the server's selection"), w(0.5),
          say(".modify hp 500000", "FALLBACK, setup: One's health 500000 (it sets the maximum too): the poison must land and the kill is One's"), w(1),
          mark("gf"), say(".god off", "FALLBACK, setup: god mode off after the hop and the heal (the poison must land)"), w(1), mark("gfe"),
-         say(hop_cmd(LP_AT, "his spot again"), "FALLBACK: the lead arrives once more, a player this time: a hostile does not start on a lead who stopped being a GM where he stands"), w(3)]
+         say(hop_cmd(GY, "the graveyard"), "FALLBACK, setup: away again: the server looks for a new foe only after a move of some yards"), ARRIVED, w(2),
+         say(".go creature 28458", "FALLBACK: the lead arrives once more, a player this time, on Leprithus himself: a hostile does not start on a lead who stopped being a GM where he stands, "
+                                  "and he sees a lead 41 levels above him only within 5 yd"), ARRIVED, w(3)]
     chk = [E("Mode GOD : [OFF]", "chat", after="gf", before="gfe", mn=1, premise=True, quote="the lead's god mode is off (the poison must land)"),
            spawns(LEPRITHUS, [LEP_G], "h0", "h2", "LP3: by night Leprithus' spawn 28458 (`geC150`) is at his spot at the arrival: a line of its guid from the hop to the end of the respawn FALLBACK "
                                                   "(alive, the corpse of an earlier kill, or brought back by the FALLBACK after a looted corpse is gone: each way 150 has spawned him)"),
@@ -1574,10 +1577,12 @@ def card_leprithus():
 
     # Kill: AttackTarget, the kill, the Ghouls
     a = [lua("trtL0 = trtcount(1314) + trtcount(1387) return 'wf bag0=' .. trtL0", "the bag count of Ghoul Fingers 1314 plus Ghoulfang 1387 before the kill"), w(1),
+         say(".god on", "FALLBACK: god mode for the kill (Wither Touch lowers Stamina, which takes the set health back to the lead's own)"), w(1),
          A({"melee": True}, "One holds melee with him and swings (AttackTarget once he is within 9.9 yd)"),
-         until("return trtkill('Leprithus')", every=1, mx=240, mk="k1", c="One attacks Leprithus and kills him: at most 4 min"),
-         until("return trtghouls()", every=1, mx=180, mk="g1", c="the Ghouls after him: One fights each that comes, the nearest first, until none stands within 28 yd"), w(1)]
-    chk = [E("hp- %d 0/" % LEPRITHUS, "wire", after="s3", before="k1", mn=1, premise=True, quote="Leprithus died to One's swings (the wire's `hp- 572 0/`); otherwise there is no corpse to loot and LP7 cannot be judged")]
+         until("if trtkill('Leprithus') then return true end if CheckInteractDistance('target', 3) then SendChatMessage('.damage 99999', 'SAY') end return false", every=2, mx=60, mk="k1",
+               c="FALLBACK, a GM act: One faces Leprithus and `.damage 99999` kills him in reach (the lead wears no weapon and has no weapon skill, so its swings do not end the fight); the kill is One's"),
+         until("if trtghouls() then return true end if CheckInteractDistance('target', 3) then SendChatMessage('.damage 99999', 'SAY') end return false", every=2, mx=90, mk="g1", c="the Ghouls after him: One fights each that comes, the nearest first, until none stands within 28 yd"), w(1)]
+    chk = [E("hp- %d 0/" % LEPRITHUS, "wire", after="s3", before="k1", mn=1, premise=True, quote="Leprithus died by One's hand (the wire's `hp- 572 0/`); otherwise there is no corpse to loot and LP7 cannot be judged")]
     s_kill = Step("Kill", "One kills Leprithus and the Ghouls (LP7's premise)", a, chk, timeout=500)
 
     # Loot: LP7

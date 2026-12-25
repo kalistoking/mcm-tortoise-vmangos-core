@@ -149,7 +149,7 @@ checks = [
 [[step]]
 name = "Before"
 card_text = "Before: Morja does not say the 7401 text"
-timeout = 60
+timeout = 420
 actions = [
   { mark = "s1" },
   { say = ".go creature 56324" },   # FALLBACK, a GM hop (one per spot): Morja 14871; `.go creature` follows a walking unit to where it stands
@@ -159,6 +159,7 @@ actions = [
   { wait = 1.5 },
   { lua = "return trtgx('b', 'I\\'m so happy that Jubjub returned')" },
   { lua = "return trtclose()" },
+  { until = "if UnitName('target') ~= 'Jubjub' then TargetByName('Jubjub', true) return false end return true", every = 5, max = 70 },   # Jubjub is at his spot again (300 s after a past run took him)
 ]
 checks = [
   { expect = "df gxb text=no", log = "lua", after = "s1", within = 10, min = 1, quote = "Expected: J3: Morja's text 7401 is absent before the mug" },

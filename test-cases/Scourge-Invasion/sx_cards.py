@@ -715,7 +715,8 @@ def flameshocker_card():
     spot = ("sw", -8467.9, 820.3, 81.611, "10 yd east of the flameshocker point 1243130 at (-8458.27, 817.698, 81.61); the other points are 29 yd or more away")
     back = FLOOR.go(0, spot[1], spot[2], spot[3], spot[4])
     setup = setup_step(spot, [129], movegens=True, early=[
-        say(".modify rep 529 0", "FALLBACK, setup: the Argent Dawn standing back to 0: a kill adds to it only up to Honored, which earlier runs pass"), w(1)])
+        lua("trtAdB = trtad() return 'sx adb=' .. trtAdB .. ' end'", "recorded: the Argent Dawn standing the lead came with (the last step puts it back)"), w(0.5),
+        say(".modify rep 529 200", "FALLBACK, setup: the Argent Dawn standing to its base 200: a kill adds to it only up to Honored, which earlier runs pass"), w(1)])
     # ---- Fight: the event starts and its point's Flameshocker is pulled before its first run (5 s after the create, the C++ move
     # timer), in one step: the runner holds a step after its last action to cover its windows, so a separate Start step ended 3.3 s
     # later and the pull came after the walker had left (i1-20261121-172725: `sx p none`). The attackers never take a player up by
@@ -888,6 +889,8 @@ def flameshocker_card():
     a += [A({"click": "Flameshocker", "no_service": "continue"}, "the player's click on the corpse, 1.5 yd off, opens its loot; an empty corpse has nothing to open, trt.log says `click no-service on` and the card goes on"), w(1.5)]
     a += lread("lt", "return trtloot()", "the loot window's items recorded and the window closed without taking (F8: random)", wait=0.5)
     a += del_loop("Flameshocker", mx=20)
+    a += [SELF, w(0.5), lua("if trtAdB and trtAdB >= 0 then SendChatMessage('.modify rep 529 ' .. trtAdB, 'SAY') end return 'sx adb back'",
+                            "FALLBACK, restore: the Argent Dawn standing back to the one the lead came with"), w(1)]
     c = [E("sx ldmg sent", "lua", after="lo", before="lte", mn=1, premise=True, quote="the summoned Flameshocker was hit in One's reach; otherwise the loot cannot be judged"),
          E("sx lk dies=1 end", "lua", after="lk", before="lke", mn=1, premise=True, quote="the summoned Flameshocker died by One's blow; otherwise the loot cannot be judged"),
          E("sx loot=", "lua", after="lt", before="lte", mn=1, quote="F8: the loot window opens (the items are random and recorded in the line)"),

@@ -168,7 +168,9 @@ actions = [
   { say = ".event 129" },   # FALLBACK, a GM read: the event as the server holds it
   { wait = 1.5 },
   { mark = "v129e" },
-  { say = ".modify rep 529 0" },   # FALLBACK, setup: the Argent Dawn standing back to 0: a kill adds to it only up to Honored, which earlier runs pass
+  { lua = "trtAdB = trtad() return 'sx adb=' .. trtAdB .. ' end'" },   # recorded: the Argent Dawn standing the lead came with (the last step puts it back)
+  { wait = 0.5 },
+  { say = ".modify rep 529 200" },   # FALLBACK, setup: the Argent Dawn standing to its base 200: a kill adds to it only up to Honored, which earlier runs pass
   { wait = 1 },
   { lua = "trtAd0 = trtad() return 'sx ad0=' .. trtAd0 .. ' end'" },   # recorded: the Argent Dawn standing before the card (-1 = the faction is not listed yet)
   { wait = 0.5 },
@@ -443,6 +445,10 @@ actions = [
   { lua = "trtDm = 0 trtDl = nil trtDn = 0 return 'sx del armed'" },
   { until = "if trtDl and GetTime() - trtDl < 0.7 then return false end if UnitName('target') == 'Flameshocker' then SendChatMessage('.npc delete', 'SAY') trtDl = GetTime() trtDn = trtDn + 1 trtDm = 0 ClearTarget() return false end trtDm = trtDm + 1 TargetByName('Flameshocker', true) if trtDm >= 4 then return true end return false", every = 1, max = 20 },   # FALLBACK, a GM act: `.npc delete` on every Flameshocker and corpse of the card, picked by exact name (sent only while one is the selection), at most 20 s
   { lua = "return 'sx del Flameshocker n=' .. trtDn .. ' end'" },
+  { lua = "TargetUnit('player') return 'self'" },   # the GM command names One: `.gps`, `.list auras`, `.quest status` and `.event <id>` take the server's selection, One
+  { wait = 0.5 },
+  { lua = "if trtAdB and trtAdB >= 0 then SendChatMessage('.modify rep 529 ' .. trtAdB, 'SAY') end return 'sx adb back'" },   # FALLBACK, restore: the Argent Dawn standing back to the one the lead came with
+  { wait = 1 },
 ]
 checks = [
   { expect = "sx ldmg sent", log = "lua", after = "lo", before = "lte", min = 1, premise = true, quote = "Premise: the summoned Flameshocker was hit in One's reach; otherwise the loot cannot be judged" },
