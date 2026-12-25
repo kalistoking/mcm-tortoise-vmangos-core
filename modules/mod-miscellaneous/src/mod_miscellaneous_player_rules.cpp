@@ -118,6 +118,22 @@ private:
     }
 };
 
+// The client's own cancel does not stop the looting of an insignia.
+class MiscellaneousInsigniaCancel : public ServerScript
+{
+public:
+    MiscellaneousInsigniaCancel() : ServerScript("mod_miscellaneous_insignia_cancel", { SERVERHOOK_CAN_PACKET_RECEIVE }) {}
+
+    bool CanPacketReceive(WorldSession* /*session*/, WorldPacket const& packet) override
+    {
+        if (packet.GetOpcode() != CMSG_CANCEL_CAST || packet.size() < 4)
+            return true;
+
+        uint32 const spellId = packet[0] | packet[1] << 8 | packet[2] << 16 | uint32(packet[3]) << 24;
+        return spellId != 22027;
+    }
+};
+
 class MiscellaneousPlayerRules : public PlayerScript
 {
 public:
@@ -194,6 +210,7 @@ void AddSC_miscellaneous_player_rules()
 {
     new MiscellaneousOffhandOverTwoHander();
     new MiscellaneousPlayerRules();
+    new MiscellaneousInsigniaCancel();
     new MiscellaneousBankBoundItems();
     McmWantHook(MCM_HOOK_SPELL_CHECK_CAST);
     new MiscellaneousTransportSummons();
