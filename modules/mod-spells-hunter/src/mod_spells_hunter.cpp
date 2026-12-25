@@ -1330,6 +1330,45 @@ void AddSC_mod_spells_hunter_form_auras();
 namespace mod_spells_hunter
 {
 void AddSC_mod_spells_hunter_class_rules();
+
+// A pet that has spent more training points than it can ever have forgets its abilities.
+class HunterPetOverspentTraining : public PetScript
+{
+public:
+    HunterPetOverspentTraining() : PetScript("mod_spells_hunter_pet_overspent_training") {}
+
+    void OnPetAddToWorld(Pet* pet) override
+    {
+        // the pet's spells are read after it enters the world, so look on its next update
+        pet->m_Events.AddLambdaEventAtOffset([pet]() { Check(pet); }, 1);
+    }
+
+private:
+    static void Check(Pet* pet)
+    {
+        Unit* owner = pet->GetOwner();
+        Player* player = owner ? owner->ToPlayer() : nullptr;
+        CharmInfo* charmInfo = pet->GetCharmInfo();
+        if (!player || !charmInfo || pet->getPetType() != HUNTER_PET || pet->m_petSpells.size() <= 1 ||
+            pet->m_totalUsedTP <= pet->GetLevel() * (BEST_FRIEND - 1))
+            return;
+
+        std::vector<uint32> spells;
+        for (auto const& spell : pet->m_petSpells)
+            spells.push_back(spell.first);
+        for (uint32 spell : spells)
+            pet->UnlearnSpell(spell, false);
+
+        pet->SetTP(pet->GetLevel() * (pet->GetLoyaltyLevel() - 1));
+        for (int i = 0; i < MAX_UNIT_ACTION_BAR_INDEX; ++i)
+            if (UnitActionBarEntry const* button = charmInfo->GetActionBarEntry(i))
+                if (button->GetAction() && button->IsActionBarForSpell())
+                    charmInfo->SetActionBar(i, 0, ACT_DISABLED);
+
+        pet->LearnPetPassives();
+        player->PetSpellInitialize();
+    }
+};
 }
 
 void Addmod_spells_hunterScripts()
@@ -1380,6 +1419,7 @@ void Addmod_spells_hunterScripts()
     new HunterLightningReflexes();
     McmWantHook(MCM_HOOK_WORLD_BOSS_IMMUNE);
     new HunterWorldBossImmunity();
+    new mod_spells_hunter::HunterPetOverspentTraining();
     sLog.outString("[mod-spells-hunter] Tortoise hunter spell scripts registered from the module");
     RegisterAuraScript("spell_hunter_aspect_dazed", &GetAuraScript<spell_hunter_aspect_dazed>);
 }
