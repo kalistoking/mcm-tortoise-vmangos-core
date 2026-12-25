@@ -1144,7 +1144,7 @@ EXPORTS
     ?FindQuestSlot@Player@@AEBAGI@Z
     ?FindRandomCreature@WorldObject@@QEBAPEAVCreature@@IM_NPEBV2@@Z
     ?FindRandomGameObject@WorldObject@@QEBAPEAVGameObject@@IM@Z
-    ?FindScriptFinalTargets@Map@@AEAA_NAEAPEAVWorldObject@@0AEBUScriptInfo@@@Z
+    ?FindScriptFinalTargets@Map@@AEAA_NAEAPEAVWorldObject@@0AEBUScriptInfo@@PEBV?$vector@VObjectGuid@@V?$allocator@VObjectGuid@@@std@@@std@@PEAVObjectGuid@@@Z
     ?FindScriptInitialTargets@Map@@AEAA_NAEAPEAVWorldObject@@0AEBUScriptAction@@@Z
     ?FindSession@World@@QEBAPEAVWorldSession@@I@Z
     ?FindSessionByGuid@World@@QEBAPEAVWorldSession@@I@Z
@@ -2992,6 +2992,12 @@ EXPORTS
     ?HasFreeSlots@BattleGround@@QEBA_NXZ
     ?HasFriend@PlayerSocial@@QEBA_NVObjectGuid@@@Z
     ?HasGCD@SpellCaster@@UEBA_NPEBVSpellEntry@@@Z
+    ?HasGameObjectCustomAnim@ObjectMgr@@QEBA_NI@Z
+    ?HasGameObjectScript@ScriptMgr@@QEBA_NPEBVGameObject@@@Z
+    ?HasGeneratedLoot@Item@@QEBA_NXZ
+    ?HasGeneratedLootSecondary@Item@@QEBA_NXZ
+    ?HasGroupFlag@CreatureGroup@@QEBA_NI@Z
+    ?HasHealthLink@Creature@@QEBA_NXZ
     ?HasIgnore@PlayerSocial@@QEBA_NVObjectGuid@@@Z
     ?HasInArc@WorldObject@@QEBA_NMMM@Z
     ?HasInArc@WorldObject@@QEBA_NPEBV1@MM@Z
@@ -3671,6 +3677,7 @@ EXPORTS
     ?McmGetPatchName@@YAPEBDI@Z
     ?McmGetWorldHooks@@YAPEBUMcmWorldHooks@@XZ
     ?McmHasCapability@@YA_NPEBD@Z
+    ?McmIsPickedTarget@@YA_NVObjectGuid@@@Z
     ?McmLabClearScaleFor@@YA_N_K@Z
     ?McmLabClockOffset@@YAHXZ
     ?McmLabInstanceGone@@YAXPEBVMap@@@Z
@@ -3736,6 +3743,7 @@ EXPORTS
     ?McmScriptReadsTargetParams@@YA_NII@Z
     ?McmSealRegistries@@YAXXZ
     ?McmSetEarlyModuleLoader@@YAXP6AXXZ@Z
+    ?McmSetPickedTargets@@YAXPEBV?$vector@VObjectGuid@@V?$allocator@VObjectGuid@@@std@@@std@@@Z
     ?McmSetSpellListTurtleTiming@@YAX_N@Z
     ?McmSetTargetStep@@YAXPEBUScriptInfo@@@Z
     ?McmSkillRaceClassLookup@@YAPEBUSkillRaceClassInfoEntry@@IEE@Z
@@ -3855,6 +3863,10 @@ EXPORTS
     ?OnEnterCombat@Creature@@UEAAXPEAVUnit@@_N@Z
     ?OnGameObjectOpen@ScriptMgr@@QEAA_NPEAVPlayer@@PEAVGameObject@@@Z
     ?OnGameObjectRemove@OutdoorPvP@@UEAAXPEAVGameObject@@@Z
+    ?OnGameObjectRemove@ZoneScript@@UEAAXPEAVGameObject@@@Z
+    ?OnGameObjectRespawn@ScriptMgr@@QEAAXPEAVGameObject@@@Z
+    ?OnGameObjectSummonedBySpell@ScriptMgr@@QEAAXPEAVGameObject@@PEAVUnit@@@Z
+    ?OnGameObjectUse@ScriptMgr@@QEAA_NPEAVGameObject@@PEAVUnit@@@Z
     ?OnGameObjectUse@ScriptMgr@@QEAA_NPEAVPlayer@@PEAVGameObject@@@Z
     ?OnGossipHello@ScriptMgr@@QEAA_NPEAVPlayer@@PEAVCreature@@@Z
     ?OnGossipHello@ScriptMgr@@QEAA_NPEAVPlayer@@PEAVGameObject@@@Z
@@ -4354,7 +4366,7 @@ EXPORTS
     ?ScheduleRepopAtGraveyard@Player@@QEAAXXZ
     ?ScriptClockMs@Map@@CA_KXZ
     ?ScriptCommandStart@Map@@QEAAXAEBUScriptInfo@@IVObjectGuid@@1@Z
-    ?ScriptCommandStartDirect@Map@@QEAA_NAEBUScriptInfo@@PEAVWorldObject@@1@Z
+    ?ScriptCommandStartDirect@Map@@QEAA_NAEBUScriptInfo@@PEAVWorldObject@@1PEAV?$vector@VObjectGuid@@V?$allocator@VObjectGuid@@@std@@@std@@@Z
     ?ScriptCommand_ActivateGameObject@Map@@AEAA_NAEBUScriptInfo@@PEAVWorldObject@@1@Z
     ?ScriptCommand_AddAura@Map@@AEAA_NAEBUScriptInfo@@PEAVWorldObject@@1@Z
     ?ScriptCommand_AddMapEventTarget@Map@@AEAA_NAEBUScriptInfo@@PEAVWorldObject@@1@Z
