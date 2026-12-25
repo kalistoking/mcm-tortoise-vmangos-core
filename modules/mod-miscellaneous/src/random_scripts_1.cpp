@@ -1712,16 +1712,9 @@ bool GossipSelect_npc_lost_farm_sheep(Player* pPlayer, Creature* pCreature, uint
         if (!pPlayer)
             return false;
 
-        int chance_array[100];
-
-        for (int i = 0; i < 100; i++)
-        {
-            int chance_array = i;
-        }
-
         int chance_rand = rand() % 100;
 
-        if (chance_rand[chance_array] >= 80)
+        if (chance_rand >= 80)
         {
             pCreature->MonsterSay(66120);
             pPlayer->AddItem(FLOCK_OF_WOOL, 1);
