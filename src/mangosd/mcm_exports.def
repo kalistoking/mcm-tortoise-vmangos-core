@@ -3465,6 +3465,7 @@ EXPORTS
     ?LoadGameObjectLocales@ObjectMgr@@QEAAXXZ
     ?LoadGameObjectScripts@ScriptMgr@@QEAAXXZ
     ?LoadGameObjectSpawn@Map@@QEAAPEAVGameObject@@I_N@Z
+    ?LoadGameObjectSpawnStates@ObjectMgr@@QEAAXXZ
     ?LoadGameObjectTemplate@ObjectMgr@@QEAAXI@Z
     ?LoadGameObjectTemplates@ObjectMgr@@QEAAXXZ
     ?LoadGameObjectTraits@ObjectMgr@@QEAAXXZ
@@ -4739,6 +4740,7 @@ EXPORTS
     ?SendUpdateWorldState@ZoneScript@@QEAAXII@Z
     ?SendVisible@ReputationMgr@@AEBAXPEBUFactionState@@@Z
     ?SendWhoOwner@Channel@@QEAAXVObjectGuid@@@Z
+    ?SendWorldBroadcastText@World@@QEAAXHPEBVUnit@@@Z
     ?SendWorldText@World@@QEAAXHZZ
     ?SendWorldTextToBGAndQueue@World@@QEAAXHIIZZ
     ?SendWrongFactionNotice@WorldSession@@QEAAXXZ
