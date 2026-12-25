@@ -1971,6 +1971,7 @@ void World::SetInitialWorldSettings()
     sScriptMgr.LoadEventScripts();                          // must be after load Creature/Gameobject(Template/Data)
     sScriptMgr.LoadGenericScripts();
     McmRunScriptLoaders();                                  // MCM: loaders registered by the extension layer, after the core tables
+    sObjectMgr.LoadGameObjectSpawnStates();                 // after the conditions and the generic scripts it names
     sScriptMgr.LoadCreatureEventAIScripts();
     sScriptMgr.LoadAreaTriggerScripts();
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">>> Scripts loaded");

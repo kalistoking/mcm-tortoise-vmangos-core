@@ -283,6 +283,7 @@ enum ConditionSource                                        // From where was th
     CONDITION_FROM_DBSCRIPTS        = 9,                    // Used to check a condition from DB Scripts Engine
     CONDITION_FROM_AREATRIGGER      = 10,                   // Used to check a condition from areatrigger_teleport table
     CONDITION_FROM_QUEST            = 11,                   // Used to check a condition from quest_template
+    CONDITION_FROM_GO_SPAWN_STATE   = 12,                   // Used to check a condition from gameobject_spawn_state
     CONDITION_FROM_SPELL_TARGET     = 14,                   // Used to check a condition from spell_target_condition (module); 12 and 13 are reserved
     CONDITION_FROM_GO_USE           = 16,                   // Used to check a condition from gameobject_use_generic_script (module)
     CONDITION_FROM_QUEST_RELATION   = 17,                   // Used to check a condition from quest_relation_condition
@@ -334,6 +335,8 @@ class ConditionEntry
         int32 McmType() const { return int32(m_condition); }                 // MCM extension: the registries in Mcm/McmExtensions.h read the row through these
         int64 McmValue(int index) const { return index == 1 ? m_value1 : index == 2 ? m_value2 : index == 3 ? m_value3 : m_value4; }
         static bool CanBeUsedWithoutPlayer(uint32 entry);
+        // True when the condition asks for nothing but a map: an object not yet in the world can have it checked.
+        static bool CanBeUsedWithMapOnly(uint32 entry);
         // true when no part of the condition needs a target, a source or a map
         static bool CanBeUsedWithNoParams(uint32 entry);
         // True when a Unit can be the condition's target (the other side, the source, is whatever the caller has) without a part of the condition refusing it as

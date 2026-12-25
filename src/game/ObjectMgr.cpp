@@ -7750,6 +7750,64 @@ void ObjectMgr::LoadGameobjectsRequirements()
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u GameObjects requirements", count);
 }
 
+void ObjectMgr::LoadGameObjectSpawnStates()
+{
+    m_gameObjectSpawnStates.clear();
+
+    std::unique_ptr<QueryResult> result(WorldDatabase.Query("SELECT `guid`, `condition_id`, `state`, `flags_set`, `flags_clear`, `despawn`, `script_id` FROM `gameobject_spawn_state` ORDER BY `guid`, `ord`"));
+    if (!result)
+    {
+        sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded 0 gameobject spawn states");
+        return;
+    }
+
+    uint32 count = 0;
+    do
+    {
+        Field* fields = result->Fetch();
+
+        uint32 guid = fields[0].GetUInt32();
+        GameObjectSpawnState row;
+        row.conditionId = fields[1].GetUInt32();
+        int32 state = fields[2].GetInt32();
+        row.flagsSet = fields[3].GetUInt32();
+        row.flagsClear = fields[4].GetUInt32();
+        row.despawn = fields[5].GetUInt32() != 0;
+        row.scriptId = fields[6].GetUInt32();
+
+        if (!GetGOData(guid))
+        {
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `gameobject_spawn_state` has a row for gameobject guid %u, which is not spawned, skipped.", guid);
+            continue;
+        }
+        if (state < -1 || state > GO_STATE_ACTIVE_ALTERNATIVE)
+        {
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `gameobject_spawn_state` has state %i for gameobject guid %u (-1 keeps, 0-2 a GOState), skipped.", state, guid);
+            continue;
+        }
+        row.state = int8(state);
+        // The object is not in the world when its row is checked: only a condition that needs nothing
+        // but the map (instance data, a map event, a game event, and/or/not of these) can be answered.
+        if (row.conditionId && !ConditionEntry::CanBeUsedWithMapOnly(row.conditionId))
+        {
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `gameobject_spawn_state` has condition %u for gameobject guid %u, which is missing or asks for more than the map, skipped.", row.conditionId, guid);
+            continue;
+        }
+
+        if (row.scriptId && sGenericScripts.find(row.scriptId) == sGenericScripts.end())
+        {
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `gameobject_spawn_state` has script %u for gameobject guid %u, not in `generic_scripts`, skipped.", row.scriptId, guid);
+            continue;
+        }
+
+        m_gameObjectSpawnStates[guid].push_back(row);
+        ++count;
+    }
+    while (result->NextRow());
+
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u gameobject spawn states", count);
+}
+
 GameObjectUseRequirement const* ObjectMgr::GetGameObjectUseRequirement(ObjectGuid guid) const
 {
     std::map<uint32, GameObjectUseRequirement>::const_iterator it = _gobjRequirements.find(guid.GetCounter());

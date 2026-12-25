@@ -43,7 +43,7 @@ char const* conditionSourceToStr[] =
     "script action",
     "areatrigger",
     "quest template",
-    "reserved",
+    "gameobject spawn state",
     "reserved",
     "spell_target_condition",
     "reserved",
@@ -1369,6 +1369,35 @@ bool ConditionEntry::CanBeUsedWithoutPlayer(uint32 entry)
         default:
             if ((condition->m_condition >= MCM_CONDITION_BASE ? McmConditionTargetRequirement(condition->m_condition) : ConditionTargets[condition->m_condition]) != CONDITION_REQ_TARGET_PLAYER)
                 return true;
+    }
+    return false;
+}
+
+// Check if a condition needs nothing but a map: instance data, a map or game event, and/or/not of these
+bool ConditionEntry::CanBeUsedWithMapOnly(uint32 entry)
+{
+    ConditionEntry const* condition = sConditionStorage.LookupEntry<ConditionEntry>(entry);
+    if (!condition)
+        return false;
+
+    switch (condition->m_condition)
+    {
+        case CONDITION_NOT:
+            return CanBeUsedWithMapOnly(condition->m_value1) &&
+                   (!condition->m_value3 || CanBeUsedWithMapOnly(condition->m_value3)) &&
+                   (!condition->m_value4 || CanBeUsedWithMapOnly(condition->m_value4));
+        case CONDITION_AND:
+        case CONDITION_OR:
+            return CanBeUsedWithMapOnly(condition->m_value1) && CanBeUsedWithMapOnly(condition->m_value2) &&
+                   (!condition->m_value3 || CanBeUsedWithMapOnly(condition->m_value3)) &&
+                   (!condition->m_value4 || CanBeUsedWithMapOnly(condition->m_value4));
+        default:
+            switch (condition->m_condition >= MCM_CONDITION_BASE ? McmConditionTargetRequirement(condition->m_condition) : ConditionTargets[condition->m_condition])
+            {
+                case CONDITION_REQ_NONE:
+                case CONDITION_REQ_MAP_OR_WORLDOBJECT:
+                    return true;
+            }
     }
     return false;
 }
