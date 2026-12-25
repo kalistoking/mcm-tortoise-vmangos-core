@@ -3346,17 +3346,25 @@ bool Map::ScriptCommand_SetDetection(TwScriptInfo const& script, WorldObject* so
     return false;
 }
 
-// A generic script started after `ms`: every step of it is queued on the map's own schedule at the wait plus its own delay. The schedule
-// counts whole seconds (the game clock), so the wait is rounded up to one; steps flagged SF_GENERAL_DELAY_MS use the millisecond schedule.
+// A generic script started after `ms`: every step of it is queued on the map's millisecond schedule at the wait plus its own delay (ms in a step
+// flagged SF_GENERAL_DELAY_MS, else seconds). The seconds schedule counts the game clock's whole seconds: a wait rounded up to it made a chain of
+// timers drift by up to a second a link.
 void Map::AddMapTimer(uint32 ms, uint32 scriptId, ObjectGuid sourceGuid, ObjectGuid targetGuid)
 {
     auto const set = sGenericScripts.find(scriptId);
     if (set == sGenericScripts.end())
         return;
-    uint32 const wait = (ms + 999) / 1000;
+    std::lock_guard<std::mutex> lock(m_scriptSchedule_lock);
     for (auto const& step : set->second)
-        // a step with data_flags 0x200 (SF_GENERAL_DELAY_MS) keeps its delay in ms on the map's millisecond schedule: the timer's wait is exact too
-        ScriptCommandStart(step.second, (step.second.raw.data[4] & SF_GENERAL_DELAY_MS) ? ms + step.first : wait + step.first, sourceGuid, targetGuid);
+    {
+        ScriptAction sa;
+        sa.sourceGuid = sourceGuid;
+        sa.targetGuid = targetGuid;
+        sa.script = &step.second;
+        uint32 const own = (step.second.raw.data[4] & SF_GENERAL_DELAY_MS) ? step.first : step.first * 1000u;
+        m_scriptScheduleMs.insert(std::make_pair(ScriptKeyMs(step.second, ms + own), sa));
+        sScriptMgr.IncreaseScheduledScriptsCount();
+    }
 }
 
 // SCRIPT_COMMAND_MAP_TIMER (113): a wait of urand(datalong2, datalong3) ms, kept by the map, after which generic script datalong starts with this step's

@@ -548,7 +548,7 @@ struct boss_ragnarosAI : ScriptedAI
 
                     if (canCastResult == CAST_OK)
                         m_uiMagmaBlastTimer = 2500;
-                    else
+                    else if (canCastResult != SPELL_FAILED_SPELL_IN_PROGRESS)   // due in the same update as Wrath or Might: tried again on the next
                         sLog.outError("[MoltenCore.Ragnaros] Magma Blast failed with reason <%u>.", canCastResult);
 
                     return;

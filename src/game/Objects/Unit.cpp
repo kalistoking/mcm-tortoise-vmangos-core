@@ -9895,7 +9895,8 @@ void Unit::UpdateModelData()
             else
                 m_modelCollisionHeight = 2.f;
 
-            m_modelCollisionHeight *= (GetObjectScale() / nativeScale);
+            // The object scale is not applied here: GetCollisionHeight applies it (m_nativeScaleOverride). Twice made a
+            // scaled creature's eye the square of its scale tall, and its sight check fails under a low ceiling.
         }
     }
     else
