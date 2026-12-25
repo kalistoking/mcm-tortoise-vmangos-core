@@ -6,7 +6,7 @@ The world, characters, logon and logs databases are loaded from the database rep
 
 | Content | What it is |
 |---|---|
-| `migrations/` | Needed: the build takes the list of migrations from here, and the server checks its database against it. |
+| `migrations/` | Needed: the build takes the list of migrations from here, and the server checks its database against it. `tools/apply_manual_sql.py` (or the installer) applies the ones the databases lack. |
 | `old_migrations/` | vmangos history, not used for installing. |
 | `characters.sql`, `logon.sql`, `logs.sql` | vmangos base schemas; an installation from the database repository does not use them. |
 | `custom/`, `translations/` | Optional extras of vmangos. |
