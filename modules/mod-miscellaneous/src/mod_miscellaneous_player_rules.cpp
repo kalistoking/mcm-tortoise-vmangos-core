@@ -38,10 +38,41 @@ public:
     }
 };
 
+class MiscellaneousPlayerRules : public PlayerScript
+{
+public:
+    MiscellaneousPlayerRules() : PlayerScript("mod_miscellaneous_player_rules", { PLAYERHOOK_ON_PLAYER_RELEASED_GHOST }) {}
+
+    // Waits for the graveyard teleport to finish (the ghost has left the place of death), then moves it beside the camp.
+    static void MoveWhenReleased(Player* player, Position const& death, uint32 tries)
+    {
+        player->m_Events.AddLambdaEventAtOffset([player, death, tries]()
+        {
+            if (player->IsAlive() || !tries)
+                return;
+
+            if (player->IsBeingTeleported() || player->GetDistance3dToCenter(death.x, death.y, death.z) < 5.0f)
+                MoveWhenReleased(player, death, tries - 1);
+            else
+                player->TeleportTo(1, 1788.58f, 1335.74f, 144.35f, 4.0f);
+        }, 100);
+    }
+
+    // A goblin that releases in the Venture Company camp comes back beside it, not at the graveyard.
+    void OnPlayerReleasedGhost(Player* player) override
+    {
+        if (player->GetAreaId() != 4011 || player->GetRace() != RACE_GOBLIN)
+            return;
+
+        // the graveyard teleport follows this hook, so move the ghost once it has arrived there
+        MoveWhenReleased(player, player->GetPosition(), 100);
+    }
+};
 }
 
 void AddSC_miscellaneous_player_rules()
 {
     new MiscellaneousOffhandOverTwoHander();
+    new MiscellaneousPlayerRules();
 }
 }
