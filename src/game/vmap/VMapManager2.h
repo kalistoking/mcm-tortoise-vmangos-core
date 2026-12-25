@@ -72,6 +72,8 @@ namespace VMAP
             /* void _unloadMap(uint32 pMapId, uint32 x, uint32 y); */
 
             nonstd::shared_mutex    m_modelsLock;
+            // iInstanceMapTrees and the trees in it: load and unload exclusive, queries shared; taken before m_modelsLock
+            mutable nonstd::shared_mutex m_treesLock;
         public:
             // public for debug
             G3D::Vector3 convertPositionToInternalRep(float x, float y, float z) const;
