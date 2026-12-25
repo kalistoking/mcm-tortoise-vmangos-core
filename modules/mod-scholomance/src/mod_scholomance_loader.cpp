@@ -6,6 +6,8 @@
 #include "scriptPCH.h"
 #include "Config/Config.h"
 #include "ModuleCpp.h"
+#include "ScriptObjects.h"
+#include "scholomance.h"
 
 namespace mod_scholomance
 {
@@ -27,6 +29,24 @@ namespace mod_scholomance
 namespace mod_scholomance
 {
     void AddSC_spell_effects();
+
+    // Gandling's loot and kill rewards reach across the whole school: players are teleported into side rooms.
+    class GandlingLootDistance : public WorldScript
+    {
+        public:
+            GandlingLootDistance() : WorldScript("mod_scholomance_gandling_loot_distance") {}
+
+            bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+            {
+                if (!args || id != MCM_HOOK_LOOT_DISTANCE || args->size < sizeof(McmHookLootDistance))
+                    return false;
+                auto* h = static_cast<McmHookLootDistance*>(const_cast<McmHookArgs*>(args));
+                if (static_cast<Creature const*>(h->creature)->GetEntry() != NPC_GANDLING)
+                    return false;
+                h->distance = 120.0f;
+                return true;
+            }
+    };
 }
 
 void Addmod_scholomanceScripts()
@@ -38,6 +58,8 @@ void Addmod_scholomanceScripts()
         return;
     }
     mod_scholomance::AddSC_spell_effects();
+    McmWantHook(MCM_HOOK_LOOT_DISTANCE);
+    new mod_scholomance::GandlingLootDistance();
     if (ModuleCppEnabled("mod-scholomance"))
     {
         mod_scholomance::AddSC_boss_darkmaster_gandling();

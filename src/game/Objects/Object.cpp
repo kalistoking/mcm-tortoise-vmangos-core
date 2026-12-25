@@ -1521,6 +1521,19 @@ bool WorldObject::IsWithinLootXPDist(WorldObject const* objToLoot) const
     if (objToLoot->IsCreature() && (static_cast<Creature const*>(objToLoot)->GetCreatureInfo()->rank == CREATURE_ELITE_WORLDBOSS))
         lootDistance += 150.0f;
 
+    if (McmHookWanted(MCM_HOOK_LOOT_DISTANCE))
+    {
+        if (Creature const* pCreature = objToLoot->ToCreature())
+        {
+            McmHookLootDistance args;
+            McmHookInit(args, MCM_HOOK_LOOT_DISTANCE);
+            args.creature = pCreature;
+            args.distance = lootDistance;
+            McmFireHook(args);
+            lootDistance = args.distance;
+        }
+    }
+
     return IsWithinDist(objToLoot, lootDistance, false);
 }
 

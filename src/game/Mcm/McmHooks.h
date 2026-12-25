@@ -182,6 +182,7 @@ enum McmHookId : std::uint32_t
     MCM_HOOK_COMMAND_LOGGED =               225,     // a staff command of a session goes to the GM log (McmHookCommandLogged)
     MCM_HOOK_STAFF_ALERT =                  226,     // a cheat or suspicion report for the staff (McmHookStaffAlert)
     MCM_HOOK_ACCOUNT_RATING =               227,     // the account analyser rated a login (McmHookAccountRating)
+    MCM_HOOK_LOOT_DISTANCE =                228,     // how far from a creature its loot and kill rewards reach (McmHookLootDistance)
     MCM_HOOK_COUNT
 };
 
@@ -1266,6 +1267,12 @@ struct McmHookAccountRating : McmHookArgs
     std::uint32_t account_id;
     std::uint32_t rating;
     std::uint32_t threshold;        // Analysis.WarningThreshold
+};
+
+struct McmHookLootDistance : McmHookArgs
+{
+    void const* creature;           // Creature const*, the source of the loot or kill reward
+    float distance;                 // in/out: the core's distance
 };
 
 #endif
