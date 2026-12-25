@@ -10,7 +10,20 @@ namespace
 class MiscellaneousPlayerAuras : public UnitScript
 {
 public:
-    MiscellaneousPlayerAuras() : UnitScript("mod_miscellaneous_player_auras", { UNITHOOK_ON_AURA_REMOVE }) {}
+    MiscellaneousPlayerAuras() : UnitScript("mod_miscellaneous_player_auras", { UNITHOOK_ON_AURA_APPLY, UNITHOOK_ON_AURA_REMOVE }) {}
+
+    void OnAuraApply(Unit* unit, Aura* aura) override
+    {
+        // the riding turtle swims faster the higher its rider's level
+        if (aura->GetId() != 30174 || aura->GetModifier()->m_auraname != SPELL_AURA_MOD_INCREASE_SWIM_SPEED)
+            return;
+
+        if (Player* player = unit->ToPlayer())
+        {
+            aura->GetModifier()->m_amount = player->GetLevel() / 4;
+            player->UpdateSpeed(MOVE_SWIM, false);
+        }
+    }
 
     void OnAuraRemove(Unit* unit, Aura* aura) override
     {
