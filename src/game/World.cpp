@@ -91,6 +91,7 @@
 #include <chrono>
 #include "ScriptObjects.h"
 #include "Mcm/McmExtensions.h"
+#include "Mcm/McmHookCall.h"
 #include "ServerTrace.h"
 #include "ServerTraceTest.h"
 
@@ -3385,6 +3386,26 @@ void World::LogChat(WorldSession* sess, char const* type, char const* msg, Playe
     ASSERT(sess);
     PlayerPointer plr = sess->GetPlayerPointer();
     ASSERT(plr);
+
+    if (McmHookWanted(MCM_HOOK_CHAT_LOGGED))
+    {
+        McmHookChatLogged logged;
+        McmHookInit(logged, MCM_HOOK_CHAT_LOGGED);
+        logged.session = sess;
+        logged.type = type;
+        logged.message = msg;
+        logged.sender_name = plr->GetName();
+        logged.sender_guid_low = plr->GetObjectGuid().GetCounter();
+        if (target)
+        {
+            logged.target_name = target->GetName();
+            logged.target_guid_low = target->GetObjectGuid().GetCounter();
+            logged.target_level = target->GetSession() ? uint32(target->GetSession()->GetSecurity()) : uint32(SEC_PLAYER);
+        }
+        logged.channel_id = chanId;
+        logged.channel_name = chanStr;
+        McmFireHook(logged);
+    }
 
     if (target)
         sLog.Player(sess, LOG_CHAT, LOG_LVL_MINIMAL, "[%s] %s:%u -> %s:%u : %s", type, plr->GetName(), plr->GetObjectGuid().GetCounter(), target->GetName(), target->GetObjectGuid().GetCounter(), msg);

@@ -94,6 +94,8 @@ Class rules and the last single cases (minor 90): `MCM_HOOK_FISHING_LOOT` (203) 
 
 Monster text with a name (minor 91): `WorldObject::PMonsterSay` and `PMonsterYell` take an overload `(int32 textId, char const* nameArg)` that puts the name in place of the first `%s` of the text. The variadic forms stay for the modules built before it and no longer read their arguments.
 
+Reports to the staff (minor 91): `MCM_HOOK_CHAT_LOGGED` (224) gives a line of the chat log with sender, target and channel; `MCM_HOOK_COMMAND_LOGGED` (225) a command of a staff session as it goes to the GM log; `MCM_HOOK_STAFF_ALERT` (226) a cheat or suspicion report; `MCM_HOOK_ACCOUNT_RATING` (227) the account analyser's rating of a login. None changes what the core does; `mod-discord` posts them.
+
 ## Extension registries
 Script commands and conditions use ids from 1000 up (`McmRegisterScriptCommand`, `McmRegisterCondition`, `McmRegisterScriptLoader`). Command id 9999 is reserved: the core marks a script row it disabled at load with it (`SCRIPT_COMMAND_DISABLED`), so `McmRegisterScriptCommand(9999, ...)` is refused with a log line. A duplicate id is refused, the first registration stands. The registries are sealed after the first world start hook; later registrations are refused with a log line.
 

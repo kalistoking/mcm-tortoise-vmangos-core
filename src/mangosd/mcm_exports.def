@@ -645,6 +645,7 @@ EXPORTS
     ?CheckMirrorTimerDeactivation@Player@@IEBA_NW4Type@MirrorTimer@@@Z
     ?CheckNormalMatch@BattleGroundQueue@@QEAA_NW4BattleGroundBracketId@@II@Z
     ?CheckOneGameEvent@GameEventMgr@@QEBA_NG_J@Z
+    ?CheckPassword@AccountMgr@@QEAA_NIV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0@Z
     ?CheckPendingMovementChanges@Unit@@QEAAXXZ
     ?CheckPetCast@Spell@@QEAA?AW4SpellCastResult@@PEAVUnit@@@Z
     ?CheckPetName@ObjectMgr@@SA?AW4PetNameInvalidReason@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z
@@ -1510,6 +1511,7 @@ EXPORTS
     ?GetPetitionByOwnerGuid@GuildMgr@@QEAAPEAVPetition@@AEBVObjectGuid@@@Z
     ?GetPlayer@Channel@@AEAA?AV?$shared_ptr@VAbstractPlayer@@@std@@PEBD@Z
     ?GetPlayer@Channel@@AEAA?AV?$shared_ptr@VAbstractPlayer@@@std@@VObjectGuid@@@Z
+    ?GetPlayer@GmTicket@@QEBAPEAVPlayer@@XZ
     ?GetPlayer@Map@@QEAAPEAVPlayer@@VObjectGuid@@@Z
     ?GetPlayerAccountIdByGUID@ObjectMgr@@QEBAIVObjectGuid@@@Z
     ?GetPlayerAccountIdByPlayerName@ObjectMgr@@QEBAIAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z
@@ -3137,6 +3139,7 @@ EXPORTS
     ?InvalidatePlayerDataToAllClient@World@@QEAAXVObjectGuid@@@Z
     ?Invite@Channel@@QEAAXVObjectGuid@@PEBD@Z
     ?InviteGroupToBG@BattleGroundQueue@@AEAA_NPEAUGroupQueueInfo@@PEAVBattleGround@@W4Team@@@Z
+    ?IsAccountBanned@AccountMgr@@QEBA_NI@Z
     ?IsActionButtonDataValid@Player@@SA_NEIEPEBV1@@Z
     ?IsActiveHoliday@GameEventMgr@@QEAA_NW4HolidayIds@@@Z
     ?IsActiveQuest@Player@@QEBA_NI@Z
@@ -5485,6 +5488,7 @@ EXPORTS
     ?i_lock@?$HashMapHolder@VPlayer@@@@0Vshared_mutex@std@@A DATA
     ?inRange@PathInfo@@CA_NAEBVVector3@G3D@@0MM@Z
     ?inRangeYZX@PathInfo@@CA_NPEBM0MM@Z
+    ?instance@TicketMgr@@SAPEAV1@XZ
     ?irand@@YAHHH@Z
     ?isAvailable@ChatHandler@@MEBA_NAEBVChatCommand@@@Z
     ?isInLineOfSight@Map@@QEBA_NMMMMMM_N0@Z

@@ -1338,6 +1338,10 @@ void WorldSession::ProcessAnticheatAction(char const* detector, char const* reas
             oss << ", Penalty: " << action;
 
         sWorld.SendGMText(LANG_GM_ANNOUNCE_COLOR, detector, oss.str().c_str());
+
+        if (McmHookWanted(MCM_HOOK_STAFF_ALERT))
+            McmStaffAlert(MCM_STAFF_ALERT_CHEAT, (std::string(detector) + ": " + oss.str() + " IP: " + GetRemoteAddress()
+                + " Account ID: " + std::to_string(GetAccountId())).c_str());
     }
 
     sLog.Player(this, LOG_ANTICHEAT, detector, LOG_LVL_MINIMAL, "[%s] Player %s, Cheat %s, Penalty: %s",

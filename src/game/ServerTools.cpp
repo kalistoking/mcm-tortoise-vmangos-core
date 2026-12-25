@@ -2,6 +2,7 @@
 
 #include "AccountMgr.h"
 #include "Chat.h"
+#include "Mcm/McmHookCall.h"
 #include "Config/Config.h"
 #include "Creature.h"
 #include "Database/DatabaseEnv.h"
@@ -307,6 +308,7 @@ void ServerTools::Report(char const* type, Player* player, uint32 param1, uint32
         message += std::string(" ") + note;
 
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "%s", message.c_str());
+    McmStaffAlert(MCM_STAFF_ALERT_SUSPICIOUS, message.c_str());
 
     for (auto const& itr : sWorld.GetAllSessions())
     {

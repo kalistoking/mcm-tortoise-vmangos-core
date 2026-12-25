@@ -287,7 +287,18 @@ function(GetModuleConfigList variable)
       set(MODULE_LINKAGE "${${MODULE_VARIABLE}}")
     endif()
 
-    if(NOT MODULE_LINKAGE STREQUAL "disabled")
+    # conf/build_option.txt names the CMake option of a module that is empty without it: while the option is off
+    # the server does not require that module's configuration file.
+    set(MODULE_OPTION_FILE "${CMAKE_SOURCE_DIR}/modules/${SOURCE_MODULE}/conf/build_option.txt")
+    set(MODULE_CONFIG_NEEDED TRUE)
+    if(EXISTS "${MODULE_OPTION_FILE}")
+      file(STRINGS "${MODULE_OPTION_FILE}" MODULE_OPTION LIMIT_COUNT 1)
+      if(NOT ${MODULE_OPTION})
+        set(MODULE_CONFIG_NEEDED FALSE)
+      endif()
+    endif()
+
+    if(NOT MODULE_LINKAGE STREQUAL "disabled" AND MODULE_CONFIG_NEEDED)
       file(GLOB MODULE_CONFIG_DIST_FILES CONFIGURE_DEPENDS
         "${CMAKE_SOURCE_DIR}/modules/${SOURCE_MODULE}/conf/*.conf.dist")
 

@@ -55,6 +55,18 @@ inline bool McmAuctionMailSkipped(uint64 characterGuid, uint32 kind)
     return args.skip != 0;
 }
 
+// MCM_HOOK_STAFF_ALERT. A call site that has to build the text asks McmHookWanted first.
+inline void McmStaffAlert(uint32 kind, char const* text)
+{
+    if (!McmHookWanted(MCM_HOOK_STAFF_ALERT))
+        return;
+    McmHookStaffAlert args;
+    McmHookInit(args, MCM_HOOK_STAFF_ALERT);
+    args.kind = kind;
+    args.text = text;
+    McmFireHook(args);
+}
+
 // MCM_HOOK_LFG_MATCH_KEY: the key a queued player or group leader is matched by (0 without a module)
 inline uint32 McmLfgMatchKey(void* player)
 {

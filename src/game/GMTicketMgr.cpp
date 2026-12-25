@@ -35,6 +35,12 @@ inline float GetAge(uint64 t) { return float(time(nullptr) - t) / float(DAY); }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////
 // GM ticket
+TicketMgr* TicketMgr::instance()
+{
+    static TicketMgr instance;
+    return &instance;
+}
+
 GmTicket::GmTicket() : m_id(0), m_posX(0), m_posY(0), m_posZ(0), m_mapId(0), m_createTime(0), m_lastModifiedTime(0),
                        m_completed(false), m_escalatedStatus(TICKET_UNASSIGNED), m_viewed(false),
                        m_needResponse(false), m_needMoreHelp(false), m_securityNeeded(SEC_MODERATOR)

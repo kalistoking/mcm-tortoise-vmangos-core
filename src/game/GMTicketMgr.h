@@ -186,11 +186,8 @@ private:
     ~TicketMgr();
 
 public:
-    static TicketMgr* instance()
-    {
-        static TicketMgr instance;
-        return &instance;
-    }
+    // Out of line on purpose: a dynamic module that compiled its own copy would get a second, empty manager.
+    static TicketMgr* instance();
 
     void LoadTickets();
     void LoadSurveys();

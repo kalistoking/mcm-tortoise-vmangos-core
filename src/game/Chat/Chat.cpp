@@ -45,6 +45,7 @@
 #include "PoolManager.h"
 #include "GameEventMgr.h"
 #include "ScriptObjects.h"
+#include "Mcm/McmHookCall.h"
 
 // Supported shift-links (client generated and server side)
 // |color|Harea:area_id|h[name]|h|r
@@ -2025,6 +2026,16 @@ void ChatHandler::ExecuteCommand(char const* text)
                         "Command: %s [Player: %s (Group Leader \"%s\", Account: %u) X: %f Y: %f Z: %f Map: %u Selected: %s]",
                         realCommandFull.c_str(), p->GetName(), p->GetGroup() ? p->GetGroup()->GetLeaderGuid().GetString().c_str() : "NULL",
                         GetAccountId(), p->GetPositionX(), p->GetPositionY(), p->GetPositionZ(), p->GetMapId(), sel_guid.GetString().c_str());
+
+                    if (McmHookWanted(MCM_HOOK_COMMAND_LOGGED))
+                    {
+                        McmHookCommandLogged logged;
+                        McmHookInit(logged, MCM_HOOK_COMMAND_LOGGED);
+                        logged.session = m_session;
+                        logged.command = command->FullName.c_str();
+                        logged.line = realCommandFull.c_str();
+                        McmFireHook(logged);
+                    }
                 }
                 else                                        // 0 account -> console
                 {

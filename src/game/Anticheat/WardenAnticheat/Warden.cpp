@@ -47,6 +47,7 @@
 #include <zlib.h>
 #include <algorithm>
 #include <memory>
+#include "Mcm/McmHookCall.h"
 
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_5_1
 
@@ -511,6 +512,8 @@ void Warden::ApplyPenalty(std::string message, WardenActions penalty, std::share
     sWorld.GetMessager().AddMessage([message](World* world)
     {
         world->SendGMText(LANG_GM_ANNOUNCE_COLOR, "WardenAnticheat", message.c_str());
+        if (McmHookWanted(MCM_HOOK_STAFF_ALERT))
+            McmStaffAlert(MCM_STAFF_ALERT_CHEAT, ("WardenAnticheat: " + message).c_str());
     });
 }
 

@@ -1,6 +1,8 @@
 #include "AccountAnalyser.hpp"
 
 #include "AccountMgr.h"
+#include "Mcm/McmHookCall.h"
+#include "Player.h"
 #include "Database/DatabaseEnv.h"
 #include "Database/DatabaseImpl.h"
 #include "Language.h"
@@ -155,8 +157,12 @@ void AccountAnalyser::Initialize()
     sAccountMgr.SetExtendedFingerprint(m_accountId, extendedPrint);
 
     if (s_markedExtendedPrints.count(extendedPrint))
-        SendAnalysisNotice("Marked extended print logged in! " + std::to_string(extendedPrint) + " on account " + m_session->GetUsername()
-            + " (ID " + std::to_string(m_accountId) + "). IP " + m_session->GetRemoteAddress() + ".");
+    {
+        std::string const notice = "Marked extended print logged in! " + std::to_string(extendedPrint) + " on account " + m_session->GetUsername()
+            + " (ID " + std::to_string(m_accountId) + "). IP " + m_session->GetRemoteAddress() + ".";
+        SendAnalysisNotice(notice);
+        McmStaffAlert(MCM_STAFF_ALERT_CHEAT, notice.c_str());
+    }
 
     if (s_autoBannedPrints.count(extendedPrint))
     {
@@ -247,6 +253,19 @@ void AccountAnalyser::Initialize()
                 }
             }
         }
+    }
+
+    if (McmHookWanted(MCM_HOOK_ACCOUNT_RATING))
+    {
+        std::string const character = m_session->GetPlayerName();
+        McmHookAccountRating rating;
+        McmHookInit(rating, MCM_HOOK_ACCOUNT_RATING);
+        rating.character = character.c_str();
+        rating.guid_low = m_session->GetPlayer() ? m_session->GetPlayer()->GetGUIDLow() : 0;
+        rating.account_id = m_accountId;
+        rating.rating = susRating;
+        rating.threshold = sWorld.getConfig(CONFIG_UINT32_ANALYSIS_WARNING_THRESHOLD);
+        McmFireHook(rating);
     }
 
     if (susRating >= sWorld.getConfig(CONFIG_UINT32_ANALYSIS_WARNING_THRESHOLD) && sWorld.getConfig(CONFIG_BOOL_ANALYSIS_AUTOMATIC_PUNISHMENT))

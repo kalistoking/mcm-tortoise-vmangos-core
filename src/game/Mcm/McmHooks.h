@@ -178,6 +178,10 @@ enum McmHookId : std::uint32_t
     MCM_HOOK_SPELL_CLASS_TRAITS =           221,     // every spell, once the modules are in and after they change (McmHookSpellClassTraits)
     MCM_HOOK_CUSTOM_CHANNEL =               222,     // a custom chat channel is created (McmHookCustomChannel)
     MCM_HOOK_SPELL_GENERAL_GROUP =          223,     // a spell no class put into an exclusivity group (McmHookSpellClassTraits)
+    MCM_HOOK_CHAT_LOGGED =                  224,     // a chat line goes to the chat log (McmHookChatLogged)
+    MCM_HOOK_COMMAND_LOGGED =               225,     // a staff command of a session goes to the GM log (McmHookCommandLogged)
+    MCM_HOOK_STAFF_ALERT =                  226,     // a cheat or suspicion report for the staff (McmHookStaffAlert)
+    MCM_HOOK_ACCOUNT_RATING =               227,     // the account analyser rated a login (McmHookAccountRating)
     MCM_HOOK_COUNT
 };
 
@@ -1218,6 +1222,50 @@ struct McmHookCustomChannel : McmHookArgs
     std::uint32_t flags;            // in: Channel::ChannelFlags, a module may replace them
     std::uint32_t announce;         // in: 1 = joins and leaves are announced
     std::uint32_t level_restricted; // in: 1 = the server's minimum level for chat channels applies
+};
+
+// The next four report what the server has just logged or told its staff, for a module that passes it on. The strings
+// live for the call only. MCM_HOOK_CHAT_LOGGED may come from any thread that handles chat.
+struct McmHookChatLogged : McmHookArgs
+{
+    void* session;                  // WorldSession* of the sender
+    char const* type;               // "Say", "Whisp", "Chan", ...
+    char const* message;
+    char const* sender_name;
+    std::uint32_t sender_guid_low;
+    char const* target_name;        // nullptr = no single target
+    std::uint32_t target_guid_low;
+    std::uint32_t target_level;     // AccountTypes of the target, 0 without one
+    std::uint32_t channel_id;       // 0 = none
+    char const* channel_name;       // nullptr = none
+};
+
+struct McmHookCommandLogged : McmHookArgs
+{
+    void* session;                  // WorldSession* that ran it
+    char const* command;            // the full name of the command, without arguments
+    char const* line;               // the whole line: may hold passwords (account commands)
+};
+
+enum McmStaffAlertKind : std::uint32_t
+{
+    MCM_STAFF_ALERT_CHEAT = 0,      // anticheat, warden, marked hardware print
+    MCM_STAFF_ALERT_SUSPICIOUS = 1, // suspicious statistics
+};
+
+struct McmHookStaffAlert : McmHookArgs
+{
+    std::uint32_t kind;             // McmStaffAlertKind
+    char const* text;
+};
+
+struct McmHookAccountRating : McmHookArgs
+{
+    char const* character;
+    std::uint32_t guid_low;         // 0 = the character is not in the world yet
+    std::uint32_t account_id;
+    std::uint32_t rating;
+    std::uint32_t threshold;        // Analysis.WarningThreshold
 };
 
 #endif
