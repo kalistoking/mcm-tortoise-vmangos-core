@@ -13,6 +13,16 @@ struct spell_thaumaturgy_channel : public AuraScript
     {
         spellInfo = sSpellMgr.GetSpellEntry(21029);
     }
+
+    // the channel ends with one more cast, however it ends
+    void OnAfterRealApply(Aura* aura, bool apply) override
+    {
+        if (apply)
+            return;
+
+        if (Unit* caster = aura->GetCaster())
+            caster->CastSpell(caster, 21029, true, nullptr, aura);
+    }
 };
 
 // Restoration: a tenth of health and mana
