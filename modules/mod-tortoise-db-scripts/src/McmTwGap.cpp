@@ -117,7 +117,6 @@ namespace McmTw
     }
 
     // ---- inert (no upstream data): the rows layer inert list. A condition on these answers "no".
-    bool peekStoredThreat(ThreatManager& /*tm*/, ObjectGuid /*guid*/, uint32 /*slot*/, float& out) { out = 0.0f; return false; }
     // The same answer as HasChallenge of mod-challenge-modes (not included: its enum names clash with McmTwConstants.h): the
     // challenge ids are the Tortoise ones, a challenge is on while its spell is known, hardcore is the core's mortality status.
     bool HasChallenge(Player const* p, uint32 challenge)
@@ -244,6 +243,19 @@ bool takeStoredThreat(ThreatManager& manager, ObjectGuid const& key, uint32 slot
         return false;
     threat = it->second;
     g_threatStore.erase(it);
+    return true;
+}
+
+// The stored value, left where it is (CONDITION_THREAT_ABOVE_STORED)
+bool peekStoredThreat(ThreatManager& manager, ObjectGuid key, uint32 slot, float& threat)
+{
+    threat = 0.0f;
+    std::lock_guard<std::mutex> lock(g_threatStoreLock);
+    DropWiped(manager);
+    auto const it = g_threatStore.find(std::make_tuple(&manager, key.GetRawValue(), slot));
+    if (it == g_threatStore.end())
+        return false;
+    threat = it->second;
     return true;
 }
 
