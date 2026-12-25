@@ -740,6 +740,8 @@ if data_source:
     extract_enabled = False
 backup_enabled = boolean(backup, "enabled", True)
 start_cfg = boolean(cfg, "start", True)
+# Discord alerts and GM commands (modules/mod-discord/README.md): a build option, off unless asked for.
+discord = boolean(cfg, "discord", False)
 
 values = {
     "CFG_CONFIG_ABS": config_abs,
@@ -805,6 +807,7 @@ values = {
     "CFG_FIRST_ACCOUNT_GMLEVEL": acct_gmlevel,
     "CFG_RUNTIME_DLL_DIR": runtime_dll_dir,
     "CFG_START": 1 if start_cfg else 0,
+    "CFG_DISCORD": 1 if discord else 0,
     "CFG_CMAKE_GENERATOR": text(cfg, "cmake_generator", ""),
     "CFG_CMAKE_ARCH": text(cfg, "cmake_arch", ""),
 }
@@ -1197,7 +1200,7 @@ discover_modules() {
 # Spells have no database rows: the rows selection builds their modules too, or the core's own spell scripts would run.
 ROWS_SPELL_MODULES=("mod-spells-druid" "mod-spells-hunter" "mod-spells-item" "mod-spells-mage" "mod-spells-paladin" "mod-spells-priest" "mod-spells-rogue" "mod-spells-shaman" "mod-spells-special" "mod-spells-vanilla-rules" "mod-spells-warlock" "mod-spells-warrior")
 # Spells and game systems are C++ in every mode: the rows and mcm selections build their modules as well.
-ROWS_SYSTEM_MODULES=("mod-arena" "mod-bg-common" "mod-bg-queue" "mod-cartographer" "mod-challenge-modes" "mod-chat-channels" "mod-collection-mount" "mod-collection-pet" "mod-collection-toy" "mod-custom-character-skins" "mod-custom-merchant" "mod-daily-quest-timer" "mod-dynamic-visibility" "mod-generic-spell-ai" "mod-guards" "mod-gm-ticket-template" "mod-hardcore" "mod-honor-rules" "mod-item-restore" "mod-miscellaneous" "mod-object-scaling" "mod-phase-quest" "mod-player-state" "mod-quest-cast-objective" "mod-shell-coin" "mod-shop" "mod-skill-race-class-mod" "mod-spell-tw-tables" "mod-sunnyglade" "mod-threat-meter" "mod-titles" "mod-transmog" "mod-waypoint-straight-path" "mod-xp-rules")
+ROWS_SYSTEM_MODULES=("mod-arena" "mod-bg-common" "mod-bg-queue" "mod-cartographer" "mod-challenge-modes" "mod-chat-channels" "mod-collection-mount" "mod-collection-pet" "mod-collection-toy" "mod-custom-character-skins" "mod-custom-merchant" "mod-daily-quest-timer" "mod-discord" "mod-dynamic-visibility" "mod-generic-spell-ai" "mod-guards" "mod-gm-ticket-template" "mod-hardcore" "mod-honor-rules" "mod-item-restore" "mod-miscellaneous" "mod-object-scaling" "mod-phase-quest" "mod-player-state" "mod-quest-cast-objective" "mod-shell-coin" "mod-shop" "mod-skill-race-class-mod" "mod-spell-tw-tables" "mod-sunnyglade" "mod-threat-meter" "mod-titles" "mod-transmog" "mod-waypoint-straight-path" "mod-xp-rules")
 
 # all, cpp and both build the same thing, every C++ module; only mcm and rows differ.
 # Modules that carry no dungeon, zone or event content. Every other module under modules/ is content:
@@ -1345,6 +1348,12 @@ derive_cmake_flags() {
     fi
     if [[ "$CFG_EXTRACT_ENABLED" == "1" ]]; then
         CMAKE_FLAGS+=("-DBUILD_EXTRACTORS=ON")
+    fi
+    # Always explicit, so a reused build folder never keeps a stale cache value.
+    if [[ "$CFG_DISCORD" == "1" ]]; then
+        CMAKE_FLAGS+=("-DUSE_DISCORD_BOT=ON")
+    else
+        CMAKE_FLAGS+=("-DUSE_DISCORD_BOT=OFF")
     fi
 }
 
@@ -3173,8 +3182,21 @@ stage_module_configs() {
             continue
         fi
         backup_config "$dest"
+        # mod-discord's settings are the owner's (token, ids): a re-run keeps what the old file holds.
+        local own="" line key
+        if [[ "$base" == "mod-discord.conf.dist" && -f "$dest" ]]; then
+            own="$(grep -E '^[[:space:]]*DiscordBot\.[A-Za-z.]+[[:space:]]*=' "$dest" || true)"
+        fi
         if ! cp -f "$dist" "$dest"; then
             die "Failed to stage module config from $dist"
+        fi
+        if [[ -n "$own" ]]; then
+            while IFS= read -r line; do
+                key="${line%%=*}"
+                key="${key//[[:space:]]/}"
+                sed -i "/^[[:space:]]*${key//./\\.}[[:space:]]*=/d" "$dest"
+                printf '%s\n' "${line%$'\r'}" >> "$dest"
+            done <<< "$own"
         fi
         if (( ${#CPP_OFF_MODULES[@]} > 0 )) && in_list "$label" "${CPP_OFF_MODULES[@]}"; then
             if grep -q "^$label\.Cpp[[:space:]]*=" "$dest"; then

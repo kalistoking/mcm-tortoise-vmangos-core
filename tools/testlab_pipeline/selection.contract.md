@@ -124,6 +124,7 @@ module DLLs under `<source>/bin/modules/Release/`.
   "selection": "all",
   "modules": { "off": [] },
   "bots": "off",
+  "discord": false,
   "bots_dir": "",
   "extract": { "enabled": true, "threads": 4, "flags": "-f 1 -h 1", "extractor_dir": "" },
   "database": {

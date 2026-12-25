@@ -11,6 +11,7 @@
   "selection": "all",
   "modules": { "off": [] },
   "bots": "off",
+  "discord": false,
   "bots_dir": "",
   "bots_repo": { "repo_url": "https://gitlab.com/kalistoking/TortoiseBots.git", "ref": "main" },
   "extract": { "enabled": true, "threads": 4, "flags": "-f 1 -h 1", "extractor_dir": "" },

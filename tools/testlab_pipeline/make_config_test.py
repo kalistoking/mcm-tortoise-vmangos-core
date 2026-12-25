@@ -124,6 +124,12 @@ class MakeConfigTest(unittest.TestCase):
         self.assertEqual(("static", "/opt/bots"), (cfg["bots"], cfg["bots_dir"]))
         self.assertEqual("", cfg["vcpkg_dir"])
 
+    def test_discord_is_off_unless_asked_for(self):
+        self.assertEqual(0, self.run_tool("--os", "linux", *BASE).returncode)
+        self.assertIs(False, self.load()["discord"])
+        self.assertEqual(0, self.run_tool("--os", "linux", *BASE, "--discord", "--force").returncode)
+        self.assertIs(True, self.load()["discord"])
+
     def test_refuses_overwrite_and_force(self):
         self.assertEqual(0, self.run_tool("--os", "linux", *BASE).returncode)
         first = open(self.out).read()

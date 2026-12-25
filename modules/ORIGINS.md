@@ -34,6 +34,7 @@ Origin classes:
 - `mod-deadmines` — Tortoise WoW, copied.
 - `mod-dire-maul` — Tortoise WoW, copied.
 - `mod-dragonmaw-retreat` — Tortoise WoW, copied.
+- `mod-discord` — MCM: written for this core; optional Discord alerts and GM commands (Tortoise has them in its core).
 - `mod-dynamic-visibility` — MCM: written for this core to provide a Tortoise WoW feature.
 - `mod-emerald-sanctum` — Tortoise WoW, copied.
 - `mod-event-bloody-coins` — Tortoise WoW, copied.

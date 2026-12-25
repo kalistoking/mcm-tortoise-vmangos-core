@@ -121,6 +121,7 @@ def build(args):
     cfg["vcpkg_dir"] = norm(args.vcpkg_dir)
     cfg["runtime_dll_dir"] = norm(args.runtime_dll_dir)
     cfg["start"] = not args.no_start
+    cfg["discord"] = args.discord
     if args.os == "linux":
         # no Windows-only values; the Linux twin resolves the tools on PATH and has no vcpkg
         cfg["vcpkg_dir"] = ""
@@ -165,6 +166,7 @@ def parser():
     p.add_argument("--port-world", type=int, default=8085)
     p.add_argument("--port-realm", type=int, default=3724)
     p.add_argument("--port-soap", type=int, default=7878)
+    p.add_argument("--discord", action="store_true", help="discord=true: build with USE_DISCORD_BOT (needs D++, modules/mod-discord/README.md)")
     p.add_argument("--no-start", action="store_true", help="start=false (installer does not launch the servers)")
     p.add_argument("--out", default="testlab.config.json")
     p.add_argument("--force", action="store_true", help="overwrite an existing --out file")

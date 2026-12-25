@@ -1648,7 +1648,7 @@ function Get-DiscoveredModules {
 # Spells and game systems are C++ in every mode: the rows and mcm selections build their modules as well.
 $script:RowsSpellModules = @("mod-spells-druid", "mod-spells-hunter", "mod-spells-item", "mod-spells-mage", "mod-spells-paladin", "mod-spells-priest", "mod-spells-rogue", "mod-spells-shaman", "mod-spells-special", "mod-spells-vanilla-rules", "mod-spells-warlock", "mod-spells-warrior")
 # Game systems are no dungeon or zone content and have no rows form.
-$script:RowsSystemModules = @("mod-arena", "mod-bg-common", "mod-bg-queue", "mod-cartographer", "mod-challenge-modes", "mod-chat-channels", "mod-collection-mount", "mod-collection-pet", "mod-collection-toy", "mod-custom-character-skins", "mod-custom-merchant", "mod-daily-quest-timer", "mod-dynamic-visibility", "mod-generic-spell-ai", "mod-guards", "mod-gm-ticket-template", "mod-hardcore", "mod-honor-rules", "mod-item-restore", "mod-miscellaneous", "mod-object-scaling", "mod-phase-quest", "mod-player-state", "mod-quest-cast-objective", "mod-shell-coin", "mod-shop", "mod-skill-race-class-mod", "mod-spell-tw-tables", "mod-sunnyglade", "mod-threat-meter", "mod-titles", "mod-transmog", "mod-waypoint-straight-path", "mod-xp-rules")
+$script:RowsSystemModules = @("mod-arena", "mod-bg-common", "mod-bg-queue", "mod-cartographer", "mod-challenge-modes", "mod-chat-channels", "mod-collection-mount", "mod-collection-pet", "mod-collection-toy", "mod-custom-character-skins", "mod-custom-merchant", "mod-daily-quest-timer", "mod-discord", "mod-dynamic-visibility", "mod-generic-spell-ai", "mod-guards", "mod-gm-ticket-template", "mod-hardcore", "mod-honor-rules", "mod-item-restore", "mod-miscellaneous", "mod-object-scaling", "mod-phase-quest", "mod-player-state", "mod-quest-cast-objective", "mod-shell-coin", "mod-shop", "mod-skill-race-class-mod", "mod-spell-tw-tables", "mod-sunnyglade", "mod-threat-meter", "mod-titles", "mod-transmog", "mod-waypoint-straight-path", "mod-xp-rules")
 
 # Modules that carry no dungeon, zone or event content. Every other module under modules/ is content:
 # every selection builds it, and rows switches its C++ off in the module config (<module>.Cpp = 0).
@@ -1756,6 +1756,12 @@ function Resolve-ModuleSelection {
     }
     if ($Context.ExtractEnabled) {
         [void]$cmakeArgs.Add("-DBUILD_EXTRACTORS=ON")
+    }
+    # Always explicit, so a reused build folder never keeps a stale cache value.
+    if ($Context.Discord) {
+        [void]$cmakeArgs.Add("-DUSE_DISCORD_BOT=ON")
+    } else {
+        [void]$cmakeArgs.Add("-DUSE_DISCORD_BOT=OFF")
     }
     if (-not [string]::IsNullOrWhiteSpace($Context.VcpkgPrefix)) {
         # The core finds ACE, Boost, OpenSSL, the MariaDB client and zlib in the vcpkg prefix.
@@ -2202,6 +2208,8 @@ function Invoke-Preflight {
         }
     }
     $start = ConvertTo-ConfigBool -Value (Get-JsonValue $config "start" $null) -Default $true -Name "start"
+    # Discord alerts and GM commands (modules/mod-discord/README.md): a build option, off unless asked for.
+    $discord = ConvertTo-ConfigBool -Value (Get-JsonValue $config "discord" $null) -Default $false -Name "discord"
     $cmakeGeneratorCfg = [string](Get-JsonValue $config "cmake_generator" "")
     $cmakeArchCfg = [string](Get-JsonValue $config "cmake_arch" "")
 
@@ -2223,6 +2231,7 @@ function Invoke-Preflight {
         ServerDir             = $serverDir
         Selection             = $selection
         Bots                  = $bots
+        Discord               = $discord
         BotsDir               = $botsDir
         BotsManaged           = $botsManaged
         BotsRepoUrl           = $botsRepoUrl
@@ -3842,7 +3851,21 @@ function Copy-ModuleConfigs {
                 continue
             }
             Backup-ConfigFile -Path $destPath
+            # mod-discord's settings are the owner's (token, ids): a re-run keeps what the old file holds.
+            $ownLines = @()
+            if ($destName -ceq "mod-discord.conf" -and (Test-Path -LiteralPath $destPath -PathType Leaf)) {
+                $ownLines = @(Get-Content -LiteralPath $destPath -Encoding UTF8 | Where-Object { $_ -match '^\s*DiscordBot\.[A-Za-z.]+\s*=' })
+            }
             Copy-Item -LiteralPath $confFile.FullName -Destination $destPath -Force
+            if ($ownLines.Count -gt 0) {
+                $lines = @(Get-Content -LiteralPath $destPath -Encoding UTF8)
+                foreach ($ownLine in $ownLines) {
+                    if ($ownLine -match '^\s*(DiscordBot\.[A-Za-z.]+)\s*=\s*(.*)$') {
+                        $lines = @(Set-ConfigLines -Lines $lines -Key $Matches[1] -Value $Matches[2])
+                    }
+                }
+                [System.IO.File]::WriteAllLines($destPath, [string[]]$lines)
+            }
             $moduleName = Split-Path -Leaf $moduleDir
             if (@($Context.CppOffModules) -ccontains $moduleName) {
                 $lines = @(Set-ConfigLines -Lines @(Get-Content -LiteralPath $destPath -Encoding UTF8) -Key ($moduleName + ".Cpp") -Value "0")
@@ -4098,6 +4121,7 @@ function Invoke-ServerLayout {
         testlab_root     = $Context.TestlabRoot
         selection        = $Context.Selection
         bots             = $Context.Bots
+        discord          = $Context.Discord
         bots_dir         = $Context.BotsDir
         bots_link        = $Context.BotsLink
         source_dir       = $Context.SourceDir
@@ -4589,6 +4613,7 @@ function Show-FinalSummary {
     Write-Host ("Modules:          {0} selected, {1} off" -f @($Context.SelectedModules).Count, @($Context.OffModules).Count)
     Write-Host ("World source:     " + $Context.WorldSource)
     Write-Host ("Bots:             " + $Context.Bots)
+    Write-Host ("Discord:          " + $(if ($Context.Discord) { "on" } else { "off" }))
     Write-Host ("CMake flags:      " + (Get-CmakeFlagSummary -CmakeArgs @($Context.CmakeArgs)))
     Write-Host ("World port:       " + $Context.WorldPort)
     Write-Host ("Realm port:       " + $Context.RealmPort)

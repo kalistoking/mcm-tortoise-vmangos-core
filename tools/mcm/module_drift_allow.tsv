@@ -11,6 +11,7 @@ mod-collection-toy	*	module has no counterpart in the reference: our own platfor
 mod-custom-character-skins	*	module has no counterpart in the reference: our own platform module
 mod-custom-merchant	*	module has no counterpart in the reference: our own platform module
 mod-daily-quest-timer	*	module has no counterpart in the reference: our own platform module
+mod-discord	*	module has no counterpart in the reference: its Discord bot is part of the reference core
 mod-dynamic-visibility	*	module has no counterpart in the reference: our own platform module
 mod-generic-spell-ai	*	module has no counterpart in the reference: our own platform module
 mod-gm-ticket-template	*	module has no counterpart in the reference: our own platform module

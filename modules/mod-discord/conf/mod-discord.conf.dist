@@ -1,0 +1,45 @@
+# mod-discord settings. Read at startup, used only by a server built with -DUSE_DISCORD_BOT=ON (../README.md).
+# Put the token only into your own copy of this file.
+
+[ModuleConf]
+
+#
+#    DiscordBot.Enable                    0 = off (default)
+#    DiscordBot.Token                     bot token of your Discord application
+#    DiscordBot.ServerId                  your Discord server (needed for the commands)
+#
+#    Alert channels, one per kind of message; 0 or empty = that kind is not sent:
+#    DiscordBot.Channel.Anticheat         cheat reports, warden failures, marked hardware prints
+#    DiscordBot.Channel.Suspicious        suspicious statistics
+#    DiscordBot.Channel.AccountAnalysis   account analyser rating over Analysis.WarningThreshold
+#    DiscordBot.Channel.ModeratorLog      commands and chat of staff below developer level
+#    DiscordBot.Channel.GmLog             commands and chat of developers and administrators
+#    DiscordBot.Channel.Ticket            new GM tickets
+#    DiscordBot.Channel.NoGmOnline        the last developer or administrator logged out
+#
+#    DiscordBot.AccountAnalysis.AlwaysSend     1 = send every rating, not only those over the threshold
+#    DiscordBot.PingRole.AccountAnalysis       role mentioned on a warning, 0 = none
+#    DiscordBot.PingRole.NoGmOnline            role mentioned when no GM is left, 0 = none
+#
+#    Commands (/login, /gm, /logs). All of ServerId, ChannelIds and RoleIds must be set, else nobody
+#    can use any command. A member needs one of the roles, has to write in one of the channels and
+#    has to /login with a staff game account; commands run with that account's level.
+#    DiscordBot.Commands.ChannelIds       channel ids, separated by commas
+#    DiscordBot.Commands.RoleIds          role ids, separated by commas
+#
+
+DiscordBot.Enable = 0
+DiscordBot.Token = ""
+DiscordBot.ServerId = 0
+DiscordBot.Channel.Anticheat = 0
+DiscordBot.Channel.Suspicious = 0
+DiscordBot.Channel.AccountAnalysis = 0
+DiscordBot.Channel.ModeratorLog = 0
+DiscordBot.Channel.GmLog = 0
+DiscordBot.Channel.Ticket = 0
+DiscordBot.Channel.NoGmOnline = 0
+DiscordBot.AccountAnalysis.AlwaysSend = 0
+DiscordBot.PingRole.AccountAnalysis = 0
+DiscordBot.PingRole.NoGmOnline = 0
+DiscordBot.Commands.ChannelIds = ""
+DiscordBot.Commands.RoleIds = ""
