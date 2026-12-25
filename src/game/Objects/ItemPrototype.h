@@ -96,6 +96,10 @@ enum BagFamily
     BAG_FAMILY_ENCHANTING_SUPPLIES              = 7,
     BAG_FAMILY_ENGINEERING_SUPPLIES             = 8,
     BAG_FAMILY_KEYS                             = 9,
+    BAG_FAMILY_MEAT                             = 10,       // ration bags
+    BAG_FAMILY_FISH                             = 11,       // fishing bags
+    BAG_FAMILY_LEATHER                          = 12,       // leatherworking bags
+    BAG_FAMILY_MINING                           = 13,       // mining bags (ore, stone, gems)
 };
 
 enum InventoryType
@@ -176,12 +180,12 @@ enum ItemSubclassContainer
     ITEM_SUBCLASS_SOUL_CONTAINER                = 1,
     ITEM_SUBCLASS_HERB_CONTAINER                = 2,
     ITEM_SUBCLASS_ENCHANTING_CONTAINER          = 3,
-/*  [-ZERO] not used in pre-bc
     ITEM_SUBCLASS_ENGINEERING_CONTAINER         = 4,
-    ITEM_SUBCLASS_GEM_CONTAINER                 = 5,
+    ITEM_SUBCLASS_GEM_CONTAINER                 = 5,        // accepts nothing
     ITEM_SUBCLASS_MINING_CONTAINER              = 6,
-    ITEM_SUBCLASS_LEATHERWORKING_CONTAINER      = 7
-*/
+    ITEM_SUBCLASS_LEATHERWORKING_CONTAINER      = 7,
+    ITEM_SUBCLASS_RATIONS_CONTAINER             = 8,
+    ITEM_SUBCLASS_FISHING_CONTAINER             = 9
 };
 
 #define MAX_ITEM_SUBCLASS_CONTAINER               10     // Turtle: 0..9 (upstream 4)
