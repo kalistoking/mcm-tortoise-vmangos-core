@@ -14,7 +14,6 @@ coordinate	src/game/Objects/Player.cpp	1	8f323fb01962	engine fallback: the clien
 coordinate	src/game/World.cpp	6	5c8fec542dd5	startup self-check that map files of the start areas are present
 family	src/game/Objects/Unit.cpp	2	ffaa6d2a9ae0	generic data matching: aura lookup by a family and mask the caller passes; proc masks from spell_proc_event rows
 family	src/game/Spells/SpellAuras.cpp	2	9a7e1d7f9d51	generic data matching: spell_affect masks, and another aura of the removed spell's own family and flags
-family	src/game/Spells/SpellEntry.cpp	1	a52a64788da9	data dispatch: a potion's elixir type is read from the spell_elixir table
 family	src/game/Spells/SpellEntry.h	5	be7345cffa82	generic accessors: SpellEntry family and mask tests that modules and data rules call; they name no class
 family	src/game/Spells/SpellMgr.cpp	4	c941b429e5e8	generic data matching: family masks from debuff-limit, diminishing-return and script-check rows
 family	src/game/Spells/SpellModifier.cpp	1	d83ceed9d40d	generic data matching: the mask of a spell modifier against the spell

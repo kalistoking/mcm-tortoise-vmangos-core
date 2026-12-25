@@ -33,6 +33,7 @@
 #include "SpellEntry.h"
 #include "Errors.h"
 
+#include <array>
 #include <map>
 #include <memory>
 #include <unordered_map>
@@ -414,6 +415,24 @@ class SpellMgr
 
         SpellElixirMap const& GetSpellElixirMap() const { return mSpellElixirs; }
 
+        // What membership of an exclusivity group means, as the module that fills the group said
+        struct ExclusiveGroupRules
+        {
+            uint32 rules = 0;                                   // ExclusiveGroupRule
+            uint32 auraState = 0;                               // aura state the bearer of such an aura has
+            uint64 conflicts = 0;                               // bit per group whose spells count as the same
+        };
+        ExclusiveGroupRules const& GetExclusiveGroupRules(uint32 group) const
+        {
+            return mExclusiveGroups[group < MAX_EXCLUSIVE_GROUP ? group : 0];
+        }
+        // does this rule of the first group apply between a spell of it and a spell of the second
+        bool IsExclusiveGroupPair(uint32 group, uint32 other, uint32 rule) const
+        {
+            ExclusiveGroupRules const& own = GetExclusiveGroupRules(group);
+            return (own.rules & rule) && other < MAX_EXCLUSIVE_GROUP && (own.conflicts & (uint64(1) << other));
+        }
+
         uint32 GetSpellElixirMask(uint32 spellid) const
         {
             SpellElixirMap::const_iterator itr = mSpellElixirs.find(spellid);
@@ -421,19 +440,6 @@ class SpellMgr
                 return 0x0;
 
             return itr->second;
-        }
-
-        SpellSpecific GetSpellElixirSpecific(uint32 spellid) const
-        {
-            uint32 mask = GetSpellElixirMask(spellid);
-
-            // flasks must have all bits set from ELIXIR_FLASK_MASK
-            if ((mask & ELIXIR_FLASK_MASK)==ELIXIR_FLASK_MASK)
-                return SPELL_FLASK_ELIXIR;
-            else if (mask & ELIXIR_WELL_FED)
-                return SPELL_WELL_FED;
-            else
-                return SPELL_NORMAL;
         }
 
         float GetSpellCone(uint32 spellid) const
@@ -789,6 +795,7 @@ class SpellMgr
         SpellLearnSkillMap      mSpellLearnSkills;
         SpellLearnSpellMap      mSpellLearnSpells;
         SpellTargetPositionMap  mSpellTargetPositions;
+        std::array<ExclusiveGroupRules, MAX_EXCLUSIVE_GROUP> mExclusiveGroups{};
         SpellElixirMap          mSpellElixirs;
         struct DiminishingRule { uint32 spellId; int32 family; uint64 familyMask; uint32 mechanic; uint32 visual; DiminishingGroup group; };
         std::vector<DiminishingRule> mDiminishingRules;

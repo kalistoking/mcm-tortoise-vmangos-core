@@ -10,6 +10,8 @@ namespace mod_spells_priest
 {
 namespace
 {
+constexpr uint32 GROUP_WELL_FED = 19;                    // McmHookSpellClassTraits::group
+
 // What the generic spell code is to do for this class's spells (SpellClassTraits, SpellDefines.h).
 void SpellTraits(McmHookSpellClassTraits& h)
 {
@@ -27,7 +29,10 @@ void SpellTraits(McmHookSpellClassTraits& h)
     // the "Well Fed" buff of Blessed Sunfruit, Blessed Sunfruit Juice and Alterac Spring Water
     if ((spell.Attributes & SPELL_ATTR_ALLOW_WHILE_SITTING) && spell.HasSpellInterruptFlag(SPELL_INTERRUPT_FLAG_COMBAT) &&
         (spell.Extra & SPELL_EXTRA_WELL_FED))
-        h.specific = SPELL_WELL_FED;
+    {
+        h.group = GROUP_WELL_FED;
+        h.group_rules = EXCLUSIVE_GROUP_ONE_PER_TARGET;
+    }
 }
 
 class ClassRules : public WorldScript

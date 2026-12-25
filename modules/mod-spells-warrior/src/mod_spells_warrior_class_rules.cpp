@@ -11,6 +11,7 @@ namespace mod_spells_warrior
 namespace
 {
 constexpr uint32 SPELL_PASSIVE_BATTLE_STANCE = 2457;
+constexpr uint32 GROUP_SHOUT = 12;                        // McmHookSpellClassTraits::group
 
 // What the generic spell code is to do for this class's spells (SpellClassTraits, SpellDefines.h).
 void SpellTraits(McmHookSpellClassTraits& h)
@@ -24,7 +25,11 @@ void SpellTraits(McmHookSpellClassTraits& h)
         h.traits |= SPELL_CLASS_NEVER_AVOIDED | SPELL_CLASS_MUST_DELAY;
 
     if (spell.SpellFamilyFlags & uint64(0x00008000010000))
-        h.specific = SPELL_POSITIVE_SHOUT;
+    {
+        // one shout per warrior
+        h.group = GROUP_SHOUT;
+        h.group_rules = EXCLUSIVE_GROUP_ONE_PER_CASTER;
+    }
 }
 
 class ClassRules : public WorldScript

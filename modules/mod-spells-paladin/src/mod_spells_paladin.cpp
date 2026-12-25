@@ -12,6 +12,7 @@
 #include <cmath>
 #include "ScriptObjects.h"
 #include "Mcm/McmHooks.h"
+#include "mod_spells_paladin_groups.h"
 
 namespace mod_spells_paladin
 {
@@ -434,7 +435,7 @@ struct spell_paladin_holy_strike : public SpellScript
         for (auto const& auraHolder : auraHolders)
         {
             SpellAuraHolder* holder = auraHolder.second;
-            if (!holder || Spells::GetSpellSpecific(holder->GetId()) != SPELL_JUDGEMENT)
+            if (!holder || Spells::GetExclusiveGroup(holder->GetId()) != GROUP_JUDGEMENT)
                 continue;
 
             int32 maxDuration = holder->GetAuraMaxDuration();
@@ -599,7 +600,7 @@ struct spell_paladin_judgement : public SpellScript
         for (Aura const* aura : dummyAuras)
         {
             SpellEntry const* auraSpellInfo = aura->GetSpellProto();
-            if (!auraSpellInfo || !auraSpellInfo->IsSealSpell() || aura->GetEffIndex() != EFFECT_INDEX_2)
+            if (!auraSpellInfo || auraSpellInfo->ExclusiveGroup != GROUP_SEAL || aura->GetEffIndex() != EFFECT_INDEX_2)
                 continue;
 
             spellId = auraSpellInfo->CalculateSimpleValue(EFFECT_INDEX_2);

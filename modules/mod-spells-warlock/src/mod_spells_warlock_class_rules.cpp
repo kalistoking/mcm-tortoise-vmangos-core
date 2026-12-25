@@ -12,10 +12,20 @@ namespace mod_spells_warlock
 {
 namespace
 {
+// exclusivity groups (McmHookSpellClassTraits::group)
+constexpr uint32 GROUP_CURSE = 5;
+constexpr uint32 GROUP_WARLOCK_ARMOR = 8;
+
 // What the generic spell code is to do for this class's spells (SpellClassTraits, SpellDefines.h).
 void SpellTraits(McmHookSpellClassTraits& h)
 {
     SpellEntry const& spell = *static_cast<SpellEntry const*>(h.spell_info);
+    // Demon Skin and Demon Armor, and spells a data row puts with them: one on a target
+    if ((spell.Extra & SPELL_EXTRA_WARLOCK_ARMOR) && spell.SpellFamilyName != SPELLFAMILY_POTION)
+    {
+        h.group = GROUP_WARLOCK_ARMOR;
+        h.group_rules = EXCLUSIVE_GROUP_ONE_PER_TARGET;
+    }
     if (spell.SpellFamilyName != SPELLFAMILY_WARLOCK)
         return;
 
@@ -30,9 +40,12 @@ void SpellTraits(McmHookSpellClassTraits& h)
     if (spell.IsFitToFamilyMask<CF_WARLOCK_VOIDWALKER_SPELLS>())
         h.traits |= SPELL_CLASS_POSITIVE_INSTAKILL;
 
-    // only curses
+    // only curses: one per warlock, ranks do not stack between warlocks
     if (spell.Dispel == DISPEL_CURSE)
-        h.specific = SPELL_CURSE;
+    {
+        h.group = GROUP_CURSE;
+        h.group_rules = EXCLUSIVE_GROUP_ONE_PER_CASTER | EXCLUSIVE_GROUP_ONE_RANK_PER_TARGET;
+    }
 }
 
 class ClassRules : public WorldScript

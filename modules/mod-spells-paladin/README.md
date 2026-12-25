@@ -2,7 +2,7 @@
 
 The Tortoise paladin spell scripts (`src/scripts/spells/spell_paladin.cpp` of the Tortoise core, 30 script
 names) as a module for the MCM core. Needs core API minor 38 (spell hooks; mending_light needs minor 29, judgement_of_the_crusader minor 38) plus the export of
-`Spells::GetSpellSpecific` (commit "exports: paladin", MCM_API_MINOR is bumped on merge).
+`Spells::GetExclusiveGroup` (was `GetSpellSpecific`) (commit "exports: paladin", MCM_API_MINOR is bumped on merge).
 
 Each script is the Tortoise body, with the Tortoise file and line above its struct. Changes against
 Tortoise are only API shims: `optional` instead of `std::optional`, the cooldown map of the core

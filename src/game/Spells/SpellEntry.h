@@ -46,7 +46,7 @@ namespace Spells
         return EFFECT_INDEX_0;
     }
 
-    SpellSpecific GetSpellSpecific(uint32 spellId);
+    uint32 GetExclusiveGroup(uint32 spellId);
 
     // Diminishing Returns interaction with spells
     inline DiminishingReturnsType GetDiminishingReturnsGroupType(DiminishingGroup group)
@@ -102,82 +102,7 @@ namespace Spells
     inline float GetSpellMinRange(SpellRangeEntry const* range) { return (range ? range->minRange : 0); }
     inline float GetSpellMaxRange(SpellRangeEntry const* range) { return (range ? range->maxRange : 0); }
     int32 CompareAuraRanks(uint32 spellId_1, uint32 spellId_2);
-    bool CompareSpellSpecificAuras(SpellEntry const* spellInfo_1, SpellEntry const* spellInfo_2);
-
-    // order from less to more strict
-    // target not allow have more one spell specific from same caster
-    inline bool IsSingleFromSpellSpecificPerTargetPerCaster(SpellSpecific spellSpec1, SpellSpecific spellSpec2)
-    {
-        switch (spellSpec1)
-        {
-            case SPELL_BLESSING:
-            case SPELL_AURA:
-            case SPELL_STING:
-            case SPELL_CURSE:
-            case SPELL_ASPECT:
-            case SPELL_POSITIVE_SHOUT:
-            case SPELL_JUDGEMENT:
-                return spellSpec1 == spellSpec2;
-            default:
-                return false;
-        }
-    }
-
-    // target not allow have more one ranks from spell from spell specific per target
-    inline bool IsSingleFromSpellSpecificSpellRanksPerTarget(SpellSpecific spellSpec1, SpellSpecific spellSpec2)
-    {
-        switch (spellSpec1)
-        {
-            case SPELL_BLESSING:
-            case SPELL_AURA:
-            case SPELL_CURSE:
-            case SPELL_ASPECT:
-            case SPELL_JUDGEMENT:
-                return spellSpec1 == spellSpec2;
-            default:
-                return false;
-        }
-    }
-
-    // target not allow have more one spell specific per target from any caster
-    inline bool IsSingleFromSpellSpecificPerTarget(SpellSpecific spellSpec1, SpellSpecific spellSpec2)
-    {
-        switch (spellSpec1)
-        {
-            case SPELL_SEAL:
-            case SPELL_TRACKER:
-            case SPELL_WARLOCK_ARMOR:
-            case SPELL_MAGE_ARMOR:
-            case SPELL_ELEMENTAL_SHIELD:
-            case SPELL_MAGE_POLYMORPH:
-            case SPELL_WELL_FED:
-            case SPELL_NEGATIVE_HASTE:
-            case SPELL_SNARE:
-                return spellSpec1 == spellSpec2;
-            case SPELL_BATTLE_ELIXIR:
-                return spellSpec2 == SPELL_BATTLE_ELIXIR
-                    || spellSpec2 == SPELL_FLASK_ELIXIR;
-            case SPELL_GUARDIAN_ELIXIR:
-                return spellSpec2 == SPELL_GUARDIAN_ELIXIR
-                    || spellSpec2 == SPELL_FLASK_ELIXIR;
-            case SPELL_FLASK_ELIXIR:
-                return spellSpec2 == SPELL_BATTLE_ELIXIR
-                    || spellSpec2 == SPELL_GUARDIAN_ELIXIR
-                    || spellSpec2 == SPELL_FLASK_ELIXIR;
-            case SPELL_FOOD:
-                return spellSpec2 == SPELL_FOOD
-                    || spellSpec2 == SPELL_FOOD_AND_DRINK;
-            case SPELL_DRINK:
-                return spellSpec2 == SPELL_DRINK
-                    || spellSpec2 == SPELL_FOOD_AND_DRINK;
-            case SPELL_FOOD_AND_DRINK:
-                return spellSpec2 == SPELL_FOOD
-                    || spellSpec2 == SPELL_DRINK
-                    || spellSpec2 == SPELL_FOOD_AND_DRINK;
-            default:
-                return false;
-        }
-    }
+    bool CompareExclusiveAuraStrength(SpellEntry const* spellInfo_1, SpellEntry const* spellInfo_2);
 
     bool IsAutocastable(uint32 spellId);
     bool IsPassiveSpell(uint32 spellId);
@@ -701,9 +626,9 @@ class SpellEntry
         float FixedTakenCoefficient = -1.0f;
         uint32 AllowedTargetMask = 0;                              // Assigned by the core.
         uint32 ScriptId = 0;
-        // set by the class modules; both share the four bytes after ScriptId, so the class does not grow
+        // set by the spell modules; both share the four bytes after ScriptId, so the class does not grow
         uint32 ClassTraits : 24;                                   // SpellClassTraits
-        uint32 Specific : 8;                                       // SpellSpecific of a class spell
+        uint32 ExclusiveGroup : 8;                                 // exclusivity group (SpellMgr::GetExclusiveGroupRules)
 
         // HELPERS:
         DiminishingGroup GetDiminishingReturnsGroup(bool triggered) const;
@@ -913,11 +838,6 @@ class SpellEntry
         bool IsRangedSpell() const
         {
             return Attributes & SPELL_ATTR_USES_RANGED_SLOT;
-        }
-
-        bool IsSealSpell() const
-        {
-            return Specific == SPELL_SEAL;
         }
 
         bool IsFromBehindOnlySpell() const

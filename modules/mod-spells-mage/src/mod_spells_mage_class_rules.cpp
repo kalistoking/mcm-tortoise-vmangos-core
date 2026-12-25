@@ -12,6 +12,10 @@ namespace mod_spells_mage
 {
 namespace
 {
+// exclusivity groups (McmHookSpellClassTraits::group)
+constexpr uint32 GROUP_MAGE_ARMOR = 9;
+constexpr uint32 GROUP_POLYMORPH = 11;
+
 // What the generic spell code is to do for this class's spells (SpellClassTraits, SpellDefines.h).
 void SpellTraits(McmHookSpellClassTraits& h)
 {
@@ -37,9 +41,16 @@ void SpellTraits(McmHookSpellClassTraits& h)
 
     // the armors: family flags 18 (Molten), 25 (Frost/Ice), 28 (Mage)
     if (spell.SpellFamilyFlags & uint64(0x12000000))
-        h.specific = SPELL_MAGE_ARMOR;
+    {
+        h.group = GROUP_MAGE_ARMOR;
+        h.group_rules = EXCLUSIVE_GROUP_ONE_PER_TARGET;
+    }
     else if (spell.EffectApplyAuraName[EFFECT_INDEX_0] == SPELL_AURA_MOD_CONFUSE && spell.PreventionType == SPELL_PREVENTION_TYPE_SILENCE)
-        h.specific = SPELL_MAGE_POLYMORPH;
+    {
+        // Polymorph: one on a target, one out per mage, and the sheep counts as polymorphed
+        h.group = GROUP_POLYMORPH;
+        h.group_rules = EXCLUSIVE_GROUP_ONE_PER_TARGET | EXCLUSIVE_GROUP_SINGLE_TARGET | EXCLUSIVE_GROUP_TRANSFORM_IS_POLYMORPH;
+    }
 }
 
 class ClassRules : public WorldScript

@@ -163,7 +163,7 @@ inline void TriggerPysanActiveSeal(Player* player, Unit* target, Spell* spell)
     for (Aura* aura : procAuras)
     {
         SpellEntry const* auraSpell = aura->GetSpellProto();
-        if (!auraSpell || !auraSpell->IsSealSpell() || aura->GetEffIndex() != EFFECT_INDEX_0)
+        if (!auraSpell || sSpellMgr.GetExclusiveGroupRules(auraSpell->ExclusiveGroup).auraState != AURA_STATE_JUDGEMENT || aura->GetEffIndex() != EFFECT_INDEX_0)
             continue;
 
         uint32 const triggerSpellId = auraSpell->EffectTriggerSpell[EFFECT_INDEX_0];

@@ -1375,6 +1375,7 @@ bool ChatHandler::HandleReloadSpellElixirCommand(char* /*args*/)
 {
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Re-Loading Spell Elixir types...");
     sSpellMgr.LoadSpellElixirs();
+    sSpellMgr.ApplyClassTraits();                           // the modules read the types for their groups
     SendSysMessage("DB table `spell_elixir` (spell elixir types) reloaded.");
     return true;
 }

@@ -1102,8 +1102,9 @@ bool SpellMgr::IsNoStackSpellDueToSpell(uint32 spellId_1, uint32 spellId_2) cons
             return hook.result != 0;
     }
 
-    // two seals never stand together
-    if (spellInfo_1->IsSealSpell() && spellInfo_2->IsSealSpell())
+    // some groups never hold two spells at once
+    if (spellInfo_1->ExclusiveGroup == spellInfo_2->ExclusiveGroup &&
+            (GetExclusiveGroupRules(spellInfo_1->ExclusiveGroup).rules & EXCLUSIVE_GROUP_NEVER_STACK))
         return true;
 
     // Pairs with their own answer: rows of spell_stack_rule, owned by the modules of the spells
@@ -3435,34 +3436,49 @@ void SpellMgr::LoadSpellExtraFlags()
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u spell extra flags", count);
 }
 
-// What the spell modules say about each spell (SpellEntry::ClassTraits and Specific, the aura state a "usable after a parry"
-// spell asks for), then the internal flags again: some of them follow from those answers.
+// What the spell modules say about each spell (SpellEntry::ClassTraits, its exclusivity group and the group's rules, the aura
+// state a "usable after a parry" spell asks for), then the internal flags again: some of them follow from those answers.
 void SpellMgr::ApplyClassTraits()
 {
+    mExclusiveGroups.fill(ExclusiveGroupRules());
+
     for (auto& pSpellEntry : mSpellEntryMap)
     {
         if (!pSpellEntry)
             continue;
 
         pSpellEntry->ClassTraits = 0;
-        pSpellEntry->Specific = 0;
+        pSpellEntry->ExclusiveGroup = 0;
         pSpellEntry->Internal &= SPELL_INTERNAL_CUSTOM;          // set where the entry was made
         if (pSpellEntry->HasAttribute(SPELL_ATTR_EX2_ENABLE_AFTER_PARRY) && pSpellEntry->CasterAuraState == AURA_STATE_HUNTER_PARRY)
             pSpellEntry->CasterAuraState = AURA_STATE_DEFENSE;
 
-        if (!McmHookWanted(MCM_HOOK_SPELL_CLASS_TRAITS))
-            continue;
-
         McmHookSpellClassTraits hook;
         McmHookInit(hook, MCM_HOOK_SPELL_CLASS_TRAITS);
         hook.spell_info = pSpellEntry.get();
-        hook.traits = 0;
-        hook.specific = 0;
         hook.caster_aura_state = pSpellEntry->CasterAuraState;
-        McmFireHook(hook);
+        if (McmHookWanted(MCM_HOOK_SPELL_CLASS_TRAITS))
+            McmFireHook(hook);
+
+        // only a spell no class took: the groups that belong to no class
+        if (!hook.group && McmHookWanted(MCM_HOOK_SPELL_GENERAL_GROUP))
+        {
+            hook.id = MCM_HOOK_SPELL_GENERAL_GROUP;
+            McmFireHook(hook);
+        }
+
         pSpellEntry->ClassTraits = hook.traits;
-        pSpellEntry->Specific = hook.specific;
         pSpellEntry->CasterAuraState = hook.caster_aura_state;
+        if (hook.group && hook.group < MAX_EXCLUSIVE_GROUP)
+        {
+            pSpellEntry->ExclusiveGroup = hook.group;
+            ExclusiveGroupRules& group = mExclusiveGroups[hook.group];
+            group.rules = hook.group_rules;
+            group.auraState = hook.group_aura_state;
+            group.conflicts = hook.group_conflicts ? hook.group_conflicts : uint64(1) << hook.group;
+        }
+        else if (hook.group)
+            sLog.Out(LOG_DBERROR, LOG_LVL_ERROR, "Spell %u: exclusivity group %u is out of range.", pSpellEntry->Id, hook.group);
     }
 
     AssignInternalSpellFlags();

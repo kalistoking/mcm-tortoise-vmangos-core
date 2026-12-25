@@ -5,6 +5,7 @@
 #include "ScriptObjects.h"
 #include "SpellEntry.h"
 #include "Player.h"
+#include "mod_spells_paladin_groups.h"
 
 namespace mod_spells_paladin
 {
@@ -38,17 +39,35 @@ void SpellTraits(McmHookSpellClassTraits& h)
 
     // no other paladin spell has a seal's family flags
     if (spell.IsFitToFamilyMask<CF_PALADIN_SEAL_OF_THE_CRUSADER, CF_PALADIN_SEAL_OF_COMMAND, CF_PALADIN_SEALS>())
-        h.specific = SPELL_SEAL;
+        h.group = GROUP_SEAL;
     else if (spell.IsFitToFamilyMask(uint64(0x0000000010000100)))
-        h.specific = SPELL_BLESSING;
+        h.group = GROUP_BLESSING;
     else if ((spell.IsFitToFamilyMask(uint64(0x0000000020180400)) && spell.baseLevel != 0) || (spell.Extra & SPELL_EXTRA_JUDGEMENT))
-        h.specific = SPELL_JUDGEMENT;
+        h.group = GROUP_JUDGEMENT;
     else
     {
         // only paladin auras are party area auras
         for (uint32 effect : spell.Effect)
             if (effect == SPELL_EFFECT_APPLY_AREA_AURA_PARTY)
-                h.specific = SPELL_AURA;
+                h.group = GROUP_AURA;
+    }
+
+    switch (h.group)
+    {
+        // one seal at a time, and the paladin with one may judge
+        case GROUP_SEAL:
+            h.group_rules = EXCLUSIVE_GROUP_ONE_PER_TARGET | EXCLUSIVE_GROUP_NEVER_STACK;
+            h.group_aura_state = AURA_STATE_JUDGEMENT;
+            break;
+        // one blessing and one aura per paladin, ranks do not stack between paladins
+        case GROUP_BLESSING:
+        case GROUP_AURA:
+            h.group_rules = EXCLUSIVE_GROUP_ONE_PER_CASTER | EXCLUSIVE_GROUP_ONE_RANK_PER_TARGET;
+            break;
+        // the same for judgements, and a paladin keeps one of them out
+        case GROUP_JUDGEMENT:
+            h.group_rules = EXCLUSIVE_GROUP_ONE_PER_CASTER | EXCLUSIVE_GROUP_ONE_RANK_PER_TARGET | EXCLUSIVE_GROUP_SINGLE_TARGET;
+            break;
     }
 }
 

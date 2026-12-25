@@ -1427,35 +1427,20 @@ enum SpellCategoryFlags
     SCF_COOLDOWN_IS_GLOBAL = 0x2,
 };
 
-// Spell clasification
-enum SpellSpecific
+// Exclusivity groups of aura spells. The core knows no group by name: a spell module puts a spell into a numbered group and
+// says what membership means (McmHookSpellClassTraits). Group 0 is no group.
+enum ExclusiveGroupRule : uint32
 {
-    SPELL_NORMAL            = 0,
-    SPELL_SEAL              = 1,
-    SPELL_BLESSING          = 2,
-    SPELL_AURA              = 3,
-    SPELL_STING             = 4,
-    SPELL_CURSE             = 5,
-    SPELL_ASPECT            = 6,
-    SPELL_TRACKER           = 7,
-    SPELL_WARLOCK_ARMOR     = 8,
-    SPELL_MAGE_ARMOR        = 9,
-    SPELL_ELEMENTAL_SHIELD  = 10,
-    SPELL_MAGE_POLYMORPH    = 11,
-    SPELL_POSITIVE_SHOUT    = 12,
-    SPELL_JUDGEMENT         = 13,
-    SPELL_BATTLE_ELIXIR     = 14,
-    SPELL_GUARDIAN_ELIXIR   = 15,
-    SPELL_FLASK_ELIXIR      = 16,
-    //SPELL_PRESENCE          = 17,                         // used in 3.x
-    //SPELL_HAND              = 18,                         // used in 3.x
-    SPELL_WELL_FED          = 19,
-    SPELL_FOOD              = 20,
-    SPELL_DRINK             = 21,
-    SPELL_FOOD_AND_DRINK    = 22,
-    SPELL_NEGATIVE_HASTE    = 23,
-    SPELL_SNARE             = 24,
+    EXCLUSIVE_GROUP_ONE_PER_CASTER          = 0x01,         // a caster keeps one spell of the group on a target
+    EXCLUSIVE_GROUP_ONE_RANK_PER_TARGET     = 0x02,         // different casters do not stack ranks of one spell
+    EXCLUSIVE_GROUP_ONE_PER_TARGET          = 0x04,         // a target keeps one, whoever cast it
+    EXCLUSIVE_GROUP_SINGLE_TARGET           = 0x08,         // a caster keeps such an aura on one target at a time
+    EXCLUSIVE_GROUP_NEVER_STACK             = 0x10,         // two spells of the group never stand together
+    EXCLUSIVE_GROUP_WEAKER_REFUSED          = 0x20,         // a weaker effect does not replace a stronger one
+    EXCLUSIVE_GROUP_TRANSFORM_IS_POLYMORPH  = 0x40,         // a unit under such a transform counts as polymorphed
 };
+
+constexpr uint32 MAX_EXCLUSIVE_GROUP = 64;
 
 enum SpellCastResultStatus : uint8
 {

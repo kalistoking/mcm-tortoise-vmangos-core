@@ -12,6 +12,8 @@ namespace mod_spells_shaman
 {
 namespace
 {
+constexpr uint32 GROUP_ELEMENTAL_SHIELD = 10;            // McmHookSpellClassTraits::group
+
 // What the generic spell code is to do for this class's spells (SpellClassTraits, SpellDefines.h).
 void SpellTraits(McmHookSpellClassTraits& h)
 {
@@ -29,7 +31,10 @@ void SpellTraits(McmHookSpellClassTraits& h)
 
     // one elemental shield at a time
     if (spell.IsFitToFamilyMask<CF_SHAMAN_LIGHTNING_SHIELD>() || (spell.Extra & SPELL_EXTRA_ELEMENTAL_SHIELD))
-        h.specific = SPELL_ELEMENTAL_SHIELD;
+    {
+        h.group = GROUP_ELEMENTAL_SHIELD;
+        h.group_rules = EXCLUSIVE_GROUP_ONE_PER_TARGET;
+    }
 }
 
 class ClassRules : public WorldScript

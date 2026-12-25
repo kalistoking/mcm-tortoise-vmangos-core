@@ -177,6 +177,7 @@ enum McmHookId : std::uint32_t
     MCM_HOOK_WAND_USER =                    220,     // does this unit fight with wands (McmHookWandUser)
     MCM_HOOK_SPELL_CLASS_TRAITS =           221,     // every spell, once the modules are in and after they change (McmHookSpellClassTraits)
     MCM_HOOK_CUSTOM_CHANNEL =               222,     // a custom chat channel is created (McmHookCustomChannel)
+    MCM_HOOK_SPELL_GENERAL_GROUP =          223,     // a spell no class put into an exclusivity group (McmHookSpellClassTraits)
     MCM_HOOK_COUNT
 };
 
@@ -1204,8 +1205,11 @@ struct McmHookSpellClassTraits : McmHookArgs
 {
     void const* spell_info;         // SpellEntry const*
     std::uint32_t traits;           // out: SpellClassTraits bits, OR yours in
-    std::uint32_t specific;         // out: SpellSpecific of a class spell of yours, 0 = none
+    std::uint32_t group;            // out: exclusivity group (1..63) of a spell of yours, 0 = none
+    std::uint32_t group_rules;      // out, with group: ExclusiveGroupRule bits, the same for every spell of the group
+    std::uint32_t group_aura_state; // out, with group: aura state the bearer has, 0 = none
     std::uint32_t caster_aura_state; // in: the aura state the spell asks its caster for, a module may name another
+    std::uint64_t group_conflicts;  // out, with group: bit per group that counts as the same, 0 = only this one
 };
 
 struct McmHookCustomChannel : McmHookArgs

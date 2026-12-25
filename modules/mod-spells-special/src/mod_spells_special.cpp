@@ -122,6 +122,7 @@ public:
 namespace mod_spells_special
 {
     void AddSC_spell_effects();
+    void AddSC_general_groups();
 }
 
 void Addmod_spells_specialScripts()
@@ -133,6 +134,7 @@ void Addmod_spells_specialScripts()
         return;
     }
     mod_spells_special::AddSC_spell_effects();
+    mod_spells_special::AddSC_general_groups();
     RegisterSpecialScripts();
     RegisterTurtleScripts();
     McmWantHook(MCM_HOOK_UNIT_DAMAGE_TAKEN);

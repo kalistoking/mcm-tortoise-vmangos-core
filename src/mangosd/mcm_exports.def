@@ -758,6 +758,7 @@ EXPORTS
     ?ApplyAttackTimePercentMod@Unit@@QEAAXW4WeaponAttackType@@M_N1@Z
     ?ApplyAuraModifiers@SpellAuraHolder@@QEAAX_N0@Z
     ?ApplyCastTimePercentMod@Unit@@QEAAXM_N@Z
+    ?ApplyClassTraits@SpellMgr@@QEAAXXZ
     ?ApplyDiminishingAura@Unit@@QEAAXW4DiminishingGroup@@_N@Z
     ?ApplyDiminishingToDuration@Unit@@QEAAXW4DiminishingGroup@@AEAHPEBVWorldObject@@W4DiminishingLevels@@_N@Z
     ?ApplyDynamicRespawnDelay@Creature@@QEAAXAEAI@Z
@@ -2055,6 +2056,8 @@ EXPORTS
     ?GetEventSchedule@GameEventMgr@@QEBAPEBUGameEventSchedule@1@G@Z
     ?GetEventTimer@CreatureEventAI@@QEBA_NIAEAIAEA_N@Z
     ?GetEvents@EventProcessor@@QEBAAEBV?$multimap@_KPEAVBasicEvent@@U?$less@_K@std@@V?$allocator@U?$pair@$$CB_KPEAVBasicEvent@@@std@@@3@@std@@XZ
+    ?GetExclusiveGroup@Spells@@YAII@Z
+    ?GetExclusiveGroupRules@SpellMgr@@QEBAAEBUExclusiveGroupRules@1@I@Z
     ?GetExclusiveQuestGroupsMapBounds@ObjectMgr@@QEBA?AU?$pair@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBHI@std@@@std@@@std@@@std@@V12@@std@@H@Z
     ?GetExpireTime@SpellCaster@@IEBA_NPEBVSpellEntry@@AEAV?$time_point@Usystem_clock@chrono@std@@V?$duration@_JU?$ratio@$00$0DOI@@std@@@23@@chrono@std@@AEA_N@Z
     ?GetExplicitDiminishingGroup@SpellMgr@@QEBA_NPEBVSpellEntry@@AEAW4DiminishingGroup@@@Z
@@ -2776,8 +2779,6 @@ EXPORTS
     ?GetSpellCritChance@Unit@@QEBAMPEBV1@PEBVSpellEntry@@W4SpellSchoolMask@@W4WeaponAttackType@@PEAVSpell@@@Z
     ?GetSpellCritFromIntellect@Unit@@QEBAMXZ
     ?GetSpellCritPercent@Unit@@QEBAMW4SpellSchools@@@Z
-    ?GetSpellElixirMask@SpellMgr@@QEBAII@Z
-    ?GetSpellElixirSpecific@SpellMgr@@QEBA?AW4SpellSpecific@@I@Z
     ?GetSpellEnchantCharges@SpellMgr@@QEBAII@Z
     ?GetSpellEntry@SpellMgr@@QEBAPEBVSpellEntry@@I@Z
     ?GetSpellForLock@GameObject@@QEBAPEBVSpellEntry@@PEBVPlayer@@@Z
@@ -2802,7 +2803,6 @@ EXPORTS
     ?GetSpellSchoolByAuraGroup@Unit@@QEBA?AW4SpellSchools@@W4UnitMods@@@Z
     ?GetSpellScript@ScriptMgr@@QEAAPEAUSpellScript@@PEBVSpellEntry@@@Z
     ?GetSpellScriptTargetBounds@SpellMgr@@QEBA?AU?$pair@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBIUSpellTargetEntry@@@std@@@std@@@std@@@std@@V12@@std@@I@Z
-    ?GetSpellSpecific@Spells@@YA?AW4SpellSpecific@@I@Z
     ?GetSpellSpellGroupMapBounds@SpellMgr@@QEBA?AU?$pair@V?$_Tree_const_iterator@V?$_Tree_val@U?$_Tree_simple_types@U?$pair@$$CBIW4SpellGroup@@@std@@@std@@@std@@@std@@V12@@std@@I@Z
     ?GetSpellStackRuleResult@SpellMgr@@QEBA?AW4SpellStackRuleResult@@PEBVSpellEntry@@0@Z
     ?GetSpellTargetPosition@SpellMgr@@QEBAPEBUWorldLocation@@I@Z
@@ -4364,6 +4364,7 @@ EXPORTS
     ?HasSpell@Pet@@UEBA_NI@Z
     ?HasSpell@Player@@UEBA_NI@Z
     ?HasSpell@Unit@@UEBA_NI@Z
+    ?HasSpellCooldown@SpellCaster@@QEBA_NI@Z
     ?HasStaticDBSpawnData@Creature@@QEBA_NXZ
     ?HasStaticDBSpawnData@GameObject@@QEBA_NXZ
     ?HasStaticFlag@Creature@@QEBA_NW4CreatureStaticFlags2@@@Z
@@ -4608,6 +4609,7 @@ EXPORTS
     ?IsEvadeBecauseTargetNotReachable@Creature@@QEBA_NXZ
     ?IsEvadeCheckDue@ScriptedAI@@QEAA_NI@Z
     ?IsExclusive@Aura@@QEBA_NXZ
+    ?IsExclusiveGroupPair@SpellMgr@@QEBA_NIII@Z
     ?IsExistingAreaTriggerId@ObjectMgr@@QEBA_NI@Z
     ?IsExistingConditionId@ObjectMgr@@QEBA_NI@Z
     ?IsExistingCreatureGuid@ObjectMgr@@QEBA_NI@Z
@@ -5295,6 +5297,7 @@ EXPORTS
     ?McmConditionTargetRequirement@@YAEH@Z
     ?McmConditionValid@@YA_NAEBVConditionEntry@@@Z
     ?McmCreatureKillXp@@YAIPEBVUnit@@PEBVCreature@@_NI@Z
+    ?McmEnableAllHooksIfEmpty@@YAXAEAV?$vector@GV?$allocator@G@std@@@std@@G@Z
     ?McmForgetModuleScriptObject@@YAXPEAX@Z
     ?McmGetPatchName@@YAPEBDI@Z
     ?McmGetWorldHooks@@YAPEBUMcmWorldHooks@@XZ
@@ -7006,6 +7009,7 @@ EXPORTS
     ?StartEvent@GameEventMgr@@QEAAXG_N0@Z
     ?StartFollow@FollowerAI@@QEAAXPEAVPlayer@@IPEBVQuest@@M@Z
     ?StartGroupLoot@Creature@@QEAAXPEAVGroup@@I@Z
+    ?StartHeadlessSession@World@@QEAA?AW4HeadlessSessionStartResult@@IVObjectGuid@@W4LocaleConstant@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z
     ?StartLootRoll@Group@@QEAAXPEAVCreature@@W4LootMethod@@PEAULoot@@E@Z
     ?StartNextDialogueText@DialogueHelper@@QEAAXH@Z
     ?StartReactiveTimer@Unit@@QEAAXW4ReactiveType@@VObjectGuid@@@Z

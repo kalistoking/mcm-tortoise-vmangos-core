@@ -3655,7 +3655,7 @@ bool Unit::RemoveNoStackAurasDueToAuraHolder(SpellAuraHolder* holder)
             break;
     }
 
-    SpellSpecific spellId_spec = Spells::GetSpellSpecific(spellId);
+    uint32 const group = Spells::GetExclusiveGroup(spellId);
 
     bool const isAreaAura = spellProto->HasEffect(SPELL_EFFECT_APPLY_AREA_AURA_PARTY);
     std::vector<std::pair<uint32, ObjectGuid>> aurasToRemove;
@@ -3735,23 +3735,23 @@ bool Unit::RemoveNoStackAurasDueToAuraHolder(SpellAuraHolder* holder)
         if (i_spellProto->HasAura(SPELL_AURA_CHANNEL_DEATH_ITEM)) // Multiple warlocks can each apply a drain soul for example.
             continue;
 
-        SpellSpecific i_spellId_spec = Spells::GetSpellSpecific(i_spellId);
+        uint32 const i_group = Spells::GetExclusiveGroup(i_spellId);
 
-        // single allowed spell specific from same caster or from any caster at target
-        bool is_spellSpecPerTargetPerCaster = Spells::IsSingleFromSpellSpecificPerTargetPerCaster(spellId_spec, i_spellId_spec);
+        // single allowed spell of the exclusivity group from same caster or from any caster at target
+        bool is_groupPerTargetPerCaster = sSpellMgr.IsExclusiveGroupPair(group, i_group, EXCLUSIVE_GROUP_ONE_PER_CASTER);
 
-        bool is_spellSpecPerTarget = Spells::IsSingleFromSpellSpecificPerTarget(spellId_spec, i_spellId_spec);
+        bool is_groupPerTarget = sSpellMgr.IsExclusiveGroupPair(group, i_group, EXCLUSIVE_GROUP_ONE_PER_TARGET);
 
         // HoTs in 1.x must be per target also
-        if (!is_spellSpecPerTarget && firstInChain && firstInChain == sSpellMgr.GetFirstSpellInChain(i_spellId))
-            is_spellSpecPerTarget = true;
+        if (!is_groupPerTarget && firstInChain && firstInChain == sSpellMgr.GetFirstSpellInChain(i_spellId))
+            is_groupPerTarget = true;
 
-        if ((is_spellSpecPerTarget || (is_spellSpecPerTargetPerCaster && holder->GetCasterGuid() == i.second->GetCasterGuid())) &&
+        if ((is_groupPerTarget || (is_groupPerTargetPerCaster && holder->GetCasterGuid() == i.second->GetCasterGuid())) &&
             !(spellProto->Custom & SPELL_CUSTOM_STACK_WITH_SPELL_SPECIFIC))
         {
-            // cannot remove stronger snare / haste debuff
-            if (spellId_spec == SPELL_SNARE || spellId_spec == SPELL_NEGATIVE_HASTE)
-                if (!Spells::CompareSpellSpecificAuras(spellProto, i_spellProto))
+            // cannot remove a stronger debuff of such a group
+            if (sSpellMgr.GetExclusiveGroupRules(group).rules & EXCLUSIVE_GROUP_WEAKER_REFUSED)
+                if (!Spells::CompareExclusiveAuraStrength(spellProto, i_spellProto))
                     return false;
 
             // cannot remove higher rank
@@ -3765,14 +3765,14 @@ bool Unit::RemoveNoStackAurasDueToAuraHolder(SpellAuraHolder* holder)
                 sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "SpellAuraHolder (Spell %u) is in process but attempt removed at SpellAuraHolder (Spell %u) adding, need add stack rule for Unit::RemoveNoStackAurasDueToAuraHolder", i.second->GetId(), holder->GetId());
                 continue;
             }
-            sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "[STACK][%u/%u] SpellSpecPerTarget ou SpellSpecPerCaster", spellId, i_spellId);
+            sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "[STACK][%u/%u] GroupPerTarget ou GroupPerCaster", spellId, i_spellId);
             aurasToRemove.emplace_back(i_spellId, i.second->GetCasterGuid());
             continue;
         }
 
-        // spell with spell specific that allow single ranks for spell from diff caster
+        // spell of a group that allows single ranks for spell from diff caster
         // same caster case processed or early or later
-        bool is_spellPerTarget = Spells::IsSingleFromSpellSpecificSpellRanksPerTarget(spellId_spec, i_spellId_spec);
+        bool is_spellPerTarget = sSpellMgr.IsExclusiveGroupPair(group, i_group, EXCLUSIVE_GROUP_ONE_RANK_PER_TARGET);
         if (is_spellPerTarget && holder->GetCasterGuid() != i.second->GetCasterGuid() && sSpellMgr.IsRankSpellDueToSpell(spellProto, i_spellId))
         {
             // cannot remove higher rank
@@ -3799,8 +3799,8 @@ bool Unit::RemoveNoStackAurasDueToAuraHolder(SpellAuraHolder* holder)
             continue;
         }
 
-        // non single (per caster) per target spell specific (possible single spell per target at caster)
-        if (!is_spellSpecPerTargetPerCaster && !is_spellSpecPerTarget && sSpellMgr.IsNoStackSpellDueToSpell(spellId, i_spellId))
+        // non single (per caster) per target group (possible single spell per target at caster)
+        if (!is_groupPerTargetPerCaster && !is_groupPerTarget && sSpellMgr.IsNoStackSpellDueToSpell(spellId, i_spellId))
         {
             // Prevent replacing higher ranks with lesser ranks
             if (sSpellMgr.IsRankSpellDueToSpell(spellProto, i_spellId) && Spells::CompareAuraRanks(spellId, i_spellId) < 0)
@@ -9828,7 +9828,7 @@ void Unit::SetStandState(uint8 state)
 
 bool Unit::IsPolymorphed() const
 {
-    return Spells::GetSpellSpecific(GetTransForm()) == SPELL_MAGE_POLYMORPH;
+    return (sSpellMgr.GetExclusiveGroupRules(Spells::GetExclusiveGroup(GetTransForm())).rules & EXCLUSIVE_GROUP_TRANSFORM_IS_POLYMORPH) != 0;
 }
 
 bool Unit::IsAttackReady(WeaponAttackType type) const

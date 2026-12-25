@@ -5407,9 +5407,9 @@ void SpellAuraHolder::_AddSpellAuraHolder()
     if (getDiminishGroup() != DIMINISHING_NONE)
         m_target->ApplyDiminishingAura(getDiminishGroup(), true);
 
-    // Update Seals information
-    if (GetSpellProto()->IsSealSpell())
-        m_target->ModifyAuraState(AURA_STATE_JUDGEMENT, true);
+    // the aura state of the spell's exclusivity group
+    if (uint32 const groupState = sSpellMgr.GetExclusiveGroupRules(GetSpellProto()->ExclusiveGroup).auraState)
+        m_target->ModifyAuraState(AuraState(groupState), true);
 
     // Break stealth on target
     if (GetSpellProto()->Custom & SPELL_CUSTOM_AURA_APPLY_BREAKS_STEALTH)
@@ -5458,10 +5458,8 @@ void SpellAuraHolder::_RemoveSpellAuraHolder()
             m_target->UpdateAuraForGroup(slot);
 
         // Update target aura state flag (at last aura remove)
-        uint32 removeState = 0;
+        uint32 const removeState = sSpellMgr.GetExclusiveGroupRules(m_spellProto->ExclusiveGroup).auraState;
         uint64 removeFamilyFlag = m_spellProto->SpellFamilyFlags;
-        if (m_spellProto->IsSealSpell())
-            removeState = AURA_STATE_JUDGEMENT;             // Update Seals information
 
         // Remove state (but need check other auras for it)
         if (removeState || m_spellProto->HasAttribute(SPELL_ATTR_EX_PREVENTS_ANIM))

@@ -10,10 +10,24 @@ namespace mod_spells_hunter
 {
 namespace
 {
+// exclusivity groups (McmHookSpellClassTraits::group)
+constexpr uint32 GROUP_STING = 4;
+constexpr uint32 GROUP_ASPECT = 6;
+
+// one aspect per hunter, and ranks of one do not stack between hunters
+void Aspect(McmHookSpellClassTraits& h)
+{
+    h.group = GROUP_ASPECT;
+    h.group_rules = EXCLUSIVE_GROUP_ONE_PER_CASTER | EXCLUSIVE_GROUP_ONE_RANK_PER_TARGET;
+}
+
 // What the generic spell code is to do for this class's spells (SpellClassTraits, SpellDefines.h).
 void SpellTraits(McmHookSpellClassTraits& h)
 {
     SpellEntry const& spell = *static_cast<SpellEntry const*>(h.spell_info);
+    // the one hunter aspect with the generic family
+    if (spell.SpellFamilyName == SPELLFAMILY_GENERIC && (spell.Extra & SPELL_EXTRA_ASPECT))
+        Aspect(h);
     if (spell.SpellFamilyName != SPELLFAMILY_HUNTER)
         return;
 
@@ -34,9 +48,12 @@ void SpellTraits(McmHookSpellClassTraits& h)
 
     // only stings are poisons; the aspects, without Auto Shot and Trueshot Aura
     if (spell.Dispel == DISPEL_POISON)
-        h.specific = SPELL_STING;
+    {
+        h.group = GROUP_STING;
+        h.group_rules = EXCLUSIVE_GROUP_ONE_PER_CASTER;
+    }
     else if ((spell.Extra & SPELL_EXTRA_ASPECT) && !(spell.Extra & SPELL_EXTRA_NOT_ASPECT))
-        h.specific = SPELL_ASPECT;
+        Aspect(h);
 }
 
 class ClassRules : public WorldScript

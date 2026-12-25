@@ -14,94 +14,10 @@
 
 using namespace Spells;
 
-SpellSpecific Spells::GetSpellSpecific(uint32 spellId)
+uint32 Spells::GetExclusiveGroup(uint32 spellId)
 {
     SpellEntry const* spellInfo = sSpellMgr.GetSpellEntry(spellId);
-    if (!spellInfo)
-        return SPELL_NORMAL;
-
-    // the class spells: their module said which kind they are
-    if (spellInfo->Specific)
-        return SpellSpecific(spellInfo->Specific);
-
-    switch (spellInfo->SpellFamilyName)
-    {
-        case SPELLFAMILY_GENERIC:
-        {
-            // the one hunter aspect with the generic family
-            if (spellInfo->Extra & SPELL_EXTRA_ASPECT)
-                return SPELL_ASPECT;
-
-            // Food / Drinks (mostly)
-            if (spellInfo->HasAuraInterruptFlag(AURA_INTERRUPT_STANDING_CANCELS))
-            {
-                bool food = false;
-                bool drink = false;
-                for (uint32 i : spellInfo->EffectApplyAuraName)
-                {
-                    switch (i)
-                    {
-                        // Food
-                        case SPELL_AURA_MOD_REGEN:
-                        case SPELL_AURA_OBS_MOD_HEALTH:
-                            food = true;
-                            break;
-                        // Drink
-                        case SPELL_AURA_MOD_POWER_REGEN:
-                        case SPELL_AURA_OBS_MOD_MANA:
-                            drink = true;
-                            break;
-                        default:
-                            break;
-                    }
-                }
-
-                if (food && drink)
-                    return SPELL_FOOD_AND_DRINK;
-                else if (food)
-                    return SPELL_FOOD;
-                else if (drink)
-                    return SPELL_DRINK;
-            }
-            else
-            {
-                // Well Fed buffs (must be exclusive with Food / Drink replenishment effects, or else Well Fed will cause them to be removed)
-                if (spellInfo->AttributesEx2 & SPELL_ATTR_EX2_RETAIN_ITEM_CAST)
-                    return SPELL_WELL_FED;
-            }
-            break;
-        }
-        case SPELLFAMILY_POTION:
-            return sSpellMgr.GetSpellElixirSpecific(spellInfo->Id);
-    }
-
-    // only warlock armor/skin have this (in additional to family cases)
-    if (spellInfo->Extra & SPELL_EXTRA_WARLOCK_ARMOR)
-        return SPELL_WARLOCK_ARMOR;
-
-    // Tracking spells (exclude Well Fed, some other always allowed cases)
-    if ((spellInfo->HasAura(SPELL_AURA_TRACK_CREATURES) ||
-            spellInfo->HasAura(SPELL_AURA_TRACK_RESOURCES)  ||
-            spellInfo->HasAura(SPELL_AURA_TRACK_STEALTHED)) &&
-            ((spellInfo->AttributesEx & SPELL_ATTR_EX_NO_AUTOCAST_AI) || (spellInfo->Attributes & SPELL_ATTR_ALLOW_WHILE_MOUNTED)))
-        return SPELL_TRACKER;
-
-    // elixirs can have different families, but potion most ofc.
-    if (SpellSpecific sp = sSpellMgr.GetSpellElixirSpecific(spellInfo->Id))
-        return sp;
-
-    // Attack speed reduction
-    if (spellInfo->HasSingleAura(SPELL_AURA_MOD_MELEE_HASTE))
-        for (uint8 i = 0; i < MAX_EFFECT_INDEX; ++i)
-            if (AuraType(spellInfo->EffectApplyAuraName[i]) == SPELL_AURA_MOD_MELEE_HASTE && spellInfo->EffectBasePoints[i] < 0)
-                return SPELL_NEGATIVE_HASTE;
-
-    // Movement speed reduction
-    // Dazes are not affected
-    if (spellInfo->HasSingleAura(SPELL_AURA_MOD_DECREASE_SPEED) && !(spellInfo->AttributesEx & SPELL_ATTR_EX_PREVENTS_ANIM))
-        return SPELL_SNARE;
-
-    return SPELL_NORMAL;
+    return spellInfo ? spellInfo->ExclusiveGroup : 0;
 }
 
 int32 Spells::CompareAuraRanks(uint32 spellId_1, uint32 spellId_2)
@@ -124,7 +40,7 @@ int32 Spells::CompareAuraRanks(uint32 spellId_1, uint32 spellId_2)
     return 0;
 }
 
-bool Spells::CompareSpellSpecificAuras(SpellEntry const* spellInfo_1, SpellEntry const* spellInfo_2)
+bool Spells::CompareExclusiveAuraStrength(SpellEntry const* spellInfo_1, SpellEntry const* spellInfo_2)
 {
     if (!spellInfo_1 || !spellInfo_2) return 0;
     if (spellInfo_1 == spellInfo_2) return 0;
@@ -192,20 +108,8 @@ bool Spells::IsSingleTargetSpells(SpellEntry const* spellInfo1, SpellEntry const
         return true;
 
     // TODO - need found Judgements rule
-    SpellSpecific spec1 = GetSpellSpecific(spellInfo1->Id);
-    // spell with single target specific types
-    switch (spec1)
-    {
-        case SPELL_JUDGEMENT:
-        case SPELL_MAGE_POLYMORPH:
-            if (GetSpellSpecific(spellInfo2->Id) == spec1)
-                return true;
-            break;
-        default:
-            break;
-    }
-
-    return false;
+    uint32 const group = GetExclusiveGroup(spellInfo1->Id);
+    return (sSpellMgr.GetExclusiveGroupRules(group).rules & EXCLUSIVE_GROUP_SINGLE_TARGET) && GetExclusiveGroup(spellInfo2->Id) == group;
 }
 
 DiminishingGroup SpellEntry::GetDiminishingReturnsGroup(bool triggered) const
