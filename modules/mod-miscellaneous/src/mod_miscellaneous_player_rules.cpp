@@ -2,6 +2,8 @@
 #include "scriptPCH.h"
 #include "Player.h"
 #include "ScriptObjects.h"
+#include "Mcm/McmHooks.h"
+#include "Spell.h"
 #include "WorldSession.h"
 
 namespace mod_miscellaneous
@@ -35,6 +37,35 @@ public:
         if (mainHand && mainHand->GetProto()->InventoryType == INVTYPE_2HWEAPON)
             player->AutoUnequipItemFromSlot(EQUIPMENT_SLOT_MAINHAND);
         return true;
+    }
+};
+
+// A dead pet, a demon or a possessed creature cannot be summoned on a transport.
+class MiscellaneousTransportSummons : public WorldScript
+{
+public:
+    MiscellaneousTransportSummons() : WorldScript("mod_miscellaneous_transport_summons") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args || id != MCM_HOOK_SPELL_CHECK_CAST || args->size < sizeof(McmHookSpellCheckCast))
+            return false;
+
+        auto* hook = static_cast<McmHookSpellCheckCast*>(const_cast<McmHookArgs*>(args));
+        Spell* spell = static_cast<Spell*>(hook->spell);
+        if (!spell->m_casterUnit || !spell->m_casterUnit->GetTransport())
+            return false;
+
+        for (int i = 0; i < MAX_EFFECT_INDEX; ++i)
+        {
+            uint32 const effect = spell->m_spellInfo->Effect[i];
+            if (effect == SPELL_EFFECT_SUMMON_DEAD_PET || effect == SPELL_EFFECT_SUMMON_DEMON || effect == SPELL_EFFECT_SUMMON_POSSESSED)
+            {
+                hook->result = SPELL_FAILED_NOT_ON_TRANSPORT;
+                return true;
+            }
+        }
+        return false;
     }
 };
 
@@ -114,5 +145,8 @@ void AddSC_miscellaneous_player_rules()
 {
     new MiscellaneousOffhandOverTwoHander();
     new MiscellaneousPlayerRules();
+    McmWantHook(MCM_HOOK_SPELL_CHECK_CAST);
+    new MiscellaneousTransportSummons();
+
 }
 }
