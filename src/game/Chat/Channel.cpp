@@ -26,6 +26,7 @@
 #include "MasterPlayer.h"
 #include "Chat.h"
 #include "ScriptObjects.h"
+#include "DBCStores.h"
 #include "Mcm/McmHookCall.h"
 
 Channel::Channel(std::string const& name)
@@ -672,7 +673,14 @@ void Channel::Say(ObjectGuid guid, char const* text, uint32 lang, bool skipCheck
     }
 
     // send channel message
-    if (sWorld.getConfig(CONFIG_BOOL_ALLOW_TWO_SIDE_INTERACTION_CHANNEL))
+    // Defense channels are always spoken in the sender's racial language.
+    ChrRacesEntry const* raceEntry = nullptr;
+    if (pPlayer && (GetChannelId() == CHANNEL_ID_LOCAL_DEFENSE || GetChannelId() == CHANNEL_ID_WORLD_DEFENSE))
+        raceEntry = sChrRacesStore.LookupEntry(pPlayer->GetRace());
+
+    if (raceEntry)
+        lang = raceEntry->TeamID;                           // the DBC's base language
+    else if (sWorld.getConfig(CONFIG_BOOL_ALLOW_TWO_SIDE_INTERACTION_CHANNEL))
         lang = LANG_UNIVERSAL;
 
     WorldPacket data;
