@@ -1,0 +1,3 @@
+[worldserver]
+# mod-guild-bank: the guild bank over the TW_GUILDBANK addon bus.
+mod-guild-bank.Enable = 1

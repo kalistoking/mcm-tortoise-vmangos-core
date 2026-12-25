@@ -100,6 +100,8 @@ Reports to the staff (minor 93): `MCM_HOOK_CHAT_LOGGED` (224) gives a line of th
 
 Loot distance (minor 94): `MCM_HOOK_LOOT_DISTANCE` (228) lets a module set how far from a creature a player still gets its loot and kill rewards; `distance` comes in with the core's value. Without a module nothing changes.
 
+Guild rank removal (minor 95): `MCM_HOOK_GUILD_DEL_RANK` (229) fires in `Guild::DelRank` before the lowest rank leaves the list, so a module that stores ranks (`mod-guild-bank`: the minimum rank of a tab) can move them up.
+
 ## Extension registries
 Script commands and conditions use ids from 1000 up (`McmRegisterScriptCommand`, `McmRegisterCondition`, `McmRegisterScriptLoader`). Command id 9999 is reserved: the core marks a script row it disabled at load with it (`SCRIPT_COMMAND_DISABLED`), so `McmRegisterScriptCommand(9999, ...)` is refused with a log line. A duplicate id is refused, the first registration stands. The registries are sealed after the first world start hook; later registrations are refused with a log line.
 

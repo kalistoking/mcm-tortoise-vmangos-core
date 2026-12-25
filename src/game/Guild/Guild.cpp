@@ -34,6 +34,7 @@
 #include "World.h"
 #include "Anticheat.h"
 #include "ScriptObjects.h"
+#include "Mcm/McmHookCall.h"
 
 //// MemberSlot ////////////////////////////////////////////
 void MemberSlot::SetMemberStats(Player* player)
@@ -767,6 +768,15 @@ void Guild::DelRank()
     // delete lowest guild_rank
     uint32 rank = GetLowestRank();
     CharacterDatabase.PExecute("DELETE FROM `guild_rank` WHERE `id`>='%u' AND `guild_id`='%u'", rank, m_Id);
+
+    if (McmHookWanted(MCM_HOOK_GUILD_DEL_RANK))
+    {
+        McmHookGuildDelRank args;
+        McmHookInit(args, MCM_HOOK_GUILD_DEL_RANK);
+        args.guild = this;
+        args.rank = rank;
+        McmFireHook(args);
+    }
 
     m_Ranks.pop_back();
 }

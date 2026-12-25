@@ -183,7 +183,14 @@ enum McmHookId : std::uint32_t
     MCM_HOOK_STAFF_ALERT =                  226,     // a cheat or suspicion report for the staff (McmHookStaffAlert)
     MCM_HOOK_ACCOUNT_RATING =               227,     // the account analyser rated a login (McmHookAccountRating)
     MCM_HOOK_LOOT_DISTANCE =                228,     // how far from a creature its loot and kill rewards reach (McmHookLootDistance)
+    MCM_HOOK_GUILD_DEL_RANK =               229,     // Guild::DelRank removes the lowest rank (McmHookGuildDelRank)
     MCM_HOOK_COUNT
+};
+
+struct McmHookGuildDelRank : McmHookArgs
+{
+    void* guild;                    // Guild*, the rank is still in its list
+    std::uint32_t rank;             // the rank that goes: the lowest one
 };
 
 struct McmHookShapeshiftAura : McmHookArgs
