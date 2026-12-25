@@ -284,7 +284,7 @@ enum ConditionSource                                        // From where was th
     CONDITION_FROM_AREATRIGGER      = 10,                   // Used to check a condition from areatrigger_teleport table
     CONDITION_FROM_QUEST            = 11,                   // Used to check a condition from quest_template
     CONDITION_FROM_GO_SPAWN_STATE   = 12,                   // Used to check a condition from gameobject_spawn_state
-    CONDITION_FROM_SPELL_TARGET     = 14,                   // Used to check a condition from spell_target_condition (module); 12 and 13 are reserved
+    CONDITION_FROM_SPELL_TARGET     = 14,                   // Used to check a condition from spell_target_condition (module); 13 is reserved
     CONDITION_FROM_GO_USE           = 16,                   // Used to check a condition from gameobject_use_generic_script (module)
     CONDITION_FROM_QUEST_RELATION   = 17,                   // Used to check a condition from quest_relation_condition
     CONDITION_FROM_GAME_EVENT       = 18,                   // Used to check a condition from game_event_schedule (no target, source or map)
