@@ -8145,8 +8145,25 @@ uint32 Unit::GetCreatureType() const
         else
             return CREATURE_TYPE_HUMANOID;
     }
-    else
-        return ((Creature*)this)->GetCreatureInfo()->type;
+
+    // A transformed creature has the type of the creature it looks like.
+    if (uint32 const transformSpellId = GetTransForm())
+    {
+        if (SpellEntry const* pSpellEntry = sSpellMgr.GetSpellEntry(transformSpellId))
+        {
+            for (uint32 i = 0; i < MAX_EFFECT_INDEX; ++i)
+            {
+                if (pSpellEntry->EffectApplyAuraName[i] == SPELL_AURA_TRANSFORM)
+                {
+                    if (CreatureInfo const* pInfo = sObjectMgr.GetCreatureTemplate(pSpellEntry->EffectMiscValue[i]))
+                        return pInfo->type;
+                    break;
+                }
+            }
+        }
+    }
+
+    return ((Creature*)this)->GetCreatureInfo()->type;
 }
 
 /*#######################################
