@@ -14,13 +14,21 @@ the core, whether or not the rules above select it. An entry whose symbol no lon
 removed) is reported and the run refuses to write unless --drop-gone is given; a lambda instantiation, which no module
 can import, is dropped by itself when its hash changes. Output is sorted and deterministic for the same libraries and lists.
 
+Only what every clean build emits may be listed, else mangosd does not link (LNK2001 on the .def):
+  * static modules (modules.lib) are not core: a build directory with one would emit inline functions of the headers it uses;
+  * an inline function (every core definition is a "pick any" COMDAT) is emitted only while a core file happens to call it
+    out of line. A module never imports one, it compiles its own copy from the header. It is not selected, a committed
+    entry for it is dropped, a literal line for it is an error;
+  * a template instantiation is listed only when a core .cpp instantiates that template explicitly (template ...;,
+    INSTANTIATE_*), for the same reason.
+
   # regenerate (from the build directory of a Release build; runs dumpbin itself)
   gen_exports.py --classes modules/mcm_export_classes.txt --symbols modules/mcm_export_symbols.txt \
       --out src/mangosd/mcm_exports.def --build-dir <build> [--config Release]
-  # the same from saved dumps (dumpbin /linkermember:1 x.lib > x.syms, once per library; all of CORE_LIBS)
+  # the same from saved dumps (dumpbin /symbols x.lib > x.syms, once per library; all of CORE_LIBS)
   gen_exports.py --classes ... --symbols ... --out src/mangosd/mcm_exports.def game.syms shared.syms ...
   # check: fail when the committed list lacks a core symbol that a built module needs (the undefined externals of
-  # its object files); writes nothing
+  # its object files) or holds an entry a clean build need not emit; writes nothing
   gen_exports.py --classes ... --symbols ... --out src/mangosd/mcm_exports.def --build-dir <build> --check
 """
 import argparse, glob, os, re, shutil, subprocess, sys
@@ -34,8 +42,9 @@ HEADER_ONLY_SCAN = ('src/game/Mcm/*.h',)          # plus every 'inline <type> Mc
 # the static libraries of the host executable (src/mangosd links them), relative to the build directory
 CORE_LIBS = ('src/game/{c}/game.lib', 'src/scripts/{c}/scripts.lib', 'src/shared/{c}/shared.lib',
              'src/framework/{c}/framework.lib', 'dep/g3dlite/{c}/g3dlite.lib', 'dep/gsoap/{c}/gsoap.lib',
-             'dep/recastnavigation/Detour/{c}/Detour.lib', 'dep/cpptrace/{c}/cpptrace.lib', 'dep/src/zlib/{c}/zlib.lib',
-             'modules/{c}/modules.lib')
+             'dep/recastnavigation/Detour/{c}/Detour.lib', 'dep/cpptrace/{c}/cpptrace.lib', 'dep/src/zlib/{c}/zlib.lib')
+# modules/{c}/modules.lib is left out on purpose: it holds whatever static modules the build directory was configured with
+PICK_ANY = 2                                      # COMDAT selection of inline functions and template instantiations
 EXE_OBJS = 'src/mangosd/mangosd.dir/{c}/*.obj'     # what the executable defines itself (Main.cpp ...)
 MODULE_OBJS = 'modules/mod_*.dir/{c}'              # one directory of object files per dynamic module
 
@@ -100,18 +109,68 @@ def dumpbin(args):
     return subprocess.run([find_dumpbin(), '/nologo'] + args, capture_output=True, text=True, errors='replace',
                           check=True).stdout
 
-def lib_symbols(text):
-    """public C++ symbols of a library (dumpbin /linkermember:1) or of object files (dumpbin /symbols, defined externals)"""
-    out = set()
-    for line in text.splitlines():
-        m = re.match(r'\s+[0-9A-Fa-f]+\s+(\?\S+)\s*$', line)
-        if m:
-            out.add(m.group(1))
-            continue
-        m = re.match(r'\s*[0-9A-Fa-f]+\s+[0-9A-Fa-f]+\s+(SECT[0-9A-Fa-f]+|ABS)\s.*\bExternal\s+\|\s+(\?\S+)', line)
-        if m:
-            out.add(m.group(2))
-    return out
+def definitions(lines, into):
+    """Add the public C++ symbols a library or object defines (lines of dumpbin /symbols) to into: {symbol: strong}.
+    strong = some definition is not a "pick any" COMDAT, so the object that holds it always emits it."""
+    selection, section = {}, None
+    for line in lines:
+        if line.startswith('COFF SYMBOL TABLE'):
+            selection, section = {}, None
+        elif 'Section length' in line:
+            m = re.search(r'selection\s+(\d+)', line)
+            if m and section:
+                selection.setdefault(section, int(m.group(1)))
+            section = None
+        else:
+            m = re.match(r'\s*[0-9A-Fa-f]+\s+[0-9A-Fa-f]+\s+(SECT[0-9A-Fa-f]+|ABS)\s.*\b(Static|External)\s+\|\s+(\S+)', line)
+            if not m:
+                continue
+            if m.group(2) == 'Static':
+                if m.group(3).startswith('.'):
+                    section = m.group(1)
+            elif m.group(3).startswith('?'):
+                into[m.group(3)] = into.get(m.group(3), False) or selection.get(m.group(1)) != PICK_ANY
+    return into
+
+def dump_definitions(path, into):
+    with subprocess.Popen([find_dumpbin(), '/nologo', '/symbols', path], stdout=subprocess.PIPE, text=True,
+                          errors='replace') as p:
+        definitions(p.stdout, into)          # game.lib gives about 1 GB of text: read it line by line
+    if p.returncode:
+        sys.exit('dumpbin /symbols failed on %s' % path)
+    return into
+
+def explicit_templates(root):
+    """names of the templates (functions and classes) that a core .cpp instantiates explicitly"""
+    names = set()
+    for top in ('src', 'dep'):
+        for path in glob.glob(os.path.join(root, top, '**', '*.cpp'), recursive=True):
+            with open(path, encoding='utf-8', errors='replace') as f:
+                text = f.read()
+            if re.search(r'^[ \t]*INSTANTIATE_SINGLETON', text, re.M):
+                names.add('Singleton')
+            if re.search(r'^[ \t]*INSTANTIATE_CLASS_MUTEX', text, re.M):
+                names.add('ClassLevelLockable')
+            if re.search(r'^[ \t]*MCM_INSTANTIATE_FAMILY', text, re.M):
+                names.add('ScriptRegistry')
+            for statement in re.findall(r'^[ \t]*template[ \t]+(?![ \t<])([^;{]*);', text, re.M):
+                m = re.match(r'(?:class|struct)\s+(?:\w+\s+)*?(\w+)\s*<', statement)
+                if not m:
+                    m = re.search(r'(\w+)\s*(?:<[^()]*>)?\s*\(', statement)
+                if m:
+                    names.add(m.group(1))
+    return names
+
+def unstable(sym, strong, templates):
+    """why a clean build need not emit sym, else None"""
+    if strong or is_data_symbol(sym):
+        return None
+    head = sym.split('@@', 1)[0]
+    if '?$' not in head:
+        return 'inline function'
+    if any(name in templates for name in re.findall(r'\?\$([A-Za-z_]\w*)@', head)):
+        return None
+    return 'implicit template instantiation'
 
 def obj_symbols(text):
     """(defined, undefined) external C++ symbols of object files (dumpbin /symbols)"""
@@ -183,8 +242,8 @@ def main():
                 wanted.add(l)
     HEADER_ONLY.update(header_only_names(a.root))
 
-    core = set()                      # every public C++ symbol of the core's libraries: what the rules select from
-    exe = set()                       # what mangosd's own objects define; only to tell a gone entry, never selected
+    core_defs = {}                    # every public C++ symbol of the core's libraries: what the rules select from
+    exe_defs = {}                     # what mangosd's own objects define; only to tell a gone entry, never selected
                                       # (they carry out-of-line copies of header inlines the optimizer happened to keep)
     if a.build_dir:
         for rel in CORE_LIBS:
@@ -193,15 +252,23 @@ def main():
                 continue              # zlib from vcpkg or the system: the modules link it themselves
             if not os.path.exists(lib):
                 sys.exit('missing library %s (build the core first)' % lib)
-            core |= lib_symbols(dumpbin(['/linkermember:1', lib]))
-        exe_objs = sorted(glob.glob(os.path.join(a.build_dir, EXE_OBJS.format(c=a.config))))
-        if exe_objs:
-            exe = objs_symbols(exe_objs)[0]
+            dump_definitions(lib, core_defs)
+        for obj in sorted(glob.glob(os.path.join(a.build_dir, EXE_OBJS.format(c=a.config)))):
+            dump_definitions(obj, exe_defs)
     for f in a.syms:
-        core |= lib_symbols(open(f, encoding='utf-8', errors='replace').read())
+        definitions(open(f, encoding='utf-8', errors='replace'), core_defs)
+    templates = explicit_templates(a.root)
+    weak = {}                         # symbol -> reason: defined, but not by every clean build
+    for s in set(core_defs) | set(exe_defs):
+        why = unstable(s, core_defs.get(s, False) or exe_defs.get(s, False), templates)
+        if why:
+            weak[s] = why
+    core, exe = set(core_defs), set(exe_defs)
 
     selected = {}
     for s in sorted(core):
+        if s in weak:
+            continue
         if is_lambda(s):              # a lambda's type is local to its translation unit: no module can name it
             continue
         c = class_of(s)
@@ -212,6 +279,7 @@ def main():
         elif free_symbol(s, wanted):
             selected[s] = s[len(s.split('@@', 1)[0]) + 2:][:1] == '3'      # '3' after the name = variable
     selected.update(literal)          # literal lines are taken as written (the executable may define them)
+    bad_literal = sorted(s for s in literal if s in weak)
 
     committed = read_def(a.out)
     gone = sorted(s for s in committed if s not in core and s not in exe and s not in literal)
@@ -226,7 +294,9 @@ def main():
     for s in result:                  # a variable is DATA whichever rule (or pin) brought it in
         result[s] = result[s] or is_data_symbol(s)
     no_data = sorted(s for s in committed if is_data_symbol(s) and not committed[s])
-    dropped = gone if a.drop_gone else gone_lambda
+    not_emitted = sorted(s for s in committed if s in weak and s not in literal)
+    pinned = [s for s in pinned if s not in weak]
+    dropped = (gone if a.drop_gone else gone_lambda) + not_emitted
     for s in dropped:
         result.pop(s, None)
 
@@ -242,6 +312,13 @@ def main():
         print('  gone (lambda instantiation, dropped): %s' % s)
     for s in gone_other:
         print('  gone (not in the core%s): %s' % (', dropped' if a.drop_gone else '', s))
+    if not_emitted:
+        print('  %d committed entries a clean build need not emit%s' % (len(not_emitted), '' if a.check else ' (dropped)'))
+        if a.verbose:
+            for s in not_emitted:
+                print('  %s: %s' % (weak[s], s))
+    for s in bad_literal:
+        print('  LITERAL LINE FOR AN %s (remove it, or define / instantiate it in a core .cpp): %s' % (weak[s].upper(), s))
 
     if a.check:
         missing = {}
@@ -261,13 +338,20 @@ def main():
             print('  MISSING (needed by %s): %s' % (', '.join(missing[s]), s))
         for s in no_data:
             print('  NO DATA (a variable exported as a function): %s' % s)
-        if missing or no_data:
-            print('check FAILED: %d core symbols that modules need are not in %s, %d variables lack DATA'
-                  % (len(missing), a.out, len(no_data)))
+        stale = gone + not_emitted + bad_literal
+        if not a.verbose:
+            for s in not_emitted[:20]:
+                print('  NOT EMITTED BY EVERY BUILD (%s): %s' % (weak[s], s))
+        if missing or no_data or stale:
+            print('check FAILED: %d core symbols that modules need are not in %s, %d variables lack DATA, '
+                  '%d entries are not emitted by the core libraries' % (len(missing), a.out, len(no_data), len(stale)))
             return 1
         print('check passed: every core symbol the built modules need is in %s' % a.out)
         return 0
 
+    if bad_literal:
+        print('refusing to write: %d literal lines name symbols a clean build need not emit' % len(bad_literal))
+        return 2
     if gone_other and not a.drop_gone:
         print('refusing to write: %d entries no longer exist in the core (renamed or removed?); look at them, then rerun with --drop-gone'
               % len(gone_other))
@@ -278,4 +362,5 @@ def main():
             o.write('    %s%s\n' % (s, ' DATA' if result[s] else ''))
     return 0
 
-sys.exit(main())
+if __name__ == '__main__':
+    sys.exit(main())
