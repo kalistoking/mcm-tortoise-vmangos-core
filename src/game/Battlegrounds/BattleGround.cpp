@@ -39,6 +39,7 @@
 #include "Utilities/Random.h"
 #include "ScriptMgr.h"
 #include "ScriptObjects.h"
+#include <atomic>
 #include "Mcm/McmHooks.h"
 #include "Mcm/McmHookCall.h"
 
@@ -453,7 +454,16 @@ void BattleGround::Update(uint32 diff)
 
             //Announce BG starting
             if (sWorld.getConfig(CONFIG_BOOL_BATTLEGROUND_QUEUE_ANNOUNCER_START) && !IsArena())
-                sWorld.SendWorldText(LANG_BG_STARTED_ANNOUNCE_WORLD, GetName(), GetMinLevel(), GetMaxLevel());
+            {
+                // One start announcement every 2 minutes for all battlegrounds together.
+                static std::atomic<time_t> lastAnnounceTime{ 0 };
+                time_t const now = sWorld.GetGameTime();
+                if (now > lastAnnounceTime + 2 * MINUTE)
+                {
+                    lastAnnounceTime = now;
+                    sWorld.SendWorldText(LANG_BG_STARTED_ANNOUNCE_WORLD, GetName(), GetMinLevel(), GetMaxLevel());
+                }
+            }
         }
     }
     // Despawn des portes apres 2min (preparation) + 1min
