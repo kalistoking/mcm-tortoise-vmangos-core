@@ -107,16 +107,16 @@ actions = [
   { wait_for = { log = "wire", text = "attack start by 12057 on ", within = 30, after = "pw", mark = "a" } },   # his sight takes the player; the mark is his attack start
   { lua = "trt0 = GetTime() trtk = 0 return 'stamp trt0'" },
   # the kill of seven Firesworn (`.die` on a selected one); the eighth is the banished one (a27p6 Krok 6 as it ran)
-  { until = "local n=UnitName('target') if n=='Firesworn' and not UnitIsDead('target') and trtk<7 then trtk=trtk+1 SendChatMessage('.die','SAY') return false end TargetNearestEnemy() return trtk>=7", every = 1, max = 400 },
+  { until = "local n=UnitName('target') if n=='Firesworn' and not UnitIsDead('target') then if trtk>=7 then return true end trtk=trtk+1 SendChatMessage('.die','SAY') return false end trtq = (trtq or 0) + 1 if math.mod(trtq, 3) == 0 then TargetNearestEnemy() else ClearTarget() TargetByName('Firesworn', true) end return false", every = 0.5, max = 60 },   # by name, the nearest-enemy pick every third tick: a random pick alone once left the seventh kill past the first eruption
   { until = "local n = UnitName('target') if n == 'Firesworn' and not UnitIsDead('target') then return true end trtq = (trtq or 0) + 1 if math.mod(trtq, 3) == 0 then TargetNearestEnemy() else ClearTarget() TargetByName('Firesworn', true) end return false", every = 0.5, max = 40 },
   { wait = 1 },
   { lua = "local n = UnitName('target') SendChatMessage('.aura 18647','SAY') return 'k6 banish target=' .. tostring(n) .. ' dead=' .. tostring(UnitIsDead('target'))" },
   { mark = "bn" },
   # back at Garr's feet: a monster emote reaches 25 yd only
   { say = ".go creature 56609" },
-  # the banish (18647) lasts 30 s and ran out before the explosion at ~36 s (q378: aura- 16:12:07, spell 20483 16:12:12): it is renewed on the one living Firesworn every 12 s
+  # `.aura` over a standing banish does not restart its 30 s, so each renewal takes it off first; the banish (18647) lasts 30 s and ran out before the explosion at ~36 s (q378: aura- 16:12:07, spell 20483 16:12:12): it is renewed on the one living Firesworn every 12 s
   { lua = "trtbl = GetTime() return 'renew start'" },
-  { until = "if GetTime() - trtbl >= 12 then trtbl = GetTime() ClearTarget() TargetByName('Firesworn', true) if UnitName('target') == 'Firesworn' and not UnitIsDead('target') then SendChatMessage('.aura 18647', 'SAY') end end return false", every = 1, max = 60 },
+  { until = "local n = UnitName('target') if n ~= 'Firesworn' or UnitIsDead('target') then trtq = (trtq or 0) + 1 if math.mod(trtq, 3) == 0 then TargetNearestEnemy() else ClearTarget() TargetByName('Firesworn', true) end elseif GetTime() - trtbl >= 12 then trtbl = GetTime() SendChatMessage('.unaura 18647', 'SAY') SendChatMessage('.aura 18647', 'SAY') end return false", every = 1, max = 60 },   # the living one stays selected: a new pick by name can land on a corpse
 ]
 checks = [
   { expect = "attack start by 12057 on ", log = "wire", after = "pw", within = 30, min = 1, premise = true, quote = "Premise: he attacks One (the pull); otherwise cannot judge" },
