@@ -3,6 +3,7 @@
 // module's loader.
 #include "scriptPCH.h"
 #include "GameEventMgr.h"
+#include "McmLab.h"
 
 #include <ctime>
 
@@ -70,8 +71,7 @@ namespace mod_zone_westfall
 
     LeprithusEventState Leprithus::GetLeprithusState()
     {
-        time_t const now = time(nullptr);
-        std::tm const tmv = *localtime(&now);
+        std::tm const tmv = McmLabLocalTime();
 
         if (tmv.tm_hour >= 22 || tmv.tm_hour <= 9)
             return LEPRITHUS_EVENT_ONGOING;
@@ -122,8 +122,7 @@ namespace mod_zone_westfall
 
     MoonbrookEventState Moonbrook::GetMoonbrookState()
     {
-        time_t const now = time(nullptr);
-        std::tm const tmv = *localtime(&now);
+        std::tm const tmv = McmLabLocalTime();
 
         if (tmv.tm_hour < 21 && tmv.tm_hour > 9)
             return MOONBROOK_EVENT_ONGOING;
