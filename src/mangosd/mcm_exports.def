@@ -3914,8 +3914,10 @@ EXPORTS
     ?PGetParseString@ChatHandler@@QEAA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@HZZ
     ?PMonsterEmote@WorldObject@@QEBAXHPEBVUnit@@_NZZ
     ?PMonsterEmote@WorldObject@@QEBAXPEBDPEBVUnit@@_NZZ
+    ?PMonsterSay@WorldObject@@QEBAXHPEBD@Z
     ?PMonsterSay@WorldObject@@QEBAXHZZ
     ?PMonsterSay@WorldObject@@QEBAXPEBDZZ
+    ?PMonsterYell@WorldObject@@QEBAXHPEBD@Z
     ?PMonsterYell@WorldObject@@QEBAXHZZ
     ?PMonsterYell@WorldObject@@QEBAXPEBDZZ
     ?PQuery@Database@@QEAA?AV?$unique_ptr@VQueryResult@@U?$default_delete@VQueryResult@@@std@@@std@@PEBDZZ

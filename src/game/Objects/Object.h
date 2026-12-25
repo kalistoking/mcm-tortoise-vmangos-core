@@ -691,8 +691,10 @@ class WorldObject : public Object
 
         void PMonsterSay(char const* text, ...) const;
         void PMonsterSay(int32 text, ...) const;
+        void PMonsterSay(int32 text, char const* nameArg) const;
         void PMonsterYell(char const* text, ...) const;
         void PMonsterYell(int32 text, ...) const;
+        void PMonsterYell(int32 text, char const* nameArg) const;
 
         void MonsterSay(char const* text, uint32 language = 0, Unit const* target = nullptr) const;
         void MonsterYell(char const* text, uint32 language = 0, Unit const* target = nullptr) const;

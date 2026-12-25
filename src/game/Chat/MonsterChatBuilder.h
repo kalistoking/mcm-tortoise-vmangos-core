@@ -25,41 +25,27 @@
 
 namespace MaNGOS
 {
-    class MonsterChatBuilderFormat
-    {
-    public:
-        MonsterChatBuilderFormat(WorldObject const& obj, ChatMsg msgtype, int32 textId, Language language, Unit const* target, va_list* vaList = nullptr)
-            : i_source(obj), i_msgtype(msgtype), i_textId(textId), i_language(language), i_target(target), i_vaList(vaList) {}
-        void operator()(WorldPacket& data, int32 loc_idx)
-        {
-            char const* text = i_textId > 0 ? sObjectMgr.GetBroadcastText(i_textId, loc_idx, i_source.GetGender()) : sObjectMgr.GetMangosString(i_textId, loc_idx);
-            char textFinal[2048];
-            va_list argsCpy;
-            va_copy(argsCpy, *i_vaList);
-            vsnprintf(textFinal, 2048, text, argsCpy);
-            va_end(argsCpy);
-            ChatHandler::BuildChatPacket(data, i_msgtype, text, i_language, CHAT_TAG_NONE, i_source.GetObjectGuid(), i_source.GetNameForLocaleIdx(loc_idx),
-                i_target ? i_target->GetObjectGuid() : ObjectGuid(), i_target ? i_target->GetNameForLocaleIdx(loc_idx) : "");
-        }
-
-    private:
-        WorldObject const& i_source;
-        ChatMsg i_msgtype;
-        int32 i_textId;
-        Language i_language;
-        Unit const* i_target;
-        va_list* i_vaList;
-    };
-
     class MonsterChatBuilder
     {
     public:
-        MonsterChatBuilder(WorldObject const& obj, ChatMsg msgtype, int32 textId, Language language, Unit const* target)
-            : i_source(obj), i_msgtype(msgtype), i_textId(textId), i_language(language), i_target(target) {}
+        // nameArg, when given, takes the place of the first "%s" of the text
+        MonsterChatBuilder(WorldObject const& obj, ChatMsg msgtype, int32 textId, Language language, Unit const* target, char const* nameArg = nullptr)
+            : i_source(obj), i_msgtype(msgtype), i_textId(textId), i_language(language), i_target(target), i_nameArg(nameArg) {}
         void operator()(WorldPacket& data, int32 loc_idx) const
         {
             char const* text = i_textId > 0 ? sObjectMgr.GetBroadcastText(i_textId, loc_idx, i_source.GetGender()) : sObjectMgr.GetMangosString(i_textId, loc_idx);
 
+            std::string named;
+            if (i_nameArg)
+            {
+                // no printf: the text comes from the database
+                named = text;
+                std::string::size_type const pos = named.find("%s");
+                if (pos != std::string::npos)
+                    named.replace(pos, 2, i_nameArg);
+                text = named.c_str();
+            }
+
             ChatHandler::BuildChatPacket(data, i_msgtype, text, i_language, CHAT_TAG_NONE, i_source.GetObjectGuid(), i_source.GetNameForLocaleIdx(loc_idx),
                 i_target ? i_target->GetObjectGuid() : ObjectGuid(), i_target ? i_target->GetNameForLocaleIdx(loc_idx) : "");
         }
@@ -70,6 +56,7 @@ namespace MaNGOS
         int32 i_textId;
         Language i_language;
         Unit const* i_target;
+        char const* i_nameArg;
     };
 
     class StaticMonsterChatBuilder

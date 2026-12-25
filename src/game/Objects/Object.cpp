@@ -3459,16 +3459,23 @@ void WorldObject::SetActiveObjectState(bool on)
     }
 }
 
+static void SendMonsterText(WorldObject const* source, ChatMsg type, float range, int32 textId, Unit const* target, char const* nameArg = nullptr)
+{
+    MaNGOS::MonsterChatBuilder builder(*source, type, textId, LANG_UNIVERSAL, target, nameArg);
+    MaNGOS::LocalizedPacketDo<MaNGOS::MonsterChatBuilder> localized(builder);
+    MaNGOS::CameraDistWorker<MaNGOS::LocalizedPacketDo<MaNGOS::MonsterChatBuilder> > worker(source, range, localized);
+    Cell::VisitWorldObjects(source, worker, range);
+}
+
+// the trailing arguments are never read: whether a caller passed any cannot be told apart
 void WorldObject::PMonsterSay(int32 textId, ...) const
 {
-    va_list ap;
-    va_start(ap, textId);
-    float range = sWorld.getConfig(CONFIG_FLOAT_LISTEN_RANGE_SAY);
-    MaNGOS::MonsterChatBuilderFormat say_build(*this, CHAT_MSG_MONSTER_SAY, textId, LANG_UNIVERSAL, nullptr, &ap);
-    MaNGOS::LocalizedPacketDo<MaNGOS::MonsterChatBuilderFormat> say_do(say_build);
-    MaNGOS::CameraDistWorker<MaNGOS::LocalizedPacketDo<MaNGOS::MonsterChatBuilderFormat> > say_worker(this, range, say_do);
-    Cell::VisitWorldObjects(this, say_worker, range);
-    va_end(ap);
+    SendMonsterText(this, CHAT_MSG_MONSTER_SAY, sWorld.getConfig(CONFIG_FLOAT_LISTEN_RANGE_SAY), textId, nullptr);
+}
+
+void WorldObject::PMonsterSay(int32 textId, char const* nameArg) const
+{
+    SendMonsterText(this, CHAT_MSG_MONSTER_SAY, sWorld.getConfig(CONFIG_FLOAT_LISTEN_RANGE_SAY), textId, nullptr, nameArg);
 }
 
 void WorldObject::PMonsterSay(char const* text, ...) const
@@ -3483,14 +3490,12 @@ void WorldObject::PMonsterSay(char const* text, ...) const
 
 void WorldObject::PMonsterYell(int32 textId, ...) const
 {
-    va_list ap;
-    va_start(ap, textId);
-    float range = sWorld.getConfig(CONFIG_FLOAT_LISTEN_RANGE_YELL);
-    MaNGOS::MonsterChatBuilderFormat say_build(*this, CHAT_MSG_MONSTER_SAY, textId, LANG_UNIVERSAL, nullptr, &ap);
-    MaNGOS::LocalizedPacketDo<MaNGOS::MonsterChatBuilderFormat> say_do(say_build);
-    MaNGOS::CameraDistWorker<MaNGOS::LocalizedPacketDo<MaNGOS::MonsterChatBuilderFormat> > say_worker(this, range, say_do);
-    Cell::VisitWorldObjects(this, say_worker, range);
-    va_end(ap);
+    SendMonsterText(this, CHAT_MSG_MONSTER_YELL, sWorld.getConfig(CONFIG_FLOAT_LISTEN_RANGE_YELL), textId, nullptr);
+}
+
+void WorldObject::PMonsterYell(int32 textId, char const* nameArg) const
+{
+    SendMonsterText(this, CHAT_MSG_MONSTER_YELL, sWorld.getConfig(CONFIG_FLOAT_LISTEN_RANGE_YELL), textId, nullptr, nameArg);
 }
 
 void WorldObject::PMonsterYell(char const* text, ...) const
@@ -3668,14 +3673,9 @@ void WorldObject::PMonsterEmote(char const* text, Unit const* target, bool IsBos
 
 void WorldObject::PMonsterEmote(int32 textId, Unit const* target, bool IsBossEmote, ...) const
 {
-    va_list ap;
-    va_start(ap, IsBossEmote);
+    // a "%s" of an emote text is filled by the client with the speaker's name
     float range = sWorld.getConfig(IsBossEmote ? CONFIG_FLOAT_LISTEN_RANGE_YELL : CONFIG_FLOAT_LISTEN_RANGE_TEXTEMOTE);
-    MaNGOS::MonsterChatBuilderFormat emote_build(*this, IsBossEmote ? CHAT_MSG_RAID_BOSS_EMOTE : CHAT_MSG_MONSTER_EMOTE, textId, LANG_UNIVERSAL, target, &ap);
-    MaNGOS::LocalizedPacketDo<MaNGOS::MonsterChatBuilderFormat> emote_do(emote_build);
-    MaNGOS::CameraDistWorker<MaNGOS::LocalizedPacketDo<MaNGOS::MonsterChatBuilderFormat> > emote_worker(this, range, emote_do);
-    Cell::VisitWorldObjects(this, emote_worker, range);
-    va_end(ap);
+    SendMonsterText(this, IsBossEmote ? CHAT_MSG_RAID_BOSS_EMOTE : CHAT_MSG_MONSTER_EMOTE, range, textId, target);
 }
 
 void WorldObject::GetPosition(float &x, float &y, float &z, GenericTransport const* t) const
