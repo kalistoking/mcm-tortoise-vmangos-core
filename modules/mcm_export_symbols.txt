@@ -312,7 +312,7 @@ sCreatureDisplayInfoStore
 =?ResetView@Camera@@QEAAX_N@Z
 =?SetView@Camera@@QEAAXPEAVWorldObject@@_N@Z
 MapEntry::IsMountAllowed
-# Account checks and the ticket manager for a module that reports to the staff (minor 91).
+# Account checks and the ticket manager for a module that reports to the staff (minor 93).
 =?CheckPassword@AccountMgr@@QEAA_NIV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@0@Z
 =?IsAccountBanned@AccountMgr@@QEBA_NI@Z
 =?GetPlayer@GmTicket@@QEBAPEAVPlayer@@XZ
