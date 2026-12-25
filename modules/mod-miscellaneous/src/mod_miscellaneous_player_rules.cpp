@@ -41,7 +41,7 @@ public:
 class MiscellaneousPlayerRules : public PlayerScript
 {
 public:
-    MiscellaneousPlayerRules() : PlayerScript("mod_miscellaneous_player_rules", { PLAYERHOOK_ON_LOGIN, PLAYERHOOK_ON_PLAYER_RELEASED_GHOST }) {}
+    MiscellaneousPlayerRules() : PlayerScript("mod_miscellaneous_player_rules", { PLAYERHOOK_ON_LOGIN, PLAYERHOOK_ON_PLAYER_RELEASED_GHOST, PLAYERHOOK_ON_CREATURE_KILL }) {}
 
     // A character of a staff account knows the staff tool spells (checked at every login).
     void OnLogin(Player* player) override
@@ -52,6 +52,35 @@ public:
         for (uint32 spell : { 56043, 56044, 56045, 56046, 56047, 46028, 46012, 46001, 11, 7 })
             if (sSpellMgr.GetSpellEntry(spell) && !player->HasSpell(spell))
                 player->LearnSpell(spell, true);
+    }
+
+    // A raid member whose kill counts for no quest is told why.
+    void OnCreatureKill(Player* player, Creature* killed) override
+    {
+        Group const* group = player->GetGroup();
+        if (!group || !group->isRaidGroup())
+            return;
+
+        for (auto const& status : player->GetQuestStatusMap())
+        {
+            uint32 const questId = status.first;
+            Quest const* quest = status.second.m_status == QUEST_STATUS_INCOMPLETE ? sObjectMgr.GetQuestTemplate(questId) : nullptr;
+            if (!quest || quest->GetType() == QUEST_TYPE_RAID || quest->HasQuestFlag(QUEST_FLAGS_RAID) || sWorld.getConfig(CONFIG_BOOL_QUEST_IGNORE_RAID))
+                continue;
+
+            for (int i = 0; i < QUEST_OBJECTIVES_COUNT; ++i)
+            {
+                if (quest->ReqCreatureOrGOId[i] != int32(killed->GetEntry()))
+                    continue;
+
+                std::string title = quest->GetTitle();
+                int const locale = player->GetSession()->GetSessionDbLocaleIndex();
+                if (QuestLocale const* text = locale >= 0 ? sObjectMgr.GetQuestLocale(questId) : nullptr)
+                    if (text->Title.size() > size_t(locale) && !text->Title[locale].empty())
+                        title = text->Title[locale];
+                player->GetSession()->SendNotification("You did not get quest progress for %s because you are in a Raid.", title.c_str());
+            }
+        }
     }
 
     // Waits for the graveyard teleport to finish (the ghost has left the place of death), then moves it beside the camp.
