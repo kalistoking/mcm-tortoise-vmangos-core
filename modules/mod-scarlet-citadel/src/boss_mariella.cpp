@@ -488,18 +488,23 @@ public:
 
     void CheckIfPlayerDied()
     {
-        if (!m_vPossibleVictim.empty())
+        bool bSacrificed{ false };
+
+        for (const auto& guid : m_vPossibleVictim)
         {
-            for (const auto& guid : m_vPossibleVictim)
+            if (Player const* pPlayer{ ObjectAccessor::FindPlayer(guid) })
             {
-                if (Player const* pPlayer{ ObjectAccessor::FindPlayer(guid) })
+                if (pPlayer->IsDead())
                 {
-                    if (pPlayer->IsDead())
-                    {
-                        EndScraficePhase();
-                    }
+                    bSacrificed = true;
                 }
             }
+        }
+
+        // ends the phase only after the walk, it clears the list
+        if (bSacrificed)
+        {
+            EndScraficePhase();
         }
     }
 
