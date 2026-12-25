@@ -22,6 +22,7 @@
 #ifndef MANGOS_BATTLEGROUNDMGR_H
 #define MANGOS_BATTLEGROUNDMGR_H
 
+#include <mutex>
 #include <memory>
 #include <vector>
 
@@ -268,6 +269,13 @@ class BattleGroundMgr
         BgFreeSlotQueueType m_bgFreeSlotQueue[MAX_BATTLEGROUND_TYPE_ID];
 
         void ScheduleQueueUpdate(BattleGroundQueueTypeId bgQueueTypeId, BattleGroundTypeId bgTypeId, BattleGroundBracketId bracketId);
+
+        // The queues belong to the world thread. Code that may run on a map thread changes only the player's own
+        // state and leaves a request here; Update() carries it out after the maps.
+        void RequestQueueRemove(BattleGroundQueueTypeId bgQueueTypeId, ObjectGuid guid);
+        void RequestQueueLogout(BattleGroundQueueTypeId bgQueueTypeId, ObjectGuid guid);
+        void ProcessQueueRequests();                        // world thread only
+        std::mutex& GetFreeSlotQueueLock() { return m_freeSlotLock; }   // battleground maps change m_bgFreeSlotQueue
         std::vector<BattleGroundQueue::QueuedParticipantInfo> GetQueuedParticipants(BattleGroundQueueTypeId queueTypeId, BattleGroundBracketId bracketId = BG_BRACKET_ID_NONE) const;
         uint32 GetPrematureFinishTime() const;
 
@@ -345,6 +353,15 @@ class BattleGroundMgr
         /* Battlegrounds */
         BattleGroundSet m_battleGrounds[MAX_BATTLEGROUND_TYPE_ID];
         std::vector<uint32> m_queueUpdateScheduler;
+        struct QueueRequest
+        {
+            BattleGroundQueueTypeId queueTypeId;
+            ObjectGuid guid;
+            bool loggedOut;                                 // otherwise the player leaves the queue
+        };
+        std::vector<QueueRequest> m_queueRequests;
+        std::mutex m_requestLock;                           // guards m_queueRequests and m_queueUpdateScheduler
+        std::mutex m_freeSlotLock;
         typedef std::set<uint32> ClientBattleGroundIdSet;
         ClientBattleGroundIdSet m_clientBattleGroundIds[MAX_BATTLEGROUND_TYPE_ID][MAX_BATTLEGROUND_BRACKETS]; // the instanceids just visible for the client
         bool   m_testing;

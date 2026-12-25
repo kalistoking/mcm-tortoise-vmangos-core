@@ -1145,6 +1145,7 @@ void BattleGround::AddOrSetPlayerToCorrectBgGroup(Player* pPlayer, ObjectGuid pl
 /* This method should be called only once ... it adds pointer to queue */
 void BattleGround::AddToBGFreeSlotQueue()
 {
+    std::lock_guard<std::mutex> guard(sBattleGroundMgr.GetFreeSlotQueueLock());
     // make sure to add only once
     if (!m_inBGFreeSlotQueue)
     {
@@ -1156,6 +1157,7 @@ void BattleGround::AddToBGFreeSlotQueue()
 /* This method removes this battleground from free queue - it must be called when deleting battleground - not used now*/
 void BattleGround::RemoveFromBGFreeSlotQueue()
 {
+    std::lock_guard<std::mutex> guard(sBattleGroundMgr.GetFreeSlotQueueLock());
     // set to be able to re-add if needed
     m_inBGFreeSlotQueue = false;
     BgFreeSlotQueueType& bgFreeSlot = sBattleGroundMgr.m_bgFreeSlotQueue[m_typeId];

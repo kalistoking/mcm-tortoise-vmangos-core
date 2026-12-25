@@ -3269,7 +3269,7 @@ void Player::GiveLevel(uint32 level)
                     bg = sBattleGroundMgr.GetBattleGroundTemplate(bgTypeId);
 
                 RemoveBattleGroundQueueId(bgQueueTypeId);  // must be called this way, because if you move this call to queue->removeplayer, it causes bugs
-                bgQueue.RemovePlayer(GetObjectGuid(), true);
+                sBattleGroundMgr.RequestQueueRemove(bgQueueTypeId, GetObjectGuid());
                 // player left queue, we should update it
                 sBattleGroundMgr.ScheduleQueueUpdate(bgQueueTypeId, bgTypeId, GetBattleGroundBracketIdFromLevel(bgTypeId, GetLevel()));
                 GetSession()->SendPacket(sBattleGroundMgr.BuildBattleGroundStatusPacket(bg, queueSlot, STATUS_NONE, 0, 0));
