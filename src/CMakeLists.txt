@@ -31,3 +31,20 @@ add_subdirectory(mangosd)
 if(USE_SCRIPTS)
   add_subdirectory(scripts)
 endif()
+
+# Fails the build on content logic in the core (tools/mcm/core_content_gate.py), with or without the scripts library.
+# A build without Python 3 has to say that it skips the gate.
+option(MCM_SKIP_CONTENT_GATE "Build without the core content gate" OFF)
+if(MCM_SKIP_CONTENT_GATE)
+  message(WARNING "MCM_SKIP_CONTENT_GATE: tools/mcm/core_content_gate.py does NOT run; content logic in the core goes unnoticed.")
+else()
+  find_package(Python3 COMPONENTS Interpreter)
+  if(NOT Python3_Interpreter_FOUND)
+    message(FATAL_ERROR "The core content gate (tools/mcm/core_content_gate.py) needs Python 3. "
+      "Install it, or configure with -DMCM_SKIP_CONTENT_GATE=ON to build without the gate.")
+  endif()
+  add_custom_target(core_content_gate
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/mcm/core_content_gate.py --root ${CMAKE_SOURCE_DIR}
+    VERBATIM)
+  add_dependencies(game core_content_gate)
+endif()

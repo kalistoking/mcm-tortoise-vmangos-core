@@ -76,17 +76,6 @@ mangos_target_flags(${LIBRARY_NAME})
 
 SET_TARGET_PROPERTIES (${LIBRARY_NAME} PROPERTIES FOLDER "Game Libs")
 
-# Fails the build on content logic in the core (tools/mcm/core_content_gate.py).
-find_package(Python3 COMPONENTS Interpreter)
-if(Python3_Interpreter_FOUND)
-  add_custom_target(core_content_gate
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tools/mcm/core_content_gate.py --root ${CMAKE_SOURCE_DIR}
-    VERBATIM)
-  add_dependencies(${LIBRARY_NAME} core_content_gate)
-else()
-  message(WARNING "No Python 3: tools/mcm/core_content_gate.py does not run in this build.")
-endif()
-
 target_link_libraries(scripts
   game
 )
