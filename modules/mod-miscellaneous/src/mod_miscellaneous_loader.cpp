@@ -28,6 +28,7 @@ namespace mod_miscellaneous
     void AddSC_loothelper_command();
     void AddSC_miscellaneous_auras();
     void AddSC_miscellaneous_player_auras();
+    void AddSC_miscellaneous_player_rules();
 }
 
 namespace
@@ -93,6 +94,7 @@ void Addmod_miscellaneousScripts()
     mod_miscellaneous::AddSC_loothelper_command();
     mod_miscellaneous::AddSC_miscellaneous_auras();
     mod_miscellaneous::AddSC_miscellaneous_player_auras();
+    mod_miscellaneous::AddSC_miscellaneous_player_rules();
     McmWantHook(MCM_HOOK_SPELL_SCRIPT_GO_REQUIRED);
     new MiscellaneousStinkBomb();
     sLog.outString("[mod-miscellaneous] Miscellaneous's scripts registered from the module");
