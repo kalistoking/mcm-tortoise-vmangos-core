@@ -1841,11 +1841,12 @@ float SpellCaster::SpellDamageBonusDone(Unit const* pVictim, SpellEntry const* s
         for (const auto i : mModDamagePercentDone)
         {
             if ((i->GetModifier()->m_miscvalue & spellProto->GetSpellSchoolMask()) &&
-                i->GetSpellProto()->EquippedItemClass == -1 &&
-                spellProto->EquippedItemClass == -1 &&
                 // -1 == any item class (not wand then)
-                i->GetSpellProto()->EquippedItemInventoryTypeMask == 0)
+                i->GetSpellProto()->EquippedItemClass == -1 &&
                 // 0 == any inventory type (not wand then)
+                i->GetSpellProto()->EquippedItemInventoryTypeMask == 0 &&
+                // a spell that asks for a weapon gets the bonus too, unless that weapon is a wand
+                !(spellProto->EquippedItemClass == ITEM_CLASS_WEAPON && (spellProto->EquippedItemSubClassMask & (1 << ITEM_SUBCLASS_WEAPON_WAND))))
             {
                 DoneTotalMod *= (i->GetModifier()->m_amount + 100.0f) / 100.0f;
             }
