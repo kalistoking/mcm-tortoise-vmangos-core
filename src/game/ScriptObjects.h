@@ -515,6 +515,12 @@ class AllGameObjectScript : public ScriptObject
         virtual bool CanGameObjectGossipHello(Player* /*player*/, GameObject* /*go*/) { return false; }
         virtual bool CanGameObjectGossipSelect(Player* /*player*/, GameObject* /*go*/, uint32 /*sender*/, uint32 /*action*/, char const* /*code*/) { return false; }
         virtual GameObjectAI* GetGameObjectAI(GameObject* /*go*/) const { return nullptr; }
+        // at the start of GameObject::Use, after the object's AI passed. true: the use ends here
+        virtual bool OnGameObjectUse(GameObject* /*go*/, Unit* /*user*/) { return false; }
+        // an object whose respawn timer ran out, back on its map
+        virtual void OnGameObjectRespawn(GameObject* /*go*/) {}
+        // an object a spell has summoned, on its map
+        virtual void OnGameObjectSummonedBySpell(GameObject* /*go*/, Unit* /*caster*/) {}
 };
 
 class AllItemScript : public ScriptObject

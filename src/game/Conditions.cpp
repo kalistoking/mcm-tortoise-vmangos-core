@@ -47,7 +47,7 @@ char const* conditionSourceToStr[] =
     "reserved",
     "spell_target_condition",
     "reserved",
-    "reserved",
+    "gameobject use",
     "quest_relation_condition",
     "game_event_schedule",
 };

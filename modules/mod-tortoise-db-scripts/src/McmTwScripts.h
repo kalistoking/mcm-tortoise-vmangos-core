@@ -8,7 +8,7 @@
 #include <string>
 #include "Common.h"
 #include "ObjectGuid.h"
-class Player; class Map; class Aura; class Unit; class SpellAuraHolder; class WorldObject; struct SpellEntry;
+class Player; class Map; class Aura; class Unit; class SpellAuraHolder; class WorldObject; class GameObject; struct SpellEntry;
 
 enum InstanceDataSlotFlags
 {
@@ -26,6 +26,23 @@ class McmTwScripts
         // an area trigger's rows -- generic scripts started with the player stepping in
         // as source and target, where no C++ took the trigger.
         void StartAreaTriggerGenericScripts(Player* pPlayer, uint32 triggerId) const;
+
+        // a gameobject's rows (gameobject_use_generic_script, by entry) -- generic scripts run when it is used, respawns or
+        // is summoned by a spell, the object the source. Not applied to an object a C++ script is bound to.
+        enum GameObjectUseFlags
+        {
+            GO_USE_HANDLED        = 0x01,                   // the use ends here, whether or not the condition holds
+            GO_USE_HANDLED_IF_MET = 0x02,                   // the use ends here only when the condition holds
+            GO_USE_GATE           = 0x04,                   // the use ends before any script when the condition fails
+            GO_USE_ON_RESPAWN     = 0x08,                   // run at the respawn (source and target the object), not at a use
+            GO_USE_ON_SUMMON      = 0x10,                   // run when a spell summons it (target the caster), not at a use
+            GO_USE_FLAGS_ALL      = 0x1F
+        };
+        void LoadGameObjectUseGenericScripts();
+        // true: the use ends here
+        bool UseGameObjectGenericScripts(GameObject* go, Unit* user) const;
+        void RespawnGameObjectGenericScripts(GameObject* go) const;
+        void SummonGameObjectGenericScripts(GameObject* go, Unit* summoner) const;
 
         // a map's rows for a player entering or leaving it -- generic scripts started with
         // the player as source and target, beside the instance's C++ (OnPlayerEnter, OnPlayerLeave).
@@ -128,6 +145,15 @@ class McmTwScripts
             uint32 interval = 0;                            // ms between two ticks (map_player_script event 2); 0 for the other rows
         };
         std::unordered_multimap<uint32, AreaTriggerGenericScript> m_areaTriggerGenericScripts;
+        struct GameObjectUseGenericScript
+        {
+            uint32 scriptId;
+            uint32 conditionId;
+            uint32 flags;
+        };
+        std::unordered_map<uint32, std::vector<GameObjectUseGenericScript>> m_gameObjectUseGenericScripts;
+        // nullptr when the object has no rows or a C++ script is bound to it
+        std::vector<GameObjectUseGenericScript> const* GetGameObjectUseGenericScripts(GameObject const* go) const;
         // A map's rows, keyed map id * 2 + event; the flags are the area trigger's.
         std::unordered_multimap<uint32, AreaTriggerGenericScript> m_mapPlayerScripts;
         // the tick rows (event 2) of a map, keyed map id, in the order they were read.

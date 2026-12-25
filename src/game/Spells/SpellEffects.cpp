@@ -2543,6 +2543,7 @@ void Spell::EffectSummonObjectWild(SpellEffectIndex effIdx)
 
     // Wild object not have owner and check clickable by players
     map->Add(pGameObj);
+    sScriptMgr.OnGameObjectSummonedBySpell(pGameObj, m_casterUnit);
 
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_7_1
     if (pGameObj->GetGoType() == GAMEOBJECT_TYPE_FLAGDROP && m_caster->IsPlayer())
@@ -3215,6 +3216,7 @@ void Spell::EffectSummonObject(SpellEffectIndex effIdx)
 
     map->Add(pGameObj);
     pGameObj->SendObjectSpawnAnim();
+    sScriptMgr.OnGameObjectSummonedBySpell(pGameObj, m_casterUnit);
 
     m_casterUnit->m_ObjectSlotGuid[slot] = pGameObj->GetObjectGuid();
 
@@ -3820,6 +3822,7 @@ void Spell::EffectTransmitted(SpellEffectIndex effIdx)
     //m_ObjToDel.push_back(pGameObj);
 
     cMap->Add(pGameObj);
+    sScriptMgr.OnGameObjectSummonedBySpell(pGameObj, m_casterUnit);
 
     pGameObj->SummonLinkedTrapIfAny();
 

@@ -119,6 +119,7 @@ namespace
         sMcmTw.LoadScriptPolygons();
         sMcmTw.LoadInstanceDataSlots();
         sMcmTw.LoadAreaTriggerGenericScripts();
+        sMcmTw.LoadGameObjectUseGenericScripts();
         sMcmTw.LoadMapPlayerScripts();
         sMcmTw.LoadAuraEventScripts();
         sMcmTw.LoadInstanceHookScripts();
@@ -134,6 +135,16 @@ namespace
         {
             McmTw::RunPendingSkillRestores(player);
         }
+    };
+
+    // gameobject_use_generic_script: the gameobjects scripted by rows
+    class TwGameObjectScript : public AllGameObjectScript
+    {
+    public:
+        TwGameObjectScript() : AllGameObjectScript("mod_tortoise_db_scripts_gameobject") {}
+        bool OnGameObjectUse(GameObject* go, Unit* user) override { return sMcmTw.UseGameObjectGenericScripts(go, user); }
+        void OnGameObjectRespawn(GameObject* go) override { sMcmTw.RespawnGameObjectGenericScripts(go); }
+        void OnGameObjectSummonedBySpell(GameObject* go, Unit* caster) override { sMcmTw.SummonGameObjectGenericScripts(go, caster); }
     };
 
     class TwWorldScript : public WorldScript
@@ -395,4 +406,5 @@ void Addmod_tortoise_db_scriptsScripts()
     RegisterExtensions();
     new TwWorldScript();
     new TwPlayerScript();
+    new TwGameObjectScript();
 }

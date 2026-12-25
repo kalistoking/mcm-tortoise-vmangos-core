@@ -479,6 +479,8 @@ void GameObject::Update(uint32 update_diff, uint32 /*p_time*/)
                             }
                             else
                                 GetMap()->Add(this);
+
+                            sScriptMgr.OnGameObjectRespawn(this);
                     }
                 }
             }
@@ -1463,6 +1465,9 @@ void GameObject::Use(Unit* user)
 
     // Nostalrius : Compatible avec les Unit comme caster.
     if (AI() && AI()->OnUse(user))
+        return;
+
+    if (sScriptMgr.OnGameObjectUse(this, user))
         return;
 
     if (user->IsPlayer())

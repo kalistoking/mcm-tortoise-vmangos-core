@@ -9,6 +9,7 @@
 #include "ScriptMgr.h"
 #include "Map.h"
 #include "Player.h"
+#include "Objects/GameObject.h"
 #include "Conditions.h"
 
 static bool StartGenericScriptOnPlayer(Player* pPlayer, Map* pMap, uint32 scriptId, bool atOnceOnly)
@@ -53,6 +54,76 @@ void McmTwScripts::StartAreaTriggerGenericScripts(Player* pPlayer, uint32 trigge
     }
 }
 
+
+std::vector<McmTwScripts::GameObjectUseGenericScript> const* McmTwScripts::GetGameObjectUseGenericScripts(GameObject const* go) const
+{
+    auto const itr = m_gameObjectUseGenericScripts.find(go->GetEntry());
+    // a bound C++ script does what the rows stand in for
+    if (itr == m_gameObjectUseGenericScripts.end() || sScriptMgr.HasGameObjectScript(go))
+        return nullptr;
+    return &itr->second;
+}
+
+bool McmTwScripts::UseGameObjectGenericScripts(GameObject* go, Unit* user) const
+{
+    auto const* rows = GetGameObjectUseGenericScripts(go);
+    if (!rows)
+        return false;
+
+    // a gate row whose condition fails ends the use before any row's script starts
+    for (GameObjectUseGenericScript const& row : *rows)
+        if ((row.flags & GO_USE_GATE) && !IsConditionSatisfied(row.conditionId, user, go->GetMap(), go, CONDITION_FROM_GO_USE))
+            return true;
+
+    bool handled = false;
+    for (GameObjectUseGenericScript const& row : *rows)
+    {
+        if (row.flags & (GO_USE_ON_RESPAWN | GO_USE_ON_SUMMON))
+            continue;
+        if (row.scriptId == 0)
+            continue;
+        // handled whether or not the condition passes (the C++ OnUse the row replaces always returned true)
+        if (row.flags & GO_USE_HANDLED)
+            handled = true;
+        if (row.conditionId && !IsConditionSatisfied(row.conditionId, user, go->GetMap(), go, CONDITION_FROM_GO_USE))
+            continue;
+        // the C++ OnUse that returns false on a state: handled only when the condition passed
+        if (row.flags & GO_USE_HANDLED_IF_MET)
+            handled = true;
+        go->GetMap()->ScriptsStart(sGenericScripts, row.scriptId, go->GetObjectGuid(), user->GetObjectGuid());
+    }
+    return handled;
+}
+
+void McmTwScripts::RespawnGameObjectGenericScripts(GameObject* go) const
+{
+    auto const* rows = GetGameObjectUseGenericScripts(go);
+    if (!rows)
+        return;
+    for (GameObjectUseGenericScript const& row : *rows)
+    {
+        if (!(row.flags & GO_USE_ON_RESPAWN))
+            continue;
+        if (row.conditionId && !IsConditionSatisfied(row.conditionId, go, go->GetMap(), go, CONDITION_FROM_GO_USE))
+            continue;
+        go->GetMap()->ScriptsStart(sGenericScripts, row.scriptId, go->GetObjectGuid(), go->GetObjectGuid());
+    }
+}
+
+void McmTwScripts::SummonGameObjectGenericScripts(GameObject* go, Unit* summoner) const
+{
+    auto const* rows = GetGameObjectUseGenericScripts(go);
+    if (!rows || !summoner || !go->IsInWorld())
+        return;
+    for (GameObjectUseGenericScript const& row : *rows)
+    {
+        if (!(row.flags & GO_USE_ON_SUMMON))
+            continue;
+        if (row.conditionId && !IsConditionSatisfied(row.conditionId, summoner, go->GetMap(), go, CONDITION_FROM_GO_USE))
+            continue;
+        go->GetMap()->ScriptsStart(sGenericScripts, row.scriptId, go->GetObjectGuid(), summoner->GetObjectGuid());
+    }
+}
 
 void McmTwScripts::StartMapPlayerScripts(Player* pPlayer, Map* pMap, MapPlayerScriptEvent event) const
 {

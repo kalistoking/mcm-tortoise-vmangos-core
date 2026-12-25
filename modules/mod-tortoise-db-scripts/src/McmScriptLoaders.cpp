@@ -113,6 +113,94 @@ void McmTwScripts::LoadAreaTriggerGenericScripts()
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u area trigger generic scripts", count);
 }
 
+void McmTwScripts::LoadGameObjectUseGenericScripts()
+{
+    m_gameObjectUseGenericScripts.clear();
+
+    if (!ModuleTableExists("gameobject_use_generic_script"))
+    {
+        sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded 0 gameobject use generic scripts (no `gameobject_use_generic_script` table)");
+        return;
+    }
+    std::unique_ptr<QueryResult> result(WorldDatabase.Query("SELECT `entry`, `script_id`, `condition_id`, `flags` FROM `gameobject_use_generic_script` ORDER BY `entry`, `script_id`"));
+    if (!result)
+    {
+        sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded 0 gameobject use generic scripts");
+        return;
+    }
+
+    uint32 count = 0;
+    do
+    {
+        Field* fields = result->Fetch();
+
+        uint32 entry = fields[0].GetUInt32();
+        GameObjectUseGenericScript row;
+        row.scriptId = fields[1].GetUInt32();
+        row.conditionId = fields[2].GetUInt32();
+        row.flags = fields[3].GetUInt32();
+
+        auto const skip = [entry, &row](char const* why)
+        {
+            sLog.Out(LOG_DBERROR, LOG_LVL_ERROR, "Table `gameobject_use_generic_script` row (entry %u, script %u, condition %u, flags %u) %s, skipped.",
+                entry, row.scriptId, row.conditionId, row.flags, why);
+        };
+
+        if (!sObjectMgr.GetGameObjectTemplate(entry))
+        {
+            skip("names a gameobject not in `gameobject_template`");
+            continue;
+        }
+        // script 0 is a gate row with no script of its own
+        if (!(row.scriptId == 0 && (row.flags & GO_USE_GATE)) && sGenericScripts.find(row.scriptId) == sGenericScripts.end())
+        {
+            skip("names a script not in `generic_scripts`");
+            continue;
+        }
+        if (row.conditionId && !sConditionStorage.LookupEntry<ConditionEntry>(row.conditionId))
+        {
+            skip("names a condition not in `conditions`");
+            continue;
+        }
+        if (row.flags & ~uint32(GO_USE_FLAGS_ALL))
+        {
+            skip("has unknown flags");
+            continue;
+        }
+        if ((row.flags & GO_USE_HANDLED) && (row.flags & GO_USE_HANDLED_IF_MET))
+        {
+            skip("has flags 0x1 and 0x2 together (handled always and handled if met)");
+            continue;
+        }
+        if ((row.flags & GO_USE_GATE) && (row.flags & (GO_USE_HANDLED | GO_USE_HANDLED_IF_MET)))
+        {
+            skip("has flags 0x4 (gate) with 0x1 or 0x2");
+            continue;
+        }
+        if ((row.flags & GO_USE_GATE) && !row.conditionId)
+        {
+            skip("has flags 0x4 (gate) without a condition_id");
+            continue;
+        }
+        if ((row.flags & GO_USE_ON_RESPAWN) && (row.flags & (GO_USE_HANDLED | GO_USE_HANDLED_IF_MET | GO_USE_GATE)))
+        {
+            skip("has flags 0x8 (on respawn) with 0x1, 0x2 or 0x4");
+            continue;
+        }
+        if ((row.flags & GO_USE_ON_SUMMON) && (row.flags & (GO_USE_HANDLED | GO_USE_HANDLED_IF_MET | GO_USE_GATE | GO_USE_ON_RESPAWN)))
+        {
+            skip("has flags 0x10 (on summon) with 0x1, 0x2, 0x4 or 0x8");
+            continue;
+        }
+
+        m_gameObjectUseGenericScripts[entry].push_back(row);
+        ++count;
+    }
+    while (result->NextRow());
+
+    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u gameobject use generic scripts", count);
+}
+
 void McmTwScripts::LoadMapPlayerScripts()
 {
     m_mapPlayerScripts.clear();
@@ -489,6 +577,10 @@ void McmTwScripts::LoadEventIdScripts()
 }
 
 void McmTwScripts::LoadMapPlayerScripts()
+{
+}
+
+void McmTwScripts::LoadGameObjectUseGenericScripts()
 {
 }
 

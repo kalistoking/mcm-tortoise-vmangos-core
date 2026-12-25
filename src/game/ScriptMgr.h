@@ -494,6 +494,11 @@ class ScriptMgr
 
         bool OnGossipHello(Player* pPlayer, Creature* pCreature);
         bool OnGossipHello(Player* pPlayer, GameObject* pGameObject);
+        // a C++ script is bound to the object's script_name and is on for this object
+        bool HasGameObjectScript(GameObject const* pGameObject) const;
+        bool OnGameObjectUse(GameObject* pGameObject, Unit* pUser);
+        void OnGameObjectRespawn(GameObject* pGameObject);
+        void OnGameObjectSummonedBySpell(GameObject* pGameObject, Unit* pCaster);
         bool OnAddonMessage(Player* from, std::string const& msg);
         bool OnGossipSelect(Player* pPlayer, Creature* pCreature, uint32 sender, uint32 action, char const* code);
         bool OnGossipSelect(Player* pPlayer, GameObject* pGameObject, uint32 sender, uint32 action, char const* code);

@@ -2551,6 +2551,36 @@ bool ScriptMgr::OnGossipHello(Player* pPlayer, GameObject* pGameObject)
     });
 }
 
+bool ScriptMgr::HasGameObjectScript(GameObject const* pGameObject) const
+{
+    uint32 const scriptId = pGameObject->GetGOInfo()->ScriptId;
+    return scriptId && (ScriptFor(scriptId, pGameObject) || ScriptObjectFor<GameObjectScript>(scriptId, pGameObject));
+}
+
+bool ScriptMgr::OnGameObjectUse(GameObject* pGameObject, Unit* pUser)
+{
+    return ScriptRegistry<AllGameObjectScript>::ForEachWithReturn([&](AllGameObjectScript* script)
+    {
+        return script->OnGameObjectUse(pGameObject, pUser);
+    });
+}
+
+void ScriptMgr::OnGameObjectRespawn(GameObject* pGameObject)
+{
+    ScriptRegistry<AllGameObjectScript>::ForEach([&](AllGameObjectScript* script)
+    {
+        script->OnGameObjectRespawn(pGameObject);
+    });
+}
+
+void ScriptMgr::OnGameObjectSummonedBySpell(GameObject* pGameObject, Unit* pCaster)
+{
+    ScriptRegistry<AllGameObjectScript>::ForEach([&](AllGameObjectScript* script)
+    {
+        script->OnGameObjectSummonedBySpell(pGameObject, pCaster);
+    });
+}
+
 bool ScriptMgr::OnGossipSelect(Player* pPlayer, Creature* pCreature, uint32 sender, uint32 action, char const* code)
 {
     sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "Gossip selection%s, sender: %d, action: %d", code ? " with code" : "", sender, action);
