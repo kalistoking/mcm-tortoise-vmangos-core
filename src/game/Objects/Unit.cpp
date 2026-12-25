@@ -5099,6 +5099,9 @@ Pet* Unit::GetPet() const
 {
     if (ObjectGuid pet_guid = GetPetGuid())
     {
+        if (!FindMap())
+            return nullptr;
+
         if (Pet* pet = GetMap()->GetPet(pet_guid))
             return pet;
 
@@ -5111,7 +5114,7 @@ Pet* Unit::GetPet() const
 
 Pet* Unit::_GetPet(ObjectGuid guid) const
 {
-    return GetMap()->GetPet(guid);
+    return FindMap() ? GetMap()->GetPet(guid) : nullptr;
 }
 
 Unit* Unit::GetCharm() const

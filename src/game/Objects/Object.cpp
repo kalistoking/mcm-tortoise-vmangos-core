@@ -2485,6 +2485,12 @@ void WorldObject::AddObjectToRemoveList()
     if (m_deleted) // Already in the remove list
         return;
 
+    if (!FindMap())
+    {
+        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "AddObjectToRemoveList: %s is on no map.", GetGuidStr().c_str());
+        return;
+    }
+
     GetMap()->AddObjectToRemoveList(this);
     m_deleted = true;
 }
