@@ -758,6 +758,12 @@ void Object::BuildValuesUpdate(uint8 updatetype, ByteBuffer* data, UpdateMask* u
 
                     *data << uint32(appendValue);
                 }
+                // Without a GM on either side, a player's scale is sent no larger than 2 and no smaller than 0.5.
+                else if (index == OBJECT_FIELD_SCALE_X && GetTypeId() == TYPEID_PLAYER &&
+                    !static_cast<Player const*>(this)->IsGameMaster() && !target->IsGameMaster())
+                {
+                    *data << std::min(std::max(m_floatValues[index], 0.5f), 2.0f);
+                }
                 // FIXME: Some values at server stored in float format but must be sent to client in uint32 format
                 else if (index >= UNIT_FIELD_BASEATTACKTIME && index <= UNIT_FIELD_RANGEDATTACKTIME)
                 {
