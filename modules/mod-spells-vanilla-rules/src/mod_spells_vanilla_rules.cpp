@@ -3,12 +3,13 @@
 // asks for them only for a spell no class module put into a group.
 #include "scriptPCH.h"
 #include "Mcm/McmHooks.h"
+#include "Config/Config.h"
 #include "ScriptObjects.h"
 #include "SpellAuraDefines.h"
 #include "SpellEntry.h"
 #include "SpellMgr.h"
 
-namespace mod_spells_special
+namespace mod_spells_vanilla_rules
 {
 namespace
 {
@@ -110,7 +111,7 @@ void GeneralGroup(McmHookSpellClassTraits& h)
 class GeneralGroups : public WorldScript
 {
 public:
-    GeneralGroups() : WorldScript("mod-spells-special_GeneralGroups") {}
+    GeneralGroups() : WorldScript("mod-spells-vanilla-rules_GeneralGroups") {}
 
     bool OnMcmHook(uint32 id, McmHookArgs const* args) override
     {
@@ -127,4 +128,12 @@ void AddSC_general_groups()
     new GeneralGroups();
     McmWantHook(MCM_HOOK_SPELL_GENERAL_GROUP);
 }
+}
+
+void Addmod_spells_vanilla_rulesScripts()
+{
+    if (!sConfig.GetBoolDefault("mod-spells-vanilla-rules.Enable", true))
+        return;
+
+    mod_spells_vanilla_rules::AddSC_general_groups();
 }

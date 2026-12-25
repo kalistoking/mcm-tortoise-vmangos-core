@@ -62,9 +62,9 @@ A core-only build like this one (`-DMODULES=disabled`) is not a supported way to
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DMODULES=disabled
 cmake --build build --config Release --target mangosd realmd
 
-# core and the rows engine as a dynamic module
-cmake -S . -B build-rows -DCMAKE_BUILD_TYPE=Release -DMODULES=disabled -DMODULE_MOD_TORTOISE_DB_SCRIPTS=dynamic
-cmake --build build-rows --config Release --target mangosd realmd mod_mod_tortoise_db_scripts
+# core, the rows engine and the spell modules (spell rules have no rows form)
+cmake -S . -B build-rows -DCMAKE_BUILD_TYPE=Release -DMODULES=disabled -DMODULE_MOD_TORTOISE_DB_SCRIPTS=dynamic -DMODULE_MOD_SPELLS_DRUID=dynamic -DMODULE_MOD_SPELLS_HUNTER=dynamic -DMODULE_MOD_SPELLS_ITEM=dynamic -DMODULE_MOD_SPELLS_MAGE=dynamic -DMODULE_MOD_SPELLS_PALADIN=dynamic -DMODULE_MOD_SPELLS_PRIEST=dynamic -DMODULE_MOD_SPELLS_ROGUE=dynamic -DMODULE_MOD_SPELLS_SHAMAN=dynamic -DMODULE_MOD_SPELLS_SPECIAL=dynamic -DMODULE_MOD_SPELLS_VANILLA_RULES=dynamic -DMODULE_MOD_SPELLS_WARLOCK=dynamic -DMODULE_MOD_SPELLS_WARRIOR=dynamic
+cmake --build build-rows --config Release --target mangosd realmd mod_mod_tortoise_db_scripts mod_mod_spells_druid mod_mod_spells_hunter mod_mod_spells_item mod_mod_spells_mage mod_mod_spells_paladin mod_mod_spells_priest mod_mod_spells_rogue mod_mod_spells_shaman mod_mod_spells_special mod_mod_spells_vanilla_rules mod_mod_spells_warlock mod_mod_spells_warrior
 
 # core and every module
 cmake -S . -B build-all -DCMAKE_BUILD_TYPE=Release -DMODULES=dynamic
@@ -124,7 +124,7 @@ More: [AGENTS.md](AGENTS.md) (every question the installer needs answered, step 
 
 Modules are built together with the core: since API 1.80 the loader refuses a module built against older headers (the ABI hash covers the loot structs), so after pulling a core change rebuild every module and the TortoiseBots module against the same headers.
 
-All module sources are under `modules/`; a directory with a `src/` folder is discovered by CMake. Each module has its own README (what it contains and what happens when it is switched off). Where each module comes from is listed in `modules/ORIGINS.md`. Most modules have a `modules/<name>/conf/<name>.conf.dist` with an `Enable` switch.
+All module sources are under `modules/`; a directory with a `src/` folder is discovered by CMake. Each module has its own README (what it contains and what happens when it is switched off). Where each module comes from is listed in `modules/ORIGINS.md`. Most modules have a `modules/<name>/conf/<name>.conf.dist` with an `Enable` switch. The class rules of spells that exclude each other (seals, blessings, aspects, shouts, armors, curses) are in the `mod-spells-<class>` modules, those of no class (food, drink, well fed, flask, tracking, slows) in `mod-spells-vanilla-rules`; build and enable all of them, the core applies no such rule by itself.
 
 ## License
 

@@ -99,6 +99,7 @@ Origin classes:
 - `mod-spells-rogue` — Tortoise WoW, ported: the Tortoise spell scripts of its class or group.
 - `mod-spells-shaman` — Tortoise WoW, ported: the Tortoise spell scripts of its class or group.
 - `mod-spells-special` — Tortoise WoW, ported: the Tortoise spell scripts of its class or group.
+- `mod-spells-vanilla-rules` — MCM: the 1.12 exclusivity rules of the VMaNGOS core that belong to no class (food, drink, well fed, flask, tracking, slows), moved out of the core.
 - `mod-spells-warlock` — Tortoise WoW, ported: the Tortoise spell scripts of its class or group.
 - `mod-spells-warrior` — Tortoise WoW, ported: the Tortoise spell scripts of its class or group.
 - `mod-stormwind-vaults` — Tortoise WoW, copied.

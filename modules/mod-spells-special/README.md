@@ -8,7 +8,7 @@ exports of `sLockStore` and `TerrainInfo::IsOutdoors` (commit "exports: special"
 Each script is the Tortoise body, with the Tortoise file and line above its struct. Changes against Tortoise are only
 API shims (see the status column). `mod-spells-special.Enable = 0` registers nothing and leaves the core's own scripts bound.
 
-Exclusivity groups of no class (food, drink, well fed, flask, tracking, attack and movement slows; core hook\n`MCM_HOOK_SPELL_GENERAL_GROUP`) are in `mod_spells_special_groups.cpp`; without this module such auras stack.\n\nSource files: `mod_spells_special_special.cpp`, `mod_spells_special_turtle.cpp`, `mod_spells_special_go.cpp`,
+Source files: `mod_spells_special_special.cpp`, `mod_spells_special_turtle.cpp`, `mod_spells_special_go.cpp`,
 shared helpers in `mod_spells_special.h`. The generic creature AI `generic_spell_ai` (needs `creature_template.spell_id1..4`
 data), the Sunnyglade battleground NPCs (need a core battleground) and the boss scripts of mod-onyxias-lair are not part of this module.
 

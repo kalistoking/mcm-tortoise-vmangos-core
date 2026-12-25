@@ -1,0 +1,12 @@
+###################################################################################################
+# mod-spells-vanilla-rules module configuration
+###################################################################################################
+
+[ModuleConf]
+
+# mod-spells-vanilla-rules.Enable
+#     The vanilla exclusivity rules that belong to no class: one food and one drink at a time, one well fed
+#     buff, one flask, one tracking spell, and the strongest attack and movement slow. When 0 the module
+#     registers nothing and these auras stack.
+#     Default: 1
+mod-spells-vanilla-rules.Enable = 1

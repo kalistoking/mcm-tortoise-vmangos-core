@@ -1195,7 +1195,7 @@ discover_modules() {
 }
 
 # Spells have no database rows: the rows selection builds their modules too, or the core's own spell scripts would run.
-ROWS_SPELL_MODULES=("mod-spells-druid" "mod-spells-hunter" "mod-spells-item" "mod-spells-mage" "mod-spells-paladin" "mod-spells-priest" "mod-spells-rogue" "mod-spells-shaman" "mod-spells-special" "mod-spells-warlock" "mod-spells-warrior")
+ROWS_SPELL_MODULES=("mod-spells-druid" "mod-spells-hunter" "mod-spells-item" "mod-spells-mage" "mod-spells-paladin" "mod-spells-priest" "mod-spells-rogue" "mod-spells-shaman" "mod-spells-special" "mod-spells-vanilla-rules" "mod-spells-warlock" "mod-spells-warrior")
 # Spells and game systems are C++ in every mode: the rows and mcm selections build their modules as well.
 ROWS_SYSTEM_MODULES=("mod-arena" "mod-bg-common" "mod-bg-queue" "mod-cartographer" "mod-challenge-modes" "mod-chat-channels" "mod-collection-mount" "mod-collection-pet" "mod-collection-toy" "mod-custom-character-skins" "mod-custom-merchant" "mod-daily-quest-timer" "mod-dynamic-visibility" "mod-generic-spell-ai" "mod-guards" "mod-gm-ticket-template" "mod-hardcore" "mod-honor-rules" "mod-miscellaneous" "mod-object-scaling" "mod-phase-quest" "mod-player-state" "mod-quest-cast-objective" "mod-shell-coin" "mod-shop" "mod-skill-race-class-mod" "mod-spell-tw-tables" "mod-sunnyglade" "mod-threat-meter" "mod-titles" "mod-transmog" "mod-waypoint-straight-path" "mod-xp-rules")
 

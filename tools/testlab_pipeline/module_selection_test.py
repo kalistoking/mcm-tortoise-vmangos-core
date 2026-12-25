@@ -116,6 +116,9 @@ class ModuleSelection(unittest.TestCase):
         self.assertEqual(sorted(rows["selected"]), self.discovered)
         self.assertEqual(all_["cppoff"], [])
         self.assertTrue(rows["cppoff"])
+        # the vanilla spell rules are C++ in every selection, never a content module
+        self.assertIn("mod-spells-vanilla-rules", rows["selected"])
+        self.assertNotIn("mod-spells-vanilla-rules", rows["cppoff"])
         self.assertLess(set(rows["cppoff"]), set(rows["selected"]))
         # the same configure arguments: the same compile definitions, module list and binaries
         self.assertEqual(rows["flag"], all_["flag"])
