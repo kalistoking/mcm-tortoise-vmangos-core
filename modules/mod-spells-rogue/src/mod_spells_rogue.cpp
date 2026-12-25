@@ -845,6 +845,11 @@ namespace mod_spells_rogue
 void AddSC_mod_spells_rogue_formula_seams();
 }
 
+namespace mod_spells_rogue
+{
+void AddSC_mod_spells_rogue_class_rules();
+}
+
 void Addmod_spells_rogueScripts()
 {
     using namespace mod_spells_rogue;
@@ -854,6 +859,7 @@ void Addmod_spells_rogueScripts()
         sLog.outString("[mod-spells-rogue] disabled by mod-spells-rogue.Enable -- no script registered");
         return;
     }
+    mod_spells_rogue::AddSC_mod_spells_rogue_class_rules();
     mod_spells_rogue::AddSC_mod_spells_rogue_form_auras();
     RegisterSpellScript("spell_rogue_eviscerate", &GetSpellScript<spell_rogue_eviscerate>);
     RegisterSpellScript("spell_rogue_surprise_attack", &GetSpellScript<spell_rogue_surprise_attack>);

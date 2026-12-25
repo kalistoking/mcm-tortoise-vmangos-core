@@ -684,6 +684,11 @@ namespace mod_spells_warrior
 void AddSC_mod_spells_warrior_aura_seams();
 }
 
+namespace mod_spells_warrior
+{
+void AddSC_mod_spells_warrior_class_rules();
+}
+
 void Addmod_spells_warriorScripts()
 {
     using namespace mod_spells_warrior;
@@ -693,6 +698,7 @@ void Addmod_spells_warriorScripts()
         sLog.outString("[mod-spells-warrior] disabled by mod-spells-warrior.Enable -- no script registered");
         return;
     }
+    mod_spells_warrior::AddSC_mod_spells_warrior_class_rules();
     RegisterSpellScript("spell_warrior_bloodthirst", &GetSpellScript<spell_warrior_bloodthirst>);
     RegisterSpellScript("spell_warrior_shield_slam", &GetSpellScript<spell_warrior_shield_slam>);
     RegisterSpellScript("spell_warrior_shield_specialization", &GetSpellScript<spell_warrior_shield_specialization>);

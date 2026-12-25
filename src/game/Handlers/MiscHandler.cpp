@@ -410,9 +410,9 @@ void WorldSession::HandleSetSelectionOpcode(WorldPackets::Misc::SetSelection con
             if (!factionTemplateEntry->IsHostileToPlayerTeam(*_player->GetFactionTemplateEntry()))
                 _player->GetReputationMgr().SetVisible(factionTemplateEntry);
 
-    // Drop combo points only for rogues and druids
-    // Warriors use combo points internally, do no reset for everyone
-    if ((_player->GetClass() == CLASS_ROGUE || _player->GetClass() == CLASS_DRUID) && unit && packet.guid != _player->GetComboTargetGuid())
+    // a module says whose combo points go with the selection (MCM_HOOK_SELECTION_DROPS_COMBO, Mcm/McmHooks.h); warriors use
+    // combo points internally, so there is no reset for everyone
+    if (unit && packet.guid != _player->GetComboTargetGuid() && McmPlayerQuery(MCM_HOOK_SELECTION_DROPS_COMBO, _player))
         _player->ClearComboPoints();
 
     // Update autoshot if need

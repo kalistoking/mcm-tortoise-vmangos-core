@@ -16,6 +16,11 @@ namespace mod_zone_wetlands
     void AddSC_spell_effects();
 }
 
+namespace mod_zone_wetlands
+{
+    void AddSC_fishing();
+}
+
 void Addmod_zone_wetlandsScripts()
 {
     // conf/mod-zone-wetlands.conf: off, nothing is registered -- the world database's names find no script.
@@ -25,6 +30,7 @@ void Addmod_zone_wetlandsScripts()
         return;
     }
     mod_zone_wetlands::AddSC_spell_effects();
+    mod_zone_wetlands::AddSC_fishing();
     if (ModuleCppEnabled("mod-zone-wetlands"))
     {
         mod_zone_wetlands::AddSC_wetlands();

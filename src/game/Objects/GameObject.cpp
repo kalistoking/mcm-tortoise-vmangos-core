@@ -920,9 +920,19 @@ void GameObject::getFishLoot(Loot* fishloot, Player* loot_owner)
     uint32 zone, subzone;
     GetZoneAndAreaId(zone, subzone);
 
-    // Don't allow fishing in hidden wetlands lake
-    if (subzone == 11 && loot_owner->IsWithinDist2d(-4074.74f, -1315.79f, 100.0f))
-        return;
+    // a module may say this water gives nothing (MCM_HOOK_FISHING_LOOT, Mcm/McmHooks.h)
+    if (McmHookWanted(MCM_HOOK_FISHING_LOOT))
+    {
+        McmHookFishingLoot mcmHook;
+        McmHookInit(mcmHook, MCM_HOOK_FISHING_LOOT);
+        mcmHook.game_object = this;
+        mcmHook.player = loot_owner;
+        mcmHook.zone = zone;
+        mcmHook.area = subzone;
+        McmFireHook(mcmHook);
+        if (mcmHook.none)
+            return;
+    }
 
     // if subzone loot exist use it
     if (!fishloot->FillLoot(subzone, LootTemplates_Fishing, loot_owner, true, (subzone != zone)) && subzone != zone)

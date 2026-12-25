@@ -717,7 +717,7 @@ void Object::BuildValuesUpdate(uint8 updatetype, ByteBuffer* data, UpdateMask* u
 
                         if (appendValue & UNIT_NPC_FLAG_STABLEMASTER)
                         {
-                            if (target->GetClass() != CLASS_HUNTER)
+                            if (!McmPlayerQuery(MCM_HOOK_PLAYER_KEEPS_PETS, target))
                                 appendValue &= ~UNIT_NPC_FLAG_STABLEMASTER;
                         }
 

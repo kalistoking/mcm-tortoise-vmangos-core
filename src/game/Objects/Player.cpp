@@ -2574,7 +2574,7 @@ bool Player::CanInteractWithNPC(Creature const* pCreature, uint32 npcFlagMask) c
 
     if (npcFlagMask == UNIT_NPC_FLAG_STABLEMASTER)
     {
-        if (GetClass() != CLASS_HUNTER)
+        if (!McmPlayerQuery(MCM_HOOK_PLAYER_KEEPS_PETS, this))
             return false;
     }
 
@@ -7362,7 +7362,7 @@ void Player::_ApplyWeaponDependentAuraDamageMod(Item const* item, WeaponAttackTy
 {
     // ignore spell mods for not wands
     Modifier const* modifier = aura->GetModifier();
-    if ((modifier->m_miscvalue & SPELL_SCHOOL_MASK_NORMAL) == 0 && (GetClassMask() & CLASSMASK_WAND_USERS) == 0)
+    if ((modifier->m_miscvalue & SPELL_SCHOOL_MASK_NORMAL) == 0 && !McmWandUser(this))
         return;
 
     // generic not weapon specific case processes in aura code
@@ -10783,11 +10783,16 @@ Item* Player::EquipItem(uint16 pos, Item* pItem, bool update)
             {
                 uint32 cooldownSpell = SPELL_ID_WEAPON_SWITCH_COOLDOWN_1_5s;
 
-                // There doesn't appear to be a 1 sec combat swap cd spell before 1.9.
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_8_4
-                if (GetClass() == CLASS_ROGUE)
-                    cooldownSpell = SPELL_ID_WEAPON_SWITCH_COOLDOWN_1_0s;
-#endif
+                // a module may use another one (MCM_HOOK_WEAPON_SWAP_COOLDOWN, Mcm/McmHooks.h)
+                if (McmHookWanted(MCM_HOOK_WEAPON_SWAP_COOLDOWN))
+                {
+                    McmHookWeaponSwapCooldown mcmHook;
+                    McmHookInit(mcmHook, MCM_HOOK_WEAPON_SWAP_COOLDOWN);
+                    mcmHook.player = this;
+                    mcmHook.spell_id = cooldownSpell;
+                    McmFireHook(mcmHook);
+                    cooldownSpell = mcmHook.spell_id;
+                }
 
                 SpellEntry const* spellProto = sSpellMgr.GetSpellEntry(cooldownSpell);
 
@@ -10795,11 +10800,7 @@ Item* Player::EquipItem(uint16 pos, Item* pItem, bool update)
                     sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Weapon switch cooldown spell %u couldn't be found in Spell.dbc", cooldownSpell);
                 else
                 {
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_8_4
                     m_weaponChangeTimer = spellProto->StartRecoveryTime;
-#else
-                    m_weaponChangeTimer = (GetClass() == CLASS_ROGUE) ? 1000 : spellProto->StartRecoveryTime;
-#endif
                     AddGCD(spellProto, 0, true);
                 }
             }
@@ -12283,19 +12284,16 @@ void Player::ApplyEnchantment(Item* item, EnchantmentSlot slot, bool apply, bool
                 }
                 case ITEM_ENCHANTMENT_TYPE_TOTEM:           // Shaman Rockbiter Weapon
                 {
-                    if (GetClass() == CLASS_SHAMAN)
+                    // what it does is the class module's (MCM_HOOK_ENCHANT_TOTEM, Mcm/McmHooks.h)
+                    if (McmHookWanted(MCM_HOOK_ENCHANT_TOTEM))
                     {
-                        float addValue = 0.0f;
-                        if (item->GetSlot() == EQUIPMENT_SLOT_MAINHAND)
-                        {
-                            addValue = float(enchant_amount * item->GetProto()->Delay / 1000.0f);
-                            HandleStatModifier(UNIT_MOD_DAMAGE_MAINHAND, TOTAL_VALUE, addValue, apply);
-                        }
-                        else if (item->GetSlot() == EQUIPMENT_SLOT_OFFHAND)
-                        {
-                            addValue = float(enchant_amount * item->GetProto()->Delay / 1000.0f);
-                            HandleStatModifier(UNIT_MOD_DAMAGE_OFFHAND, TOTAL_VALUE, addValue, apply);
-                        }
+                        McmHookEnchantTotem mcmHook;
+                        McmHookInit(mcmHook, MCM_HOOK_ENCHANT_TOTEM);
+                        mcmHook.player = this;
+                        mcmHook.item = item;
+                        mcmHook.amount = enchant_amount;
+                        mcmHook.apply = apply ? 1 : 0;
+                        McmFireHook(mcmHook);
                     }
                     break;
                 }
@@ -12503,7 +12501,7 @@ void Player::PrepareGossipMenu(WorldObject* pSource, uint32 menuId)
                         hasMenuItem = false;
                     break;
                 case GOSSIP_OPTION_STABLEPET:
-                    if (GetClass() != CLASS_HUNTER)
+                    if (!McmPlayerQuery(MCM_HOOK_PLAYER_KEEPS_PETS, this))
                         hasMenuItem = false;
                     break;
                 case GOSSIP_OPTION_SPIRITGUIDE:
@@ -15574,10 +15572,8 @@ bool Player::LoadFromDB(ObjectGuid guid, SqlQueryHolder* holder)
     InitTalentForLevel();
     LearnDefaultSpells();
 
-    // A warrior without a saved stance gets Battle Stance. Only after the spells: learning 2457 casts it itself
-    // (SPELL_ATTR_EX_CAST_WHEN_LEARNED), and a second cast would hit the cooldown of the first.
-    if (GetClass() == CLASS_WARRIOR && !HasAuraType(SPELL_AURA_MOD_SHAPESHIFT))
-        CastSpell(this, SPELL_ID_PASSIVE_BATTLE_STANCE, true);
+    // a module may cast what a class needs at login (MCM_HOOK_PLAYER_SPELLS_LOADED, Mcm/McmHooks.h)
+    McmUnitEvent(MCM_HOOK_PLAYER_SPELLS_LOADED, this);
 
     // after spell load, learn rewarded spell if need also
     _LoadQuestStatus(holder->TakeResult(PLAYER_LOGIN_QUERY_LOADQUESTSTATUS));
@@ -15820,13 +15816,18 @@ void Player::UpdateOldRidingSkillToNew(bool hasEpicMount)
         has_old_riding_skill = true;
     }
 
-    // Paladin and Warlock level 40 mounts
-    if (HasSpell(13819u) || HasSpell(5784u))
-        has_old_riding_skill = true;
-
-    // Paladin and Warlock level 60 mounts
-    if (HasSpell(23214u) || HasSpell(23161u))
-        hasEpicMount = true;
+    // a module may count mount spells as the old skill (MCM_HOOK_OLD_MOUNT_SPELLS, Mcm/McmHooks.h)
+    if (McmHookWanted(MCM_HOOK_OLD_MOUNT_SPELLS))
+    {
+        McmHookOldMountSpells mcmHook;
+        McmHookInit(mcmHook, MCM_HOOK_OLD_MOUNT_SPELLS);
+        mcmHook.player = this;
+        McmFireHook(mcmHook);
+        if (mcmHook.riding)
+            has_old_riding_skill = true;
+        if (mcmHook.epic)
+            hasEpicMount = true;
+    }
 
     if (!has_old_riding_skill)
         return;
@@ -18085,7 +18086,7 @@ void Player::CharmSpellInitialize() const
     {
         CreatureInfo const* cinfo = ((Creature*)charm)->GetCreatureInfo();
 
-        if (cinfo && cinfo->type == CREATURE_TYPE_DEMON && GetClass() == CLASS_WARLOCK)
+        if (cinfo && cinfo->type == CREATURE_TYPE_DEMON && McmEnslavedDemonMaster(this, charm))
         {
             for (uint32 i = 0; i < CREATURE_MAX_SPELLS; ++i)
             {

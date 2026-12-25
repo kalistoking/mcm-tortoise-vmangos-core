@@ -2004,6 +2004,11 @@ public:
 };
 }
 
+namespace mod_spells_shaman
+{
+void AddSC_mod_spells_shaman_class_rules();
+}
+
 void Addmod_spells_shamanScripts()
 {
     using namespace mod_spells_shaman;
@@ -2013,6 +2018,7 @@ void Addmod_spells_shamanScripts()
         sLog.outString("[mod-spells-shaman] disabled by mod-spells-shaman.Enable -- no script registered");
         return;
     }
+    mod_spells_shaman::AddSC_mod_spells_shaman_class_rules();
     mod_spells_shaman::AddSC_mod_spells_shaman_charge_auras();
     mod_spells_shaman::AddSC_mod_spells_shaman_dummy_auras();
     RegisterSpellScript("spell_shaman_stormstrike_windfury", &GetSpellScript<spell_shaman_stormstrike_windfury>);

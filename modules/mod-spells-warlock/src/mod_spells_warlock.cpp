@@ -1928,6 +1928,11 @@ namespace mod_spells_warlock
 void AddSC_mod_spells_warlock_formula_seams();
 }
 
+namespace mod_spells_warlock
+{
+void AddSC_mod_spells_warlock_class_rules();
+}
+
 void Addmod_spells_warlockScripts()
 {
     using namespace mod_spells_warlock;
@@ -1936,6 +1941,7 @@ void Addmod_spells_warlockScripts()
         sLog.outString("[mod-spells-warlock] disabled by mod-spells-warlock.Enable -- no script registered");
         return;
     }
+    mod_spells_warlock::AddSC_mod_spells_warlock_class_rules();
     mod_spells_warlock::AddSC_mod_spells_warlock_charge_auras();
     mod_spells_warlock::AddSC_mod_spells_warlock_periodic_auras();
     mod_spells_warlock::AddSC_mod_spells_warlock_dummy_auras();

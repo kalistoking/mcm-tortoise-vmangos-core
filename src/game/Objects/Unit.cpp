@@ -1748,7 +1748,7 @@ float Unit::GetGlancingBlowDamageMultiplier(Unit const* pVictim, WeaponAttackTyp
     float lowCap = 0.91f;
     float highCap = 0.99f;
 
-    if ((GetClassMask() & CLASSMASK_WAND_USERS) != 0)
+    if (McmWandUser(this))
     {
         low -= 0.7f;
         high -= 0.3f;
@@ -5540,13 +5540,21 @@ float Unit::GetSpellCritChance(Unit const* pVictim, SpellEntry const* spellProto
                     Creature const* creature = ToCreature();
                     Totem const* totem = creature ? creature->ToTotem() : nullptr;
                     Unit* owner = totem ? GetOwner() : nullptr;
-                    Player const* playerOwner = owner ? owner->ToPlayer() : nullptr;
+                    Player* playerOwner = owner ? owner->ToPlayer() : nullptr;
 
-                    if (playerOwner && playerOwner->GetClass() == CLASS_SHAMAN &&
-                        playerOwner->GetTotem(TOTEM_SLOT_FIRE) == totem &&
-                        (spellProto->GetSpellSchoolMask() & SPELL_SCHOOL_MASK_FIRE) &&
-                        spellProto->HasEffect(SPELL_EFFECT_SCHOOL_DAMAGE))
-                        critChance = playerOwner->GetSpellCritPercent(GetFirstSchoolInMask(schoolMask));
+                    // a module may change it (MCM_HOOK_TOTEM_SPELL_CRIT, Mcm/McmHooks.h)
+                    if (playerOwner && McmHookWanted(MCM_HOOK_TOTEM_SPELL_CRIT))
+                    {
+                        McmHookTotemSpellCrit mcmHook;
+                        McmHookInit(mcmHook, MCM_HOOK_TOTEM_SPELL_CRIT);
+                        mcmHook.totem = const_cast<Unit*>(this);
+                        mcmHook.owner = playerOwner;
+                        mcmHook.spell_info = spellProto;
+                        mcmHook.school_mask = uint32(schoolMask);
+                        mcmHook.chance = critChance;
+                        McmFireHook(mcmHook);
+                        critChance = mcmHook.chance;
+                    }
                 }
 
                 if (IsPet())
@@ -9309,8 +9317,8 @@ void Unit::ProcSkillsAndReactives(bool isVictim, Unit* pTarget, uint32 procFlag,
                 // if victim and dodged attack
                 if (procExtra & PROC_EX_DODGE)
                 {
-                    //Update AURA_STATE on dodge
-                    if (GetClass() != CLASS_ROGUE) // skip Rogue Riposte
+                    //Update AURA_STATE on dodge (a module may skip it, MCM_HOOK_REACTIVE_DEFENSE)
+                    if (!McmReactiveDefenseSkipped(this, pTarget, PROC_EX_DODGE))
                     {
                         ModifyAuraState(AURA_STATE_DEFENSE, true);
                         StartReactiveTimer(REACTIVE_DEFENSE, pTarget->GetObjectGuid());
@@ -9319,24 +9327,8 @@ void Unit::ProcSkillsAndReactives(bool isVictim, Unit* pTarget, uint32 procFlag,
                 // if victim and parried attack
                 if (procExtra & PROC_EX_PARRY)
                 {
-                    // For Hunters only Counterattack (skip Mongoose bite)
-                    if (GetClass() == CLASS_HUNTER)
-                    {
-                        ModifyAuraState(AURA_STATE_HUNTER_PARRY, true);
-                        StartReactiveTimer(REACTIVE_HUNTER_PARRY, pTarget->GetObjectGuid());
-
-                        if (Player* me = ToPlayer())
-                            me->AddComboPoints(pTarget, 1);
-                    }
-
-                    // World of Warcraft Client Patch 1.7.0 (2005-09-13)
-                    // - Riposte - Fixed a bug where the ability was not usable when a special
-                    //   attack(e.g.Gouge) is parried.
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_6_1
-                    else
-#else
-                    else if (!(GetClass() == CLASS_ROGUE && procSpell))
-#endif
+                    // a module may set a state of its own in place of the defense one (MCM_HOOK_REACTIVE_DEFENSE)
+                    if (!McmReactiveDefenseSkipped(this, pTarget, PROC_EX_PARRY))
                     {
                         ModifyAuraState(AURA_STATE_DEFENSE, true);
                         StartReactiveTimer(REACTIVE_DEFENSE, pTarget->GetObjectGuid());
@@ -9349,36 +9341,8 @@ void Unit::ProcSkillsAndReactives(bool isVictim, Unit* pTarget, uint32 procFlag,
                     StartReactiveTimer(REACTIVE_DEFENSE, pTarget->GetObjectGuid());
                 }
             }
-            else //For attacker
-            {
-                // Kill Command on critting victim
-                if ((procExtra & PROC_EX_CRITICAL_HIT) && pTarget)
-                {
-                    if (IsPlayer() && GetClass() == CLASS_HUNTER)
-                    {
-                        ModifyAuraState(AURA_STATE_CRIT, true);
-                        StartReactiveTimer(REACTIVE_CRIT, pTarget->GetObjectGuid());
-                    }
-                    // the hunter's pet critically hit
-                    else if (Unit* owner = GetOwner())
-                    {
-                        if (owner->IsPlayer() && owner->GetClass() == CLASS_HUNTER)
-                        {
-                            owner->ModifyAuraState(AURA_STATE_PET_CRIT, true);
-                            owner->StartReactiveTimer(REACTIVE_PET_CRIT, pTarget->GetObjectGuid());
-                        }
-                    }
-                }
 
-                // Overpower on victim dodge
-                if (procExtra & PROC_EX_DODGE && IsPlayer() && GetClass() == CLASS_WARRIOR)
-                {
-                    static_cast<Player*>(this)->AddComboPoints(pTarget, 1);
-                    StartReactiveTimer(REACTIVE_OVERPOWER, pTarget->GetObjectGuid());
-                }
-            }
-
-            // a module's reactive states, after the core's own
+            // a module's reactive states (crit, dodge), after the core's own
             if (McmHookWanted(MCM_HOOK_UNIT_ATTACK_OUTCOME))
             {
                 McmHookUnitAttackOutcome mcmHook;
@@ -9983,13 +9947,12 @@ void Unit::ClearAllReactives()
 
     if (HasAuraState(AURA_STATE_DEFENSE))
         ModifyAuraState(AURA_STATE_DEFENSE, false);
-    if (GetClass() == CLASS_HUNTER && HasAuraState(AURA_STATE_HUNTER_PARRY))
+    if (HasAuraState(AURA_STATE_HUNTER_PARRY))
         ModifyAuraState(AURA_STATE_HUNTER_PARRY, false);
     if (HasAuraState(AURA_STATE_TARGET_DODGED))
         ModifyAuraState(AURA_STATE_TARGET_DODGED, false);
 
-    if (GetClass() == CLASS_WARRIOR && IsPlayer())
-        static_cast<Player*>(this)->ClearComboPoints();
+    McmUnitEvent(MCM_HOOK_REACTIVE_COMBO_END, this);
 }
 
 void Unit::UpdateReactives(uint32 p_time)
@@ -10015,12 +9978,12 @@ void Unit::UpdateReactives(uint32 p_time)
                     break;
 #else
                 case REACTIVE_CRIT:
-                    if (GetClass() == CLASS_HUNTER && HasAuraState(AURA_STATE_CRIT))
+                    if (HasAuraState(AURA_STATE_CRIT))
                         ModifyAuraState(AURA_STATE_CRIT, false);
                     break;
 #endif
                 case REACTIVE_PET_CRIT:
-                    if (GetClass() == CLASS_HUNTER && HasAuraState(AURA_STATE_PET_CRIT))
+                    if (HasAuraState(AURA_STATE_PET_CRIT))
                         ModifyAuraState(AURA_STATE_PET_CRIT, false);
                     break;
                 case REACTIVE_DEFENSE:
@@ -10028,12 +9991,11 @@ void Unit::UpdateReactives(uint32 p_time)
                         ModifyAuraState(AURA_STATE_DEFENSE, false);
                     break;
                 case REACTIVE_HUNTER_PARRY:
-                    if (GetClass() == CLASS_HUNTER && HasAuraState(AURA_STATE_HUNTER_PARRY))
+                    if (HasAuraState(AURA_STATE_HUNTER_PARRY))
                         ModifyAuraState(AURA_STATE_HUNTER_PARRY, false);
                     break;
                 case REACTIVE_OVERPOWER:
-                    if (GetClass() == CLASS_WARRIOR && IsPlayer())
-                        static_cast<Player*>(this)->ClearComboPoints();
+                    McmUnitEvent(MCM_HOOK_REACTIVE_COMBO_END, this);
                     break;
                 case REACTIVE_ROGUE_DODGE:
                     if (HasAuraState(AURA_STATE_TARGET_DODGED))
@@ -10353,11 +10315,11 @@ void Unit::AddPetAura(PetAura const* petSpell)
 
 bool Unit::IsWarlockEnslavedDemon(Unit const* demon) const
 {
-    if (!IsPlayer() || GetClass() != CLASS_WARLOCK || !demon || GetCharm() != demon)
+    if (!IsPlayer() || !demon || GetCharm() != demon)
         return false;
 
     Creature const* creature = demon->ToCreature();
-    return creature && creature->IsAlive() && creature->GetCreatureInfo()->type == CREATURE_TYPE_DEMON;
+    return creature && creature->IsAlive() && creature->GetCreatureInfo()->type == CREATURE_TYPE_DEMON && McmEnslavedDemonMaster(this, creature);
 }
 
 void Unit::CastPetAuraOnUnit(PetAura const* petAura, Unit* target)

@@ -1593,7 +1593,7 @@ bool Creature::IsTrainerOf(Player* pPlayer, bool msg) const
                 return refuse(GetCreatureInfo()->trainer_class);
             break;
         case TRAINER_TYPE_PETS:
-            if (pPlayer->GetClass() != CLASS_HUNTER)
+            if (!McmPlayerQuery(MCM_HOOK_PLAYER_KEEPS_PETS, pPlayer))
                 return refuse(0);
             break;
         case TRAINER_TYPE_MOUNTS:

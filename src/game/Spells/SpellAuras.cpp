@@ -1723,12 +1723,6 @@ void Aura::HandleAuraModShapeshift(bool apply, bool Real)
     }
     else
     {
-        if (target->GetClass() == CLASS_DRUID)
-        {
-            target->SetPowerType(POWER_MANA);
-            target->SetPower(POWER_RAGE, 0);
-        }
-
         ShapeshiftForm const oldForm = target->GetShapeshiftForm();
         target->SetShapeshiftForm(FORM_NONE);
         target->ModifyAuraState(AURA_STATE_SHAPESHIFTED, false);
@@ -2344,10 +2338,10 @@ void Aura::HandleModCharm(bool apply, bool Real)
             if (pCreatureTarget->AI() && pCreatureTarget->AI()->SwitchAiAtControl())
                 pCreatureTarget->AIM_Initialize();
 
-            if (caster->IsPlayer() && caster->GetClass() == CLASS_WARLOCK)
+            if (caster->IsPlayer())
             {
                 CreatureInfo const* cinfo = pCreatureTarget->GetCreatureInfo();
-                if (cinfo && cinfo->type == CREATURE_TYPE_DEMON)
+                if (cinfo && cinfo->type == CREATURE_TYPE_DEMON && McmEnslavedDemonMaster(caster, pCreatureTarget))
                 {
                     // creature with pet number expected have class set
                     if (target->GetByteValue(UNIT_FIELD_BYTES_0, UNIT_BYTES_0_OFFSET_CLASS) == 0)
@@ -2427,7 +2421,7 @@ void Aura::HandleModCharm(bool apply, bool Real)
             }
 
             // restore UNIT_FIELD_BYTES_0
-            if (cinfo && caster && caster->IsPlayer() && caster->GetClass() == CLASS_WARLOCK && cinfo->type == CREATURE_TYPE_DEMON)
+            if (cinfo && caster && caster->IsPlayer() && cinfo->type == CREATURE_TYPE_DEMON && McmEnslavedDemonMaster(caster, pCreatureTarget))
             {
                 // DB must have proper class set in field at loading, not req. restore, including workaround case at apply
                 // target->SetByteValue(UNIT_FIELD_BYTES_0, UNIT_BYTES_0_OFFSET_CLASS, cinfo->unit_class);
@@ -4094,7 +4088,7 @@ void Aura::HandleAuraModAttackPower(bool apply, bool /*Real*/)
 
 void Aura::HandleAuraModRangedAttackPower(bool apply, bool /*Real*/)
 {
-    if ((GetTarget()->GetClassMask() & CLASSMASK_WAND_USERS) != 0)
+    if (McmWandUser(GetTarget()))
         return;
 
     if (apply)
@@ -4123,7 +4117,7 @@ void Aura::HandleAuraModAttackPowerPercent(bool apply, bool /*Real*/)
 void Aura::HandleAuraModRangedAttackPowerPercent(bool apply, bool /*Real*/)
 {
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_8_4
-    if ((GetTarget()->GetClassMask() & CLASSMASK_WAND_USERS) != 0)
+    if (McmWandUser(GetTarget()))
         return;
 
     if (apply)

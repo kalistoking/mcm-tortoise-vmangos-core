@@ -2213,15 +2213,18 @@ bool Pet::IsPermanentPetFor(Player const* owner) const
     switch (GetPetType())
     {
         case SUMMON_PET:
-            switch (owner->GetClass())
-            {
-                // oddly enough, Mage's Water Elemental is still treated as temporary pet with Glyph of Eternal Water
-                // i.e. does not unsummon at mounting, gets dismissed at teleport etc.
-                case CLASS_WARLOCK:
-                    return GetCreatureInfo()->type == CREATURE_TYPE_DEMON;
-                default:
-                    return false;
-            }
+        {
+            // a class module may keep one (MCM_HOOK_PET_PERMANENT, Mcm/McmHooks.h); without it a summoned pet is temporary:
+            // it unsummons at mounting and is dismissed at teleport
+            if (!McmHookWanted(MCM_HOOK_PET_PERMANENT))
+                return false;
+            McmHookPetPermanent mcmHook;
+            McmHookInit(mcmHook, MCM_HOOK_PET_PERMANENT);
+            mcmHook.pet = const_cast<Pet*>(this);
+            mcmHook.owner = const_cast<Player*>(owner);
+            McmFireHook(mcmHook);
+            return mcmHook.permanent != 0;
+        }
         case HUNTER_PET:
             return true;
         default:

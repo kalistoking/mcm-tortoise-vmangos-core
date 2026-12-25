@@ -1397,6 +1397,11 @@ public:
 };
 }
 
+namespace mod_spells_druid
+{
+void AddSC_mod_spells_druid_class_rules();
+}
+
 void Addmod_spells_druidScripts()
 {
     using namespace mod_spells_druid;
@@ -1406,6 +1411,7 @@ void Addmod_spells_druidScripts()
         sLog.outString("[mod-spells-druid] disabled by mod-spells-druid.Enable -- no script registered");
         return;
     }
+    mod_spells_druid::AddSC_mod_spells_druid_class_rules();
     mod_spells_druid::AddSC_spell_effects();
     mod_spells_druid::AddSC_mod_spells_druid_periodic_auras();
     mod_spells_druid::AddSC_mod_spells_druid_dummy_auras();

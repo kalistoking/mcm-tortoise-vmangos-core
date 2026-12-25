@@ -994,13 +994,19 @@ int32 SpellCaster::MagicSpellHitChance(Unit const* pVictim, SpellEntry const* pS
         {
             Totem const* totem = creature->ToTotem();
             Unit* owner = totem ? pUnit->GetOwner() : nullptr;
-            Player const* playerOwner = owner ? owner->ToPlayer() : nullptr;
+            Player* playerOwner = owner ? owner->ToPlayer() : nullptr;
 
-            if (playerOwner && playerOwner->GetClass() == CLASS_SHAMAN &&
-                playerOwner->GetTotem(TOTEM_SLOT_FIRE) == totem &&
-                (pSpellEntry->GetSpellSchoolMask() & SPELL_SCHOOL_MASK_FIRE) &&
-                pSpellEntry->HasEffect(SPELL_EFFECT_SCHOOL_DAMAGE))
-                modHitChance += int32(playerOwner->m_modSpellHitChance);
+            // a module may add to it (MCM_HOOK_TOTEM_SPELL_HIT, Mcm/McmHooks.h)
+            if (playerOwner && McmHookWanted(MCM_HOOK_TOTEM_SPELL_HIT))
+            {
+                McmHookTotemSpellHit mcmHook;
+                McmHookInit(mcmHook, MCM_HOOK_TOTEM_SPELL_HIT);
+                mcmHook.totem = const_cast<Totem*>(totem);
+                mcmHook.owner = playerOwner;
+                mcmHook.spell_info = pSpellEntry;
+                McmFireHook(mcmHook);
+                modHitChance += mcmHook.bonus;
+            }
         }
 
         if (pUnit->IsPet())

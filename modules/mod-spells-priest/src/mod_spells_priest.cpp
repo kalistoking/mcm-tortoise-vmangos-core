@@ -1035,6 +1035,11 @@ namespace mod_spells_priest
 void AddSC_mod_spells_priest_formula_seams();
 }
 
+namespace mod_spells_priest
+{
+void AddSC_mod_spells_priest_class_rules();
+}
+
 void Addmod_spells_priestScripts()
 {
     using namespace mod_spells_priest;
@@ -1044,6 +1049,7 @@ void Addmod_spells_priestScripts()
         sLog.outString("[mod-spells-priest] disabled by mod-spells-priest.Enable -- no script registered");
         return;
     }
+    mod_spells_priest::AddSC_mod_spells_priest_class_rules();
     mod_spells_priest::AddSC_mod_spells_priest_form_auras();
     RegisterSpellAndAuraScript("spell_priest_power_word_shield", &GetSpellScript<spell_priest_power_word_shield>, &GetAuraScript<spell_priest_power_word_shield_aura>);
     RegisterSpellScript("spell_priest_holy_nova", &GetSpellScript<spell_priest_holy_nova>);

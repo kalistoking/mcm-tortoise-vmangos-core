@@ -157,6 +157,24 @@ enum McmHookId : std::uint32_t
     MCM_HOOK_CORPSE_AREA_TRIGGER =          200,     // a dead player with a corpse uses an area trigger: handled = no walk back (McmHookCorpseAreaTrigger)
     MCM_HOOK_MELEE_ATTACK_POWER =           201,     // a unit's melee attack power from stats: class talents add to it (McmHookMeleeAttackPower)
     MCM_HOOK_BG_PLAYER_DEATH =              202,     // a player died in a battleground: the module may say the death is not counted (McmHookBgPlayerDeath)
+    MCM_HOOK_FISHING_LOOT =                 203,     // GameObject::getFishLoot: none 1 = this water gives nothing (McmHookFishingLoot)
+    MCM_HOOK_OLD_MOUNT_SPELLS =             204,     // old riding skill conversion at login: known mount spells that count (McmHookOldMountSpells)
+    MCM_HOOK_HEAL_THREAT =                  205,     // a heal's threat: the factor of the healed amount (McmHookHealThreat)
+    MCM_HOOK_TRANS_DOOR_CHECK =             206,     // cast check of SPELL_EFFECT_TRANS_DOOR: refuse 1 = the cast fails with result (McmHookTransDoorCheck)
+    MCM_HOOK_PLAYER_KEEPS_PETS =            207,     // may this player tame beasts and use stable masters and pet trainers (McmHookPlayerQuery)
+    MCM_HOOK_COMBO_POINT_ERROR =            208,     // cast refused without combo points on the target: the error sent (McmHookComboPointError)
+    MCM_HOOK_ENSLAVED_DEMON_MASTER =        209,     // is a charmed demon this player's controlled pet (McmHookEnslavedDemonMaster)
+    MCM_HOOK_TOTEM_SPELL_HIT =              210,     // spell hit of a totem a player owns: bonus added (McmHookTotemSpellHit)
+    MCM_HOOK_TOTEM_SPELL_CRIT =             211,     // spell crit chance of a totem a player owns (McmHookTotemSpellCrit)
+    MCM_HOOK_REACTIVE_DEFENSE =             212,     // a unit dodged or parried: skip 1 = no defense state (McmHookReactiveDefense)
+    MCM_HOOK_REACTIVE_COMBO_END =           213,     // a unit's dodge window closed or its reactive states are cleared (McmHookUnit)
+    MCM_HOOK_WEAPON_SWAP_COOLDOWN =         214,     // weapon swap in combat: the cooldown spell (McmHookWeaponSwapCooldown)
+    MCM_HOOK_ENCHANT_TOTEM =                215,     // a totem weapon enchant (ITEM_ENCHANTMENT_TYPE_TOTEM) applies or ends (McmHookEnchantTotem)
+    MCM_HOOK_PLAYER_SPELLS_LOADED =         216,     // login, after the spells are loaded and the defaults learned (McmHookUnit)
+    MCM_HOOK_SELECTION_DROPS_COMBO =        217,     // the selection leaves the combo target: drop 1 = the combo points are lost (McmHookPlayerQuery)
+    MCM_HOOK_PICKPOCKET_LOOTER =            218,     // may this player loot the living creature they pickpocketed (McmHookPlayerQuery)
+    MCM_HOOK_PET_PERMANENT =                219,     // is a summoned pet permanent for its owner (McmHookPetPermanent)
+    MCM_HOOK_WAND_USER =                    220,     // does this unit fight with wands (McmHookWandUser)
     MCM_HOOK_COUNT
 };
 
@@ -1063,6 +1081,115 @@ struct McmHookBgPlayerDeath : McmHookArgs
 {
     void* player;                   // Player*
     std::uint32_t notCounted;       // out: 1 = no death in the score, the corpse stays unskinnable
+};
+
+struct McmHookFishingLoot : McmHookArgs
+{
+    void* game_object;              // GameObject*: the fishing bobber or pool
+    void* player;                   // Player*
+    std::uint32_t zone;
+    std::uint32_t area;
+    std::uint32_t none;             // out: 1 = no loot
+};
+
+struct McmHookOldMountSpells : McmHookArgs
+{
+    void* player;                   // Player*
+    std::uint32_t riding;           // out: 1 = a known spell shows the old riding skill
+    std::uint32_t epic;             // out: 1 = a known spell shows the faster riding rank
+};
+
+struct McmHookHealThreat : McmHookArgs
+{
+    void* caster;                   // Unit*
+    void* target;                   // Unit*: the healed unit
+    void const* spell_info;         // SpellEntry const*
+    float factor;                   // in: the core's threat per healed point (before the spell's threat multiplier), a module may change it
+};
+
+struct McmHookTransDoorCheck : McmHookArgs
+{
+    void* caster;                   // Unit*
+    void const* spell_info;         // SpellEntry const*
+    std::uint32_t refuse;           // out: 1 = the cast fails
+    std::uint32_t result;           // out: the SpellCastResult of a refusal
+};
+
+struct McmHookPlayerQuery : McmHookArgs
+{
+    void* player;                   // Player*
+    std::uint32_t answer;           // out: 1 = yes
+};
+
+struct McmHookComboPointError : McmHookArgs
+{
+    void* caster;                   // Unit*
+    void const* spell_info;         // SpellEntry const*
+    std::uint32_t result;           // in: the core's SpellCastResult, a module may change it
+};
+
+struct McmHookEnslavedDemonMaster : McmHookArgs
+{
+    void* player;                   // Player*
+    void* demon;                    // Creature*: its creature type is demon
+    std::uint32_t answer;           // out: 1 = the player controls it as a pet
+};
+
+struct McmHookTotemSpellHit : McmHookArgs
+{
+    void* totem;                    // Totem*
+    void* owner;                    // Player*
+    void const* spell_info;         // SpellEntry const*
+    std::int32_t bonus;             // out: added to the totem's spell hit
+};
+
+struct McmHookTotemSpellCrit : McmHookArgs
+{
+    void* totem;                    // Totem*
+    void* owner;                    // Player*
+    void const* spell_info;         // SpellEntry const*
+    std::uint32_t school_mask;
+    float chance;                   // in: the totem's own crit chance, a module may change it
+};
+
+struct McmHookReactiveDefense : McmHookArgs
+{
+    void* unit;                     // Unit*: the victim
+    void* target;                   // Unit*: the attacker
+    std::uint32_t outcome;          // PROC_EX_DODGE or PROC_EX_PARRY
+    std::uint32_t skip;             // out: 1 = the core sets no defense state
+};
+
+struct McmHookUnit : McmHookArgs
+{
+    void* unit;                     // Unit*
+};
+
+struct McmHookWeaponSwapCooldown : McmHookArgs
+{
+    void* player;                   // Player*
+    std::uint32_t spell_id;         // in: the core's cooldown spell, a module may change it
+};
+
+struct McmHookEnchantTotem : McmHookArgs
+{
+    void* player;                   // Player*
+    void* item;                     // Item*
+    std::uint32_t amount;           // the enchantment's amount
+    std::uint32_t apply;            // 1 = applied, 0 = removed
+};
+
+struct McmHookPetPermanent : McmHookArgs
+{
+    void* pet;                      // Pet*: a summoned pet
+    void* owner;                    // Player*
+    std::uint32_t permanent;        // out: 1 = it stays through mounting and teleports
+};
+
+struct McmHookWandUser : McmHookArgs
+{
+    void* unit;                     // Unit*
+    std::uint32_t answer;           // out: 1 = yes
 };
 
 struct McmHookSpellOpenTrap : McmHookArgs

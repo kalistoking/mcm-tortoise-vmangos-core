@@ -1015,6 +1015,11 @@ namespace mod_spells_mage
 void AddSC_mod_spells_mage_formula_seams();
 }
 
+namespace mod_spells_mage
+{
+void AddSC_mod_spells_mage_class_rules();
+}
+
 void Addmod_spells_mageScripts()
 {
     using namespace mod_spells_mage;
@@ -1024,6 +1029,7 @@ void Addmod_spells_mageScripts()
         sLog.outString("[mod-spells-mage] disabled by mod-spells-mage.Enable -- no script registered");
         return;
     }
+    mod_spells_mage::AddSC_mod_spells_mage_class_rules();
     mod_spells_mage::AddSC_mod_spells_mage_dummy_auras();
     RegisterSpellScript("spell_mage_arcane_missiles", &GetSpellScript<spell_mage_arcane_missiles>);
     RegisterSpellScript("spell_mage_cold_snap", &GetSpellScript<spell_mage_cold_snap>);

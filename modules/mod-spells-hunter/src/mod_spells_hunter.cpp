@@ -1327,6 +1327,11 @@ namespace mod_spells_hunter
 void AddSC_mod_spells_hunter_form_auras();
 }
 
+namespace mod_spells_hunter
+{
+void AddSC_mod_spells_hunter_class_rules();
+}
+
 void Addmod_spells_hunterScripts()
 {
     using namespace mod_spells_hunter;
@@ -1336,6 +1341,7 @@ void Addmod_spells_hunterScripts()
         sLog.outString("[mod-spells-hunter] disabled by mod-spells-hunter.Enable -- no script registered");
         return;
     }
+    mod_spells_hunter::AddSC_mod_spells_hunter_class_rules();
     mod_spells_hunter::AddSC_spell_effects();
     mod_spells_hunter::AddSC_mod_spells_hunter_form_auras();
     mod_spells_hunter::AddSC_mod_spells_hunter_apply_auras();

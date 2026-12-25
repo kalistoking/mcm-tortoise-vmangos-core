@@ -27,6 +27,7 @@
 #include "GameObject.h"
 #include "GameObjectAI.h"
 #include "Player.h"
+#include "Mcm/McmHookCall.h"
 #include "ObjectAccessor.h"
 #include "ObjectGuid.h"
 #include "WorldSession.h"
@@ -114,7 +115,7 @@ void WorldSession::HandleAutostoreLootItemOpcode(WorldPackets::Loot::AutoStoreLo
         {
             Creature* pCreature = GetPlayer()->GetMap()->GetCreature(lguid);
 
-            bool ok_loot = pCreature && pCreature->IsAlive() == (player->GetClass() == CLASS_ROGUE && pCreature->lootForPickPocketed);
+            bool ok_loot = pCreature && pCreature->IsAlive() == (pCreature->lootForPickPocketed && McmPlayerQuery(MCM_HOOK_PICKPOCKET_LOOTER, player));
 
             if (!ok_loot)
             {
@@ -302,9 +303,9 @@ void WorldSession::HandleLootMoneyOpcode(NullClientPacket const& /*packet*/)
         {
             Creature* pCreature = GetPlayer()->GetMap()->GetCreature(guid);
 
-            if (player->GetClass() == CLASS_ROGUE && pCreature && pCreature->lootForPickPocketed)
+            if (pCreature && pCreature->lootForPickPocketed && McmPlayerQuery(MCM_HOOK_PICKPOCKET_LOOTER, player))
                 shareMoneyWithGroup = false;
-            bool ok_loot = pCreature && pCreature->IsAlive() == (player->GetClass() == CLASS_ROGUE && pCreature->lootForPickPocketed);
+            bool ok_loot = pCreature && pCreature->IsAlive() == (pCreature->lootForPickPocketed && McmPlayerQuery(MCM_HOOK_PICKPOCKET_LOOTER, player));
 
             if (ok_loot && pCreature->IsWithinDistInMap(_player, _player->GetMaxLootDistance(pCreature), true, SizeFactor::None))
                 pLoot = &pCreature->loot ;

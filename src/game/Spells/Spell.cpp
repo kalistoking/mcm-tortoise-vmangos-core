@@ -91,7 +91,7 @@ Spell::Spell(Unit* caster, SpellEntry const* info, bool triggered, ObjectGuid or
 
     // wand case
     if (m_attackType == RANGED_ATTACK)
-        if (!!(caster->GetClassMask() & CLASSMASK_WAND_USERS) && caster->IsPlayer())
+        if (caster->IsPlayer() && McmWandUser(caster))
             m_spellSchoolMask = GetSchoolMask(caster->GetWeaponDamageSchool(RANGED_ATTACK));
 
     m_originalCasterGUID = originalCasterGUID ? originalCasterGUID : caster->GetObjectGuid();
@@ -1373,8 +1373,20 @@ void Spell::DoAllEffectOnTarget(TargetInfo *target)
 
         if (pRealUnitCaster)
         {
-            float classThreatModifier = pRealUnitCaster->GetClass() == CLASS_PALADIN ? 0.25f : 0.5f;
-            unitTarget->GetHostileRefManager().threatAssist(pRealUnitCaster, float(gain) * classThreatModifier * sSpellMgr.GetSpellThreatMultiplier(m_spellInfo), m_spellInfo);
+            float threatFactor = 0.5f;
+            // a module may change it (MCM_HOOK_HEAL_THREAT, Mcm/McmHooks.h)
+            if (McmHookWanted(MCM_HOOK_HEAL_THREAT))
+            {
+                McmHookHealThreat mcmHook;
+                McmHookInit(mcmHook, MCM_HOOK_HEAL_THREAT);
+                mcmHook.caster = pRealUnitCaster;
+                mcmHook.target = unitTarget;
+                mcmHook.spell_info = m_spellInfo;
+                mcmHook.factor = threatFactor;
+                McmFireHook(mcmHook);
+                threatFactor = mcmHook.factor;
+            }
+            unitTarget->GetHostileRefManager().threatAssist(pRealUnitCaster, float(gain) * threatFactor * sSpellMgr.GetSpellThreatMultiplier(m_spellInfo), m_spellInfo);
         }
     }
     // Do damage and triggers
@@ -6217,10 +6229,17 @@ SpellCastResult Spell::CheckCast(bool strict)
                 if (!m_casterUnit)
                     return SPELL_FAILED_BAD_TARGETS;
 
-                // mages cannot open portals in battlegrounds
-                if (m_casterUnit->IsPlayer() && m_casterUnit->GetClass() == CLASS_MAGE && !(m_spellInfo->Traits & SPELL_TRAIT_BATTLEGROUND_PORTAL) &&
-                    static_cast<Player*>(m_casterUnit)->InBattleGround())
-                    return SPELL_FAILED_NOT_HERE;
+                // a module may refuse the cast (MCM_HOOK_TRANS_DOOR_CHECK, Mcm/McmHooks.h)
+                if (McmHookWanted(MCM_HOOK_TRANS_DOOR_CHECK))
+                {
+                    McmHookTransDoorCheck mcmHook;
+                    McmHookInit(mcmHook, MCM_HOOK_TRANS_DOOR_CHECK);
+                    mcmHook.caster = m_casterUnit;
+                    mcmHook.spell_info = m_spellInfo;
+                    McmFireHook(mcmHook);
+                    if (mcmHook.refuse)
+                        return SpellCastResult(mcmHook.result);
+                }
 
                 break;
             }
@@ -6931,7 +6950,7 @@ bool Spell::CanAutoCast(Unit* target)
 
 PetTameFailureReason Spell::CheckTamingSpell(Player* caster, bool gm)
 {
-    if (caster->GetClass() != CLASS_HUNTER && !gm)
+    if (!gm && !McmPlayerQuery(MCM_HOOK_PLAYER_KEEPS_PETS, caster))
         return PETTAME_UNITSCANTTAME;
 
     if (caster->GetPetGuid() || caster->GetCharmGuid() || (!caster->IsSavingDisabled() && sCharacterDatabaseCache.GetCharacterPetByOwner(caster->GetGUIDLow())))
@@ -7194,8 +7213,21 @@ SpellCastResult Spell::CheckPower() const
 
     if (m_casterUnit->IsPlayer() && m_spellInfo->NeedsComboPoints() && Spells::IsExplicitlySelectedUnitTarget(m_spellInfo->EffectImplicitTargetA[0]) &&
        (!m_targets.getUnitTarget() || m_targets.getUnitTarget()->GetObjectGuid() != ((Player*)m_casterUnit)->GetComboTargetGuid()))
-        // warrior not have real combo-points at client side but use this way for mark allow Overpower use
-        return m_casterUnit->GetClass() == CLASS_WARRIOR ? SPELL_FAILED_BAD_TARGETS : SPELL_FAILED_NO_COMBO_POINTS;
+    {
+        // a module may send another error (MCM_HOOK_COMBO_POINT_ERROR, Mcm/McmHooks.h)
+        SpellCastResult refusal = SPELL_FAILED_NO_COMBO_POINTS;
+        if (McmHookWanted(MCM_HOOK_COMBO_POINT_ERROR))
+        {
+            McmHookComboPointError mcmHook;
+            McmHookInit(mcmHook, MCM_HOOK_COMBO_POINT_ERROR);
+            mcmHook.caster = m_casterUnit;
+            mcmHook.spell_info = m_spellInfo;
+            mcmHook.result = refusal;
+            McmFireHook(mcmHook);
+            refusal = SpellCastResult(mcmHook.result);
+        }
+        return refusal;
+    }
 
     // health as power used - need check health amount
     if (m_spellInfo->powerType == POWER_HEALTH)

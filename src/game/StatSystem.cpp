@@ -779,11 +779,11 @@ void Unit::UpdateEnslavedDemonPetStats()
 {
     Player* player = ToPlayer();
     Unit* demon = GetCharm();
-    if (!player || player->GetClass() != CLASS_WARLOCK || !demon || !demon->IsAlive())
+    if (!player || !demon || !demon->IsAlive())
         return;
 
     Creature const* creature = demon->ToCreature();
-    if (!creature || creature->GetCreatureInfo()->type != CREATURE_TYPE_DEMON)
+    if (!creature || creature->GetCreatureInfo()->type != CREATURE_TYPE_DEMON || !McmEnslavedDemonMaster(player, creature))
         return;
 
     for (Stats stat : { STAT_STAMINA, STAT_INTELLECT })

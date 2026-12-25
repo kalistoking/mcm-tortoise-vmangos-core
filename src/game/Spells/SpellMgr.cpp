@@ -361,14 +361,6 @@ void SpellMgr::LoadSpellProcEvents()
 
     rankHelper.FillHigherRanks();
 
-    // Blackout proc ranks: normal hits only (Tortoise sets this over whatever the table says)
-    for (uint32 entry : { 15268u, 15323u, 15324u, 15325u, 15326u })
-    {
-        auto itr = mSpellProcEventMap.find(entry);
-        if (itr != mSpellProcEventMap.end())
-            itr->second.procEx = PROC_EX_NORMAL_HIT;
-    }
-
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "");
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u extra spell proc event conditions +%u custom proc (inc. +%u custom ranks)",  rankHelper.worker.count, rankHelper.worker.customProc, rankHelper.customRank);
 }

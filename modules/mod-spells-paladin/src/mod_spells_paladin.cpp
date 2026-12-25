@@ -1269,6 +1269,11 @@ namespace mod_spells_paladin
 void AddSC_mod_spells_paladin_formula_seams();
 }
 
+namespace mod_spells_paladin
+{
+void AddSC_mod_spells_paladin_class_rules();
+}
+
 void Addmod_spells_paladinScripts()
 {
     using namespace mod_spells_paladin;
@@ -1278,6 +1283,7 @@ void Addmod_spells_paladinScripts()
         sLog.outString("[mod-spells-paladin] disabled by mod-spells-paladin.Enable -- no script registered");
         return;
     }
+    mod_spells_paladin::AddSC_mod_spells_paladin_class_rules();
     RegisterSpellScript("spell_paladin_invulnerability_forbearance", &GetSpellScript<spell_paladin_invulnerability_forbearance>);
     RegisterSpellScript("spell_paladin_hammer_of_wrath", &GetSpellScript<spell_paladin_hammer_of_wrath>);
     RegisterSpellScript("spell_paladin_judgement_of_command", &GetSpellScript<spell_paladin_judgement_of_command>);

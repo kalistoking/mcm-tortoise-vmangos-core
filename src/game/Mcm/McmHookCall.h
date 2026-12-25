@@ -67,4 +67,67 @@ inline uint32 McmLfgMatchKey(void* player)
     return args.key;
 }
 
+// MCM_HOOK_PLAYER_KEEPS_PETS, MCM_HOOK_SELECTION_DROPS_COMBO, MCM_HOOK_PICKPOCKET_LOOTER: the yes/no a module answers
+// for a player; false without one
+inline bool McmPlayerQuery(uint32 id, void const* player)
+{
+    if (!McmHookWanted(id))
+        return false;
+    McmHookPlayerQuery args;
+    McmHookInit(args, id);
+    args.player = const_cast<void*>(player);
+    McmFireHook(args);
+    return args.answer != 0;
+}
+
+// MCM_HOOK_ENSLAVED_DEMON_MASTER: the charmed demon is this player's pet
+inline bool McmEnslavedDemonMaster(void const* player, void const* demon)
+{
+    if (!McmHookWanted(MCM_HOOK_ENSLAVED_DEMON_MASTER))
+        return false;
+    McmHookEnslavedDemonMaster args;
+    McmHookInit(args, MCM_HOOK_ENSLAVED_DEMON_MASTER);
+    args.player = const_cast<void*>(player);
+    args.demon = const_cast<void*>(demon);
+    McmFireHook(args);
+    return args.answer != 0;
+}
+
+// MCM_HOOK_WAND_USER
+inline bool McmWandUser(void const* unit)
+{
+    if (!McmHookWanted(MCM_HOOK_WAND_USER))
+        return false;
+    McmHookWandUser args;
+    McmHookInit(args, MCM_HOOK_WAND_USER);
+    args.unit = const_cast<void*>(unit);
+    McmFireHook(args);
+    return args.answer != 0;
+}
+
+// MCM_HOOK_REACTIVE_DEFENSE: true = no defense state
+inline bool McmReactiveDefenseSkipped(void* unit, void* target, uint32 outcome)
+{
+    if (!McmHookWanted(MCM_HOOK_REACTIVE_DEFENSE))
+        return false;
+    McmHookReactiveDefense args;
+    McmHookInit(args, MCM_HOOK_REACTIVE_DEFENSE);
+    args.unit = unit;
+    args.target = target;
+    args.outcome = outcome;
+    McmFireHook(args);
+    return args.skip != 0;
+}
+
+// MCM_HOOK_REACTIVE_COMBO_END, MCM_HOOK_PLAYER_SPELLS_LOADED
+inline void McmUnitEvent(uint32 id, void* unit)
+{
+    if (!McmHookWanted(id))
+        return;
+    McmHookUnit args;
+    McmHookInit(args, id);
+    args.unit = unit;
+    McmFireHook(args);
+}
+
 #endif
