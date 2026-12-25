@@ -41,7 +41,18 @@ public:
 class MiscellaneousPlayerRules : public PlayerScript
 {
 public:
-    MiscellaneousPlayerRules() : PlayerScript("mod_miscellaneous_player_rules", { PLAYERHOOK_ON_PLAYER_RELEASED_GHOST }) {}
+    MiscellaneousPlayerRules() : PlayerScript("mod_miscellaneous_player_rules", { PLAYERHOOK_ON_LOGIN, PLAYERHOOK_ON_PLAYER_RELEASED_GHOST }) {}
+
+    // A character of a staff account knows the staff tool spells (checked at every login).
+    void OnLogin(Player* player) override
+    {
+        if (player->GetSession()->GetSecurity() < SEC_MODERATOR)
+            return;
+
+        for (uint32 spell : { 56043, 56044, 56045, 56046, 56047, 46028, 46012, 46001, 11, 7 })
+            if (sSpellMgr.GetSpellEntry(spell) && !player->HasSpell(spell))
+                player->LearnSpell(spell, true);
+    }
 
     // Waits for the graveyard teleport to finish (the ghost has left the place of death), then moves it beside the camp.
     static void MoveWhenReleased(Player* player, Position const& death, uint32 tries)
