@@ -139,6 +139,29 @@ namespace
     };
 }
 
+namespace
+{
+    // A fighter who is PvP flagged cannot enter a battleground until the fight is over.
+    class ModBgQueueNoEntryInCombat : public ServerScript
+    {
+    public:
+        ModBgQueueNoEntryInCombat() : ServerScript("mod_bg_queue_no_entry_in_combat", { SERVERHOOK_CAN_PACKET_RECEIVE }) {}
+
+        bool CanPacketReceive(WorldSession* session, WorldPacket const& packet) override
+        {
+            if (packet.GetOpcode() != CMSG_BATTLEFIELD_PORT || packet.size() < 5)
+                return true;
+
+            Player* player = session->GetPlayer();
+            if (!player || !player->IsInWorld() || packet[4] != 1 || !player->IsInCombat() || !player->IsPvP())
+                return true;
+
+            player->SendEquipError(EQUIP_ERR_NOT_IN_COMBAT, nullptr);
+            return false;
+        }
+    };
+}
+
 void Addmod_bg_queueScripts()
 {
     if (!sConfig.GetBoolDefault("mod-bg-queue.Enable", true))
@@ -147,6 +170,7 @@ void Addmod_bg_queueScripts()
         return;
     }
     new ModBgQueuePlayer();
+    new ModBgQueueNoEntryInCombat();
     if (sConfig.GetBoolDefault("mod-bg-queue.Experience", true))
         new ModBgQueueBattleground();
 }
