@@ -11,6 +11,8 @@
 #include "SpellClassMask.h"
 #include <cmath>
 #include "ScriptObjects.h"
+#include "Group.h"
+#include "Pet.h"
 #include "Mcm/McmHooks.h"
 #include "mod_spells_paladin_groups.h"
 
@@ -1274,6 +1276,34 @@ namespace mod_spells_paladin
 {
 void AddSC_mod_spells_paladin_class_rules();
 
+// A Greater Blessing on a class also reaches the group's pets of that class.
+struct spell_paladin_greater_blessing : public SpellScript
+{
+    void OnTargetMapFilled(Spell* spell, SpellEffectIndex effIdx, uint32 targetMode, std::list<Unit*>& targets) const override
+    {
+        Unit* target = spell->m_targets.getUnitTarget();
+        if (targetMode != TARGET_UNIT_RAID_AND_CLASS || !target || !spell->m_casterUnit)
+            return;
+
+        Player* player = target->ToPlayer();
+        if (!player)
+            player = target->GetCharmerOrOwnerPlayerOrPlayerItself();
+        Group* group = player ? player->GetGroup() : nullptr;
+        if (!group)
+            return;
+
+        float const radius = Spells::GetSpellRadius(sSpellRadiusStore.LookupEntry(spell->m_spellInfo->EffectRadiusIndex[effIdx]));
+        for (GroupReference* itr = group->GetFirstMember(); itr != nullptr; itr = itr->next())
+        {
+            Player* member = itr->getSource();
+            Pet* pet = member ? member->GetPet() : nullptr;
+            if (pet && pet != target && target->IsWithinDistInMap(pet, radius) && target->GetClass() == pet->GetClass() &&
+                !spell->m_casterUnit->IsHostileTo(pet))
+                targets.push_back(pet);
+        }
+    }
+};
+
 // Two-Handed Weapon Specialization also raises the two-handed weapon skills by its rank.
 class PaladinTwoHandedSkill : public UnitScript
 {
@@ -1309,6 +1339,7 @@ void Addmod_spells_paladinScripts()
     }
     mod_spells_paladin::AddSC_mod_spells_paladin_class_rules();
     RegisterSpellScript("spell_paladin_invulnerability_forbearance", &GetSpellScript<spell_paladin_invulnerability_forbearance>);
+    RegisterSpellScript("spell_paladin_greater_blessing", &GetSpellScript<spell_paladin_greater_blessing>);
     RegisterSpellScript("spell_paladin_hammer_of_wrath", &GetSpellScript<spell_paladin_hammer_of_wrath>);
     RegisterSpellScript("spell_paladin_judgement_of_command", &GetSpellScript<spell_paladin_judgement_of_command>);
     RegisterSpellScript("spell_paladin_judgement_of_command_dummy", &GetSpellScript<spell_paladin_judgement_of_command_dummy>);
