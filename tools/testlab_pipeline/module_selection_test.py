@@ -38,7 +38,7 @@ set -euo pipefail
 installer="$1"; CFG_SOURCE_DIR="$2"; CFG_SELECTION="$3"; CFG_MODULES_OFF="$4"
 [[ "$CFG_MODULES_OFF" == "none" ]] && CFG_MODULES_OFF=""
 CFG_MODULES_OFF="${CFG_MODULES_OFF//,/$'\n'}"
-CFG_SOURCE_URL=""; CFG_BOTS="off"; CFG_BOTS_DIR=""; CFG_EXTRACT_ENABLED=0
+CFG_SOURCE_URL=""; CFG_BOTS="off"; CFG_BOTS_DIR=""; CFG_EXTRACT_ENABLED=0; CFG_DISCORD=0
 OFF_MODULES=(); CONTENT_MODULES=(); CPP_OFF_MODULES=(); DISCOVERED_MODULES=(); SELECTED_MODULES=()
 die() { echo "$*" >&2; exit 1; }
 eval "$(tr -d '\r' < "$installer" | awk '
