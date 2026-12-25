@@ -686,8 +686,18 @@ void GameObject::Update(uint32 update_diff, uint32 /*p_time*/)
                 if (Unit* owner = GetOwner())
                     owner->RemoveGameObject(this, false);
 
-                SetRespawnTime(0);
-                Delete();
+                // A spell spawned chest that looting does not consume is rearmed for the rest of its lifetime.
+                if ((GetSpellId() || GetOwnerGuid()) && m_respawnTime > 0 &&
+                    GetGoType() == GAMEOBJECT_TYPE_CHEST && !GetGOInfo()->IsDespawnAtAction())
+                {
+                    UpdateObjectVisibility();
+                    SetLootState(GO_READY);
+                }
+                else
+                {
+                    SetRespawnTime(0);
+                    Delete();
+                }
                 return;
             }
 
