@@ -1273,6 +1273,29 @@ void AddSC_mod_spells_paladin_formula_seams();
 namespace mod_spells_paladin
 {
 void AddSC_mod_spells_paladin_class_rules();
+
+// Two-Handed Weapon Specialization also raises the two-handed weapon skills by its rank.
+class PaladinTwoHandedSkill : public UnitScript
+{
+public:
+    PaladinTwoHandedSkill() : UnitScript("mod_spells_paladin_two_handed_skill", { UNITHOOK_ON_AURA_APPLY, UNITHOOK_ON_AURA_REMOVE }) {}
+
+    void OnAuraApply(Unit* unit, Aura* aura) override { Change(unit, aura, true); }
+    void OnAuraRemove(Unit* unit, Aura* aura) override { Change(unit, aura, false); }
+
+private:
+    static void Change(Unit* unit, Aura* aura, bool apply)
+    {
+        uint32 const id = aura->GetId();
+        Player* player = unit->ToPlayer();
+        if (!player || id < 20111 || id > 20113 || aura->GetEffIndex() != EFFECT_INDEX_0)
+            return;
+
+        int16 const amount = int16(id - 20110);
+        for (uint16 const skill : { 55, 160, 172 })     // two-handed swords, maces, axes
+            player->ModifySkillBonus(skill, apply ? amount : -amount, true);
+    }
+};
 }
 
 void Addmod_spells_paladinScripts()
@@ -1319,6 +1342,7 @@ void Addmod_spells_paladinScripts()
     new PaladinWorldBossImmunity();
     McmWantHook(MCM_HOOK_CLASS_SCRIPT_HEAL);
     new PaladinHealingLight();
+    new mod_spells_paladin::PaladinTwoHandedSkill();
     sLog.outString("[mod-spells-paladin] Tortoise paladin spell scripts registered from the module");
     RegisterAuraScript("spell_paladin_reckoning_talent", &GetAuraScript<spell_paladin_reckoning_talent>);
     RegisterAuraScript("spell_paladin_judgement_copy", &GetAuraScript<spell_paladin_judgement_copy>);
