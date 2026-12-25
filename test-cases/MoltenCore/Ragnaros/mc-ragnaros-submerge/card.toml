@@ -170,10 +170,10 @@ actions = [
   { mark = "r184" },
   { until = "if UnitName('target') ~= 'Ragnaros' then TargetByName('Ragnaros', true) end return GetTime() - trtB >= 187", say = ".damage 1500 1 585", every = 1, max = 232, face = true },   # FALLBACK: One stays his victim: a GM hit of 1500 a second (the raid's tank threat) to 187 s
   { mark = "r187" },
+  { until = "if UnitName('target') ~= 'Ragnaros' then TargetByName('Ragnaros', true) end return GetTime() - trtB >= 240", say = ".damage 1500 1 585", every = 1, max = 285, face = true },   # FALLBACK: One stays his victim: a GM hit of 1500 a second (the raid's tank threat) to 240 s
+  { say = ".go xyz 847.103 -816.153 -229.775 409" },   # FALLBACK: One back at the lair spot, in the boss's reach, before he emerges
   { until = "if UnitName('target') ~= 'Ragnaros' then TargetByName('Ragnaros', true) end return GetTime() - trtB >= 258", say = ".damage 1500 1 585", every = 1, max = 303, face = true },   # FALLBACK: One stays his victim: a GM hit of 1500 a second (the raid's tank threat) to 258 s
   { mark = "r258" },
-  { until = "if UnitName('target') ~= 'Ragnaros' then TargetByName('Ragnaros', true) end return GetTime() - trtB >= 264", say = ".damage 1500 1 585", every = 1, max = 309, face = true },   # FALLBACK: One stays his victim: a GM hit of 1500 a second (the raid's tank threat) to 264 s
-  { say = ".go xyz 847.103 -816.153 -229.775 409" },   # FALLBACK: One back at the lair spot, in the boss's reach, before he emerges
   { until = "if UnitName('target') ~= 'Ragnaros' then TargetByName('Ragnaros', true) end return GetTime() - trtB >= 277", say = ".damage 1500 1 585", every = 1, max = 322, face = true },   # FALLBACK: One stays his victim: a GM hit of 1500 a second (the raid's tank threat) to 277 s
   { mark = "r277" },
   { until = "if UnitName('target') ~= 'Ragnaros' then TargetByName('Ragnaros', true) end return GetTime() - trtB >= 280", say = ".damage 1500 1 585", every = 1, max = 325, face = true },   # FALLBACK: One stays his victim: a GM hit of 1500 a second (the raid's tank threat) to 280 s

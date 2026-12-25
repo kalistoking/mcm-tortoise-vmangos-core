@@ -374,7 +374,7 @@ def card_rag_submerge():
          Z.W(tl, "aura+ 11502 21107", 169, 187, "RA-E1 the stealth aura 21107 while he is submerged (both worlds keep it: boss_ragnaros.cpp:392-412, rows:L344)", any_=["spell 21107 by 11502"]),
          Z.W(tl, spell(20568, RAG_E), 258, 277, "RA-U2 Emerge 20568 90 s after the submerge (boss_ragnaros.cpp:344-367, rows:L342)", any_=["spell 20568 by 11502"])]
     # the Wrath throws One some 60 yd out: back before the emerge, or the retarget starts a swing from there and the client refuses it
-    tl.do(264, [Z.say(RAG_LAIR, "FALLBACK: One back at the lair spot, in the boss's reach, before he emerges")])
+    tl.do(240, [Z.say(RAG_LAIR, "FALLBACK: One back at the lair spot, in the boss's reach, before he emerges")])
     tl.m(280)
     a += tl.acts() + [Z.w(1)]
     fight = Z.Step("Fight", "Ragnaros fights One for 4.5 minutes: the submerge at 3 min and the emerge 90 s later", a, c)
