@@ -721,6 +721,13 @@ struct spell_warlock_drain_soul : public AuraScript
 
         ApplySoulSiphonDamageBonus(aura->GetCaster(), aura->GetTarget(), aura->GetSpellProto(), amount);
     }
+
+    // the aura outlasts its last tick a little, so a target that tick kills still counts
+    void OnAfterRealApply(Aura* aura, bool apply) override
+    {
+        if (apply && aura->GetHolder()->GetAuraMaxDuration() > 0)
+            aura->GetHolder()->SetAuraDuration(aura->GetHolder()->GetAuraMaxDuration() + 400);
+    }
 };
 
 // Tortoise spell_warlock.cpp:701
@@ -1931,6 +1938,22 @@ void AddSC_mod_spells_warlock_formula_seams();
 namespace mod_spells_warlock
 {
 void AddSC_mod_spells_warlock_class_rules();
+
+// The buffs of Demonic Sacrifice that come with a talent go when the talents are reset.
+class WarlockTalentReset : public PlayerScript
+{
+public:
+    WarlockTalentReset() : PlayerScript("mod_spells_warlock_talent_reset") {}
+
+    void OnTalentsReset(Player* player, bool /*noCost*/) override
+    {
+        if (player->GetClass() != CLASS_WARLOCK)
+            return;
+
+        player->RemoveAurasDueToSpell(SPELL_WARLOCK_TOUCH_OF_SHADOW);
+        player->RemoveAurasDueToSpell(SPELL_WARLOCK_BURNING_WISH);
+    }
+};
 }
 
 void Addmod_spells_warlockScripts()
@@ -1993,6 +2016,7 @@ void Addmod_spells_warlockScripts()
     // the core has no copy of this case, so it does not follow the C++ switch
     McmWantHook(MCM_HOOK_PET_SUMMON_RETURNED);
     new DemonReturnsSeam();
+    new WarlockTalentReset();
     sLog.outString("[mod-spells-warlock] Tortoise warlock spell scripts registered from the module");
     mod_spells_warlock::AddSC_mod_spells_warlock_aura_seams();
     mod_spells_warlock::AddSC_mod_spells_warlock_formula_seams();
