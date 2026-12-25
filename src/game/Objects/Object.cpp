@@ -1821,7 +1821,11 @@ bool WorldObject::IsWithinLOSAtPosition(float ownX, float ownY, float ownZ, floa
 void WorldObject::GetLosCheckPosition(float& x, float& y, float& z) const
 {
     GetPosition(x, y, z);
-    z += 1.0f;
+    // A line of sight to a unit ends at the top of its collision box.
+    if (Unit const* unit = ToUnit())
+        z += unit->GetCollisionHeight();
+    else
+        z += 1.0f;
 }
 
 bool WorldObject::GetDistanceOrder(WorldObject const* obj1, WorldObject const* obj2, bool is3D /* = true */) const
