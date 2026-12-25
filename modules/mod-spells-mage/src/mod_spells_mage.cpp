@@ -418,6 +418,8 @@ struct spell_mage_resonance_cascade : public AuraScript
             return SPELL_AURA_PROC_FAILED;
 
         static std::map<ObjectGuid, ResonanceCascadeProcData> consecutiveProcsMap;
+        static std::mutex consecutiveProcsMutex;            // shared by the map threads
+        std::unique_lock<std::mutex> guard(consecutiveProcsMutex);
         ResonanceCascadeProcData& procData = consecutiveProcsMap[owner->GetObjectGuid()];
 
         if (procSpell->IsFitToFamilyMask(uint64(1) << CF_MAGE_ARCANE_EXPLOSION))
@@ -443,6 +445,7 @@ struct spell_mage_resonance_cascade : public AuraScript
 
         procData.lastProc = sWorld.GetGameTime();
         ++procData.count;
+        guard.unlock();                                     // the cast can proc this again
         owner->CastCustomSpell(victim, procSpell, duplicatedDamage, {}, {}, true);
         return SPELL_AURA_PROC_OK;
     }
