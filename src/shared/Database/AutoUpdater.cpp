@@ -44,7 +44,8 @@ namespace
         std::string name;
         std::string path;
         std::string text;
-        std::string sha256;
+        std::string sha256;                             // of the text with CRLF read as LF: what gets recorded
+        std::vector<std::string> accepted;              // every hash an earlier record of this file may hold
         std::vector<SqlScriptStatement> statements;     // filled for pending files only
     };
 
@@ -84,6 +85,27 @@ namespace
         return hex;
     }
 
+    // A checkout with CRLF and one with LF line endings must agree: the hash of the text with CRLF read as LF is
+    // recorded; accepted are also the hash of the text with CRLF throughout and of the file as it is on disk,
+    // which earlier versions recorded.
+    void HashUpdateFile(UpdateFile& file)
+    {
+        std::string lf, crlf;
+        for (std::size_t i = 0; i < file.text.size(); ++i)
+        {
+            if (file.text[i] == '\r' && i + 1 < file.text.size() && file.text[i + 1] == '\n')
+                continue;
+
+            lf += file.text[i];
+            if (file.text[i] == '\n')
+                crlf += '\r';
+            crlf += file.text[i];
+        }
+
+        file.sha256 = Sha256(lf);
+        file.accepted = { file.sha256, Sha256(crlf), Sha256(file.text) };
+    }
+
     // Lists and reads every file of a folder.
     bool ReadFolder(std::string const& path, Folder& folder)
     {
@@ -110,7 +132,7 @@ namespace
             if (stream.bad())
                 return Fail(file.path + ": cannot read the file");
 
-            file.sha256 = Sha256(file.text);
+            HashUpdateFile(file);
         }
 
         return true;
@@ -219,7 +241,8 @@ namespace
         {
             if (!isApplied.count(entry.first))
                 folder.pending.push_back(entry.first);
-            else if (hashes.count(entry.first) && hashes[entry.first] != entry.second.sha256)
+            else if (hashes.count(entry.first) &&
+                std::find(entry.second.accepted.begin(), entry.second.accepted.end(), hashes[entry.first]) == entry.second.accepted.end())
                 sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Database auto-update: WARNING: %s has changed since it was applied to %s; it is not applied again.",
                     entry.second.path.c_str(), database.c_str());
         }
