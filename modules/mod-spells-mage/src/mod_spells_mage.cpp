@@ -258,7 +258,15 @@ struct spell_mage_ignite : public AuraScript
             else
                 igniteHolder->SetStackAmount(5);
 
+            // a new application keeps the tick that is already on its way
+            int32 const tickLeft = igniteAura->GetAuraPeriodicTimer();
             igniteHolder->Refresh(igniteAura->GetCaster(), victim, igniteHolder);
+            if (tickLeft > 0 && tickLeft < igniteAura->GetAuraPeriodicTimer())
+            {
+                uint32 const period = igniteModifier->periodictime;
+                igniteAura->SetPeriodicTimer(uint32(tickLeft));
+                igniteModifier->periodictime = period;
+            }
             return SPELL_AURA_PROC_OK;
         }
 
