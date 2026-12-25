@@ -40,11 +40,6 @@ void instance_black_morass::OnPlayerEnter(Player* pPlayer)
     }
 }
 
-// No fall check of its own: the core's undermap rule for zone 2366 (ZFelldownLimit -250,
-// Player::UpdateZone; MovementHandler's antiundermap2) repops the player at his graveyard at the first
-// movement packet below -250. A check between the lowest floor (about -232.6) and -250 would race the
-// client's fall heartbeats.
-
 InstanceData* GetInstanceData_instance_black_morass(Map* pMap)
 {
     return new instance_black_morass(pMap);

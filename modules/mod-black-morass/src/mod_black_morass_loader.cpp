@@ -10,6 +10,7 @@ namespace mod_black_morass
     void AddSC_black_morass_trash();
     void AddSC_boss_chronormu();
     void AddSC_boss_gerastrasz();
+    void AddSC_black_morass_fall();
     void AddSC_instance_black_morass();
     void AddSC_black_morass_neto();
 }
@@ -22,6 +23,7 @@ void Addmod_black_morassScripts()
         sLog.outString("[mod-black-morass] disabled by mod-black-morass.Enable -- no script registered");
         return;
     }
+    mod_black_morass::AddSC_black_morass_fall();   // a map rule, for C++ and rows alike
     if (ModuleCppEnabled("mod-black-morass"))
     {
         mod_black_morass::AddSC_black_morass_trash();
