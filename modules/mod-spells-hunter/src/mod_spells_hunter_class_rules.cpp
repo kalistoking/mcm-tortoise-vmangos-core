@@ -3,12 +3,42 @@
 #include "scriptPCH.h"
 #include "Mcm/McmHooks.h"
 #include "ScriptObjects.h"
+#include "SpellEntry.h"
 #include "Player.h"
 
 namespace mod_spells_hunter
 {
 namespace
 {
+// What the generic spell code is to do for this class's spells (SpellClassTraits, SpellDefines.h).
+void SpellTraits(McmHookSpellClassTraits& h)
+{
+    SpellEntry const& spell = *static_cast<SpellEntry const*>(h.spell_info);
+    if (spell.SpellFamilyName != SPELLFAMILY_HUNTER)
+        return;
+
+    // Explosive and Immolation Trap effects and the Frost Trap aura proc although an aura casts them
+    if (spell.IsFitToFamilyMask<CF_HUNTER_FIRE_TRAP_EFFECTS, CF_HUNTER_FROST_TRAP_AURA>())
+        h.traits |= SPELL_CLASS_CAN_TRIGGER_PROCS;
+
+    // the traps' effects count as a trap going off (Entrapment)
+    if (spell.IsFitToFamilyMask<CF_HUNTER_FIRE_TRAP_EFFECTS, CF_HUNTER_FREEZING_TRAP_EFFECT, CF_HUNTER_FROST_TRAP_AURA>())
+        h.traits |= SPELL_CLASS_TRAP_ACTIVATION;
+
+    if (spell.DmgClass != SPELL_DAMAGE_CLASS_MELEE)
+        h.traits |= SPELL_CLASS_USES_RANGED_AP;
+
+    // after patch 1.8 a parry opens the hunter's own aura state (Counterattack)
+    if (spell.HasAttribute(SPELL_ATTR_EX2_ENABLE_AFTER_PARRY))
+        h.caster_aura_state = AURA_STATE_HUNTER_PARRY;
+
+    // only stings are poisons; the aspects, without Auto Shot and Trueshot Aura
+    if (spell.Dispel == DISPEL_POISON)
+        h.specific = SPELL_STING;
+    else if ((spell.Extra & SPELL_EXTRA_ASPECT) && !(spell.Extra & SPELL_EXTRA_NOT_ASPECT))
+        h.specific = SPELL_ASPECT;
+}
+
 class ClassRules : public WorldScript
 {
 public:
@@ -20,6 +50,13 @@ public:
             return false;
         switch (id)
         {
+            case MCM_HOOK_SPELL_CLASS_TRAITS:
+            {
+                if (args->size < sizeof(McmHookSpellClassTraits))
+                    return false;
+                SpellTraits(*static_cast<McmHookSpellClassTraits*>(const_cast<McmHookArgs*>(args)));
+                return true;
+            }
             case MCM_HOOK_PLAYER_KEEPS_PETS:
             {
                 if (args->size < sizeof(McmHookPlayerQuery))
@@ -80,6 +117,7 @@ public:
 void AddSC_mod_spells_hunter_class_rules()
 {
     new ClassRules();
+    McmWantHook(MCM_HOOK_SPELL_CLASS_TRAITS);
     McmWantHook(MCM_HOOK_PLAYER_KEEPS_PETS);
     McmWantHook(MCM_HOOK_REACTIVE_DEFENSE);
     McmWantHook(MCM_HOOK_UNIT_ATTACK_OUTCOME);

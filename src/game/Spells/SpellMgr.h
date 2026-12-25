@@ -759,6 +759,7 @@ class SpellMgr
         void LoadSpells();
         void LoadSpell(Field* fields);
         void AssignInternalSpellFlags();
+        void ApplyClassTraits();                                // once the modules are in, and after they or the spells change
         SpellEntry const* GetSpellEntry(uint32 spellId) const { return spellId < GetMaxSpellId() ? mSpellEntryMap[spellId].get() : nullptr; }
         uint32 GetMaxSpellId() const { return mSpellEntryMap.size(); }
         bool IsExistingSpellId(uint32 id) const { return (mExistingSpellsSet.find(id) != mExistingSpellsSet.end()); }

@@ -3,6 +3,7 @@
 // The script bodies are in mod_spells_item_*.cpp, one file per item group.
 #include "mod_spells_item.h"
 #include "ScriptObjects.h"
+#include "SpellEntry.h"
 #include "Mcm/McmHooks.h"
 
 namespace
@@ -18,6 +19,16 @@ public:
             return false;
         switch (id)
         {
+            case MCM_HOOK_SPELL_CLASS_TRAITS:
+            {
+                if (args->size < sizeof(McmHookSpellClassTraits))
+                    return false;
+                auto* h = static_cast<McmHookSpellClassTraits*>(const_cast<McmHookArgs*>(args));
+                // potions crit with a fixed chance and do not replace each other for having the same effects
+                if (static_cast<SpellEntry const*>(h->spell_info)->SpellFamilyName == SPELLFAMILY_POTION)
+                    h->traits |= SPELL_CLASS_FLAT_CRIT_CHANCE | SPELL_CLASS_NOT_EXCLUSIVE_BY_EFFECTS;
+                return true;
+            }
             case MCM_HOOK_SPELL_STACK:
             {
                 if (args->size < sizeof(McmHookSpellStack))
@@ -115,6 +126,7 @@ void Addmod_spells_itemScripts()
     RegisterItemMisc();
     RegisterItemCoreProcs();
     McmWantHook(MCM_HOOK_SPELL_STACK);
+    McmWantHook(MCM_HOOK_SPELL_CLASS_TRAITS);
     new ItemStackSeams();
     sLog.outString("[mod-spells-item] Tortoise item spell scripts registered from the module");
 }

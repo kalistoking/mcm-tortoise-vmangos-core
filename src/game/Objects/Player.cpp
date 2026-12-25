@@ -23083,7 +23083,7 @@ void Player::CastHighestStealthRank()
         if (!spellInfo)
             continue;
 
-        if (spellInfo->IsFitToFamily(SPELLFAMILY_ROGUE, uint64(0x0000000000400000)))
+        if (spellInfo->ClassTraits & SPELL_CLASS_STEALTH_RECAST)
         {
             stealthSpellEntry = spellInfo;
             break;

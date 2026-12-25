@@ -20,6 +20,10 @@ SpellSpecific Spells::GetSpellSpecific(uint32 spellId)
     if (!spellInfo)
         return SPELL_NORMAL;
 
+    // the class spells: their module said which kind they are
+    if (spellInfo->Specific)
+        return SpellSpecific(spellInfo->Specific);
+
     switch (spellInfo->SpellFamilyName)
     {
         case SPELLFAMILY_GENERIC:
@@ -67,83 +71,6 @@ SpellSpecific Spells::GetSpellSpecific(uint32 spellId)
             }
             break;
         }
-        case SPELLFAMILY_MAGE:
-        {
-            // family flags 18(Molten), 25(Frost/Ice), 28(Mage)
-            if (spellInfo->SpellFamilyFlags & uint64(0x12000000))
-                return SPELL_MAGE_ARMOR;
-
-            if (spellInfo->EffectApplyAuraName[EFFECT_INDEX_0] == SPELL_AURA_MOD_CONFUSE && spellInfo->PreventionType == SPELL_PREVENTION_TYPE_SILENCE)
-                return SPELL_MAGE_POLYMORPH;
-
-            break;
-        }
-        case SPELLFAMILY_WARRIOR:
-        {
-            if (spellInfo->SpellFamilyFlags & uint64(0x00008000010000))
-                return SPELL_POSITIVE_SHOUT;
-
-            break;
-        }
-        case SPELLFAMILY_WARLOCK:
-        {
-            // only warlock curses have this
-            if (spellInfo->Dispel == DISPEL_CURSE)
-                return SPELL_CURSE;
-            break;
-        }
-        case SPELLFAMILY_PRIEST:
-        {
-            // "Well Fed" buff from Blessed Sunfruit, Blessed Sunfruit Juice, Alterac Spring Water
-            if ((spellInfo->Attributes & SPELL_ATTR_ALLOW_WHILE_SITTING) &&
-                 spellInfo->HasSpellInterruptFlag(SPELL_INTERRUPT_FLAG_COMBAT) &&
-                (spellInfo->Extra & SPELL_EXTRA_WELL_FED))
-                return SPELL_WELL_FED;
-            break;
-        }
-        case SPELLFAMILY_HUNTER:
-        {
-            // only hunter stings have this
-            if (spellInfo->Dispel == DISPEL_POISON)
-                return SPELL_STING;
-
-            // only hunter aspects have this (one have generic family), if exclude Auto Shot and Trueshot Aura
-            if ((spellInfo->Extra & SPELL_EXTRA_ASPECT) && !(spellInfo->Extra & SPELL_EXTRA_NOT_ASPECT))
-                return SPELL_ASPECT;
-
-            break;
-        }
-        case SPELLFAMILY_PALADIN:
-        {
-            if (spellInfo->IsSealSpell())
-                return SPELL_SEAL;
-
-            if (spellInfo->IsFitToFamilyMask(uint64(0x0000000010000100)))
-                return SPELL_BLESSING;
-
-            if ((spellInfo->IsFitToFamilyMask(uint64(0x0000000020180400))) && spellInfo->baseLevel != 0)
-                return SPELL_JUDGEMENT;
-
-            // Old Judgement of Command
-            if (spellInfo->Extra & SPELL_EXTRA_JUDGEMENT)
-                return SPELL_JUDGEMENT;
-
-            for (uint32 i : spellInfo->Effect)
-            {
-                // only paladin auras have this
-                if (i == SPELL_EFFECT_APPLY_AREA_AURA_PARTY)
-                    return SPELL_AURA;
-            }
-            break;
-        }
-        case SPELLFAMILY_SHAMAN:
-        {
-            if (spellInfo->IsElementalShield())
-                return SPELL_ELEMENTAL_SHIELD;
-
-            break;
-        }
-
         case SPELLFAMILY_POTION:
             return sSpellMgr.GetSpellElixirSpecific(spellInfo->Id);
     }
@@ -544,61 +471,33 @@ float SpellEntry::CalculateCustomCoefficient(WorldObject const* caster, DamageEf
     if (FixedDoneCoefficient >= 0.0f)
         return donePart ? FixedDoneCoefficient : FixedTakenCoefficient;
 
-    switch (SpellFamilyName)
+    // spell_extra_flag / spell_trait: the coefficient follows the main hand
+    if (Extra & SPELL_EXTRA_COEFF_BY_WEAPON)
     {
-        case SPELLFAMILY_PALADIN:
+        coeff = 0.10f;
+
+        if (caster->IsPlayer())
+            if (Item* item = ((Player*)caster)->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND))
+                coeff = item->isOneHandedWeapon() ? 0.10f : 0.125f;
+
+        return coeff;
+    }
+
+    if (spell && (ClassTraits & SPELL_CLASS_COEFF_BY_CHAIN_TARGET))
+    {
+        float multiplier = DmgMultiplier[0];
+
+        if (spell->GetTargetNum() > 1)
         {
-            // Seal of Righteousness
-            if (Extra & SPELL_EXTRA_COEFF_BY_WEAPON)
+            if (Unit const* pUnit = caster->ToUnit())
             {
-                coeff = 0.10f;
-                float speed = BASE_ATTACK_TIME;
-
-                if (caster->IsPlayer())
-                {
-                    if (Item *item = ((Player*)caster)->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND))
-                    {
-                        coeff = item->isOneHandedWeapon() ? 0.10f : 0.125f;
-
-                    }
-                }
-
-
-
-                return coeff;
+                if (Player* modOwner = pUnit->GetSpellModOwner())
+                    modOwner->ApplySpellMod(spell->m_spellInfo->Id, SPELLMOD_EFFECT_PAST_FIRST, multiplier, spell);
             }
-            break;
         }
-        case SPELLFAMILY_SHAMAN:
-        {
-            if (!spell)
-                return coeff;
 
-            // Chain Lightning / Chain Heal / Healing Wave (T1 8/8 bonus)
-            if (IsFitToFamilyMask(uint64(0x00000000142)))
-            {
-                float multiplier = DmgMultiplier[0];
-
-                if (spell->GetTargetNum() > 1)
-                {
-                    if (Unit const* pUnit = caster->ToUnit())
-                    {
-                        if (Player* modOwner = pUnit->GetSpellModOwner())
-                        {
-                            // Improved Chain Heal (T2 3/8 bonus) / Gift of the Gathering Storm Chain Lightning Bonus
-                            modOwner->ApplySpellMod(spell->m_spellInfo->Id, SPELLMOD_EFFECT_PAST_FIRST, multiplier, spell);
-                        }
-                    }
-                }
-
-                for (uint8 i = 1; i < spell->GetTargetNum(); ++i)
-                    coeff *= multiplier;
-                return coeff;
-            }
-            break;
-        }
-        default:
-            break;
+        for (uint8 i = 1; i < spell->GetTargetNum(); ++i)
+            coeff *= multiplier;
     }
 
     return coeff;
@@ -746,7 +645,7 @@ bool SpellEntry::IsPositiveEffect(SpellEffectIndex effIndex, WorldObject const* 
             if (EffectImplicitTargetA[effIndex] == TARGET_UNIT_CASTER && EffectImplicitTargetB[effIndex] == TARGET_NONE)
                 return true;
             // Sacrifice is a positive spell - for the warlock :)
-            return IsFitToFamily<SPELLFAMILY_WARLOCK, CF_WARLOCK_VOIDWALKER_SPELLS>();
+            return (ClassTraits & SPELL_CLASS_POSITIVE_INSTAKILL) != 0;
         // Dispel can be positive or negative depending on the target
         case SPELL_EFFECT_DISPEL:
             if (caster && victim)

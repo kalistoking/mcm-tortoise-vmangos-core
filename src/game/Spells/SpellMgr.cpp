@@ -1102,9 +1102,8 @@ bool SpellMgr::IsNoStackSpellDueToSpell(uint32 spellId_1, uint32 spellId_2) cons
             return hook.result != 0;
     }
 
-    // Paladin Seals
-    if (spellInfo_1->SpellFamilyName == SPELLFAMILY_PALADIN && spellInfo_2->SpellFamilyName == SPELLFAMILY_PALADIN &&
-            spellInfo_1->IsSealSpell() && spellInfo_2->IsSealSpell())
+    // two seals never stand together
+    if (spellInfo_1->IsSealSpell() && spellInfo_2->IsSealSpell())
         return true;
 
     // Pairs with their own answer: rows of spell_stack_rule, owned by the modules of the spells
@@ -1157,8 +1156,8 @@ bool SpellMgr::IsNoStackSpellDueToSpell(uint32 spellId_1, uint32 spellId_2) cons
     if (spellInfo_1->IsPositiveSpell() != spellInfo_2->IsPositiveSpell())
         return false;
 
-    // potions work differently
-    if (spellInfo_1->SpellFamilyName == SPELLFAMILY_POTION)
+    // a module may leave a spell out of the comparison by effects (potions)
+    if (spellInfo_1->ClassTraits & SPELL_CLASS_NOT_EXCLUSIVE_BY_EFFECTS)
         return false;
 
     bool dummy_only = true;
@@ -3036,13 +3035,8 @@ namespace SpellInternal
 
     bool IsHealSpell(SpellEntry const* spellInfo)
     {
-        // Holy Light/Flash of Light
-        if (spellInfo->SpellFamilyName == SPELLFAMILY_PALADIN)
-        {
-            if (spellInfo->IsFitToFamilyMask<CF_PALADIN_FLASH_OF_LIGHT2>() ||
-                spellInfo->IsFitToFamilyMask<CF_PALADIN_HOLY_LIGHT2>())
-                return true;
-        }
+        if (spellInfo->ClassTraits & SPELL_CLASS_HEAL)
+            return true;
 
         for (uint8 i = 0; i < MAX_EFFECT_INDEX; ++i)
         {
@@ -3148,8 +3142,7 @@ namespace SpellInternal
         if (spellInfo->Extra & SPELL_EXTRA_DELAYABLE_EFFECTS)
             return true;
 
-        // Execute should be batched.
-        if (spellInfo->SpellFamilyName == SPELLFAMILY_WARRIOR && spellInfo->IsFitToFamilyMask<CF_WARRIOR_EXECUTE>())
+        if (spellInfo->ClassTraits & SPELL_CLASS_MUST_DELAY)
             return true;
 
         if (spellInfo->IsChanneledSpell() || spellInfo->IsNextMeleeSwingSpell() || spellInfo->IsRangedSpell())
@@ -3268,8 +3261,7 @@ namespace SpellInternal
             return false;
         if (spellInfo->HasEffect(SPELL_EFFECT_INTERRUPT_CAST))
             return false;
-        // Sap is not delayed (Tortoise)
-        if (spellInfo->IsFitToFamily<SPELLFAMILY_ROGUE, CF_ROGUE_SAP>())
+        if (spellInfo->ClassTraits & SPELL_CLASS_NOT_CROWD_CONTROL)
             return false;
 
         switch (spellInfo->GetDiminishingReturnsGroup(false))
@@ -3441,6 +3433,39 @@ void SpellMgr::LoadSpellExtraFlags()
     }
 
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> Loaded %u spell extra flags", count);
+}
+
+// What the spell modules say about each spell (SpellEntry::ClassTraits and Specific, the aura state a "usable after a parry"
+// spell asks for), then the internal flags again: some of them follow from those answers.
+void SpellMgr::ApplyClassTraits()
+{
+    for (auto& pSpellEntry : mSpellEntryMap)
+    {
+        if (!pSpellEntry)
+            continue;
+
+        pSpellEntry->ClassTraits = 0;
+        pSpellEntry->Specific = 0;
+        pSpellEntry->Internal &= SPELL_INTERNAL_CUSTOM;          // set where the entry was made
+        if (pSpellEntry->HasAttribute(SPELL_ATTR_EX2_ENABLE_AFTER_PARRY) && pSpellEntry->CasterAuraState == AURA_STATE_HUNTER_PARRY)
+            pSpellEntry->CasterAuraState = AURA_STATE_DEFENSE;
+
+        if (!McmHookWanted(MCM_HOOK_SPELL_CLASS_TRAITS))
+            continue;
+
+        McmHookSpellClassTraits hook;
+        McmHookInit(hook, MCM_HOOK_SPELL_CLASS_TRAITS);
+        hook.spell_info = pSpellEntry.get();
+        hook.traits = 0;
+        hook.specific = 0;
+        hook.caster_aura_state = pSpellEntry->CasterAuraState;
+        McmFireHook(hook);
+        pSpellEntry->ClassTraits = hook.traits;
+        pSpellEntry->Specific = hook.specific;
+        pSpellEntry->CasterAuraState = hook.caster_aura_state;
+    }
+
+    AssignInternalSpellFlags();
 }
 
 void SpellMgr::AssignInternalSpellFlags()
@@ -3950,7 +3975,7 @@ void SpellMgr::LoadSpell(Field* fields)
 
     // Attribute replaced with aura state in patch 1.8.
     if (spell->HasAttribute(SPELL_ATTR_EX2_ENABLE_AFTER_PARRY))
-        spell->CasterAuraState = spell->SpellFamilyName == SPELLFAMILY_HUNTER ? AURA_STATE_HUNTER_PARRY : AURA_STATE_DEFENSE;
+        spell->CasterAuraState = AURA_STATE_DEFENSE;            // a module may name another one (ApplyClassTraits)
 
 #if SUPPORTED_CLIENT_BUILD <= CLIENT_BUILD_1_11_2
     for (int i = EFFECT_INDEX_0; i <= EFFECT_INDEX_2; ++i)

@@ -4387,26 +4387,6 @@ void Aura::HandleShapeshiftBoosts(bool apply)
             }
 
             FireShapeshiftHook(MCM_HOOK_SHAPESHIFT_BOOSTED, target, this, form, apply, 0);
-
-            // World of Warcraft Client Patch 1.7.0 (2005-09-13)
-            // - Retaliation, Recklessness and Shield Wall will no longer be cancelled
-            //   if you switch stances while the effect is active.
-#if SUPPORTED_CLIENT_BUILD <= CLIENT_BUILD_1_6_1
-            if (target->GetClass() == CLASS_WARRIOR)
-            {
-                Unit::SpellAuraHolderMap& tAuras = target->GetSpellAuraHolderMap();
-                for (Unit::SpellAuraHolderMap::iterator itr = tAuras.begin(); itr != tAuras.end();)
-                {
-                    if (!itr->second->IsPassive() && itr->second->GetSpellProto()->GetErrorAtShapeshiftedCast(form) != SPELL_CAST_OK)
-                    {
-                        target->RemoveAurasDueToSpell(itr->second->GetId());
-                        itr = tAuras.begin();
-                    }
-                    else
-                        ++itr;
-                }
-            }
-#endif
         }
     }
     else
@@ -5480,13 +5460,8 @@ void SpellAuraHolder::_RemoveSpellAuraHolder()
         // Update target aura state flag (at last aura remove)
         uint32 removeState = 0;
         uint64 removeFamilyFlag = m_spellProto->SpellFamilyFlags;
-        switch (m_spellProto->SpellFamilyName)
-        {
-            case SPELLFAMILY_PALADIN:
-                if (m_spellProto->IsSealSpell())
-                    removeState = AURA_STATE_JUDGEMENT;     // Update Seals information
-                break;
-        }
+        if (m_spellProto->IsSealSpell())
+            removeState = AURA_STATE_JUDGEMENT;             // Update Seals information
 
         // Remove state (but need check other auras for it)
         if (removeState || m_spellProto->HasAttribute(SPELL_ATTR_EX_PREVENTS_ANIM))

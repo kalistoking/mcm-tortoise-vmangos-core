@@ -3,6 +3,7 @@
 #include "scriptPCH.h"
 #include "Mcm/McmHooks.h"
 #include "ScriptObjects.h"
+#include "SpellEntry.h"
 #include "Player.h"
 #include "Pet.h"
 #include "Creature.h"
@@ -11,6 +12,29 @@ namespace mod_spells_warlock
 {
 namespace
 {
+// What the generic spell code is to do for this class's spells (SpellClassTraits, SpellDefines.h).
+void SpellTraits(McmHookSpellClassTraits& h)
+{
+    SpellEntry const& spell = *static_cast<SpellEntry const*>(h.spell_info);
+    if (spell.SpellFamilyName != SPELLFAMILY_WARLOCK)
+        return;
+
+    // Rain of Fire and Hellfire triggers proc although an aura casts them
+    if (spell.IsFitToFamilyMask<CF_WARLOCK_RAIN_OF_FIRE, CF_WARLOCK_HELLFIRE>())
+        h.traits |= SPELL_CLASS_CAN_TRIGGER_PROCS;
+
+    if (spell.IsFitToFamilyMask<CF_WARLOCK_HEALTHSTONE>())
+        h.traits |= SPELL_CLASS_FLAT_CRIT_CHANCE;
+
+    // Sacrifice: the voidwalker's death is what the warlock wants
+    if (spell.IsFitToFamilyMask<CF_WARLOCK_VOIDWALKER_SPELLS>())
+        h.traits |= SPELL_CLASS_POSITIVE_INSTAKILL;
+
+    // only curses
+    if (spell.Dispel == DISPEL_CURSE)
+        h.specific = SPELL_CURSE;
+}
+
 class ClassRules : public WorldScript
 {
 public:
@@ -22,6 +46,13 @@ public:
             return false;
         switch (id)
         {
+            case MCM_HOOK_SPELL_CLASS_TRAITS:
+            {
+                if (args->size < sizeof(McmHookSpellClassTraits))
+                    return false;
+                SpellTraits(*static_cast<McmHookSpellClassTraits*>(const_cast<McmHookArgs*>(args)));
+                return true;
+            }
             case MCM_HOOK_OLD_MOUNT_SPELLS:
             {
                 if (args->size < sizeof(McmHookOldMountSpells))
@@ -75,6 +106,7 @@ public:
 void AddSC_mod_spells_warlock_class_rules()
 {
     new ClassRules();
+    McmWantHook(MCM_HOOK_SPELL_CLASS_TRAITS);
     McmWantHook(MCM_HOOK_OLD_MOUNT_SPELLS);
     McmWantHook(MCM_HOOK_ENSLAVED_DEMON_MASTER);
     McmWantHook(MCM_HOOK_PET_PERMANENT);

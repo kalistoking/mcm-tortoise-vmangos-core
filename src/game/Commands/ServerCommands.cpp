@@ -1426,6 +1426,7 @@ bool ChatHandler::HandleReloadSpellTemplateCommand(char* /*args*/)
     SendSysMessage("DB table `spell_template` reloaded.");
     sSpellModMgr.LoadSpellMods();
     SendSysMessage("DB table `spell_mod` reloaded.");
+    sSpellMgr.ApplyClassTraits();
     return true;
 }
 

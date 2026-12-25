@@ -269,8 +269,8 @@ void Spell::FillTargetMap()
                 switch (m_spellInfo->EffectImplicitTargetB[i])
                 {
                     case TARGET_NONE:
-                        // Arcane Missiles have strange targeting for auras
-                        if (m_spellInfo->IsFitToFamily<SPELLFAMILY_MAGE, CF_MAGE_ARCANE_MISSILES_CHANNEL>())
+                        // a channel whose auras go to the unit the cast was aimed at
+                        if (m_spellInfo->ClassTraits & SPELL_CLASS_CHANNEL_AT_UNIT_TARGET)
                         {
                             if (Unit* pUnitTarget = m_caster->SelectMagnetTarget(m_targets.getUnitTarget(), this, SpellEffectIndex(i)))
                             {
@@ -682,37 +682,7 @@ void Spell::prepareDataForTriggerSystem()
 
     if (!m_canTrigger)                // Exceptions (some periodic triggers)
     {
-        switch (m_spellInfo->SpellFamilyName)
-        {
-            case SPELLFAMILY_MAGE:
-                // Arcane Missiles / Blizzard triggers need do it
-                if (m_spellInfo->IsFitToFamilyMask(uint64(0x0000000000200080)))
-                    m_canTrigger = true;
-                break;
-            case SPELLFAMILY_WARLOCK:
-                // For Hellfire Effect / Rain of Fire triggers need do it
-                if (m_spellInfo->IsFitToFamilyMask<CF_WARLOCK_RAIN_OF_FIRE, CF_WARLOCK_HELLFIRE>())
-                    m_canTrigger = true;
-                break;
-            case SPELLFAMILY_HUNTER:
-                // Hunter Explosive Trap Effect/Immolation Trap Effect/Frost Trap Aura Effect
-                if (m_spellInfo->IsFitToFamilyMask<CF_HUNTER_FIRE_TRAP_EFFECTS, CF_HUNTER_FROST_TRAP_AURA>())
-                    m_canTrigger = true;
-                break;
-            case SPELLFAMILY_PALADIN:
-                // Holy Shock
-                if (m_spellInfo->IsFitToFamilyMask<CF_PALADIN_HOLY_SHOCK>())
-                    m_canTrigger = true;
-                break;
-            case SPELLFAMILY_PRIEST:
-                // Touch of Weakness / Devouring Plague
-                if (m_spellInfo->IsFitToFamilyMask<CF_PRIEST_TOUCH_OF_WEAKNESS, CF_PRIEST_DEVOURING_PLAGUE>())
-                    m_canTrigger = true;
-                break;
-            default:
-                break;
-        }
-        if (m_spellInfo->Traits & SPELL_TRAIT_CAN_TRIGGER_PROCS)
+        if ((m_spellInfo->Traits & SPELL_TRAIT_CAN_TRIGGER_PROCS) || (m_spellInfo->ClassTraits & SPELL_CLASS_CAN_TRIGGER_PROCS))
             m_canTrigger = true;
     }
 
@@ -801,8 +771,7 @@ void Spell::prepareDataForTriggerSystem()
                 }
             }
 
-            // Hunter trap spells - Entrapment
-            if (m_spellInfo->IsFitToFamily<SPELLFAMILY_HUNTER, CF_HUNTER_FIRE_TRAP_EFFECTS, CF_HUNTER_FREEZING_TRAP_EFFECT, CF_HUNTER_FROST_TRAP_AURA>())
+            if (m_spellInfo->ClassTraits & SPELL_CLASS_TRAP_ACTIVATION)
                 m_procAttacker |= PROC_FLAG_ON_TRAP_ACTIVATION;
 
             break;
@@ -1527,8 +1496,7 @@ void Spell::DoAllEffectOnTarget(TargetInfo *target)
         // Do triggers for unit (reflect triggers passed on hit phase for correct drop charge)
         uint32 dmg = 0;
         // Sometime we need to manually set dmg != 0 (arcane projectile triggers a spell that deals damage)
-        // Cant check SpellFamilyFlags & 0x40800 because some spells have strange SpellFamilyFlags=0x7FFFFFFF (sheep, ...)
-        if (m_spellInfo->SpellFamilyName == SPELLFAMILY_MAGE && m_spellInfo->SpellFamilyFlags == 0x40800)
+        if (m_spellInfo->ClassTraits & SPELL_CLASS_PROCS_AS_DAMAGE)
             dmg = 1;
 
         // Proc periodic casts now, so initial cast procs are triggered
@@ -1696,7 +1664,7 @@ void Spell::DoSpellHitOnUnit(Unit* unit, uint32 effectMask)
             // can cause back attack (if detected), stealth removed at Spell::cast if spell break it
             if ((!m_spellInfo->IsPositiveSpell() || m_spellInfo->HasEffect(SPELL_EFFECT_DISPEL)) &&
                     !(pRealCaster->IsGameObject() && unit->IsPlayer()) && // hunter traps should not put you in combat
-                    !m_spellInfo->IsFitToFamily<SPELLFAMILY_ROGUE, CF_ROGUE_SAP>() && // Sap handled somewhere else. Without this, sap will remove stealth if the rogue is visible.
+                    !(m_spellInfo->ClassTraits & SPELL_CLASS_KEEPS_STEALTH_ON_HIT) && // its own code decides about the stealth (Sap)
                     ((m_spellInfo->Traits & SPELL_TRAIT_HITS_UNSEEN) ||
                      m_caster->IsVisibleForOrDetect(unit, unit, false)))
             {
@@ -6546,7 +6514,7 @@ SpellCastResult Spell::CheckCast(bool strict)
                 // Example: Hunter's mark #1130
                 if (m_spellInfo->EffectImplicitTargetA[i] == TARGET_UNIT &&
                     !m_caster->IsValidAttackTarget(m_targets.getUnitTarget()) &&
-                    !m_spellInfo->IsFitToFamily<SPELLFAMILY_PRIEST, CF_PRIEST_MIND_VISION>())   // exception for mind vision
+                    !(m_spellInfo->ClassTraits & SPELL_CLASS_STALKS_ANY_TARGET))   // Mind Vision
                     return SPELL_FAILED_BAD_TARGETS;
                 break;
             }

@@ -26,6 +26,7 @@
 #include "MasterPlayer.h"
 #include "Chat.h"
 #include "ScriptObjects.h"
+#include "Mcm/McmHookCall.h"
 
 Channel::Channel(std::string const& name)
     : m_area_dependant(true), m_announce(true), m_moderate(false), m_levelRestricted(true),
@@ -62,20 +63,22 @@ Channel::Channel(std::string const& name)
             m_announce = false;
         }
 
-        if (m_name == "World")
+        m_flags |= CHANNEL_FLAG_CUSTOM;
+        m_levelRestricted = false;
+
+        // a module may give a channel of this name other rules
+        if (McmHookWanted(MCM_HOOK_CUSTOM_CHANNEL))
         {
-            m_flags |= CHANNEL_FLAG_GENERAL;
-            m_announce = false;
-        }
-        else if (m_name == "China" || m_name == "\xE4\xB8\xAD\xE5\x9B\xBD") // The hex-sequence is the utf8 version of "China" in Mandarin
-        {
-            m_flags |= CHANNEL_FLAG_CUSTOM;
-            m_announce = false;
-        }
-        else
-        {
-            m_flags |= CHANNEL_FLAG_CUSTOM;
-            m_levelRestricted = false;
+            McmHookCustomChannel h{};
+            McmHookInit(h, MCM_HOOK_CUSTOM_CHANNEL);
+            h.name = m_name.c_str();
+            h.flags = m_flags;
+            h.announce = m_announce ? 1 : 0;
+            h.level_restricted = 0;
+            McmFireHook(h);
+            m_flags = h.flags;
+            m_announce = h.announce != 0;
+            m_levelRestricted = h.level_restricted != 0;
         }
     }
 }

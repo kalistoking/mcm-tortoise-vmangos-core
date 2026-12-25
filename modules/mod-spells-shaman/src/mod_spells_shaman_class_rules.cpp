@@ -3,6 +3,7 @@
 #include "scriptPCH.h"
 #include "Mcm/McmHooks.h"
 #include "ScriptObjects.h"
+#include "SpellEntry.h"
 #include "Player.h"
 #include "Totem.h"
 #include "Item.h"
@@ -11,6 +12,26 @@ namespace mod_spells_shaman
 {
 namespace
 {
+// What the generic spell code is to do for this class's spells (SpellClassTraits, SpellDefines.h).
+void SpellTraits(McmHookSpellClassTraits& h)
+{
+    SpellEntry const& spell = *static_cast<SpellEntry const*>(h.spell_info);
+    if (spell.SpellFamilyName != SPELLFAMILY_SHAMAN)
+        return;
+
+    // Mana Spring, Healing Stream and Mana Tide reach totems (flags 0x2000, 0x4000, 0x4000000)
+    if (spell.IsFitToFamilyMask(uint64(0x00004006000)))
+        h.traits |= SPELL_CLASS_AFFECTS_TOTEMS;
+
+    // Chain Lightning, Chain Heal and Healing Wave (the 8 piece bonus)
+    if (spell.IsFitToFamilyMask(uint64(0x00000000142)))
+        h.traits |= SPELL_CLASS_COEFF_BY_CHAIN_TARGET;
+
+    // one elemental shield at a time
+    if (spell.IsFitToFamilyMask<CF_SHAMAN_LIGHTNING_SHIELD>() || (spell.Extra & SPELL_EXTRA_ELEMENTAL_SHIELD))
+        h.specific = SPELL_ELEMENTAL_SHIELD;
+}
+
 class ClassRules : public WorldScript
 {
 public:
@@ -22,6 +43,13 @@ public:
             return false;
         switch (id)
         {
+            case MCM_HOOK_SPELL_CLASS_TRAITS:
+            {
+                if (args->size < sizeof(McmHookSpellClassTraits))
+                    return false;
+                SpellTraits(*static_cast<McmHookSpellClassTraits*>(const_cast<McmHookArgs*>(args)));
+                return true;
+            }
             case MCM_HOOK_TOTEM_SPELL_HIT:
             {
                 if (args->size < sizeof(McmHookTotemSpellHit))
@@ -80,6 +108,7 @@ public:
 void AddSC_mod_spells_shaman_class_rules()
 {
     new ClassRules();
+    McmWantHook(MCM_HOOK_SPELL_CLASS_TRAITS);
     McmWantHook(MCM_HOOK_TOTEM_SPELL_HIT);
     McmWantHook(MCM_HOOK_TOTEM_SPELL_CRIT);
     McmWantHook(MCM_HOOK_ENCHANT_TOTEM);

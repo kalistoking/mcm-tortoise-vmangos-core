@@ -3,6 +3,8 @@
 #include "scriptPCH.h"
 #include "Mcm/McmHooks.h"
 #include "ScriptObjects.h"
+#include "SpellAuraDefines.h"
+#include "SpellEntry.h"
 #include "Player.h"
 #include "Spell.h"
 
@@ -10,6 +12,36 @@ namespace mod_spells_mage
 {
 namespace
 {
+// What the generic spell code is to do for this class's spells (SpellClassTraits, SpellDefines.h).
+void SpellTraits(McmHookSpellClassTraits& h)
+{
+    SpellEntry const& spell = *static_cast<SpellEntry const*>(h.spell_info);
+    if (spell.SpellFamilyName != SPELLFAMILY_MAGE)
+        return;
+
+    // the Arcane Missiles channel: its caster-targeted aura goes to the unit the cast was aimed at
+    if (spell.IsFitToFamilyMask<CF_MAGE_ARCANE_MISSILES_CHANNEL>())
+        h.traits |= SPELL_CLASS_CHANNEL_AT_UNIT_TARGET;
+
+    // Arcane Missiles and Blizzard triggers proc although an aura casts them
+    if (spell.IsFitToFamilyMask(uint64(0x0000000000200080)))
+        h.traits |= SPELL_CLASS_CAN_TRIGGER_PROCS;
+
+    // exactly these flags: some spells (Polymorph...) have every bit set
+    if (spell.SpellFamilyFlags == uint64(0x40800))
+        h.traits |= SPELL_CLASS_PROCS_AS_DAMAGE;
+
+    // Ignite's damage comes from damage that had the bonuses already
+    if (spell.IsFitToFamilyMask<CF_MAGE_IGNITE>())
+        h.traits |= SPELL_CLASS_NO_DONE_BONUS;
+
+    // the armors: family flags 18 (Molten), 25 (Frost/Ice), 28 (Mage)
+    if (spell.SpellFamilyFlags & uint64(0x12000000))
+        h.specific = SPELL_MAGE_ARMOR;
+    else if (spell.EffectApplyAuraName[EFFECT_INDEX_0] == SPELL_AURA_MOD_CONFUSE && spell.PreventionType == SPELL_PREVENTION_TYPE_SILENCE)
+        h.specific = SPELL_MAGE_POLYMORPH;
+}
+
 class ClassRules : public WorldScript
 {
 public:
@@ -21,6 +53,13 @@ public:
             return false;
         switch (id)
         {
+            case MCM_HOOK_SPELL_CLASS_TRAITS:
+            {
+                if (args->size < sizeof(McmHookSpellClassTraits))
+                    return false;
+                SpellTraits(*static_cast<McmHookSpellClassTraits*>(const_cast<McmHookArgs*>(args)));
+                return true;
+            }
             case MCM_HOOK_TRANS_DOOR_CHECK:
             {
                 if (args->size < sizeof(McmHookTransDoorCheck))
@@ -56,6 +95,7 @@ public:
 void AddSC_mod_spells_mage_class_rules()
 {
     new ClassRules();
+    McmWantHook(MCM_HOOK_SPELL_CLASS_TRAITS);
     McmWantHook(MCM_HOOK_TRANS_DOOR_CHECK);
     McmWantHook(MCM_HOOK_WAND_USER);
 }

@@ -65,7 +65,15 @@ class CoreContentGate(unittest.TestCase):
         for text in ("float f = c->GetClass() == CLASS_PALADIN ? 0.25f : 0.5f;", "if (cls != CLASS_MAGE) {}",
                      "case CLASS_ROGUE:"):
             self.fails("src/game/A.cpp", text + "\n", "by class")
-        self.fails("src/game/A.cpp", "if (s->IsFitToFamily<SPELLFAMILY_ROGUE, CF_ROGUE_SAP>()) {}\n", "by family")
+        for text in ("if (s->IsFitToFamily<SPELLFAMILY_ROGUE, CF_ROGUE_SAP>()) {}",
+                     "if (s->IsFitToFamily(SPELLFAMILY_ROGUE, uint64(0x400000))) {}",
+                     "if (s->IsFitToFamilyMask(uint64(0x0000000000200080))) {}",
+                     "if (s->SpellFamilyName == SPELLFAMILY_MAGE) {}", "case SPELLFAMILY_SHAMAN:",
+                     "if (s->SpellFamilyFlags & uint64(0x4000)) {}", "if (s->SpellFamilyFlags == 0x40800) {}",
+                     "if (s->SpellFamilyFlags & UI64LIT(0x4000)) {}", "uint64 mask = 1ull << CF_PALADIN_SEALS;"):
+            self.fails("src/game/A.cpp", text + "\n", "by family")
+        self.passes("src/game/Spells/SpellClassMask.h", "enum { CF_ROGUE_SAP = 22 };\n")
+        self.passes("src/game/A.cpp", "if (s->SpellFamilyFlags == 0 || s->SpellFamilyName == SPELLFAMILY_GENERIC) {}\n")
 
     def test_every_core_folder_and_suffix(self):
         for folder in ("src/game", "src/shared", "src/framework", "src/mangosd"):

@@ -701,6 +701,9 @@ class SpellEntry
         float FixedTakenCoefficient = -1.0f;
         uint32 AllowedTargetMask = 0;                              // Assigned by the core.
         uint32 ScriptId = 0;
+        // set by the class modules; both share the four bytes after ScriptId, so the class does not grow
+        uint32 ClassTraits : 24;                                   // SpellClassTraits
+        uint32 Specific : 8;                                       // SpellSpecific of a class spell
 
         // HELPERS:
         DiminishingGroup GetDiminishingReturnsGroup(bool triggered) const;
@@ -914,14 +917,7 @@ class SpellEntry
 
         bool IsSealSpell() const
         {
-            //Collection of all the seal family flags. No other paladin spell has any of those.
-            return IsFitToFamily<SPELLFAMILY_PALADIN, CF_PALADIN_SEAL_OF_THE_CRUSADER, CF_PALADIN_SEAL_OF_COMMAND, CF_PALADIN_SEALS>();
-        }
-
-        bool IsElementalShield() const
-        {
-            // family flags 10 (Lightning), 42 (Earth), 37 (Water), proc shield from T2 8 pieces bonus
-            return IsFitToFamilyMask<CF_SHAMAN_LIGHTNING_SHIELD>() || (Extra & SPELL_EXTRA_ELEMENTAL_SHIELD);
+            return Specific == SPELL_SEAL;
         }
 
         bool IsFromBehindOnlySpell() const
@@ -1094,7 +1090,7 @@ class SpellEntry
 
         bool IsSpellRequiresRangedAP() const
         {
-            return (SpellFamilyName == SPELLFAMILY_HUNTER && DmgClass != SPELL_DAMAGE_CLASS_MELEE);
+            return (ClassTraits & SPELL_CLASS_USES_RANGED_AP) != 0;
         }
 
         bool IsChanneledSpell() const

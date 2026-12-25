@@ -3,6 +3,8 @@
 // (McmRegisterChannelLookup); the id 27 "World" channel exists only here.
 #include "scriptPCH.h"
 #include "ScriptObjects.h"
+#include "Mcm/McmHooks.h"
+#include "Chat/Channel.h"
 #include "Mcm/McmExtensions.h"
 #include "Database/DBCStructure.h"
 #include <memory>
@@ -81,6 +83,29 @@ namespace
         sLog.outString("Loaded %u chat channels.", uint32(g_channels.size()));
     }
 
+    // the custom channels the server treats as its own: the world channel and the Chinese one
+    class ModChatChannelsCustom : public WorldScript
+    {
+    public:
+        ModChatChannelsCustom() : WorldScript("mod-chat-channels_custom") {}
+        bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+        {
+            if (!args || id != MCM_HOOK_CUSTOM_CHANNEL || args->size < sizeof(McmHookCustomChannel))
+                return false;
+            auto* h = static_cast<McmHookCustomChannel*>(const_cast<McmHookArgs*>(args));
+            std::string const name = h->name;
+            bool const world = name == "World";
+            // the second is "China" in Chinese, as UTF-8
+            if (!world && name != "China" && name != "\xE4\xB8\xAD\xE5\x9B\xBD")
+                return true;
+            if (world)
+                h->flags = ::Channel::CHANNEL_FLAG_GENERAL;
+            h->announce = 0;
+            h->level_restricted = 1;
+            return true;
+        }
+    };
+
     class ModChatChannelsWorld : public WorldScript
     {
     public:
@@ -91,5 +116,7 @@ namespace
 
 void Addmod_chat_channelsScripts()
 {
+    McmWantHook(MCM_HOOK_CUSTOM_CHANNEL);
+    new ModChatChannelsCustom();
     new ModChatChannelsWorld();
 }

@@ -19,6 +19,7 @@
  */
 
 #include "ScriptMgr.h"
+#include "SpellMgr.h"
 #include "Policies/SingletonImp.h"
 #include "Log.h"
 #include "ProgressBar.h"
@@ -537,6 +538,7 @@ bool ScriptMgr::LoadModuleWhileRunning(char const* moduleName, uint32& replacedS
         if (legacy.previous)
             ++replacedScripts;
     replacedScripts += uint32(record.replaced.size());
+    sSpellMgr.ApplyClassTraits();
     newCreatureAIs = ReinitializeCreatureAIsOfScripts(ids);
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Module %s loaded while running: %u script ids, %u creatures given a new AI.", moduleName, uint32(ids.size()), newCreatureAIs);
     return true;
@@ -571,6 +573,7 @@ bool ScriptMgr::UnloadModuleWhileRunning(char const* moduleName, uint32& removed
     g_moduleRecords.erase(itr);
     RebuildIdOwners();
     removedScripts = uint32(ids.size());
+    sSpellMgr.ApplyClassTraits();
     newCreatureAIs = ReinitializeCreatureAIsOfScripts(ids);
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Module %s unloaded while running: %u script ids removed, %u creatures given the core's AI.", moduleName, removedScripts, newCreatureAIs);
     return true;

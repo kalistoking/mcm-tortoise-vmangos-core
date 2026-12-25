@@ -3,12 +3,55 @@
 #include "scriptPCH.h"
 #include "Mcm/McmHooks.h"
 #include "ScriptObjects.h"
+#include "SpellEntry.h"
 #include "Player.h"
 
 namespace mod_spells_paladin
 {
 namespace
 {
+// What the generic spell code is to do for this class's spells (SpellClassTraits, SpellDefines.h).
+void SpellTraits(McmHookSpellClassTraits& h)
+{
+    SpellEntry const& spell = *static_cast<SpellEntry const*>(h.spell_info);
+    if (spell.SpellFamilyName != SPELLFAMILY_PALADIN)
+        return;
+
+    if (spell.IsFitToFamilyMask<CF_PALADIN_HOLY_SHOCK>())
+        h.traits |= SPELL_CLASS_CAN_TRIGGER_PROCS;
+
+    // Flash of Light and Holy Light are heals
+    if (spell.IsFitToFamilyMask<CF_PALADIN_FLASH_OF_LIGHT2>() || spell.IsFitToFamilyMask<CF_PALADIN_HOLY_LIGHT2>())
+        h.traits |= SPELL_CLASS_HEAL;
+
+    // the weapon's damage bonuses count for the seals
+    if (spell.IsFitToFamilyMask<CF_PALADIN_SEALS>())
+        h.traits |= SPELL_CLASS_DONE_MODS_OF_MELEE_SCHOOL;
+
+    // Seal of Righteousness is the only paladin spell of the melee damage class
+    if (spell.DmgClass == SPELL_DAMAGE_CLASS_MELEE)
+        h.traits |= SPELL_CLASS_NO_TAKEN_BONUS;
+
+    // judgements last as long as the paladin keeps hitting
+    if (spell.AttributesEx3 & SPELL_ATTR_EX3_ALWAYS_HIT)
+        h.traits |= SPELL_CLASS_REFRESHED_BY_CASTER_MELEE;
+
+    // no other paladin spell has a seal's family flags
+    if (spell.IsFitToFamilyMask<CF_PALADIN_SEAL_OF_THE_CRUSADER, CF_PALADIN_SEAL_OF_COMMAND, CF_PALADIN_SEALS>())
+        h.specific = SPELL_SEAL;
+    else if (spell.IsFitToFamilyMask(uint64(0x0000000010000100)))
+        h.specific = SPELL_BLESSING;
+    else if ((spell.IsFitToFamilyMask(uint64(0x0000000020180400)) && spell.baseLevel != 0) || (spell.Extra & SPELL_EXTRA_JUDGEMENT))
+        h.specific = SPELL_JUDGEMENT;
+    else
+    {
+        // only paladin auras are party area auras
+        for (uint32 effect : spell.Effect)
+            if (effect == SPELL_EFFECT_APPLY_AREA_AURA_PARTY)
+                h.specific = SPELL_AURA;
+    }
+}
+
 class ClassRules : public WorldScript
 {
 public:
@@ -20,6 +63,13 @@ public:
             return false;
         switch (id)
         {
+            case MCM_HOOK_SPELL_CLASS_TRAITS:
+            {
+                if (args->size < sizeof(McmHookSpellClassTraits))
+                    return false;
+                SpellTraits(*static_cast<McmHookSpellClassTraits*>(const_cast<McmHookArgs*>(args)));
+                return true;
+            }
             case MCM_HOOK_HEAL_THREAT:
             {
                 if (args->size < sizeof(McmHookHealThreat))
@@ -52,6 +102,7 @@ public:
 void AddSC_mod_spells_paladin_class_rules()
 {
     new ClassRules();
+    McmWantHook(MCM_HOOK_SPELL_CLASS_TRAITS);
     McmWantHook(MCM_HOOK_HEAL_THREAT);
     McmWantHook(MCM_HOOK_OLD_MOUNT_SPELLS);
 }

@@ -179,10 +179,8 @@ void Totem::SetTypeBySummonSpell(SpellEntry const* spellProto)
 
 bool Totem::IsImmuneToSpellEffect(SpellEntry const* spellInfo, SpellEffectIndex index, bool castOnSelf) const
 {
-    // Totem may affected by some specific spells
-    // Mana Spring, Healing stream, Mana tide
-    // Flags : 0x00000002000 | 0x00000004000 | 0x00004000000 -> 0x00004006000
-    if (spellInfo->SpellFamilyName == SPELLFAMILY_SHAMAN && spellInfo->IsFitToFamilyMask(uint64(0x00004006000)))
+    // some spells reach a totem all the same
+    if (spellInfo->ClassTraits & SPELL_CLASS_AFFECTS_TOTEMS)
         return false;
 
     // Totems should not be immune to self casted spells.

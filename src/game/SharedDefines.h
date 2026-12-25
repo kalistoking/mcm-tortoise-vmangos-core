@@ -111,7 +111,6 @@ enum Classes
 
 #define CLASSMASK_ALL_CREATURES ((1<<(CLASS_WARRIOR-1)) | (1<<(CLASS_PALADIN-1)) | (1<<(CLASS_ROGUE-1)) | (1<<(CLASS_MAGE-1)) )
 
-#define CLASSMASK_WAND_USERS ((1<<(CLASS_PRIEST-1))|(1<<(CLASS_MAGE-1))|(1<<(CLASS_WARLOCK-1)))
 
 #define PLAYER_MAX_BATTLEGROUND_QUEUES 3
 
@@ -1145,14 +1144,12 @@ enum CorpseDynFlags
 // Passive Spell codes explicit used in code
 #define SPELL_ID_LOGIN_EFFECT                   836
 #define SPELL_ID_DAZE                           1604
-#define SPELL_ID_PASSIVE_BATTLE_STANCE          2457
 #define SPELL_ID_PASSIVE_RESURRECTION_SICKNESS  15007
 
 // The weapon swap cooldown spells changed in 1.9.
 // The first version was added in 1.7.
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_8_4
 #define SPELL_ID_WEAPON_SWITCH_COOLDOWN_1_5s    6119
-#define SPELL_ID_WEAPON_SWITCH_COOLDOWN_1_0s    6123
 #elif SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_6_1
 #define SPELL_ID_WEAPON_SWITCH_COOLDOWN_1_5s    7155
 #endif

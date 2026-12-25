@@ -1106,6 +1106,33 @@ enum SpellTraits : uint32
     SPELL_TRAIT_PASSES_CREATURE_TYPE        = 0x02000000,   // an aura: its owner passes every creature type check
 };
 
+// SpellEntry::ClassTraits: what a class (or item) mechanic asks of the generic spell code for one spell. No data table holds
+// them: the spell modules answer MCM_HOOK_SPELL_CLASS_TRAITS (SpellMgr::ApplyClassTraits). A disabled module sets none.
+enum SpellClassTraits : uint32
+{
+    SPELL_CLASS_CAN_TRIGGER_PROCS           = 0x00000001,   // triggers procs although cast by an aura
+    SPELL_CLASS_TRAP_ACTIVATION             = 0x00000002,   // its cast raises PROC_FLAG_ON_TRAP_ACTIVATION
+    SPELL_CLASS_NEVER_AVOIDED               = 0x00000004,   // a melee ability that always hits (unless SPELL_TRAIT_ROLLS_HIT)
+    SPELL_CLASS_MUST_DELAY                  = 0x00000008,   // its effects are applied with the spell batch
+    SPELL_CLASS_NOT_CROWD_CONTROL           = 0x00000010,   // not treated as crowd control although it has a diminishing group
+    SPELL_CLASS_KEEPS_STEALTH_ON_HIT        = 0x00000020,   // hitting its target does not remove the caster's stealth here
+    SPELL_CLASS_NO_DONE_BONUS               = 0x00000040,   // its damage already holds the caster's bonuses
+    SPELL_CLASS_DONE_MODS_OF_MELEE_SCHOOL   = 0x00000080,   // percent damage bonuses of the weapon's school count for it
+    SPELL_CLASS_NO_TAKEN_BONUS              = 0x00000100,   // the target's damage taken bonuses are not applied
+    SPELL_CLASS_REFRESHED_BY_CASTER_MELEE   = 0x00000200,   // the caster's melee damage on the bearer renews the aura
+    SPELL_CLASS_HEAL                        = 0x00000400,   // a heal although no effect says so
+    SPELL_CLASS_AFFECTS_TOTEMS              = 0x00000800,   // a totem is not immune to it
+    SPELL_CLASS_CHANNEL_AT_UNIT_TARGET      = 0x00001000,   // an effect aimed at the caster goes to the cast's unit target
+    SPELL_CLASS_PROCS_AS_DAMAGE             = 0x00002000,   // counts as dealing damage when procs are checked
+    SPELL_CLASS_STALKS_ANY_TARGET           = 0x00004000,   // a stalk mark that may be put on a unit that cannot be attacked
+    SPELL_CLASS_USES_RANGED_AP              = 0x00008000,   // attack power bonuses use the ranged attack power
+    SPELL_CLASS_COEFF_BY_CHAIN_TARGET       = 0x00010000,   // the bonus coefficient drops with every jump like the damage
+    SPELL_CLASS_FLAT_CRIT_CHANCE            = 0x00020000,   // crits with a fixed 10 percent chance
+    SPELL_CLASS_NOT_EXCLUSIVE_BY_EFFECTS    = 0x00040000,   // equal effects alone do not make it replace its family's aura
+    SPELL_CLASS_POSITIVE_INSTAKILL          = 0x00080000,   // an instant kill effect that is positive
+    SPELL_CLASS_STEALTH_RECAST              = 0x00100000,   // the spell Player::CastHighestStealthRank casts
+};
+
 // Custom flags assigned by the core based on spell template data
 enum SpellAttributesInternal
 {

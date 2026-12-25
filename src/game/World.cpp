@@ -1925,6 +1925,7 @@ void World::SetInitialWorldSettings()
 
     sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Initializing Scripts...");
     sScriptMgr.Initialize();
+    sSpellMgr.ApplyClassTraits();                           // the spell modules are in now
     mcm_swap::RunWorldCustomDatabaseTableHooks();
     ScriptRegistry<WorldScript>::ForEachEnabledHook(WORLDHOOK_ON_BEFORE_WORLD_INITIALIZED, [](WorldScript* script)
     {

@@ -175,6 +175,8 @@ enum McmHookId : std::uint32_t
     MCM_HOOK_PICKPOCKET_LOOTER =            218,     // may this player loot the living creature they pickpocketed (McmHookPlayerQuery)
     MCM_HOOK_PET_PERMANENT =                219,     // is a summoned pet permanent for its owner (McmHookPetPermanent)
     MCM_HOOK_WAND_USER =                    220,     // does this unit fight with wands (McmHookWandUser)
+    MCM_HOOK_SPELL_CLASS_TRAITS =           221,     // every spell, once the modules are in and after they change (McmHookSpellClassTraits)
+    MCM_HOOK_CUSTOM_CHANNEL =               222,     // a custom chat channel is created (McmHookCustomChannel)
     MCM_HOOK_COUNT
 };
 
@@ -1196,6 +1198,22 @@ struct McmHookSpellOpenTrap : McmHookArgs
 {
     void* game_object;              // GameObject*
     std::uint32_t handled;          // out: 1 = the module opened it
+};
+
+struct McmHookSpellClassTraits : McmHookArgs
+{
+    void const* spell_info;         // SpellEntry const*
+    std::uint32_t traits;           // out: SpellClassTraits bits, OR yours in
+    std::uint32_t specific;         // out: SpellSpecific of a class spell of yours, 0 = none
+    std::uint32_t caster_aura_state; // in: the aura state the spell asks its caster for, a module may name another
+};
+
+struct McmHookCustomChannel : McmHookArgs
+{
+    char const* name;               // the channel's name, first letter capital
+    std::uint32_t flags;            // in: Channel::ChannelFlags, a module may replace them
+    std::uint32_t announce;         // in: 1 = joins and leaves are announced
+    std::uint32_t level_restricted; // in: 1 = the server's minimum level for chat channels applies
 };
 
 #endif

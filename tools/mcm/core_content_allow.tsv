@@ -1,60 +1,55 @@
 # Lines of the core that core_content_gate.py accepts: rule, file, number of lines, digest of their text, reason.
 # Print an entry's lines and new values: core_content_gate.py --hits <rule> <file>
-class	src/game/AI/PlayerAI.cpp	9	5845e816807e	role guess of the AI that drives a charmed player; no spell or mechanic of a class
-class	src/game/Commands/CharacterCommands.cpp	1	f5a6f6846586	GM and debug command tooling, not a rule of the game
-class	src/game/LFG/LFGMgr.cpp	34	e5f123563641	looking for group role tables, not spell logic
-class	src/game/ObjectMgr.cpp	30	bf73ed63e629	loading and validating class data (level stats, premade templates)
-class	src/game/Objects/Creature.cpp	1	128ad7ad8f90	creature power type by unit_class, creature data
-class	src/game/Objects/Item.cpp	4	f34d7d3d54d2	which relic kind a class equips, item equip slot data
-class	src/game/Objects/Player.cpp	2	09621ac5ebc5	character list shows the pet of the pet classes, display data
-class	src/game/Objects/Unit.cpp	16	322d9112d2a9	stat formulas by class, the data side of character stats
-class	src/game/SharedDefines.h	1	6464722ce5da	definition of the class mask
-class	src/game/Spells/SpellAuras.cpp	1	28d9cbb09d43	compiled only for clients up to 1.6.1
-class	src/game/StatSystem.cpp	25	e0acd6789fa8	stat formulas by class, the data side of character stats
-coordinate	src/game/Maps/MapManager.cpp	172	8d3cde928134	boundary polygons of the continent partitions, engine threading data
-coordinate	src/game/Objects/Player.cpp	1	8f323fb01962	the client's GM island position used by a GM path
-coordinate	src/game/World.cpp	6	5c8fec542dd5	startup check that the map files of the start areas exist
-family	src/game/Objects/SpellCaster.cpp	3	d4370437d915	class spell family rules still in the core, not classified or moved yet; no new ones
-family	src/game/Objects/Totem.cpp	1	a64a94d22643	class spell family rules still in the core, not classified or moved yet; no new ones
-family	src/game/Objects/Unit.cpp	4	d6475c4da4b8	class spell family rules still in the core, not classified or moved yet; no new ones
-family	src/game/Spells/Spell.cpp	14	def658e68c93	class spell family rules still in the core, not classified or moved yet; no new ones
-family	src/game/Spells/SpellAuras.cpp	1	eadd4e59a3b6	class spell family rules still in the core, not classified or moved yet; no new ones
-family	src/game/Spells/SpellEntry.cpp	11	363eee94f415	class spell family rules still in the core, not classified or moved yet; no new ones
-family	src/game/Spells/SpellEntry.h	3	78d304b70d89	class spell family rules still in the core, not classified or moved yet; no new ones
-family	src/game/Spells/SpellMgr.cpp	8	991dde745efd	class spell family rules still in the core, not classified or moved yet; no new ones
-id-call	src/game/Commands/CreatureCommands.cpp	1	efeb73dd8524	GM and debug command tooling, not a rule of the game
-id-call	src/game/Commands/DebugCommands.cpp	4	07c28fd3336b	GM and debug command tooling, not a rule of the game
-id-call	src/game/Commands/TeleportCommands.cpp	1	5870856e02d9	GM and debug command tooling, not a rule of the game
-id-call	src/game/Commands/UnitCommands.cpp	5	077dbbac40e9	GM and debug command tooling, not a rule of the game
-id-call	src/game/Handlers/MiscHandler.cpp	1	d37ed54b8296	logout refusal while the GM freeze aura is on
-id-call	src/game/Handlers/NPCHandler.cpp	1	a3635a0d0356	the client's bind spell, a generic system cast
-id-call	src/game/Handlers/SkillHandler.cpp	1	2b41191ffc8c	the untalent visual, a generic system cast
-id-call	src/game/Maps/Map.h	1	04202d222030	a declaration with a default time
-id-call	src/game/Movement/WaypointMovementGenerator.cpp	1	48cd6e078938	PvP flag aura after a flight into enemy land, a system aura
-id-call	src/game/ObjectMgr.cpp	4	71c7ec71d318	proficiency spell for premade GM templates
-id-call	src/game/Objects/GameObject.cpp	1	717382663f32	generic fishing splash sound
-id-call	src/game/Objects/Object.h	2	8af5b7fc2fa1	declarations with default times
-id-call	src/game/Objects/Player.cpp	11	412cf2904535	system auras, proficiency and riding skill spells, the viewpoint dummy
-id-call	src/game/Objects/Unit.cpp	1	485d883c831e	a default despawn time, the entry is a parameter
-id-call	src/game/Spells/SpellEffects.cpp	2	1334901fc167	the battleground spirit healer wait aura, a system aura
-id-call	src/game/vmap/GameObjectModel.cpp	2	25379c8b6c2e	debug markers of model bounds
-id-case	src/game/Anticheat/WardenAnticheat/WardenWin.cpp	5	8ab67ce703b1	offsets and build numbers of the client memory checks
-id-case	src/game/Commands/CharacterCommands.cpp	10	b6db9612ece2	GM and debug command tooling, not a rule of the game
-id-case	src/game/Spells/SpellAuras.cpp	1	eb9162789771	riding skill values of the client, not ids
-id-compare	src/game/Objects/Item.h	1	6155d8005c27	the guild charter item the client protocol knows
-id-compare	src/game/Objects/ItemPrototype.h	1	a44eac3361aa	item class data test
-id-compare	src/game/Objects/SpellCaster.cpp	3	1b2a30b1c58f	client category of the auto shot spells
-id-compare	src/game/Objects/Unit.cpp	1	39176515eb61	client category of the auto shot spells
-id-compare	src/game/Spells/Spell.cpp	1	e5fdc4f5db6c	client spell category refused to possessed units
-id-constant	src/game/Chat/Chat.h	1	a25f7d2c7e69	visual of the GM mute, a system feature
-id-constant	src/game/Objects/CreatureDefines.h	1	9a632e9753fa	a time, not an id
+class	src/game/AI/PlayerAI.cpp	9	5845e816807e	engine AI: guesses tank/healer/ranged for a charmed player the server steers; changes no spell or class rule
+class	src/game/Commands/CharacterCommands.cpp	1	f5a6f6846586	GM learn-all-trainer command: pet trainers only for hunters
+class	src/game/LFG/LFGMgr.cpp	34	e5f123563641	looking-for-group server feature: role and priority tables of the group finder, not spell or combat logic
+class	src/game/ObjectMgr.cpp	30	bf73ed63e629	loading and validating per-class data (level stats, GM premade gear and spec templates)
+class	src/game/Objects/Creature.cpp	1	128ad7ad8f90	creature data: a rogue unit_class creature uses energy
+class	src/game/Objects/Item.cpp	4	f34d7d3d54d2	client item system: which class equips which relic kind into the ranged slot
+class	src/game/Objects/Player.cpp	2	09621ac5ebc5	client protocol: character list shows the pet of pet classes; pet-skill unlearn gossip needs a hunter's trainer row
+class	src/game/Objects/Unit.cpp	16	322d9112d2a9	character stat formulas: health and mana regeneration per spirit, per class
+class	src/game/StatSystem.cpp	25	e0acd6789fa8	character stat formulas: attack power, crit, dodge and parry per class
+coordinate	src/game/Maps/MapManager.cpp	172	8d3cde928134	engine threading data: border polygons that cut the continents into update partitions
+coordinate	src/game/Objects/Player.cpp	1	8f323fb01962	engine fallback: the client's GM island, where a character with no valid place is put
+coordinate	src/game/World.cpp	6	5c8fec542dd5	startup self-check that map files of the start areas are present
+family	src/game/Objects/Unit.cpp	2	ffaa6d2a9ae0	generic data matching: aura lookup by a family and mask the caller passes; proc masks from spell_proc_event rows
+family	src/game/Spells/SpellAuras.cpp	2	9a7e1d7f9d51	generic data matching: spell_affect masks, and another aura of the removed spell's own family and flags
+family	src/game/Spells/SpellEntry.cpp	1	a52a64788da9	data dispatch: a potion's elixir type is read from the spell_elixir table
+family	src/game/Spells/SpellEntry.h	5	be7345cffa82	generic accessors: SpellEntry family and mask tests that modules and data rules call; they name no class
+family	src/game/Spells/SpellMgr.cpp	4	c941b429e5e8	generic data matching: family masks from debuff-limit, diminishing-return and script-check rows
+family	src/game/Spells/SpellModifier.cpp	1	d83ceed9d40d	generic data matching: the mask of a spell modifier against the spell
+id-call	src/game/Commands/CreatureCommands.cpp	1	efeb73dd8524	GM command: runs only when staff types it; no rule a player meets on their own
+id-call	src/game/Commands/DebugCommands.cpp	4	07c28fd3336b	debug commands: draw waypoints and paths with marker creatures
+id-call	src/game/Commands/TeleportCommands.cpp	1	5870856e02d9	GM command: runs only when staff types it; no rule a player meets on their own
+id-call	src/game/Commands/UnitCommands.cpp	5	077dbbac40e9	GM command: runs only when staff types it; no rule a player meets on their own
+id-call	src/game/Handlers/MiscHandler.cpp	1	d37ed54b8296	logout handling refuses while the GM freeze aura is on
+id-call	src/game/Handlers/NPCHandler.cpp	1	a3635a0d0356	client innkeeper protocol: the bind spell the client expects
+id-call	src/game/Handlers/SkillHandler.cpp	1	2b41191ffc8c	client talent-reset protocol: the visual the client expects from the trainer
+id-call	src/game/Maps/Map.h	1	04202d222030	a declaration; the number is a default despawn time
+id-call	src/game/Movement/WaypointMovementGenerator.cpp	1	48cd6e078938	engine PvP system: the honorless target aura after a flight lands
+id-call	src/game/ObjectMgr.cpp	4	71c7ec71d318	GM premade templates: dual wield before the template's gear is put on
+id-call	src/game/Objects/GameObject.cpp	1	717382663f32	client fishing protocol: the splash sound of a bobber
+id-call	src/game/Objects/Object.h	2	8af5b7fc2fa1	declarations; the numbers are default despawn times
+id-call	src/game/Objects/Player.cpp	11	412cf2904535	engine systems: PvP and battleground auras, GM gear tooling, hearthstone cooldown, viewpoint marker, upgrade of pre-1.12 riding skills
+id-call	src/game/Objects/Unit.cpp	1	485d883c831e	a despawn time; the creature entry is a parameter
+id-call	src/game/Spells/SpellEffects.cpp	2	1334901fc167	battleground resurrection protocol: the spirit healer wait aura
+id-call	src/game/vmap/GameObjectModel.cpp	2	25379c8b6c2e	debug markers that draw model bounds
+id-case	src/game/Anticheat/WardenAnticheat/WardenWin.cpp	5	8ab67ce703b1	anticheat protocol: offsets and sizes of client memory checks, not game ids
+id-case	src/game/Commands/CharacterCommands.cpp	10	b6db9612ece2	GM command: runs only when staff types it; no rule a player meets on their own
+id-case	src/game/Spells/SpellAuras.cpp	1	eb9162789771	a mount skill value (150), not an id
+id-compare	src/game/Objects/Item.h	1	6155d8005c27	client guild protocol: the guild charter item
+id-compare	src/game/Objects/ItemPrototype.h	1	a44eac3361aa	item data test by class and stack size
+id-compare	src/game/Objects/SpellCaster.cpp	3	1b2a30b1c58f	client protocol: spell category 351 marks auto repeat shots
+id-compare	src/game/Objects/Unit.cpp	1	39176515eb61	client protocol: spell category 351 marks auto repeat shots
+id-compare	src/game/Spells/Spell.cpp	1	e5fdc4f5db6c	client spell category 21 is refused to possessed units
+id-constant	src/game/Chat/Chat.h	1	a25f7d2c7e69	GM mute feature: the visual of a muted player
+id-constant	src/game/Objects/CreatureDefines.h	1	9a632e9753fa	a time in milliseconds, not an id
 id-constant	src/game/Objects/GameObjectDefines.h	1	8926328ac74b	an animation value, not an id
-id-constant	src/game/Objects/Player.cpp	1	6f81e9507040	the ghost aura of death, a system aura
-id-constant	src/game/SharedDefines.h	7	c2cc8b126259	system auras of login, daze, stance, resurrection sickness and weapon swap
-id-constant	src/game/Spells/Spell.cpp	1	bf45a3d154fc	a time, not an id
+id-constant	src/game/Objects/Player.cpp	1	6f81e9507040	engine death protocol: the ghost aura
+id-constant	src/game/SharedDefines.h	5	0fc7e0c54ab2	defaults for engine systems (login effect, daze, resurrection sickness, weapon swap cooldown); races name others in DBC
+id-constant	src/game/Spells/Spell.cpp	1	bf45a3d154fc	a time in milliseconds, not an id
 id-list	src/game/ReputationMgr.cpp	1	237b343c566f	points per reputation rank, not ids
-name	src/game/AI/CreatureAISelector.cpp	2	d9c243ea4fa1	names of the core's own generic AI types
-name	src/game/AI/CreatureEventAI.cpp	1	97cd2f355235	names of the core's own generic AI types
-name	src/game/AI/GuardEventAI.cpp	1	4d291bcf9f68	names of the core's own generic AI types
-name	src/game/AI/PetEventAI.cpp	1	89c4160824e5	names of the core's own generic AI types
-name	src/game/Chat/Channel.cpp	2	8ddaada4d1f1	the built-in global chat channels of the server
+name	src/game/AI/CreatureAISelector.cpp	2	d9c243ea4fa1	engine AI type names of the core's own generic AIs
+name	src/game/AI/CreatureEventAI.cpp	1	97cd2f355235	engine AI type names of the core's own generic AIs
+name	src/game/AI/GuardEventAI.cpp	1	4d291bcf9f68	engine AI type names of the core's own generic AIs
+name	src/game/AI/PetEventAI.cpp	1	89c4160824e5	engine AI type names of the core's own generic AIs

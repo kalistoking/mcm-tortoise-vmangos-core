@@ -14,8 +14,8 @@ core_content_allow.tsv accepts lines per rule and file: their number and a diges
 fails the build until the entry is looked at again, so the list only changes on purpose. "--hits RULE FILE" prints the
 lines and the two values.
 
-What it cannot see: a rule that names its target through a variable, a table or a family flag, and ids of one or two
-digits outside comparisons.
+What it cannot see: a rule that names its target through a variable or a table, and ids of one or two digits outside
+comparisons.
 
   python core_content_gate.py [--root <core>] [--allow <tsv>] [--hits RULE FILE]
 """
@@ -87,8 +87,12 @@ RULES = {
         r"[!=]=\s*CLASS_" + PLAYER_CLASS + r"|\bCLASS_" + PLAYER_CLASS + r"\s*[!=]=|\bcase\s+CLASS_" + PLAYER_CLASS +
         r"\s*:|\bCLASSMASK_WAND_USERS\b"),
     "family": re.compile(
-        r"\bIsFitToFamily\w*\s*<|SpellFamilyName\s*[!=]=\s*SPELLFAMILY_(?!GENERIC\b)|\bcase\s+SPELLFAMILY_(?!GENERIC\b)"),
+        r"\bIsFitToFamily\w*\s*[<(]|SpellFamilyName\s*[!=]=\s*SPELLFAMILY_(?!GENERIC\b)|\bcase\s+SPELLFAMILY_(?!GENERIC\b)"
+        r"|SpellFamilyFlags\s*(?:&|[!=]=)\s*(?:(?:U?I64LIT|U?INT64_C|uint64)\s*\(\s*)?(?:0x[0-9a-fA-F]+|[1-9]\d*)"
+        r"|\bCF_(?:WARRIOR|PALADIN|HUNTER|ROGUE|PRIEST|SHAMAN|MAGE|WARLOCK|DRUID)_\w+"),
 }
+# the names of the family flag bits, a table of the client's data
+FAMILY_BIT_NAMES = "src/game/Spells/SpellClassMask.h"
 
 # comments, then the literals that may hold comment markers
 TOKEN = re.compile(
@@ -172,6 +176,8 @@ def rule_hits(files):
             continue
         for number, line in enumerate(text.split("\n"), 1):
             for rule, pattern in RULES.items():
+                if rule == "family" and path == FAMILY_BIT_NAMES:
+                    continue
                 if pattern.search(line):
                     hits.setdefault((rule, path), []).append((number, " ".join(line.split())))
     return hits

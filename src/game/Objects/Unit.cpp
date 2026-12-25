@@ -1922,14 +1922,14 @@ void Unit::DealMeleeDamage(CalcDamageInfo const* damageInfo, bool durabilityLoss
     CleanDamage cleanDamage(damageInfo->cleanDamage, damageInfo->attackType, damageInfo->hitOutCome, damageInfo->totalAbsorb, damageInfo->totalResist);
     DealDamage(pVictim, damageInfo->totalDamage, &cleanDamage, DIRECT_DAMAGE, SpellSchoolMask(damageInfo->subDamage[0].damageSchoolMask), nullptr, durabilityLoss);
 
-    // update at damage Judgement aura duration that applied by attacker at victim
+    // the damage renews the auras of the attacker that ask for it (judgements)
     if (damageInfo->totalDamage)
     {
         SpellAuraHolderMap const& vAuras = pVictim->GetSpellAuraHolderMap();
         for (const auto& itr : vAuras)
         {
             SpellEntry const* spellInfo = itr.second->GetSpellProto();
-            if (spellInfo->AttributesEx3 & SPELL_ATTR_EX3_ALWAYS_HIT && spellInfo->SpellFamilyName == SPELLFAMILY_PALADIN && (itr.second->GetCasterGuid() == GetObjectGuid()))
+            if ((spellInfo->ClassTraits & SPELL_CLASS_REFRESHED_BY_CASTER_MELEE) && (itr.second->GetCasterGuid() == GetObjectGuid()))
                 itr.second->RefreshHolder();
         }
     }
@@ -5511,9 +5511,8 @@ float Unit::GetSpellCritChance(Unit const* pVictim, SpellEntry const* spellProto
         return 100.0f;
 
     float critChance = 0.0f;
-    // Potions/healthstones can crit with a constant percentage chance
-    if (spellProto->SpellFamilyName == SPELLFAMILY_POTION ||
-            (spellProto->IsFitToFamily<SPELLFAMILY_WARLOCK, CF_WARLOCK_HEALTHSTONE>()))
+    // a constant chance (potions, healthstones)
+    if (spellProto->ClassTraits & SPELL_CLASS_FLAT_CRIT_CHANCE)
         critChance = 10.0f;
     else
     {
@@ -6005,9 +6004,8 @@ float Unit::MeleeDamageBonusTaken(SpellCaster const* pCaster, float pdamage, Wea
     if (spellProto && spellProto->HasAttribute(SPELL_ATTR_EX4_IGNORE_DAMAGE_TAKEN_MODIFIERS))
         return pdamage;
 
-    // Spells whose damage already carries the taken bonus (spell_extra_flag), and paladin melee spells
-    if (spellProto && ((spellProto->Extra & SPELL_EXTRA_NO_TAKEN_BONUS) ||
-        (spellProto->SpellFamilyName == SPELLFAMILY_PALADIN && spellProto->DmgClass == SPELL_DAMAGE_CLASS_MELEE))) // SoR is the only pala spell with melee dmg class
+    // Spells whose damage already carries the taken bonus (spell_extra_flag, or their module says so)
+    if (spellProto && ((spellProto->Extra & SPELL_EXTRA_NO_TAKEN_BONUS) || (spellProto->ClassTraits & SPELL_CLASS_NO_TAKEN_BONUS)))
         return pdamage;
 
     // differentiate for weapon damage based spells

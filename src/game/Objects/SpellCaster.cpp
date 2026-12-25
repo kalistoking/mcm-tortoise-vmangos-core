@@ -760,8 +760,8 @@ SpellMissInfo SpellCaster::MeleeSpellHitResult(Unit const* pVictim, SpellEntry c
 {
     WeaponAttackType const attType = pSpellEntry->DmgClass == SPELL_DAMAGE_CLASS_RANGED ? RANGED_ATTACK : BASE_ATTACK;
 
-    // Warrior spell Execute should never dodge, miss, resist ... Only the trigger can
-    if (pSpellEntry->IsFitToFamily<SPELLFAMILY_WARRIOR, CF_WARRIOR_EXECUTE>() && !(pSpellEntry->Traits & SPELL_TRAIT_ROLLS_HIT))
+    // never dodged, missed or resisted (Execute: only its trigger can, SPELL_TRAIT_ROLLS_HIT)
+    if ((pSpellEntry->ClassTraits & SPELL_CLASS_NEVER_AVOIDED) && !(pSpellEntry->Traits & SPELL_TRAIT_ROLLS_HIT))
         return SPELL_MISS_NONE;
 
     // Hammer of Wrath should not use weapon skill, but Bloodthirst should.
@@ -1814,8 +1814,8 @@ float SpellCaster::SpellDamageBonusDone(Unit const* pVictim, SpellEntry const* s
     if (spellProto->HasAttribute(SPELL_ATTR_EX3_IGNORE_CASTER_MODIFIERS))
         return pdamage;
 
-    // Ignite damage already includes modifiers
-    if (spellProto->IsFitToFamily<SPELLFAMILY_MAGE, CF_MAGE_IGNITE>())
+    // damage that already includes the caster's modifiers
+    if (spellProto->ClassTraits & SPELL_CLASS_NO_DONE_BONUS)
         return pdamage;
 
     Unit* pUnit = ToUnit();
@@ -1849,9 +1849,9 @@ float SpellCaster::SpellDamageBonusDone(Unit const* pVictim, SpellEntry const* s
             {
                 DoneTotalMod *= (i->GetModifier()->m_amount + 100.0f) / 100.0f;
             }
-            // Paladin seals benefit from weapon modifiers
+            // the weapon's modifiers count for a spell that asks for them (paladin seals)
             else if (i->GetModifier()->m_miscvalue & GetMeleeDamageSchoolMask() &&
-                spellProto->SpellFamilyName == SPELLFAMILY_PALADIN && spellProto->IsFitToFamilyMask<CF_PALADIN_SEALS>() &&
+                (spellProto->ClassTraits & SPELL_CLASS_DONE_MODS_OF_MELEE_SCHOOL) &&
                 ((i->GetSpellProto()->EquippedItemClass == -1) ||
                 (pWeapon && pWeapon->IsFitToSpellRequirements(i->GetSpellProto()))))
             {
