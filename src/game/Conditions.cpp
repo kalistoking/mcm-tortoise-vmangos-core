@@ -65,7 +65,7 @@ uint8 const ConditionTargetsInternal[] =
     CONDITION_REQ_TARGET_PLAYER,      //  3
     CONDITION_REQ_ANY_WORLDOBJECT,    //  4
     CONDITION_REQ_TARGET_PLAYER,      //  5
-    CONDITION_REQ_TARGET_PLAYER,      //  6
+    CONDITION_REQ_TARGET_UNIT,        //  6
     CONDITION_REQ_TARGET_PLAYER,      //  7
     CONDITION_REQ_TARGET_PLAYER,      //  8
     CONDITION_REQ_TARGET_PLAYER,      //  9
@@ -220,7 +220,10 @@ bool inline ConditionEntry::Evaluate(WorldObject const* target, Map const* map, 
         }
         case CONDITION_TEAM:
         {
-            return (uint32(target->ToPlayer()->GetTeam()) == m_value1);
+            // pets and totems have the team of their owner
+            if (Player const* pPlayer = target->ToUnit()->GetOwnerPlayerOrPlayerItself())
+                return uint32(pPlayer->GetTeam()) == m_value1;
+            return false;
         }
         case CONDITION_SKILL:
         {
