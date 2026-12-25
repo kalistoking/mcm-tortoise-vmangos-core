@@ -1153,6 +1153,20 @@ namespace
         }
     };
 
+    // `.server info` also names the decision clock, ahead of the command's own lines.
+    class ModLabServerInfo : public AllCommandScript
+    {
+    public:
+        ModLabServerInfo() : AllCommandScript("mod_lab_server_info") {}
+
+        bool CanExecuteCommand(ChatHandler* handler, char const* command, char const* args) override
+        {
+            if (!strcmp(command, "server") && args && !strcmp(args, "info"))
+                handler->PSendSysMessage("%s", DecisionClockLine().c_str());
+            return true;
+        }
+    };
+
     class ModLabWorldScript : public WorldScript
     {
     public:
@@ -1177,6 +1191,7 @@ void Addmod_labScripts()
     LabRoll::Install();                             // the core's hooks: at the load, so a module loaded while running has them too (the core drops them at its unload)
     LabTrace::Install();                            // the trace sink and the test gate follow ServerTrace.*
     new ModLabCommands();
+    new ModLabServerInfo();
     new ModLabWorldScript();
     McmWantHook(MCM_HOOK_BOT_REPOP_ENTRANCE);
     new ModLabBotHook();
