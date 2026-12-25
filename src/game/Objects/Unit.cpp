@@ -1977,14 +1977,8 @@ void Unit::TriggerDamageShields(Unit* pVictim)
             // For example Flame Wrath has a coefficient of 1, making it scale with 100% of spell power.
             fdamage = pVictim->SpellDamageBonusDone(this, pSpellProto, (*i)->GetEffIndex(), fdamage, SPELL_DIRECT_DAMAGE, (*i)->GetStackAmount());
 
-            // apply SpellBaseDamageBonusTaken for mobs only
-            // for example, Death Talon Seethers with Aura of Flames reflect 1200 damage to tanks with Mark of Flame
-            if (pVictim->IsCreature())
-            {
-                int32 spellDmgTakenBonus = this->SpellBaseDamageBonusTaken(pSpellProto->GetSpellSchoolMask());
-                // don't allow damage shields to be reduced by Blessing of Sanctuary, etc.
-                if (spellDmgTakenBonus > 0) fdamage += spellDmgTakenBonus;
-            }
+            // The attacker's damage taken modifiers count as well, in both directions.
+            fdamage = SpellDamageBonusTaken(pVictim, pSpellProto, (*i)->GetEffIndex(), fdamage, SPELL_DIRECT_DAMAGE, (*i)->GetStackAmount());
 
             //Calculate absorb resist ??? no data in opcode for this possibly unable to absorb or resist?
             //uint32 absorb;
