@@ -732,7 +732,8 @@ def sayge_card():
     steps.append(Step("Thanks", "Thanks: the fortune card is given", a, chk, timeout=60))
     names = [s.name for s in steps]
     setup = setup_step(4, 144028, "Melnan in Ironforge", ai=("Sayge", SAYGE),
-                       extra=[say(".cooldown", "FALLBACK, setup: One's cooldowns are cleared, so a run within 2 h of the last one meets the fresh hello"), w(1)])
+                       extra=[say(".cooldown", "FALLBACK, setup: One's cooldowns are cleared, so a run within 2 h of the last one meets the fresh hello"), w(1),
+                              say(".additem 19422 -1", "FALLBACK, setup: the unique fortune of a past run is taken, so this run's fortune fits in the bags"), w(1)])
     unbuff = []
     for b in BUFFS:
         unbuff += [say(".unaura %d" % b, "FALLBACK, restore: Sayge's %s buff is taken off One" % BUFFS[b]), w(0.5)]
