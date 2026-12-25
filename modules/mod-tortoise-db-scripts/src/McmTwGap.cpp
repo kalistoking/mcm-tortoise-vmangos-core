@@ -129,7 +129,7 @@ namespace McmTw
         return p->HasSpell(spells[challenge]);
     }
     bool IsHardcore(Player const* p) { return mod_hardcore::IsHardcore(p); }
-    uint32 GetContentPhase(World const& /*w*/) { return 0; }
+    uint32 GetContentPhase(World const& w) { return w.GetContentPhase(); }
 }
 
 namespace
