@@ -455,7 +455,7 @@ bool Unit::UpdateMeleeAttackingState()
 
             if (IsAttackReady(BASE_ATTACK))
             {
-                // prevent base and off attack in same time, delay attack at 0.2 sec
+                // prevent base and off attack in same time
                 if (HaveOffhandWeapon())
                 {
                     if (GetAttackTimer(OFF_ATTACK) < ATTACK_DISPLAY_DELAY)
@@ -466,7 +466,7 @@ bool Unit::UpdateMeleeAttackingState()
             }
             if (HaveOffhandWeapon() && IsAttackReady(OFF_ATTACK))
             {
-                // prevent base and off attack in same time, delay attack at 0.2 sec
+                // prevent base and off attack in same time
                 uint32 baseAttack = GetAttackTimer(BASE_ATTACK);
                 if (baseAttack < ATTACK_DISPLAY_DELAY)
                     SetAttackTimer(BASE_ATTACK, ATTACK_DISPLAY_DELAY);
