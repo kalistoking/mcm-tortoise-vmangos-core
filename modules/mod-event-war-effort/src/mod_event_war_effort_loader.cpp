@@ -19,11 +19,12 @@ void Addmod_event_war_effortScripts()
     // conf/mod-event-war-effort.conf: off, nothing is registered -- the world database's names find no script.
     if (!sConfig.GetBoolDefault("mod-event-war-effort.Enable", true))
     {
-        mod_event_war_effort::AddWarEffortCommands();
-    mod_event_war_effort::AddWarEffortWorldStates();
-    sLog.outString("[mod-event-war-effort] disabled by mod-event-war-effort.Enable -- no script registered");
+        sLog.outString("[mod-event-war-effort] disabled by mod-event-war-effort.Enable -- no script registered");
         return;
     }
+    // The GM commands and the world states have no rows form either.
+    mod_event_war_effort::AddWarEffortCommands();
+    mod_event_war_effort::AddWarEffortWorldStates();
     if (ModuleCppEnabled("mod-event-war-effort"))
     {
         mod_event_war_effort::AddSC_war_effort();

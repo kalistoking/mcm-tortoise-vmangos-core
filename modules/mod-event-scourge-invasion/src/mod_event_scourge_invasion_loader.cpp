@@ -23,10 +23,11 @@ void Addmod_event_scourge_invasionScripts()
     // conf/mod-event-scourge-invasion.conf: off, nothing is registered -- the world database's names find no script.
     if (!sConfig.GetBoolDefault("mod-event-scourge-invasion.Enable", true))
     {
-        mod_event_scourge_invasion::AddScourgeInvasionWorldStates();
-    sLog.outString("[mod-event-scourge-invasion] disabled by mod-event-scourge-invasion.Enable -- no script registered");
+        sLog.outString("[mod-event-scourge-invasion] disabled by mod-event-scourge-invasion.Enable -- no script registered");
         return;
     }
+    // The world states have no rows form either.
+    mod_event_scourge_invasion::AddScourgeInvasionWorldStates();
     if (ModuleCppEnabled("mod-event-scourge-invasion"))
     {
         mod_event_scourge_invasion::AddSC_event_scourge_invasion();
