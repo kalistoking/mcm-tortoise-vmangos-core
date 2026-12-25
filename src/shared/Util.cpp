@@ -284,6 +284,10 @@ uint32 TimeStringToSecs(std::string const& timestring)
 std::string TimeToTimestampStr(time_t t)
 {
     tm* aTm = localtime(&t);
+    // MSVC's localtime() returns null for a time before the epoch, e.g. a game event
+    // whose start was moved back by more than now when it was stopped.
+    if (!aTm)
+        return "-";
     //       YYYY   year
     //       MM     month (2 digits 01-12)
     //       DD     day (2 digits 01-31)
