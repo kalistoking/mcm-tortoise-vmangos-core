@@ -125,7 +125,15 @@ void Corpse::SaveToDB()
         << uint64(m_time) << ", "
         << uint32(GetType()) << ", "
         << int(GetInstanceId()) << ")";
+
+    // One corpse row per player: a row an earlier corpse left behind goes in the same transaction
+    bool const ownTransaction = !CharacterDatabase.InTransaction();
+    if (ownTransaction)
+        CharacterDatabase.BeginTransaction();
+    CharacterDatabase.PExecute("DELETE FROM `corpse` WHERE `player_guid` = '%u' AND `corpse_type` <> '0'", GetOwnerGuid().GetCounter());
     CharacterDatabase.Execute(ss.str().c_str());
+    if (ownTransaction)
+        CharacterDatabase.CommitTransaction();
 }
 
 void Corpse::DeleteBonesFromWorld()
