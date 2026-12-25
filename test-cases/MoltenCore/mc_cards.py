@@ -141,7 +141,7 @@ def card_boss(cid, group, name, ent, guid, hold, wins, header):
           "One is a god and the keep hold hits the boss a little every second so One stays his victim (the keep hold of the ZG cards)."] + header)
 
 
-# ---------------------------------------------------------------- the lab aid proof (the lab’s `.lab instance done` for map 409)
+# ---------------------------------------------------------------- the lab aid proof (230's `.lab instance done` for map 409)
 AID = [  # (slot, name, boss guid): the eight bosses, in the order the aid writes them
     (7, "Lucifron", 56605), (6, "Gehennas", 56737), (5, "Magmadar", 56683), (4, "Garr", 56609),
     (3, "Golemagg the Incinerator", 56684), (2, "Shazzrah", 56608), (1, "Baron Geddon", 56655), (0, "Sulfuron Harbinger", 56677)]
@@ -166,7 +166,7 @@ def card_lab_aid():
         c += [Z.E("%s=yes" % name, "lua", after="b%d" % slot, before="d%d" % slot, mn=1, premise=True,
                   quote="%s stands at his spot before the aid (a fresh instance); otherwise the aid's removal cannot be judged" % name),
               Z.E("encounter %d: state 0 -> 3 (DONE)" % slot, "chat", after="d%d" % slot, within=6, mn=1,
-                  quote="`.lab instance done %d` answered `Instance encounter %d: state 0 -> 3 (DONE)` (the lab’s aid, the module world and the rows world alike)" % (slot, slot)),
+                  quote="`.lab instance done %d` answered `Instance encounter %d: state 0 -> 3 (DONE)` (230's aid, the module world and the rows world alike)" % (slot, slot)),
               Z.F("does not offer", "chat", after="d%d" % slot, within=6, premise=True,
                   quote="the instance offers `.lab instance done %d` (TW_LAB_TESTS build, module loaded, One inside 409); otherwise cannot judge" % slot),
               Z.E("%s=no" % name, "lua", after="a%d" % slot, before="z%d" % slot, mn=1,
@@ -181,17 +181,17 @@ def card_lab_aid():
               quote="`.lab instance done 23` called Majordomo Executus at 758.089,-1176.71,-118.64 (230: the module's own call, the rows' script 4099023)")]
     s2 = Z.Step("Domo", "`.lab instance done 23` calls Majordomo Executus", d, cd)
     card("mc-lab-aid-proof", "Lab-aid", "Molten Core: the .lab instance done aid", Z.finish(st, [s1, s2]), 230,
-         ["Proof of the lab’s lab aid for map 409 on both worlds (w2 module, w1 rows): done 7..0 each answer `state 0 -> 3 (DONE)` and remove the boss; done 23 calls Majordomo Executus.",
+         ["Proof of 230's lab aid for map 409 on both worlds (w2 module, w1 rows): done 7..0 each answer `state 0 -> 3 (DONE)` and remove the boss; done 23 calls Majordomo Executus.",
           "Not judged: the rune circles that done 0..6 douse (no wire or chat line) and Majordomo's gossip (it needs his eight adds dead first: mc-majordomo-adds / -gossip).",
           "The order is Lucifron first (the Setup hop), then each boss's own spot; every boss is pulled by nothing, so no fight starts."])
 
 
-# ---------------------------------------------------------------- Majordomo Executus and Ragnaros (the lab’s `.lab instance done 23` calls Majordomo)
+# ---------------------------------------------------------------- Majordomo Executus and Ragnaros (230's `.lab instance done 23` calls Majordomo)
 DOMO, DOMO_E, RAG, RAG_E = "Majordomo Executus", 12018, "Ragnaros", 11502
 RAG_SWING = "melee by 11502 on player "     # the swing at a player: the vmangos port sends no attack start when he engages after the emerge
 RAG_ATT = "attack start by 11502 on player ["      # on a player only: the C++ first attacks Majordomo (the kill), the rows do not
 RAG_LAIR = ".go xyz 847.103 -816.153 -229.775 409"        # where the friendly Majordomo of the gossip stands (boss_majordomo_executus.cpp:271-278)
-DOMO_NOTE = ("Majordomo is called by `.lab instance done 23` (the lab’s aid, proven by mc-lab-aid-proof): a fresh instance, One hops to the lair spot 758.089,-1176.71 and says it; "
+DOMO_NOTE = ("Majordomo is called by `.lab instance done 23` (230's aid, proven by mc-lab-aid-proof): a fresh instance, One hops to the lair spot 758.089,-1176.71 and says it; "
              "the bosses before him are not touched (their rooms are far away and One is a god).")
 
 
@@ -306,7 +306,7 @@ def route_step(text="Route", engage_win=40, tick_win=100, hold=False):
                   [Z.E("I submit", "chat", after="k0", within=40, mn=1, premise=True, quote="the adds are dead and Majordomo submitted; otherwise cannot judge"),
                    Z.E("Very well", "chat", after="ev", within=10, mn=1, premise=True, quote="the gossip started the event; otherwise cannot judge"),
                    Z.E("spell 19773 by 11502", "wire", after="vw", within=tick_win, mn=1, premise=True, quote="the 70 ticks ran to Ragnaros's Elemental Fire; otherwise cannot judge"),
-                   Z.E(RAG_ATT, "wire", after="e70", within=engage_win, mn=1, any_=[RAG_SWING], premise=True, quote="Ragnaros engages; otherwise cannot judge")], control=True)
+                   Z.E(RAG_ATT, "wire", after="e70", within=engage_win, mn=1, premise=True, quote="Ragnaros engages; otherwise cannot judge")], control=True)
 
 
 def card_domo_gossip():
@@ -328,7 +328,7 @@ def card_domo_gossip():
           (76, 85, "NOW FOR YOU, INSECTS", None, "chat", "RA-M1 7 s later: the roar and the yell -1409012 (boss_ragnaros.cpp:296-322)")]
     for lo, hi, txt, alt, log, q in ev:
         cg.append(Z.W(tl, txt, lo - 0.5, hi + 0.0, q + " (boss_majordomo_executus.cpp:286-334, rows:L334)", log=log, **({"any_": [alt]} if alt else {})))
-    cg.append(Z.W(tl, RAG_ATT, 76, 92, "RA-M1 3 s after the roar he engages: attack start or a swing (boss_ragnaros.cpp:296-322)", any_=[RAG_SWING]))
+    cg.append(Z.W(tl, RAG_ATT, 76, 92, "RA-M1 3 s after the roar he engages: attack start (boss_ragnaros.cpp:296-322)"))
     cg.append(Z.FW(tl, RAG_ATT, 0, 75, "RA-M2 inert while SPAWNING / immune to NPCs: no attack start before the roar (boss_ragnaros.cpp:324-328, rows:L330)"))
     cg.append(Z.FW(tl, RAG_SWING, 0, 75, "RA-M2 no swing at a player before the roar (boss_ragnaros.cpp:324-328)"))
     tl.m(93)
@@ -347,7 +347,7 @@ def card_rag_timers():
     r = route_step(engage_win=20, tick_win=78)
     tl = Z.TL("trtB", "r", keep=RAG)   # NOT anchored: the judge clips an anchored window at the end of the step that SETS its `after` mark (e70 is in the Route), so the windows are counted from this step's own start (Route ends e70+20: his first attack is e70+8..11, the windows below are the old ones moved by -12..-8 s)
     a = [Z.stamp("trtB"), Z.pick(RAG, every=0.5, mx=16), Z.w(0.5)]
-    c = [Z.E(RAG_ATT, "wire", after="e70", within=40, mn=1, any_=[RAG_SWING], premise=True, quote="Ragnaros engages One; otherwise cannot judge"),
+    c = [Z.E(RAG_ATT, "wire", after="e70", within=40, mn=1, premise=True, quote="Ragnaros engages One; otherwise cannot judge"),
          Z.W(tl, "spell 20564 by 11502 hit on player", 0, 6, "RA-M3 Elemental Fire 20564 on every melee hit: the aura 20563 he casts on himself at aggro is on (boss_ragnaros.cpp:47, :197-198, rows:L332, L655). The aura itself gives no wire line (a hidden self-aura), so this is its proof"),
          Z.W(tl, "spell 20566 by 11502", 12, 26, "RA-M5 Wrath of Ragnaros 20566: 25..30 s on from the moment his updates run (the C++ counts them 3 s after the roar: boss_ragnaros.cpp:111-129, :475-485; rows:L339), so 25..33 s from the player attack start", any_=[spell(20566, RAG_E)]),
          Z.W(tl, "spell 20565 by 11502", 14, 67, "RA-M4 Magma Blast 20565: One stands in his melee reach, so none until the Wrath's knockback throws One out of it; then the first within seconds (boss_ragnaros.cpp:521-561, rows:L336-338, L665-668)", any_=[spell(20565, RAG_E)]),
@@ -368,11 +368,13 @@ def card_rag_submerge():
     r = route_step(engage_win=20, tick_win=78)
     tl = Z.TL("trtB", "r", keep=RAG)   # NOT anchored: the judge clips an anchored window at the end of the step that SETS its `after` mark (e70 is in the Route), so the windows are counted from this step's own start (Route ends e70+20: his first attack is e70+8..11, the windows below are the old ones moved by -12..-8 s)
     a = [Z.stamp("trtB"), Z.pick(RAG, every=0.5, mx=16), Z.w(0.5)]
-    c = [Z.E(RAG_ATT, "wire", after="e70", within=40, mn=1, any_=[RAG_SWING], premise=True, quote="Ragnaros engages One; otherwise cannot judge"),
+    c = [Z.E(RAG_ATT, "wire", after="e70", within=40, mn=1, premise=True, quote="Ragnaros engages One; otherwise cannot judge"),
          Z.W(tl, spell(26234, RAG_E), 163, 184, "RA-U1 Submerge 26234 3 min after he starts to act (boss_ragnaros.cpp:445-470, rows:L341; r546: the start line came at +179.98 s, the hit at +181.5)", any_=["spell 26234 by 11502"]),
          Z.W(tl, "COME FORTH, MY SERVANTS", 169, 184, "RA-U1 the yell -1409013 with the first submerge", log="chat"),
          Z.W(tl, "aura+ 11502 21107", 169, 187, "RA-E1 the stealth aura 21107 while he is submerged (both worlds keep it: boss_ragnaros.cpp:392-412, rows:L344)", any_=["spell 21107 by 11502"]),
          Z.W(tl, spell(20568, RAG_E), 258, 277, "RA-U2 Emerge 20568 90 s after the submerge (boss_ragnaros.cpp:344-367, rows:L342)", any_=["spell 20568 by 11502"])]
+    # the Wrath throws One some 60 yd out: back before the emerge, or the retarget starts a swing from there and the client refuses it
+    tl.do(264, [Z.say(RAG_LAIR, "FALLBACK: One back at the lair spot, in the boss's reach, before he emerges")])
     tl.m(280)
     a += tl.acts() + [Z.w(1)]
     fight = Z.Step("Fight", "Ragnaros fights One for 4.5 minutes: the submerge at 3 min and the emerge 90 s later", a, c)
@@ -397,6 +399,11 @@ RUNES = [
 # UNVERIFIED: the `.gobject near` reply's header text is assumed to be "Found near gameobjects" (not re-read from the command source).
 def go_near(mk):
     return [Z.mark(mk), Z.say(".gobject near 20", "FALLBACK, a GM read: the game objects within 20 yd (the rune's fire circle is 17818x)"), Z.w(2)]
+
+
+def as_player(acts):
+    """The use and the read after it as a player: rows despawn a doused circle, and a GM goes on seeing a despawned object (no `go-`)."""
+    return [Z.say(".gm off", "One is a player: a doused circle leaves a player's view"), Z.w(1)] + acts + [Z.say(".gm on", "One is a GM again"), Z.w(1)]
 
 
 def fire_stands(fire, after, quote, premise=False):
@@ -443,7 +450,7 @@ def rune_use(mk, rune):
 def card_majordomo_rune_douse():
     """MJ-M1 as a player plays it: Sulfuron really dies (`.die`, no pack pulled), a player WITHOUT the Aqual Quintessence uses his rune and nothing
     happens (the rune stays lit, the fire circle 178187 stays); with the essence (17333) the rune goes out and the circle around it is gone
-    (molten_core_runes.cpp:9-27; the owner’s description of the mechanic)."""
+    (molten_core_runes.cpp:9-27; the director's description of the mechanic, A-D83)."""
     st = setup("Setup: a new instance at Sulfuron Harbinger, selected", "Sulfuron Harbinger", 56677)
     a = [Z.until("if UnitName('target') ~= 'Sulfuron Harbinger' then TargetByName('Sulfuron Harbinger', true) return false end return true", every=1, mx=8,
                  c="Sulfuron is selected again (the setup's AI read clears the selection: q332 `.die` said 'select a character or a creature')"),
@@ -460,7 +467,7 @@ def card_majordomo_rune_douse():
          fire_gone(178187, "b0", "MJ-M1 with the essence the rune goes out and the glow (the fire circle 178187) around it is gone (molten_core_runes.cpp:17-24)")]
     st2 = Z.Step("Rune", "Sulfuron dead: his rune without and with the essence", a, c)
     card("mc-majordomo-rune-douse", "Majordomo", "Molten Core: a rune is doused by a player's use after its boss died", Z.finish(st, [st2]), 90,
-         ["SHEET row MJ-M1 as a player plays it: Sulfuron is killed by `.die` (his death writes slot 0), One drops GM, holds the Aqual Quintessence (`.additem 17333`), uses the Rune of Koro: the circle seen before is gone after.",
+         ["SHEET row MJ-M1 as a player plays it (A-D83): Sulfuron is killed by `.die` (his death writes slot 0), One drops GM, holds the Aqual Quintessence (`.additem 17333`), uses the Rune of Koro: the circle seen before is gone after.",
           "NOT PROVABLE with the `use` verb: that nothing happens WITHOUT the essence. q335 (both worlds): the straight CMSG_GAMEOBJ_USE douses the rune with no essence (the lock is not checked on a button's use); the essence is a client/Opening-spell lock. The half stays unjudged.",
           "UNVERIFIED: that 17333 is the key of the rune's lock (lock 1459, from the DBC, not read here); if the use without the item already douses, the lock is not item-based and the first half is wrong.",
           "UNVERIFIED: that `.debug instancedata 0` answers `Instance data 0 = 3` on both worlds."])
@@ -504,8 +511,7 @@ def card_majordomo_runes():
     a += ka
     c += kc
     a += [rune_hop(rune, "FALLBACK: back at Sulfuron's rune"), Z.w(2)]
-    a += rune_use("w0", rune)
-    a += go_near("x0")
+    a += as_player(rune_use("w0", rune) + go_near("x0"))
     # UNVERIFIED: SHEET.md says `.lab instance done 0..6` itself douses the rune circles, so the use after `done 0` and the
     # `.gobject near` silence may prove the aid, not the C++ use path (molten_core_runes.cpp:17-24). The card keeps the
     # `done`s: to prove the use path, `.die` on each rune's boss at his own spot (the old cards' route) would write the
@@ -514,14 +520,14 @@ def card_majordomo_runes():
     for slot, boss, bossg, rune, entry, fire in RUNES[1:]:
         a += [rune_hop(rune, "FALLBACK: One (GM) at %s's rune" % boss), Z.w(4)]
         a += go_near("n%d" % slot)
-        c.append(fire_stands(fire, "ub", "MJ-M1 the fire circle %d stands at %s's rune before its boss is DONE" % (fire, boss)))
+        # Sulfuron's and Geddon's circles are in view from the Setup's spot; the others only come into view at their rune, in this step
+        c.append(fire_stands(fire, "ub" if slot < 2 else "s1", "MJ-M1 the fire circle %d stands at %s's rune before its boss is DONE" % (fire, boss)))
         # `done 4` is the rune's own condition only: a fresh instance and no Garr pull here, so G-E2 ("no Garr with slot 4 DONE") is not touched.
         ka, kc = kill_boss(slot, boss, bossg)
         a += ka
         c += kc
         a += [rune_hop(rune, "FALLBACK: back at %s's rune after the kill" % boss), Z.w(2)]
-        a += rune_use("u%d" % slot, rune)
-        a += go_near("x%d" % slot)
+        a += as_player(rune_use("u%d" % slot, rune) + go_near("x%d" % slot))
         # UNVERIFIED: as above, the aid may have doused the circle before this use.
         c.append(fire_gone(fire, "u%d" % slot, "MJ-M1 %s's rune is doused and its fire circle %d is deleted (molten_core_runes.cpp:17-24)" % (boss, fire)))
     a += [Z.mark("dm"), Z.say(".go xyz 758.089 -1176.71 -118.64 409", "FALLBACK: One at Majordomo's summon spot"), Z.w(6),
@@ -644,7 +650,7 @@ NEEDS_KNOBS = (
 
 
 def needs_lines(c, map_id, instanced, module, exclusive=False):
-    """The card's `[needs]` table: what the parallel runner reads to schedule it beside other cards."""
+    """The card's `[needs]` table (MCM-1442): what the parallel runner reads to schedule it beside other cards."""
     says = []
     for st in c.steps:
         for d, _ in st.actions:
@@ -667,7 +673,12 @@ def needs_lines(c, map_id, instanced, module, exclusive=False):
         out.append("map = %d" % map_id)
     out.append("instanced = %s" % ("true" if instanced else "false"))
     out.append("module = %s" % Z.jstr(module))
+    conf = list(getattr(c, "conf", []) or [])
+    if conf:
+        exclusive = True
     out.append("exclusive_world = %s" % ("true" if exclusive else "false"))
+    if conf:
+        out.append("conf = [%s]" % ", ".join(Z.jstr(k) for k in conf))
     out.append("knobs = [%s]" % ", ".join(Z.jstr(k) for k in knobs))
     out.append("needs_two_bot = %s" % ("true" if two else "false"))
     out.append("reload = %s" % ("true" if reload else "false"))
@@ -916,7 +927,7 @@ def card_golemagg_reset():
          ["SHEET row GO-M5. One pulls Golemagg, then hops to the Firelord about 90 yd off and back: the evade runs Reset(), which kills every Core Rager 11672 within 150 yd and respawns it (boss_golemagg.cpp:75-85).",
           "New from the C++ and rows, no old card judged GO-M5; only the hop/wipe step logic is reused",
           "from old b320g / a27w1 (they judge the enrage and the wipe).",
-          "Note, not judged: C++ kills and respawns each rager (an `hp- 11672 0/` line); rows respawn a JUST_DIED rager and show none (2026-12-06: accepted). The END STATE is judged on both worlds.",
+          "Note, not judged: C++ kills and respawns each rager (an `hp- 11672 0/` line); rows respawn a JUST_DIED rager and show none (director 2026-12-06: accepted). The END STATE is judged on both worlds.",
           "UNVERIFIED: the `hp- 11672 0/` line of Reset's self-kill is assumed; the card reads it.",
           "(DealDamage to the rager's own health, then Respawn.)",
           "UNVERIFIED: sql/d6/molten_core_as_rows.sql is not in this worktree; the rows:L241 side is unread."])
@@ -937,6 +948,7 @@ def card_golemagg_rager_heal():
         Z.mark("rb"),
         Z.until("ClearTarget() TargetByName('Core Rager', true) return UnitName('target') == 'Core Rager' and not UnitIsDead('target')",
                 every=0.5, mx=16, c="a living Core Rager is selected"),
+        Z.FACE,   # the hold ended facing Golemagg: One's swing at the rager is refused "facing" without this
         Z.w(1), Z.mark("r0"), Z.lua(hp, "the rager's health before the hits"), Z.w(0.5), Z.mark("r0e"),
         Z.mark("r1e"),
         # UNVERIFIED: UnitHealthMax('target') is a real maximum for a non-party target (a creature); a 0 would make the 55 % hit 0.
@@ -1523,7 +1535,7 @@ def card_trash_core_hound_rise():
          Z.mark("pk"),
          Z.lua("ClearTarget() TargetByName('Core Hound', true) trth = 0 trtm = 0 return 'pack up:' .. tostring(UnitName('target'))"),
          Z.w(1), Z.say(".damage 1", "the pull: a GM hit that runs its DamageTaken, as a player's blow does"), Z.w(3),
-         Z.mark("p0"), Z.until(loop, every=0.4, mx=100, face=True), Z.w(16), Z.mark("pn"),
+         Z.mark("p0"), Z.until(loop, every=0.4, mx=100, face=True), Z.mark("px"), Z.w(16), Z.mark("pn"),
          Z.mark("gm3"), Z.say(".gm on", "back to GM for the second pack"), Z.w(1), Z.say(".go creature 56648"), Z.w(8),
          Z.say(".gm off", "One is a player again: the second pack takes him"), Z.w(3), Z.say(".gm visible on"), Z.w(1),
          Z.lua("ClearTarget() TargetByName('Core Hound', true) return 'pack2 up:' .. tostring(UnitName('target'))"), Z.w(1),
@@ -1537,9 +1549,9 @@ def card_trash_core_hound_rise():
              quote="X-M3 no hound rises when no other hound is in combat (molten_core.cpp:337-363)"),
          Z.E("pack up:Core Hound", "lua", after="pk", within=3, mn=1, premise=True,
              quote="X-M3 a Core Hound of the pack was selected before the pull; otherwise cannot judge"),
-         Z.F("seen 11671 hp 0/", "wire", after="p0+4", before="gm3",
+         Z.F("seen 11671 hp 0/", "wire", after="px", before="gm3",
              quote="X-M3 no corpse stays after the pack feigns (molten_core.cpp:296-300, :359)"),
-         Z.F("start 19771 by 11671", "wire", after="p0+4", before="gm3",
+         Z.F("start 19771 by 11671", "wire", after="px", before="gm3",
              quote="X-M3 a feigning hound bites no more (molten_core.cpp:335-365 returns while m_bDead)"),
          Z.E("second up:Core Hound", "lua", after="u3", within=3, mn=1, premise=True,
              quote="X-M3 the second pack stands and a hound is selected; otherwise cannot judge"),
@@ -1548,7 +1560,9 @@ def card_trash_core_hound_rise():
          Z.E("reignites from the heat of another Core Hound", "chat", after="b3", within=14, mn=1,
              quote="X-M3 with another hound fighting it rises after 10 s (molten_core.cpp:352-357)")]
     for g in gone:
-        c.insert(3, Z.E("gone 11671 [%s]" % g, "wire", after="p0", within=18, mn=1,
+        # the loop strikes the five in the client's target order, so a hound's own time of death moves by several seconds: each leaves 10 s after it,
+        # and the step waits 16 s after the last blow
+        c.insert(3, Z.E("gone 11671 [%s]" % g, "wire", after="p0", before="pn", mn=1,
                          quote="X-M3 a feigned hound leaves the client without a corpse (molten_core.cpp:296-300, :359)"))
     fight = Z.Step("Fight", "A Core Hound pack feigns and dies away, then one hound struck alone rises while another fights", a, c)
     card("mc-trash-core-hound-rise", "_trash", "Molten Core: Core Hound packs feign death and rise or despawn", Z.finish(st, [fight]), 220,
@@ -1742,7 +1756,7 @@ def card_domo_teleport():
 
 
 def card_domo_teleport_second():
-    """MJ-U1, the unforced branch (the lab operator window's card, no lab aid): the second Teleport timer picks `SelectAttackingTarget(RANDOM, 1)`, a random attacker
+    """MJ-U1, the unforced branch (the devops window's card, no lab aid): the second Teleport timer picks `SelectAttackingTarget(RANDOM, 1)`, a random attacker
     that is not the top (boss_majordomo_executus.cpp:414-429, rows:L307). With One the victim and Mago the only other attacker the pick can only be Mago, so a
     Teleport lands on the bot within the fight; the first timer's Teleport is on One."""
     names = ["Mago"]
@@ -1767,14 +1781,14 @@ def card_domo_teleport_second():
     fight = Z.Step("Fight", "Majordomo is pulled with Mago in the fight; the second Teleport's pick is forced to Mago", a, c)
     card("mc-majordomo-teleport-second", "Majordomo", "Molten Core: Majordomo's second Teleport to a second attacker (no forced pick)", Z.finish(pre[0], pre[1:] + [call, fight]), 200,
          ["SHEET row MJ-U1 (the unforced branch; the forced one is mc-majordomo-teleport, the first Teleport mc-majordomo-timers).",
-          "No lab aid: with two attackers the random pick that excludes the top can only be the bot. Window item (the lab operator: bot hiring on, both worlds idle).",
+          "No lab aid: with two attackers the random pick that excludes the top can only be the bot. Window item (devops: bot hiring on, both worlds idle).",
           "UNVERIFIED: the wire's wording of the hit line (`hit on player-<n>` for a bot, `hit on player [` for One) is the other cards' reading; the force may be spent on another pick of his first."],
          companion=names)
     CARDS[-1].raid = True
 
 
 def card_garr_explode_scaled():
-    """G-U1 (a window card: only in the lab operator window, with mod-molten-core.Garr.ExplodeScale = 0.1 and the rows twin's first timer at 36000): Garr forces one of his
+    """G-U1 (a window card: only in the devops window, with mod-molten-core.Garr.ExplodeScale = 0.1 and the rows twin's first timer at 36000): Garr forces one of his
     Firesworn to erupt (Erupt 20482 + the emote) when the explosion timer is out, then every 20 s (boss_garr.cpp:155-162, :115-131, rows:L228). Unscaled it is 6 min; at
     scale 0.1 the first is ~36 s after the pull and the next 20 s later. A world that is not scaled shows no explosion in 45 s: red, which means "not in the window"."""
     name, ent, guid = "Garr", 12057, 56609
@@ -1786,13 +1800,17 @@ def card_garr_explode_scaled():
     em = "Firesworn Minions to erupt"
     alt = ["Firesworn minions to erupt"]
     c = [Z.prem_att(ent), Z.E("AIName:", "chat", after="kn", before="kne", mn=1, premise=True, quote="Premise: `.npc aiinfo` answered for Garr; otherwise cannot judge")]
+    c += [Z.F("Garr.ExplodeScale 1.00", "chat", after="kn", before="kne", premise=True, quote="Premise: the C++ world runs the scaled constant (`.npc aiinfo` names it); unscaled, cannot judge")]
     c += [Z.F(em, "chat", after="pw", within=30, any_=alt, quote="G-U1 no explosion before 30 s at scale 0.1 (boss_garr.cpp:55: 360000 * 0.1 = 36 s)"),
           Z.E(em, "chat", after="pw", within=48, mn=1, any_=alt, quote="G-U1 the first explosion ~36 s after the pull: the emote of the forced Erupt 20482 (EMOTE_MASSIVE_ERUPTION -1409001, boss_garr.cpp:155-159, rows:L228); not within 48 s means the window is not scaled"),
           Z.E(em, "chat", after="pw", within=72, mn=2, any_=alt, quote="G-U1 then every 20 s: a second explosion within 72 s of the pull (boss_garr.cpp:159, rows:L228)")]
     fight = Z.Step("Fight", "Garr is pulled in a scaled window: the explosion at ~36 s and again 20 s later", a, c)
     card("mc-garr-explode-scaled", "Garr", "Molten Core: Garr's explosion of a Firesworn (scaled window)", Z.finish(st, [fight]), 150,
-         ["SHEET row G-U1, runs ONLY in the lab operator window with Garr.ExplodeScale 0.1 (C++) / the rows twin's 36000; the unscaled six minutes stay a SHEET U row (a27p6/a27pc6 are the old flats).",
-          "q365: the explosion is read from its emote (the triggered Erupt prints no `start` line and its caster is the Firesworn); the text is `minions` in the rows and `Minions` in the C++."])
+         ["SHEET row G-U1, MCM-1044: runs ONLY in the devops window with Garr.ExplodeScale 0.1 (C++) / the rows twin's 36000; the unscaled six minutes stay a SHEET U row (a27p6/a27pc6 are the old flats).",
+          "q365: the explosion is read from its emote (the triggered Erupt prints no `start` line and its caster is the Firesworn); the text is `minions` in the rows and `Minions` in the C++.",
+          "The C++ side is the card's `[needs] conf` (set by `trt run-parallel`). The rows side is by hand, with a restart, and put back after the run:",
+          "UPDATE creature_ai_events SET event_param1 = 36000, event_param2 = 36000 WHERE id = 1205703;  -- restore: 360000, 360000"])
+    CARDS[-1].conf = ["mod-molten-core.Garr.ExplodeScale=0.1"]
 
 
 def card_rag_might():
@@ -1994,7 +2012,7 @@ def build():
     card_trash_lava_surger()
     card_gate("mc-geddon-armageddon", "Baron-Geddon", "Baron Geddon", 12056, 56655,
               [(90000, 5500, "spell 20478 by 12056", ["aura+ 12056 20478"], "BG-M4 Armageddon 20478 below 5 % (boss_baron_geddon.cpp:90-106, rows:L349)")],
-              ["SHEET row BG-M4. Done in the first seconds, before the first Inferno (18 s), so BG-E1 (Armageddon during Inferno) is not touched. Armageddon is an instant cast: its lines are `spell 20478 ... hit` and `aura+ 12056 20478`, no `start`; about 8 s later the explosion 20479 (the lab’s r523, both worlds)."],
+              ["SHEET row BG-M4. Done in the first seconds, before the first Inferno (18 s), so BG-E1 (Armageddon during Inferno) is not touched. Armageddon is an instant cast: its lines are `spell 20478 ... hit` and `aura+ 12056 20478`, no `start`; about 8 s later the explosion 20479 (231's r523, both worlds)."],
               tail=12, follow=("spell 20479 by 12056", ["start 20479 by 12056 "], "BG-M4 the explosion 20479 about 8 s after Armageddon (boss_baron_geddon.cpp:90-106)"))
     card_gate("mc-golemagg-enrage", "Golemagg", "Golemagg the Incinerator", 11988, 56684,
               [(89500, 1500, "spell 19953 by 11988", ["start 19953 by 11988 ", "aura+ 11988 19953"], "GO-M3 Enrage 19953 below 10 % (boss_golemagg.cpp:118-122, rows:L239)")],

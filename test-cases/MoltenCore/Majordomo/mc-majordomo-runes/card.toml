@@ -136,12 +136,16 @@ actions = [
   { wait = 1 },
   { say = ".go object 232212" },   # FALLBACK: back at Sulfuron's rune; floor-ok: the rune is a raised altar object, One is GM with god on
   { wait = 2 },
+  { say = ".gm off" },   # One is a player: a doused circle leaves a player's view
+  { wait = 1 },
   { mark = "w0" },
   { use = { object = 232212 } },   # FALLBACK, a player's use of the rune (CMSG_GAMEOBJ_USE straight from the hand)
   { wait = 3 },
   { mark = "x0" },
   { say = ".gobject near 20" },   # FALLBACK, a GM read: the game objects within 20 yd (the rune's fire circle is 17818x)
   { wait = 2 },
+  { say = ".gm on" },   # One is a GM again
+  { wait = 1 },
   { say = ".go object 232213" },   # FALLBACK: One (GM) at Baron Geddon's rune
   { wait = 4 },
   { mark = "n1" },
@@ -161,12 +165,16 @@ actions = [
   { wait = 1 },
   { say = ".go object 232213" },   # FALLBACK: back at Baron Geddon's rune after the kill
   { wait = 2 },
+  { say = ".gm off" },   # One is a player: a doused circle leaves a player's view
+  { wait = 1 },
   { mark = "u1" },
   { use = { object = 232213 } },   # FALLBACK, a player's use of the rune (CMSG_GAMEOBJ_USE straight from the hand)
   { wait = 3 },
   { mark = "x1" },
   { say = ".gobject near 20" },   # FALLBACK, a GM read: the game objects within 20 yd (the rune's fire circle is 17818x)
   { wait = 2 },
+  { say = ".gm on" },   # One is a GM again
+  { wait = 1 },
   { say = ".go object 232216" },   # FALLBACK: One (GM) at Shazzrah's rune; floor-ok: the rune is a raised altar object, One is GM with god on
   { wait = 4 },
   { mark = "n2" },
@@ -186,12 +194,16 @@ actions = [
   { wait = 1 },
   { say = ".go object 232216" },   # FALLBACK: back at Shazzrah's rune after the kill; floor-ok: the rune is a raised altar object, One is GM with god on
   { wait = 2 },
+  { say = ".gm off" },   # One is a player: a doused circle leaves a player's view
+  { wait = 1 },
   { mark = "u2" },
   { use = { object = 232216 } },   # FALLBACK, a player's use of the rune (CMSG_GAMEOBJ_USE straight from the hand)
   { wait = 3 },
   { mark = "x2" },
   { say = ".gobject near 20" },   # FALLBACK, a GM read: the game objects within 20 yd (the rune's fire circle is 17818x)
   { wait = 2 },
+  { say = ".gm on" },   # One is a GM again
+  { wait = 1 },
   { say = ".go object 232215" },   # FALLBACK: One (GM) at Golemagg the Incinerator's rune
   { wait = 4 },
   { mark = "n3" },
@@ -211,12 +223,16 @@ actions = [
   { wait = 1 },
   { say = ".go object 232215" },   # FALLBACK: back at Golemagg the Incinerator's rune after the kill
   { wait = 2 },
+  { say = ".gm off" },   # One is a player: a doused circle leaves a player's view
+  { wait = 1 },
   { mark = "u3" },
   { use = { object = 232215 } },   # FALLBACK, a player's use of the rune (CMSG_GAMEOBJ_USE straight from the hand)
   { wait = 3 },
   { mark = "x3" },
   { say = ".gobject near 20" },   # FALLBACK, a GM read: the game objects within 20 yd (the rune's fire circle is 17818x)
   { wait = 2 },
+  { say = ".gm on" },   # One is a GM again
+  { wait = 1 },
   { say = ".go object 232217" },   # FALLBACK: One (GM) at Garr's rune; floor-ok: the rune is a raised altar object, One is GM with god on
   { wait = 4 },
   { mark = "n4" },
@@ -236,12 +252,16 @@ actions = [
   { wait = 1 },
   { say = ".go object 232217" },   # FALLBACK: back at Garr's rune after the kill; floor-ok: the rune is a raised altar object, One is GM with god on
   { wait = 2 },
+  { say = ".gm off" },   # One is a player: a doused circle leaves a player's view
+  { wait = 1 },
   { mark = "u4" },
   { use = { object = 232217 } },   # FALLBACK, a player's use of the rune (CMSG_GAMEOBJ_USE straight from the hand)
   { wait = 3 },
   { mark = "x4" },
   { say = ".gobject near 20" },   # FALLBACK, a GM read: the game objects within 20 yd (the rune's fire circle is 17818x)
   { wait = 2 },
+  { say = ".gm on" },   # One is a GM again
+  { wait = 1 },
   { say = ".go object 232214" },   # FALLBACK: One (GM) at Magmadar's rune; floor-ok: the rune is a raised altar object, One is GM with god on
   { wait = 4 },
   { mark = "n5" },
@@ -261,12 +281,16 @@ actions = [
   { wait = 1 },
   { say = ".go object 232214" },   # FALLBACK: back at Magmadar's rune after the kill; floor-ok: the rune is a raised altar object, One is GM with god on
   { wait = 2 },
+  { say = ".gm off" },   # One is a player: a doused circle leaves a player's view
+  { wait = 1 },
   { mark = "u5" },
   { use = { object = 232214 } },   # FALLBACK, a player's use of the rune (CMSG_GAMEOBJ_USE straight from the hand)
   { wait = 3 },
   { mark = "x5" },
   { say = ".gobject near 20" },   # FALLBACK, a GM read: the game objects within 20 yd (the rune's fire circle is 17818x)
   { wait = 2 },
+  { say = ".gm on" },   # One is a GM again
+  { wait = 1 },
   { say = ".go object 232218" },   # FALLBACK: One (GM) at Gehennas's rune; floor-ok: the rune is a raised altar object, One is GM with god on
   { wait = 4 },
   { mark = "n6" },
@@ -286,12 +310,16 @@ actions = [
   { wait = 1 },
   { say = ".go object 232218" },   # FALLBACK: back at Gehennas's rune after the kill; floor-ok: the rune is a raised altar object, One is GM with god on
   { wait = 2 },
+  { say = ".gm off" },   # One is a player: a doused circle leaves a player's view
+  { wait = 1 },
   { mark = "u6" },
   { use = { object = 232218 } },   # FALLBACK, a player's use of the rune (CMSG_GAMEOBJ_USE straight from the hand)
   { wait = 3 },
   { mark = "x6" },
   { say = ".gobject near 20" },   # FALLBACK, a GM read: the game objects within 20 yd (the rune's fire circle is 17818x)
   { wait = 2 },
+  { say = ".gm on" },   # One is a GM again
+  { wait = 1 },
   { mark = "dm" },
   { say = ".go xyz 758.089 -1176.71 -118.64 409" },   # FALLBACK: One at Majordomo's summon spot
   { wait = 6 },
@@ -311,19 +339,19 @@ checks = [
   { expect = "go+ 178188 ", log = "wire", after = "ub", min = 1, quote = "Expected: MJ-M1 the fire circle 178188 stands at Baron Geddon's rune before its boss is DONE" },
   { expect = "bossdead=1", log = "lua", after = "d1", within = 8, min = 1, premise = true, quote = "Premise: Baron Geddon is dead before his rune is used; otherwise its condition cannot be shown" },
   { expect = "go- 178188 ", log = "wire", after = "u1", within = 5, min = 1, quote = "Expected: MJ-M1 Baron Geddon's rune is doused and its fire circle 178188 is deleted (molten_core_runes.cpp:17-24)" },
-  { expect = "go+ 178189 ", log = "wire", after = "ub", min = 1, quote = "Expected: MJ-M1 the fire circle 178189 stands at Shazzrah's rune before its boss is DONE" },
+  { expect = "go+ 178189 ", log = "wire", after = "s1", min = 1, quote = "Expected: MJ-M1 the fire circle 178189 stands at Shazzrah's rune before its boss is DONE" },
   { expect = "bossdead=1", log = "lua", after = "d2", within = 8, min = 1, premise = true, quote = "Premise: Shazzrah is dead before his rune is used; otherwise its condition cannot be shown" },
   { expect = "go- 178189 ", log = "wire", after = "u2", within = 5, min = 1, quote = "Expected: MJ-M1 Shazzrah's rune is doused and its fire circle 178189 is deleted (molten_core_runes.cpp:17-24)" },
-  { expect = "go+ 178190 ", log = "wire", after = "ub", min = 1, quote = "Expected: MJ-M1 the fire circle 178190 stands at Golemagg the Incinerator's rune before its boss is DONE" },
+  { expect = "go+ 178190 ", log = "wire", after = "s1", min = 1, quote = "Expected: MJ-M1 the fire circle 178190 stands at Golemagg the Incinerator's rune before its boss is DONE" },
   { expect = "bossdead=1", log = "lua", after = "d3", within = 8, min = 1, premise = true, quote = "Premise: Golemagg the Incinerator is dead before his rune is used; otherwise its condition cannot be shown" },
   { expect = "go- 178190 ", log = "wire", after = "u3", within = 5, min = 1, quote = "Expected: MJ-M1 Golemagg the Incinerator's rune is doused and its fire circle 178190 is deleted (molten_core_runes.cpp:17-24)" },
-  { expect = "go+ 178191 ", log = "wire", after = "ub", min = 1, quote = "Expected: MJ-M1 the fire circle 178191 stands at Garr's rune before its boss is DONE" },
+  { expect = "go+ 178191 ", log = "wire", after = "s1", min = 1, quote = "Expected: MJ-M1 the fire circle 178191 stands at Garr's rune before its boss is DONE" },
   { expect = "bossdead=1", log = "lua", after = "d4", within = 8, min = 1, premise = true, quote = "Premise: Garr is dead before his rune is used; otherwise its condition cannot be shown" },
   { expect = "go- 178191 ", log = "wire", after = "u4", within = 5, min = 1, quote = "Expected: MJ-M1 Garr's rune is doused and its fire circle 178191 is deleted (molten_core_runes.cpp:17-24)" },
-  { expect = "go+ 178192 ", log = "wire", after = "ub", min = 1, quote = "Expected: MJ-M1 the fire circle 178192 stands at Magmadar's rune before its boss is DONE" },
+  { expect = "go+ 178192 ", log = "wire", after = "s1", min = 1, quote = "Expected: MJ-M1 the fire circle 178192 stands at Magmadar's rune before its boss is DONE" },
   { expect = "bossdead=1", log = "lua", after = "d5", within = 8, min = 1, premise = true, quote = "Premise: Magmadar is dead before his rune is used; otherwise its condition cannot be shown" },
   { expect = "go- 178192 ", log = "wire", after = "u5", within = 5, min = 1, quote = "Expected: MJ-M1 Magmadar's rune is doused and its fire circle 178192 is deleted (molten_core_runes.cpp:17-24)" },
-  { expect = "go+ 178193 ", log = "wire", after = "ub", min = 1, quote = "Expected: MJ-M1 the fire circle 178193 stands at Gehennas's rune before its boss is DONE" },
+  { expect = "go+ 178193 ", log = "wire", after = "s1", min = 1, quote = "Expected: MJ-M1 the fire circle 178193 stands at Gehennas's rune before its boss is DONE" },
   { expect = "bossdead=1", log = "lua", after = "d6", within = 8, min = 1, premise = true, quote = "Premise: Gehennas is dead before his rune is used; otherwise its condition cannot be shown" },
   { expect = "go- 178193 ", log = "wire", after = "u6", within = 5, min = 1, quote = "Expected: MJ-M1 Gehennas's rune is doused and its fire circle 178193 is deleted (molten_core_runes.cpp:17-24)" },
   { expect = "The runes of warding have been destroyed", log = "chat", after = "u6", within = 12, min = 1, quote = "Expected: MJ-M2 the seventh douse summons Majordomo Executus with SAY_SPAWN -1409004 (molten_core_runes.cpp:94-107)" },

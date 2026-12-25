@@ -2,10 +2,14 @@
 # Spec: test-cases/MoltenCore/SHEET.md (the rows cited in the quotes). C++ run: w2. Rows run: w1.
 # TC release: the release named on the day of the run (the TC line is written then)
 # Lead faction: One: Molten Core is neutral raid content, One leads.
-# SHEET row G-U1, runs ONLY in the lab operator window with Garr.ExplodeScale 0.1 (C++) / the rows twin's 36000; the
-# unscaled six minutes stay a SHEET U row (a27p6/a27pc6 are the old flats).
+# SHEET row G-U1, MCM-1044: runs ONLY in the devops window with Garr.ExplodeScale 0.1 (C++) / the rows twin's 36000;
+# the unscaled six minutes stay a SHEET U row (a27p6/a27pc6 are the old flats).
 # q365: the explosion is read from its emote (the triggered Erupt prints no `start` line and its caster is the
 # Firesworn); the text is `minions` in the rows and `Minions` in the C++.
+# The C++ side is the card's `[needs] conf` (set by `trt run-parallel`). The rows side is by hand, with a restart, and
+# put back after the run:
+# UPDATE creature_ai_events SET event_param1 = 36000, event_param2 = 36000 WHERE id = 1205703; -- restore: 360000,
+# 360000
 
 timeout = 450
 trash = "keep"
@@ -39,7 +43,8 @@ group = false
 map = 409
 instanced = true
 module = "mod-molten-core"
-exclusive_world = false
+exclusive_world = true
+conf = ["mod-molten-core.Garr.ExplodeScale=0.1"]
 knobs = []
 needs_two_bot = false
 reload = false
@@ -119,6 +124,7 @@ actions = [
 checks = [
   { expect = "attack start by 12057 on ", log = "wire", after = "pw", within = 30, min = 1, premise = true, quote = "Premise: he attacks One (the pull); otherwise cannot judge" },
   { expect = "AIName:", log = "chat", after = "kn", before = "kne", min = 1, premise = true, quote = "Premise: Premise: `.npc aiinfo` answered for Garr; otherwise cannot judge" },
+  { forbid = "Garr.ExplodeScale 1.00", log = "chat", after = "kn", before = "kne", premise = true, quote = "Premise: Premise: the C++ world runs the scaled constant (`.npc aiinfo` names it); unscaled, cannot judge" },
   { forbid = "Firesworn Minions to erupt", any = ["Firesworn minions to erupt"], log = "chat", after = "pw", within = 30, quote = "Must not: G-U1 no explosion before 30 s at scale 0.1 (boss_garr.cpp:55: 360000 * 0.1 = 36 s)" },
   { expect = "Firesworn Minions to erupt", any = ["Firesworn minions to erupt"], log = "chat", after = "pw", within = 48, min = 1, quote = "Expected: G-U1 the first explosion ~36 s after the pull: the emote of the forced Erupt 20482 (EMOTE_MASSIVE_ERUPTION -1409001, boss_garr.cpp:155-159, rows:L228); not within 48 s means the window is not scaled" },
   { expect = "Firesworn Minions to erupt", any = ["Firesworn minions to erupt"], log = "chat", after = "pw", within = 72, min = 2, quote = "Expected: G-U1 then every 20 s: a second explosion within 72 s of the pull (boss_garr.cpp:159, rows:L228)" },

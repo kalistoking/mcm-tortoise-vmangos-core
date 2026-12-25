@@ -1,24 +1,17 @@
 # NO_CRUSH (the old flags_extra 0x20, after the remap static_flags2 0x10, 113 rows): the creature never rolls a crushing blow
-# (Unit::RollMeleeOutcomeAgainst, Unit.cpp:2660: the crush roll is skipped for a creature with the flag). A level 5 player takes a
-# crush chance of (61*5 - 25 - 15)*2 % per swing far above 100 %, so a creature WITHOUT the flag crushes nearly every blow it lands.
-# The card plays two fights in a fresh Molten Core instance with One at level 5 and 500000 health (restored at the End): the control is a
-# Molten Giant (entry 11658, guid 56706 at 968.0 -572.9 -202.5, level 62, flags_extra 0x200000 = LARGE_AOI only) whose blows must carry
-# "(crushing)"; the subject is an isolated Firelord (entry 11668, guid 91275 at 900.5 -1029.9 -190.8, level 61, flags_extra 0x200020 =
-# LARGE_AOI + NO_CRUSH) whose blows must not. One at level 5 is inside the pull reach of a level 61 creature to 45 yd
-# (detection_range 20 + MAX_LEVEL_DIFF_FOR_AGGRO_RANGE 25, Creature.cpp:2079): two patrols pass the Firelord's spawn (Lava Surger
-# 12101, guid 56850, 16.5 yd; Ancient Core Hound 11673, guid 56861, 17.4 yd), another Ancient Core Hound (56859) comes within 36.2 yd
-# and a Lava Elemental (12076, guid 56751) stands 42.1 yd away, none of them NO_CRUSH. The Isolate step kills those four one by one
-# with a GM `.die` (FALLBACK, setup) so the judged fight holds only the Firelord and the NO_CRUSH rows near it (Firewalker 11666,
-# the second Firelord 56784 at 44.6 yd, Lava Spawn 12265). The Ragnaros boss itself has no NO_CRUSH row (flags 0x208001
-# only: INSTANCE_BIND | CHASE_GEN_NO_BACKING | LARGE_AOI); the MC trash rows (Firelord, Firewalker, Flameguard, Lava Spawn) are the NO_CRUSH rows.
-# What a fail means: the Giant never crushes: the control is void (level, swing or log text differs, nothing is judged on the Firelord); the
-# Firelord crushes: the remap did not move NO_CRUSH to where the core reads it, or the migration did not run. UNVERIFIED: the client's
-# combat log suffix "(crushing)" on a creature's hit line (1.12: "X hits you for N. (crushing)"); the first run records it.
+# (Unit::RollMeleeOutcomeAgainst: the crush roll is skipped for a creature with the flag). A level 5 player takes a crush chance far above
+# 100 % from a level 61 creature, so one WITHOUT the flag crushes nearly every blow it lands.
+# Two fights in a fresh Molten Core instance with One at level 5 and 500000 health: the control is a Molten Giant (entry 11658, guid 56706,
+# no NO_CRUSH) whose blows must carry "(crushing)"; the subject is a Firewalker (entry 11666, NO_CRUSH) whose blows must not. The Firewalker
+# is a temporary `.npc summon` at the raid entrance, where no spawn stands in reach: a spawned NO_CRUSH creature of MC has neighbours without
+# the flag, and the Firelord spawns are also swapped for Lava Annihilators (no NO_CRUSH) on a coin toss (instance_molten_core.cpp).
+# What a fail means: the Giant never crushes: the control is void; the Firewalker crushes: NO_CRUSH is not where the core reads it, or the
+# migration did not run.
 # NOT WITH: another card in the same fresh instance. One's level is noted and restored at the End.
 
 timeout = 260
 trash = "keep"
-trash_why = "the card plays in a fresh instance at two trash spots; the Giant's pack is two units and the Firelord's non-NO_CRUSH neighbours in the level-5 pull reach are killed in the Isolate step; One has 500000 health"
+trash_why = "the card plays in a fresh instance at a Molten Giant's spot and at the raid entrance; the Giant's pack is two units and the Firewalker is a temporary summon; One has 500000 health"
 setup_reason = "the Setup is the raid entry (unbind 409, the hop into a fresh instance) and the level and health change"
 
 [needs]
@@ -31,13 +24,13 @@ reload = false
 
 [card]
 id = "cf-no-crush"
-title = "Creature flag NO_CRUSH: a Molten Core Firelord never crushes a level 5 player, a Molten Giant does"
+title = "Creature flag NO_CRUSH: a Molten Core Firewalker never crushes a level 5 player, a Molten Giant does"
 family = "cf-smoke"
 generated_by = "hand"
 suites = ["MoltenCore"]
 duration = "m"
 covers = [
-  "sql:world.creature_template:entry=11668",
+  "sql:world.creature_template:entry=11666",
   "src/game/Objects/Unit.cpp",
 ]
 dungeon = "Molten Core"
@@ -109,65 +102,19 @@ checks = [
 ]
 
 [[step]]
-name = "Isolate"
-card_text = "Setup: the four non-NO_CRUSH creatures in the level-5 pull reach of the Firelord's spawn are killed one by one (GM .die)"
-control = true
-timeout = 90
-actions = [
-  { mark = "i0" },
-  { say = ".gm on" },
-  { wait = 2 },
-  # FALLBACK, setup: kill one at a time by name (card-plays-like-a-player): each `.trace at` lands One 1 yd from the live creature
-  { at = { creature = 56850 }, dist = 1 },   # FALLBACK, setup: Lava Surger 56850, its patrol passes 16.5 yd from the Firelord
-  { wait = 3 },
-  { lua = "ClearTarget() TargetByName('Lava Surger', true) return 'nc kill surger=' .. tostring(UnitName('target'))" },
-  { wait = 1 },
-  { say = ".die" },   # FALLBACK, a GM kill
-  { wait = 3 },
-  { lua = "return 'nc surger dead=' .. tostring(UnitIsDead('target'))" },   # he patrols out of One's sight of the health line: the selected unit is read
-  { wait = 0.5 },
-  { at = { creature = 56861 }, dist = 1 },   # FALLBACK, setup: Ancient Core Hound 56861, its patrol passes 17.4 yd from the Firelord
-  { wait = 3 },
-  { lua = "ClearTarget() TargetByName('Ancient Core Hound', true) return 'nc kill hound1=' .. tostring(UnitName('target'))" },
-  { wait = 1 },
-  { say = ".die" },   # FALLBACK, a GM kill
-  { wait = 3 },
-  { at = { creature = 56859 }, dist = 1 },   # FALLBACK, setup: Ancient Core Hound 56859, its patrol passes 36.2 yd from the Firelord
-  { wait = 3 },
-  { lua = "ClearTarget() TargetByName('Ancient Core Hound', true) return 'nc kill hound2=' .. tostring(UnitName('target'))" },
-  { wait = 1 },
-  { say = ".die" },   # FALLBACK, a GM kill
-  { wait = 3 },
-  { at = { creature = 56751 }, dist = 1 },   # FALLBACK, setup: Lava Elemental 56751, stands 42.1 yd from the Firelord
-  { wait = 3 },
-  { lua = "ClearTarget() TargetByName('Lava Elemental', true) return 'nc kill elem=' .. tostring(UnitName('target'))" },
-  { wait = 1 },
-  { say = ".die" },   # FALLBACK, a GM kill
-  { wait = 3 },
-  { mark = "i1" },
-]
-checks = [
-  { expect = "nc kill surger=Lava Surger", log = "lua", after = "i0", before = "i1", min = 1, premise = true, quote = "Premise: Isolate: the Lava Surger 56850 is selected before the GM kill" },
-  { expect = "nc kill hound1=Ancient Core Hound", log = "lua", after = "i0", before = "i1", min = 1, premise = true, quote = "Premise: Isolate: the Ancient Core Hound 56861 is selected before the GM kill" },
-  { expect = "nc kill hound2=Ancient Core Hound", log = "lua", after = "i0", before = "i1", min = 1, premise = true, quote = "Premise: Isolate: the Ancient Core Hound 56859 is selected before the GM kill" },
-  { expect = "nc kill elem=Lava Elemental", log = "lua", after = "i0", before = "i1", min = 1, premise = true, quote = "Premise: Isolate: the Lava Elemental 56751 is selected before the GM kill" },
-  { expect = "nc surger dead=1", log = "lua", after = "i0", before = "i1", min = 1, premise = true, quote = "Premise: Isolate: the Lava Surger 12101 died (56850), so it cannot join the Firelord's fight" },
-  { expect = "hp- 11673 0/", log = "wire", after = "i0", before = "i1", min = 2, premise = true, quote = "Premise: Isolate: both Ancient Core Hounds 11673 died (56861 and 56859), so neither can join the Firelord's fight" },
-  { expect = "hp- 12076 0/", log = "wire", after = "i0", before = "i1", min = 1, premise = true, quote = "Premise: Isolate: the Lava Elemental 12076 died (56751), so it cannot join the Firelord's fight" },
-  { forbid_err = true, log = "console", after = "i0", quote = "Must not: a console error while the Isolate step plays" },
-]
-
-[[step]]
-name = "Firelord"
-card_text = "The subject: an isolated Firelord (NO_CRUSH) hits One and none of its blows is crushing"
+name = "Firewalker"
+card_text = "The subject: a summoned Firewalker (NO_CRUSH) hits One and none of its blows is crushing"
 control = false
 timeout = 90
 actions = [
+  { mark = "w0" },
   { say = ".gm on" },
   { wait = 2 },
-  { say = ".go creature 91275" },   # FALLBACK: One beside the Firelord whose non-NO_CRUSH neighbours were killed in Isolate
-  { wait = 4 },
-  { lua = "ClearTarget() TargetByName('Firelord', true) return 'nc firelord=' .. tostring(UnitName('target'))" },
+  { say = ".go xyz 1091.89 -466.985 -105.084 409" },   # FALLBACK, setup: the raid entrance, clear of every spawn
+  { wait = 5 },
+  { say = ".npc summon 11666" },   # FALLBACK, setup: a temporary Firewalker, nothing written to the database
+  { wait = 2 },
+  { lua = "ClearTarget() TargetByName('Firewalker', true) return 'nc firewalker=' .. tostring(UnitName('target'))" },
   { wait = 1 },
   { mark = "f0" },
   { say = ".gm off" },
@@ -177,8 +124,9 @@ actions = [
   { mark = "f1" },
 ]
 checks = [
-  { expect = "Firelord hits you", any = ["Firelord crits you", "Firelord misses you", "Firelord attacks. You"], log = "combat", after = "f0", before = "f1", min = 5, premise = true, quote = "Premise: the Firelord swings at One in the window (at least 5 blows; otherwise the missing crushes prove nothing)" },
-  { forbid = "(crushing)", log = "combat", after = "f0", before = "f1", quote = "Must not: a creature with NO_CRUSH lands a crushing blow (Unit.cpp:2660); the non-NO_CRUSH creatures in the level-5 pull reach were killed in the Isolate step" },
+  { expect = "nc firewalker=Firewalker", log = "lua", after = "w0", before = "f1", min = 1, premise = true, quote = "Premise: the summoned Firewalker is there" },
+  { expect = "Firewalker hits you", any = ["Firewalker crits you", "Firewalker misses you", "Firewalker attacks. You"], log = "combat", after = "f0", before = "f1", min = 5, premise = true, quote = "Premise: the Firewalker swings at One in the window (at least 5 blows; otherwise the missing crushes prove nothing)" },
+  { forbid = "(crushing)", log = "combat", after = "f0", before = "f1", quote = "Must not: a creature with NO_CRUSH lands a crushing blow" },
   { forbid_err = true, log = "console", after = "f0", quote = "Must not: a console error while the card plays" },
 ]
 

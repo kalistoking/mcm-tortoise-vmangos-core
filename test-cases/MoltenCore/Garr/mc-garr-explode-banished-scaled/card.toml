@@ -1,9 +1,11 @@
-# SHEET row G-E1 (D14): runs ONLY in the lab operator window with Garr.ExplodeScale 0.1 (C++) / the rows twin 36000, like mc-garr-explode-scaled.
+# SHEET row G-E1 (D14): runs ONLY in the devops window with Garr.ExplodeScale 0.1 (C++) / the rows twin 36000, like mc-garr-explode-scaled.
+# The C++ side is `[needs] conf` (`trt run-parallel`). The rows side is by hand, with a restart, and put back after the run:
+# UPDATE creature_ai_events SET event_param1 = 36000, event_param2 = 36000 WHERE id = 1205703;  -- restore: 360000, 360000
 # C++ skips a stunned or banished Firesworn at the explosion; the rows may pick one (delta D14): if the forbid is red on w1 that is the known D14 delta, not a card fault.
 # Spec: test-cases/MoltenCore/SHEET.md (the rows cited in the quotes). C++ run: w2. Rows run: w1.
 # TC release: the release named on the day of the run (the TC line is written then)
 # Lead faction: One: Molten Core is neutral raid content, One leads.
-# SHEET row G-U1, runs ONLY in the lab operator window with Garr.ExplodeScale 0.1 (C++) / the rows twin's 36000;
+# SHEET row G-U1, MCM-1044: runs ONLY in the devops window with Garr.ExplodeScale 0.1 (C++) / the rows twin's 36000;
 # the unscaled six minutes stay a SHEET U row (a27p6/a27pc6 are the old flats).
 # q365: the explosion is read from its emote (the triggered Erupt prints no `start` line and its caster is the
 # Firesworn); the text is `minions` in the rows and `Minions` in the C++.
@@ -18,6 +20,7 @@ map = 409
 instanced = true
 module = "mod-molten-core"
 exclusive_world = true
+conf = ["mod-molten-core.Garr.ExplodeScale=0.1"]
 knobs = []
 needs_two_bot = false
 reload = false

@@ -3,7 +3,7 @@
 # TC release: the release named on the day of the run (the TC line is written then)
 # Lead faction: One: Molten Core is neutral raid content, One leads.
 # SHEET rows RA-U1, RA-U2, RA-E1 (the long waits are real: 3 min and 90 s, no scaled constant). Majordomo is called by
-# `.lab instance done 23` (the lab’s aid, proven by mc-lab-aid-proof): a fresh instance, One hops to the lair spot
+# `.lab instance done 23` (230's aid, proven by mc-lab-aid-proof): a fresh instance, One hops to the lair spot
 # 758.089,-1176.71 and says it; the bosses before him are not touched (their rooms are far away and One is a god).
 # Not read: the Sons of Flame (RA-M7's burst waves and RA-M8 the early emerge need the eight sons banished: no banish
 # source), the second submerge.
@@ -150,7 +150,7 @@ checks = [
   { expect = "I submit", log = "chat", after = "k0", within = 40, min = 1, premise = true, quote = "Premise: the adds are dead and Majordomo submitted; otherwise cannot judge" },
   { expect = "Very well", log = "chat", after = "ev", within = 10, min = 1, premise = true, quote = "Premise: the gossip started the event; otherwise cannot judge" },
   { expect = "spell 19773 by 11502", log = "wire", after = "vw", within = 78, min = 1, premise = true, quote = "Premise: the 70 ticks ran to Ragnaros's Elemental Fire; otherwise cannot judge" },
-  { expect = "attack start by 11502 on player [", any = ["melee by 11502 on player "], log = "wire", after = "e70", within = 20, min = 1, premise = true, quote = "Premise: Ragnaros engages; otherwise cannot judge" },
+  { expect = "attack start by 11502 on player [", log = "wire", after = "e70", within = 20, min = 1, premise = true, quote = "Premise: Ragnaros engages; otherwise cannot judge" },
   { forbid_err = true, log = "console", after = "s1", quote = "Must not: a console error while the card plays" },
 ]
 
@@ -172,6 +172,8 @@ actions = [
   { mark = "r187" },
   { until = "if UnitName('target') ~= 'Ragnaros' then TargetByName('Ragnaros', true) end return GetTime() - trtB >= 258", say = ".damage 1500 1 585", every = 1, max = 303, face = true },   # FALLBACK: One stays his victim: a GM hit of 1500 a second (the raid's tank threat) to 258 s
   { mark = "r258" },
+  { until = "if UnitName('target') ~= 'Ragnaros' then TargetByName('Ragnaros', true) end return GetTime() - trtB >= 264", say = ".damage 1500 1 585", every = 1, max = 309, face = true },   # FALLBACK: One stays his victim: a GM hit of 1500 a second (the raid's tank threat) to 264 s
+  { say = ".go xyz 847.103 -816.153 -229.775 409" },   # FALLBACK: One back at the lair spot, in the boss's reach, before he emerges
   { until = "if UnitName('target') ~= 'Ragnaros' then TargetByName('Ragnaros', true) end return GetTime() - trtB >= 277", say = ".damage 1500 1 585", every = 1, max = 322, face = true },   # FALLBACK: One stays his victim: a GM hit of 1500 a second (the raid's tank threat) to 277 s
   { mark = "r277" },
   { until = "if UnitName('target') ~= 'Ragnaros' then TargetByName('Ragnaros', true) end return GetTime() - trtB >= 280", say = ".damage 1500 1 585", every = 1, max = 325, face = true },   # FALLBACK: One stays his victim: a GM hit of 1500 a second (the raid's tank threat) to 280 s
@@ -179,7 +181,7 @@ actions = [
   { wait = 1 },
 ]
 checks = [
-  { expect = "attack start by 11502 on player [", any = ["melee by 11502 on player "], log = "wire", after = "e70", within = 40, min = 1, premise = true, quote = "Premise: Ragnaros engages One; otherwise cannot judge" },
+  { expect = "attack start by 11502 on player [", log = "wire", after = "e70", within = 40, min = 1, premise = true, quote = "Premise: Ragnaros engages One; otherwise cannot judge" },
   { expect = "start 26234 by 11502 ", any = ["spell 26234 by 11502"], log = "wire", after = "r163", before = "r184", min = 1, quote = "Expected: RA-U1 Submerge 26234 3 min after he starts to act (boss_ragnaros.cpp:445-470, rows:L341; r546: the start line came at +179.98 s, the hit at +181.5)" },
   { expect = "COME FORTH, MY SERVANTS", log = "chat", after = "r169", before = "r184", min = 1, quote = "Expected: RA-U1 the yell -1409013 with the first submerge" },
   { expect = "aura+ 11502 21107", any = ["spell 21107 by 11502"], log = "wire", after = "r169", before = "r187", min = 1, quote = "Expected: RA-E1 the stealth aura 21107 while he is submerged (both worlds keep it: boss_ragnaros.cpp:392-412, rows:L344)" },

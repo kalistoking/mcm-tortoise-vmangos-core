@@ -118,6 +118,7 @@ actions = [
   { melee = false },   # the hold ends
   { mark = "rb" },
   { until = "ClearTarget() TargetByName('Core Rager', true) return UnitName('target') == 'Core Rager' and not UnitIsDead('target')", every = 0.5, max = 16 },   # a living Core Rager is selected
+  { face = "target" },   # the player turns to the unit he has selected
   { wait = 1 },
   { mark = "r0" },
   { lua = "return 'rager hp=' .. math.floor(UnitHealth('target') * 100 / UnitHealthMax('target'))" },   # the rager's health before the hits
