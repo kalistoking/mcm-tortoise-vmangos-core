@@ -69,6 +69,55 @@ public:
     }
 };
 
+// An item bound to an area or a map does not go into the bank.
+class MiscellaneousBankBoundItems : public ServerScript
+{
+public:
+    MiscellaneousBankBoundItems() : ServerScript("mod_miscellaneous_bank_bound_items", { SERVERHOOK_CAN_PACKET_RECEIVE }) {}
+
+    bool CanPacketReceive(WorldSession* session, WorldPacket const& packet) override
+    {
+        Player* player = session->GetPlayer();
+        if (!player || !player->IsInWorld())
+            return true;
+
+        switch (packet.GetOpcode())
+        {
+            case CMSG_AUTOBANK_ITEM:
+                return packet.size() < 2 || !Refuses(player, packet[0], packet[1]);
+            case CMSG_SPLIT_ITEM:   // source bag and slot, destination bag and slot
+                return packet.size() < 4 || !Player::IsBankPos(packet[2], packet[3]) || !Refuses(player, packet[0], packet[1]);
+            case CMSG_SWAP_ITEM:    // destination bag and slot, source bag and slot
+                return packet.size() < 4 || Allows(player, packet[2], packet[3], packet[0], packet[1]);
+            case CMSG_SWAP_INV_ITEM:
+                return packet.size() < 2 || Allows(player, INVENTORY_SLOT_BAG_0, packet[0], INVENTORY_SLOT_BAG_0, packet[1]);
+            default:
+                return true;
+        }
+    }
+
+private:
+    // either of two swapped items may be the one that ends up in the bank
+    static bool Allows(Player* player, uint8 srcBag, uint8 srcSlot, uint8 dstBag, uint8 dstSlot)
+    {
+        if (Player::IsBankPos(dstBag, dstSlot) && !Player::IsBankPos(srcBag, srcSlot))
+            return !Refuses(player, srcBag, srcSlot);
+        if (Player::IsBankPos(srcBag, srcSlot) && !Player::IsBankPos(dstBag, dstSlot))
+            return !Refuses(player, dstBag, dstSlot);
+        return true;
+    }
+
+    static bool Refuses(Player* player, uint8 bag, uint8 slot)
+    {
+        Item* item = player->GetItemByPos(bag, slot);
+        if (!item || (!item->GetProto()->Area && !item->GetProto()->Map))
+            return false;
+
+        player->SendEquipError(EQUIP_ERR_ITEM_DOESNT_GO_INTO_BAG, item);
+        return true;
+    }
+};
+
 class MiscellaneousPlayerRules : public PlayerScript
 {
 public:
@@ -145,6 +194,7 @@ void AddSC_miscellaneous_player_rules()
 {
     new MiscellaneousOffhandOverTwoHander();
     new MiscellaneousPlayerRules();
+    new MiscellaneousBankBoundItems();
     McmWantHook(MCM_HOOK_SPELL_CHECK_CAST);
     new MiscellaneousTransportSummons();
 
