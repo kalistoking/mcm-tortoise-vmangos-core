@@ -502,8 +502,13 @@ enum ChatType
     CHAT_TYPE_ZONE_YELL         = 6,
     CHAT_TYPE_ZONE_EMOTE        = 7,
 
-    CHAT_TYPE_MAX
+    CHAT_TYPE_MAX,
+
+    CHAT_TYPE_ZONE_SAY          = 12,                       // a monster say to the whole zone; 8 to 11 are TALK numbers already in use
 };
+
+// a chat type the text tables and a TALK step may carry
+inline bool IsChatType(uint32 type) { return type < CHAT_TYPE_MAX || type == CHAT_TYPE_ZONE_SAY; }
 
 // Selection method used by SelectAttackingTarget
 enum AttackingTarget

@@ -9,7 +9,7 @@ REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`so
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
 ('8083051','Bow before the might of the Legion!','Bow before the might of the Legion!','6','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
-('8083052','Lord Archimonde, forgive m-me.','Lord Archimonde, forgive m-me.','7','0','0','0','0','0','0','0','0');
+('8083052','Lord Archimonde, forgive m-me.','Lord Archimonde, forgive m-me.','12','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
 ('8083053','Perish!','Perish!','6','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
@@ -19,7 +19,7 @@ REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`so
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
 ('8085051','Come and meet your end.','Come and meet your end.','6','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
-('8085052','D-Damien, my.. my love.','D-Damien, my.. my love.','7','0','0','0','0','0','0','0','0');
+('8085052','D-Damien, my.. my love.','D-Damien, my.. my love.','12','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
 ('8085053','Your touch defiles me, I am only his!','Your touch defiles me, I am only his!','6','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
@@ -37,31 +37,31 @@ REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`so
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
 ('8085156','Feel the wrath of the Cruelblade!','Feel the wrath of the Cruelblade!','6','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
-('8085157','Lok\'tar... *whimper* ...O-Ogar...','Lok\'tar... *whimper* ...O-Ogar...','7','0','0','0','0','0','0','0','0');
+('8085157','Lok\'tar... *whimper* ...O-Ogar...','Lok\'tar... *whimper* ...O-Ogar...','12','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
-('8085260','Finally, something to amuse me.','Finally, something to amuse me.','7','0','0','0','0','0','0','0','0');
+('8085260','Finally, something to amuse me.','Finally, something to amuse me.','12','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
 ('8085261','Kill them, kill them all!','Kill them, kill them all!','6','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
-('8085262','Death comes from above.','Death comes from above.','7','0','0','0','0','0','0','0','0');
+('8085262','Death comes from above.','Death comes from above.','12','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
 ('8085263','Grarr sees puny people dance! Dance more for Grarr!','Grarr sees puny people dance! Dance more for Grarr!','6','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
-('8085264','You\'re making me angry!','You\'re making me angry!','7','0','0','0','0','0','0','0','0');
+('8085264','You\'re making me angry!','You\'re making me angry!','12','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
 ('8085265','Back, stay back!','Back, stay back!','6','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
 ('8085266','I will not fail!','I will not fail!','6','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
-('8085267','Grarr starting to feel cold...','Grarr starting to feel cold...','7','0','0','0','0','0','0','0','0');
+('8085267','Grarr starting to feel cold...','Grarr starting to feel cold...','12','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
-('8085268','Defeated by mongrels...','Defeated by mongrels...','7','0','0','0','0','0','0','0','0');
+('8085268','Defeated by mongrels...','Defeated by mongrels...','12','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
-('8085269','Tham, Grarr not feel so good...','Tham, Grarr not feel so good...','7','0','0','0','0','0','0','0','0');
+('8085269','Tham, Grarr not feel so good...','Tham, Grarr not feel so good...','12','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
 ('8085351','I was amongst the first, and I will claim vengeance for Gul\'dan!','I was amongst the first, and I will claim vengeance for Gul\'dan!','6','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
-('8085352','Your will is not your... *cough* ...own...','Your will is not your... *cough* ...own...','7','0','0','0','0','0','0','0','0');
+('8085352','Your will is not your... *cough* ...own...','Your will is not your... *cough* ...own...','12','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
 ('8085361','Your strength becomes my own!','Your strength becomes my own!','6','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
@@ -85,7 +85,7 @@ REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`so
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
 ('8085458','The Shadow demands justice!','The Shadow demands justice!','6','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
-('8085459','Rip, RIP, I will rip you apart!','Rip, RIP, I will rip you apart!','7','0','0','0','0','0','0','0','0');
+('8085459','Rip, RIP, I will rip you apart!','Rip, RIP, I will rip you apart!','12','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
 ('9310752','Arc\'tiras vocalizes a chilling chime.','Arc\'tiras vocalizes a chilling chime.','3','0','0','0','0','0','0','0','0');
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
@@ -257,7 +257,7 @@ REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`
 ('8083001','0','1','0','6','0','0','0','0','0','0','0','8083051','0','0','0','0','0','0','0','0','Nazorna - "Bow before the might of the Legion!"');
 DELETE FROM `creature_ai_scripts` WHERE `id`='8083002';
 REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-('8083002','0','0','0','7','0','0','0','0','0','0','0','8083052','0','0','0','0','0','0','0','0','Nazorna - "Lord Archimonde, forgive m-me."');
+('8083002','0','0','0','12','0','0','0','0','0','0','0','8083052','0','0','0','0','0','0','0','0','Nazorna - "Lord Archimonde, forgive m-me."');
 DELETE FROM `creature_ai_scripts` WHERE `id`='8083003';
 REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 ('8083003','0','0','15','15245','0','0','0','0','0','0','4','0','0','0','0','0','0','0','0','0','Nazorna - Shadow Bolt Volley'),
@@ -309,7 +309,7 @@ REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`
 DELETE FROM `creature_ai_scripts` WHERE `id`='8085002';
 REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 ('8085002','0','2','37','0','1','0','0','0','0','0','0','0','0','0','0','0','0','0','0','10035005','Black Bride dead - the four are down: 0 = 1 (inst:194-197)'),
-('8085002','0','0','0','7','0','0','0','0','0','0','0','8085052','0','0','0','0','0','0','0','0','Black Bride - "D-Damien, my.. my love."'),
+('8085002','0','0','0','12','0','0','0','0','0','0','0','8085052','0','0','0','0','0','0','0','0','Black Bride - "D-Damien, my.. my love."'),
 ('8085002','0','1','37','2','1','0','0','0','0','0','0','0','0','0','0','0','0','0','0','43001','Black Bride dead - slot 2 = 1, saved (inst:173-175)'),
 ('8085002','0','3','80','0','0','0','0','5001499','0','14','0','0','0','0','0','0','0','0','0','10035005','Black Bride dead - the four are down: the vault door opens (inst:194-196, 200-205)');
 DELETE FROM `creature_ai_scripts` WHERE `id`='8085003';
@@ -358,7 +358,7 @@ REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`
 ('8085108','0','0','15','9632','0','0','0','0','0','0','4','0','0','0','0','0','0','0','0','0','Volkan Cruelblade - Bladestorm');
 DELETE FROM `creature_ai_scripts` WHERE `id`='8085109';
 REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-('8085109','0','0','0','7','0','0','0','0','0','0','0','8085157','0','0','0','0','0','0','0','0','Volkan Cruelblade - dying words');
+('8085109','0','0','0','12','0','0','0','0','0','0','0','8085157','0','0','0','0','0','0','0','0','Volkan Cruelblade - dying words');
 DELETE FROM `creature_ai_scripts` WHERE `id`='8085201';
 REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 ('8085201','0','0','102','1','4000','400','400','0','0','0','0','1','0','0','0','0','0','0','0','0','Tham\'Grarr - 4 s between his spells'),
@@ -424,7 +424,7 @@ REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`
 ('8085302','0','3','80','0','0','0','0','5001499','0','14','0','0','0','0','0','0','0','0','0','10035005','Aszosh Grimflame dead - the four are down: the vault door opens (inst:194-196, 200-205)'),
 ('8085302','0','2','37','0','1','0','0','0','0','0','0','0','0','0','0','0','0','0','0','10035005','Aszosh Grimflame dead - the four are down: 0 = 1 (inst:194-197)'),
 ('8085302','0','1','37','4','1','0','0','0','0','0','0','0','0','0','0','0','0','0','0','43001','Aszosh Grimflame dead - slot 4 = 1, saved (inst:179-181)'),
-('8085302','0','0','0','7','0','0','0','0','0','0','0','8085352','0','0','0','0','0','0','0','0','Aszosh Grimflame - "Your will is not your... *cough* ...own..."');
+('8085302','0','0','0','12','0','0','0','0','0','0','0','8085352','0','0','0','0','0','0','0','0','Aszosh Grimflame - "Your will is not your... *cough* ...own..."');
 DELETE FROM `creature_ai_scripts` WHERE `id`='8085303';
 REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 ('8085303','0','0','15','18656','0','0','0','40','4','130','24','0','0','0','0','0','0','0','0','0','Aszosh Grimflame - Corruption'),
@@ -515,7 +515,7 @@ REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`
 ('8085416','0','3','37','0','1','0','0','0','0','0','0','0','0','0','0','0','0','0','0','10035005','Damian the Ripper dead - the four are down: 0 = 1 (inst:194-197)'),
 ('8085416','0','2','37','5','1','0','0','0','0','0','0','0','0','0','0','0','0','0','0','43001','Damian the Ripper dead - slot 5 = 1, saved (inst:182-184)'),
 ('8085416','0','0','103','1','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','Damian the Ripper - shown again'),
-('8085416','0','1','0','7','0','0','0','0','0','0','0','8085459','0','0','0','0','0','0','0','0','Damian the Ripper - dying words'),
+('8085416','0','1','0','12','0','0','0','0','0','0','0','8085459','0','0','0','0','0','0','0','0','Damian the Ripper - dying words'),
 ('8085416','0','4','80','0','0','0','0','5001499','0','14','0','0','0','0','0','0','0','0','0','10035005','Damian the Ripper dead - the four are down: the vault door opens (inst:194-196, 200-205)');
 DELETE FROM `creature_ai_scripts` WHERE `id`='8085417';
 REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
