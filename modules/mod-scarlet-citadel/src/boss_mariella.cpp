@@ -195,15 +195,12 @@ public:
             m_creature->RemoveAurasDueToSpell(nsMariella::SACRIFICE_VISUAL);
         }
 
-        if (!m_vPossibleVictim.empty())
-        {
-            m_creature->HandleEmote(EMOTE_ONESHOT_EXCLAMATION);
-            m_creature->MonsterYell(nsMariella::CombatNotification(nsMariella::CombatNotifications::SACRIFICE_ENDED), LANG_UNIVERSAL);
+        m_creature->HandleEmote(EMOTE_ONESHOT_EXCLAMATION);
+        m_creature->MonsterYell(nsMariella::CombatNotification(nsMariella::CombatNotifications::SACRIFICE_ENDED), LANG_UNIVERSAL);
 
-            m_bIsSacrificePhase = false; // We reached the end of sacrifice phase
-            m_vPossibleVictim.clear();   // Erase list data
-            ++m_uiSacrificePhase;        // Increase Sacrifice Phase counter for the next event
-        }
+        m_bIsSacrificePhase = false; // We reached the end of sacrifice phase
+        m_vPossibleVictim.clear();   // Erase list data
+        ++m_uiSacrificePhase;        // Increase Sacrifice Phase counter for the next event
     }
 
     void CheckForSacraficePhase()
@@ -489,20 +486,25 @@ public:
     void CheckIfPlayerDied()
     {
         bool bSacrificed{ false };
+        bool bVictimLeft{ false };  // somebody who can still be sacrificed is here
 
         for (const auto& guid : m_vPossibleVictim)
         {
-            if (Player const* pPlayer{ ObjectAccessor::FindPlayer(guid) })
+            if (Player const* pPlayer{ m_creature->GetMap()->GetPlayer(guid) })
             {
                 if (pPlayer->IsDead())
                 {
                     bSacrificed = true;
                 }
+                else
+                {
+                    bVictimLeft = true;
+                }
             }
         }
 
         // ends the phase only after the walk, it clears the list
-        if (bSacrificed)
+        if (bSacrificed || !bVictimLeft)
         {
             EndScraficePhase();
         }
