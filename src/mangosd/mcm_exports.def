@@ -2994,12 +2994,7 @@ EXPORTS
     ?HasFreeSlots@BattleGround@@QEBA_NXZ
     ?HasFriend@PlayerSocial@@QEBA_NVObjectGuid@@@Z
     ?HasGCD@SpellCaster@@UEBA_NPEBVSpellEntry@@@Z
-    ?HasGameObjectCustomAnim@ObjectMgr@@QEBA_NI@Z
     ?HasGameObjectScript@ScriptMgr@@QEBA_NPEBVGameObject@@@Z
-    ?HasGeneratedLoot@Item@@QEBA_NXZ
-    ?HasGeneratedLootSecondary@Item@@QEBA_NXZ
-    ?HasGroupFlag@CreatureGroup@@QEBA_NI@Z
-    ?HasHealthLink@Creature@@QEBA_NXZ
     ?HasIgnore@PlayerSocial@@QEBA_NVObjectGuid@@@Z
     ?HasInArc@WorldObject@@QEBA_NMMM@Z
     ?HasInArc@WorldObject@@QEBA_NPEBV1@MM@Z
@@ -3866,7 +3861,6 @@ EXPORTS
     ?OnEnterCombat@Creature@@UEAAXPEAVUnit@@_N@Z
     ?OnGameObjectOpen@ScriptMgr@@QEAA_NPEAVPlayer@@PEAVGameObject@@@Z
     ?OnGameObjectRemove@OutdoorPvP@@UEAAXPEAVGameObject@@@Z
-    ?OnGameObjectRemove@ZoneScript@@UEAAXPEAVGameObject@@@Z
     ?OnGameObjectRespawn@ScriptMgr@@QEAAXPEAVGameObject@@@Z
     ?OnGameObjectSummonedBySpell@ScriptMgr@@QEAAXPEAVGameObject@@PEAVUnit@@@Z
     ?OnGameObjectUse@ScriptMgr@@QEAA_NPEAVGameObject@@PEAVUnit@@@Z
@@ -3988,6 +3982,7 @@ EXPORTS
     ?ProcessDelayedOperations@Player@@QEAAXXZ
     ?ProcessLine@Config@@AEAA_NPEBD@Z
     ?ProcessPackets@WorldSession@@QEAAXAEAVPacketFilter@@@Z
+    ?ProcessQueueRequests@BattleGroundMgr@@QEAAXXZ
     ?ProcessRelocationVisibilityUpdates@Unit@@QEAAXXZ
     ?ProcessResultQueue@Database@@QEAAXI@Z
     ?ProcessSessionPackets@Map@@QEAAXW4PacketProcessing@@@Z
@@ -4238,6 +4233,8 @@ EXPORTS
     ?ReputationChanged@Player@@QEAAXPEBUFactionEntry@@@Z
     ?ReputationToRank@ReputationMgr@@SA?AW4ReputationRank@@H@Z
     ?RequestBgJoinQueue@WorldSession@@QEAAXVObjectGuid@@II_N@Z
+    ?RequestQueueLogout@BattleGroundMgr@@QEAAXW4BattleGroundQueueTypeId@@VObjectGuid@@@Z
+    ?RequestQueueRemove@BattleGroundMgr@@QEAAXW4BattleGroundQueueTypeId@@VObjectGuid@@@Z
     ?RescheduleEvent@EventMap@@QEAAXIAEBV?$duration@_JU?$ratio@$00$0DOI@@std@@@chrono@std@@0II@Z
     ?Reset@AbilityTimer@@QEAAXXZ
     ?Reset@BattleGround@@UEAAXXZ
