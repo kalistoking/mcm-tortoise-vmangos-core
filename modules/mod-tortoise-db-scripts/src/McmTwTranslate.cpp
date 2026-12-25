@@ -98,8 +98,8 @@ namespace
         {
             BootRowCounts& s = BootBootRowCounts()[table ? table : "?"];
             ++s.rows;
-            if (row.raw.data[4] & 0x60)
-                ++s.inertFlags;                                 // 0x20 0x40: no handler reads them (0x1000 and 0x4000 are read by the core scheduler)
+            if (row.raw.data[4] & 0x40)
+                ++s.inertFlags;                                 // 0x40: no handler reads it (0x20, 0x1000 and 0x4000 are read by the core scheduler)
             if (InertCommand(row.command))
                 ++s.inertCommand;
             if (row.command == 3 && (row.raw.data[3] & 0x8))

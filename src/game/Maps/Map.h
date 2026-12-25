@@ -504,7 +504,7 @@ class Map : public GridRefManager<NGridType>
         // Adds the provided command to the queue. Will be handled by ScriptsProcess.
         void ScriptCommandStart(ScriptInfo const& script, uint32 delay, ObjectGuid sourceGuid, ObjectGuid targetGuid);
         // Immediately executes the provided command.
-        bool ScriptCommandStartDirect(ScriptInfo const& script, WorldObject* source, WorldObject* target);
+        bool ScriptCommandStartDirect(ScriptInfo const& script, WorldObject* source, WorldObject* target, std::vector<ObjectGuid>* picked = nullptr);
         // The threat pools of the map, keyed by a pool id (a module's row command joins a creature; CreatureEventAI::DoThreatPool runs the member). The pools are kept in
         // the map's keyed store ("core.threat-pools"), not in a member of the map, and die with the map.
         // Join: the member enters and its threat on creatures moves into the table. Leave: the member goes; the last one leaving clears the table.
@@ -680,7 +680,7 @@ class Map : public GridRefManager<NGridType>
         void setNGrid(NGridType* grid, uint32 x, uint32 y);
         void ScriptsProcess();
         bool FindScriptInitialTargets(WorldObject*& source, WorldObject*& target, ScriptAction const& step);
-        bool FindScriptFinalTargets(WorldObject*& source, WorldObject*& target, ScriptInfo const& step);
+        bool FindScriptFinalTargets(WorldObject*& source, WorldObject*& target, ScriptInfo const& step, std::vector<ObjectGuid> const* picked = nullptr, ObjectGuid* pickedOut = nullptr);
 
         void SendObjectUpdates();
         void UpdateVisibilityForRelocations();

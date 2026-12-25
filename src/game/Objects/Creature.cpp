@@ -3362,7 +3362,7 @@ Unit* Creature::SelectAttackingTarget(AttackingTarget target, uint32 position, S
             advance(itr, position);
             for (; itr != threatlist.end(); ++itr)
                 if (Unit* pTarget = (*itr)->getTarget())
-                    if (MeetsSelectAttackingRequirement(pTarget, pSpellInfo, selectFlags))
+                    if (MeetsSelectAttackingRequirement(pTarget, pSpellInfo, selectFlags) && !McmIsPickedTarget(pTarget->GetObjectGuid()))
                         suitableUnits.push_back(pTarget);
 
             if (!suitableUnits.empty())

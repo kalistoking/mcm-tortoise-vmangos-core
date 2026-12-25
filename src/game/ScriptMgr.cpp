@@ -691,6 +691,10 @@ void ScriptMgr::LoadScripts(ScriptMapMap& scripts, char const* tablename)
         if (!CheckScriptTargets(tmp.target_type, paramsReadElsewhere ? 0 : tmp.target_param1, paramsReadElsewhere ? 0 : tmp.target_param2, tablename, tmp.id))
             DisableScriptAction(tmp);
 
+        if ((tmp.raw.data[4] & SF_GENERAL_DISTINCT_TARGETS) && tmp.target_type != TARGET_T_HOSTILE_RANDOM &&
+            tmp.target_type != TARGET_T_HOSTILE_RANDOM_NOT_TOP && tmp.target_type < MCM_TARGET_TYPE_BASE)
+            sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `%s` has the distinct targets flag on a step without a random target (target_type = %u) for script id %u", tablename, tmp.target_type, tmp.id);
+
         if (tmp.raw.data[4] != (tmp.raw.data[4] & (ALL_DB_SCRIPT_FLAGS | McmScriptFlagMask())))
         {
             sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `%s` has unknown script flags (data_flags = %u) for script id %u", tablename, tmp.raw.data[4], tmp.id);

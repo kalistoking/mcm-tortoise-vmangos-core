@@ -24,10 +24,11 @@ static bool StartGenericScriptOnPlayer(Player* pPlayer, Map* pMap, uint32 script
     }
     // The TW at-once semantics, used where the player is gone from the map when the queue runs (map leave): the steps with no delay run
     // inside the call with the player as source, the rest are queued as they are (a player no longer in the map resolves to nothing there).
+    ScriptPickedTargets picked;
     for (auto const& step : script->second)
     {
         if (step.first == 0 && !(step.second.raw.data[4] & SF_GENERAL_DELAY_MS))
-            pMap->ScriptCommandStartDirect(step.second, pPlayer, pPlayer);
+            pMap->ScriptCommandStartDirect(step.second, pPlayer, pPlayer, &picked);
         else
             pMap->ScriptCommandStart(step.second, step.first, pPlayer->GetObjectGuid(), pPlayer->GetObjectGuid());
     }

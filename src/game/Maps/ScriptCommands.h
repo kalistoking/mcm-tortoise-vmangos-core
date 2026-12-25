@@ -523,6 +523,7 @@ enum eDataFlags
     SF_GENERAL_TARGET_SELF          = 0x04,                 // Replaces the final target with the final source.
     SF_GENERAL_ABORT_ON_FAILURE     = 0x08,                 // Terminates the whole script if the command fails.
     SF_GENERAL_SKIP_MISSING_TARGETS = 0x10,                 // Command is skipped if source or target is not found, without printing an error.
+    SF_GENERAL_DISTINCT_TARGETS     = 0x20,                 // The random target leaves out the units earlier steps of the same run picked.
 };
 
 // MCM: data_flags 0x200 (a module's rows layer): the row's delay is in milliseconds. Not part of ALL_DB_SCRIPT_FLAGS: a module registers the bit
@@ -535,7 +536,7 @@ constexpr uint32 SF_GENERAL_SEARCH_FROM_TARGET = 0x100;      // the target_type 
 constexpr uint32 SF_GENERAL_PAUSE_WHILE_FIGHTING = 0x800;    // with DELAY_MS: the countdown stops while the source creature is in combat or evading
 constexpr uint32 SF_GENERAL_HOLD_WHILE_PLAYER_GONE = 0x2000; // the step waits while the player the script was started for is not in the world
 
-#define ALL_DB_SCRIPT_FLAGS (SF_GENERAL_SWAP_INITIAL_TARGETS | SF_GENERAL_SWAP_FINAL_TARGETS | SF_GENERAL_TARGET_SELF | SF_GENERAL_ABORT_ON_FAILURE | SF_GENERAL_SKIP_MISSING_TARGETS)
+#define ALL_DB_SCRIPT_FLAGS (SF_GENERAL_SWAP_INITIAL_TARGETS | SF_GENERAL_SWAP_FINAL_TARGETS | SF_GENERAL_TARGET_SELF | SF_GENERAL_ABORT_ON_FAILURE | SF_GENERAL_SKIP_MISSING_TARGETS | SF_GENERAL_DISTINCT_TARGETS)
 
 // Possible datalong4 values for SCRIPT_COMMAND_DEAL_DAMAGE: what the damage is taken from.
 enum eDealDamagePowers
@@ -1143,6 +1144,9 @@ struct ScriptInfo
     }
 };
 
+// the units the SF_GENERAL_DISTINCT_TARGETS steps of one run of a script have picked
+typedef std::vector<ObjectGuid> ScriptPickedTargets;
+
 struct ScriptAction
 {
     ObjectGuid sourceGuid;
@@ -1150,6 +1154,7 @@ struct ScriptAction
     ScriptInfo const* script;                               // pointer to static script data
     uint64_t heldSinceMs = 0;                               // MCM: HOLD_WHILE_PLAYER_GONE, the start of the absence and the last hold (steady clock ms)
     uint64_t heldLastMs = 0;
+    std::shared_ptr<ScriptPickedTargets> picked;            // shared by the steps of one ScriptsStart; null when none is flagged
 
     bool IsSameScript(uint32 id, ObjectGuid sourceGuid, ObjectGuid targetGuid) const
     {

@@ -634,9 +634,10 @@ bool CreatureEventAI::ProcessAction(ScriptMap* action, uint32 EventId, SpellCast
     WorldObject* target = pActionInvoker ? pActionInvoker : m_creature->GetVictim();
     Map* map = m_creature->GetMap();
 
+    ScriptPickedTargets picked;                             // for the action's SF_GENERAL_DISTINCT_TARGETS steps
     for (auto const& x : *action)
     {
-        if (map->ScriptCommandStartDirect(x.second, m_creature, target))
+        if (map->ScriptCommandStartDirect(x.second, m_creature, target, &picked))
             return true;
     }
 

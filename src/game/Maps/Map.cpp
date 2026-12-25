@@ -2766,6 +2766,12 @@ void Map::ScriptsStart(ScriptMapMap const& scripts, uint32 id, ObjectGuid source
     ScriptMap const* s2 = &(s->second);
     bool immedScript = false;
 
+    // one list of picked units for the run, when a step asks for distinct targets
+    std::shared_ptr<ScriptPickedTargets> picked;
+    for (ScriptMap::const_iterator iter = s2->begin(); iter != s2->end() && !picked; ++iter)
+        if (iter->second.raw.data[4] & SF_GENERAL_DISTINCT_TARGETS)
+            picked = std::make_shared<ScriptPickedTargets>();
+
     std::lock_guard<MapMutexType> lock(m_scriptSchedule_lock);
     for (ScriptMap::const_iterator iter = s2->begin(); iter != s2->end(); ++iter)
     {
@@ -2774,6 +2780,7 @@ void Map::ScriptsStart(ScriptMapMap const& scripts, uint32 id, ObjectGuid source
         sa.targetGuid = targetGuid;
 
         sa.script = &iter->second;
+        sa.picked = picked;
         if (iter->first && McmLabScaleFor(this) != 1.0f && !(iter->second.raw.data[4] & SF_GENERAL_DELAY_MS))
         {
             // a step in seconds under a lab scale is keyed in ms of its scaled length
@@ -2934,7 +2941,7 @@ void Map::ThreatPoolRemoveVictim(ObjectGuid victimGuid)
         poolEntry.second.table.erase(victimGuid);
 }
 
-bool Map::ScriptCommandStartDirect(ScriptInfo const& script, WorldObject* source, WorldObject* target)
+bool Map::ScriptCommandStartDirect(ScriptInfo const& script, WorldObject* source, WorldObject* target, std::vector<ObjectGuid>* picked)
 {
     // a step that must not run in the running update is queued, not run in the call
     if (script.raw.data[4] & SF_GENERAL_NEXT_UPDATE)
@@ -2949,9 +2956,11 @@ bool Map::ScriptCommandStartDirect(ScriptInfo const& script, WorldObject* source
     bool scriptResultOk = script.command != SCRIPT_COMMAND_DISABLED;
     if (!scriptResultOk)
         traceRes = "skip_disabled";
+    bool const distinct = picked && (script.raw.data[4] & SF_GENERAL_DISTINCT_TARGETS);
+    ObjectGuid pickedGuid;
     if (scriptResultOk)
     {
-        scriptResultOk = FindScriptFinalTargets(source, target, script);
+        scriptResultOk = FindScriptFinalTargets(source, target, script, distinct ? picked : nullptr, &pickedGuid);
         if (!scriptResultOk)
             traceRes = "skip_no_buddy";
     }
@@ -2961,6 +2970,9 @@ bool Map::ScriptCommandStartDirect(ScriptInfo const& script, WorldObject* source
         if (!scriptResultOk)
             traceRes = "skip_condition";
     }
+    // a unit counts as picked only when its step runs
+    if (scriptResultOk && distinct && pickedGuid.IsUnit())
+        picked->push_back(pickedGuid);
 
     if (scriptResultOk)
     {
@@ -3019,7 +3031,7 @@ bool Map::FindScriptInitialTargets(WorldObject*& source, WorldObject*& target, S
     return true;
 }
 
-bool Map::FindScriptFinalTargets(WorldObject*& source, WorldObject*& target, ScriptInfo const& script)
+bool Map::FindScriptFinalTargets(WorldObject*& source, WorldObject*& target, ScriptInfo const& script, std::vector<ObjectGuid> const* picked, ObjectGuid* pickedOut)
 {
     // Used when searching for nearby object as target.
     WorldObject* original_source = source;
@@ -3034,10 +3046,14 @@ bool Map::FindScriptFinalTargets(WorldObject*& source, WorldObject*& target, Scr
         // Cast Spell scripts include spellinfo in target finding
         SpellEntry const* pSpellInfo = (script.command == SCRIPT_COMMAND_CAST_SPELL) ? sSpellMgr.GetSpellEntry(script.castSpell.spellId) : nullptr;
         McmSetTargetStep(&script);                          // MCM: a module's target type may read the step
+        McmSetPickedTargets(picked);                        // and leaves out the units picked earlier
         // MCM: SF_GENERAL_SEARCH_FROM_TARGET runs the search from the provided target (the source when there is none)
         WorldObject* const searchFrom = ((script.raw.data[4] & SF_GENERAL_SEARCH_FROM_TARGET) && target) ? target : source;
         target = GetTargetByType(searchFrom, target, this, script.target_type, script.target_param1, script.target_param2, pSpellInfo);
         McmSetTargetStep(nullptr);
+        McmSetPickedTargets(nullptr);
+        if (pickedOut && target)
+            *pickedOut = target->GetObjectGuid();
         if (!target)
         {
             if (!(script.raw.data[4] & SF_GENERAL_SKIP_MISSING_TARGETS))
@@ -3117,9 +3133,11 @@ int Map::RunScriptStep(ScriptAction const& step, bool& playerGone)
         if (!scriptResultOk)
             traceRes = "skip_missing";
     }
+    bool const distinct = step.picked && (step.script->raw.data[4] & SF_GENERAL_DISTINCT_TARGETS);
+    ObjectGuid pickedGuid;
     if (scriptResultOk)
     {
-        scriptResultOk = FindScriptFinalTargets(source, target, *step.script);
+        scriptResultOk = FindScriptFinalTargets(source, target, *step.script, distinct ? step.picked.get() : nullptr, &pickedGuid);
         if (!scriptResultOk)
             traceRes = "skip_no_buddy";
     }
@@ -3139,6 +3157,9 @@ int Map::RunScriptStep(ScriptAction const& step, bool& playerGone)
         if (!scriptResultOk)
             traceRes = "skip_condition";
     }
+
+    if (scriptResultOk && distinct && pickedGuid.IsUnit())
+        step.picked->push_back(pickedGuid);
 
     if (scriptResultOk)
     {

@@ -7,6 +7,7 @@
 // read-only afterwards, while some (hook wants, single-slot lookups and filters, area trigger hooks) change at runtime on the world
 // thread, between map updates, when a module is loaded or unloaded while the server runs.
 #include "Common.h"
+#include "ObjectGuid.h"
 
 class Map;
 class WorldObject;
@@ -81,6 +82,10 @@ void McmRegisterTargetType(uint8 id, McmTargetResolveFn resolve, McmTargetCheckF
 typedef WorldObject* (*McmTargetResolveStepFn)(WorldObject* source, WorldObject* target, Map* map, uint32 param1, uint32 param2, SpellEntry const* spell, ScriptInfo const* step);
 void McmRegisterTargetTypeStep(uint8 id, McmTargetResolveStepFn resolve, McmTargetCheckFn check = nullptr);
 void McmSetTargetStep(ScriptInfo const* step);
+// The units a SF_GENERAL_DISTINCT_TARGETS step leaves out. The core brackets the step's target search with McmSetPickedTargets;
+// its random picks and a module's resolver ask McmIsPickedTarget.
+void McmSetPickedTargets(std::vector<ObjectGuid> const* picked);
+bool McmIsPickedTarget(ObjectGuid guid);
 bool McmTargetTypeKnown(uint8 id);
 bool McmTargetTypeCheck(uint8 id, uint32 param1, uint32 param2, char const* table, uint32 tableEntry);
 WorldObject* McmResolveTargetType(uint8 id, WorldObject* source, WorldObject* target, Map* map, uint32 param1, uint32 param2, SpellEntry const* spell);

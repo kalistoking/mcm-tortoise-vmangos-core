@@ -387,6 +387,10 @@ void McmRegisterTargetTypeStep(uint8 id, McmTargetResolveStepFn resolve, McmTarg
 
 void McmSetTargetStep(ScriptInfo const* step) { g_targetStep = step; }
 
+namespace { thread_local std::vector<ObjectGuid> const* g_pickedTargets = nullptr; }
+void McmSetPickedTargets(std::vector<ObjectGuid> const* picked) { g_pickedTargets = picked; }
+bool McmIsPickedTarget(ObjectGuid guid) { return g_pickedTargets && std::find(g_pickedTargets->begin(), g_pickedTargets->end(), guid) != g_pickedTargets->end(); }
+
 bool McmTargetTypeKnown(uint8 id)
 {
     return id >= MCM_TARGET_TYPE_BASE && (g_targets[id - MCM_TARGET_TYPE_BASE].resolve || g_targets[id - MCM_TARGET_TYPE_BASE].resolveStep);

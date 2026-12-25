@@ -283,31 +283,12 @@ namespace McmTw
                 passing.resize(keep);
             if (pLeftOut)
                 passing.erase(std::remove_if(passing.begin(), passing.end(), [pLeftOut](std::pair<Unit*, float> const& e) { return e.first == pLeftOut; }), passing.end());
-            ObjectState* pRun = nullptr;
-            if (pSource && (step->raw.data[4] & 0x20))
-            {
-                pRun = &State(pSource);
-                time_t const now = sWorld.GetGameTime();
-                // a new run: another script, a step that already ran, or a list left from long ago
-                if (pRun->distinctScript != step->id || now > pRun->distinctTime + 1 ||
-                    std::find(pRun->distinctSteps.begin(), pRun->distinctSteps.end(), step) != pRun->distinctSteps.end())
-                {
-                    pRun->distinctScript = step->id;
-                    pRun->distinctSteps.clear();
-                    pRun->distinctPicked.clear();
-                }
-                pRun->distinctTime = now;
-                pRun->distinctSteps.push_back(step);
-                passing.erase(std::remove_if(passing.begin(), passing.end(), [pRun](std::pair<Unit*, float> const& e) { return pRun->distinctPicked.count(e.first->GetObjectGuid()) != 0; }), passing.end());
-            }
+            passing.erase(std::remove_if(passing.begin(), passing.end(), [](std::pair<Unit*, float> const& e) { return McmIsPickedTarget(e.first->GetObjectGuid()); }), passing.end());
             if (passing.empty())
                 return nullptr;
             if (param2 & UPC_RANDOM)
             {
-                Unit* const pPicked = passing[urand(0, uint32(passing.size()) - 1)].first;
-                if (pRun)
-                    pRun->distinctPicked.insert(pPicked->GetObjectGuid());
-                return pPicked;
+                return passing[urand(0, uint32(passing.size()) - 1)].first;
             }
             std::pair<Unit*, float> const* best = &passing.front();
             if (param2 & (UPC_TOP_THREAT | UPC_NEAREST | UPC_FARTHEST | UPC_MOST_HEALTH))
@@ -318,8 +299,6 @@ namespace McmTw
                     else if (param2 & UPC_FARTHEST) { if (pSource->GetDistance(c.first) > pSource->GetDistance(best->first)) best = &c; }
                     else if (pSource->GetDistance(c.first) < pSource->GetDistance(best->first)) best = &c;
                 }
-            if (pRun)
-                pRun->distinctPicked.insert(best->first->GetObjectGuid());
             return best->first;
         }
         bool CheckUnitPassing(uint32 p1, uint32 p2, char const*, uint32)
