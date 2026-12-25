@@ -18,6 +18,7 @@
 
 #include "Group.h"
 #include <mutex>
+#include <unordered_map>
 #include <set>
 #include <vector>
 #include "McmTwDefine.h"
@@ -44,6 +45,7 @@
 #include "World.h"            // GuidObjectScaling.h calls sWorld
 #include "McmScriptCommon.h"
 #include "Mcm/McmLab.h"
+#include "Mcm/McmStore.h"
 #include <cmath>
 #include <ctime>
 
@@ -3029,8 +3031,51 @@ bool Map::ScriptCommand_SetHealthMark(TwScriptInfo const& script, WorldObject* s
     return false;
 }
 
-// SCRIPT_COMMAND_GO_TIMER (105): the object's own timer in ms (a step's delay is whole seconds).
-// After it the generic script runs with the object as source (GameObject::Update).
+// SCRIPT_COMMAND_GO_TIMER (105): the object's one timer in ms (a step's delay is whole seconds). After it the generic script runs
+// with the object as source. A second start before it ends replaces the first (a row's poll is cancelled that way), so this is not
+// a queue entry like SCRIPT_COMMAND_MAP_TIMER. Kept in the map's keyed store and counted by McmTw::UpdateGoTimers.
+namespace
+{
+    char const* const GO_TIMERS_KEY = "mod-tortoise-db-scripts.go-timers";
+
+    struct TwGoTimer
+    {
+        uint32 leftMs;
+        uint32 scriptId;
+    };
+    struct TwGoTimers
+    {
+        std::unordered_map<uint64, TwGoTimer> timers;      // by the object's raw guid
+    };
+}
+
+namespace McmTw
+{
+    void UpdateGoTimers(Map* map, uint32 diff)
+    {
+        TwGoTimers* const data = static_cast<TwGoTimers*>(McmMapDataFind(map, GO_TIMERS_KEY));
+        if (!data || data->timers.empty())
+            return;
+
+        // collected first: a started script may set a timer again
+        std::vector<std::pair<uint64, uint32>> due;
+        for (auto itr = data->timers.begin(); itr != data->timers.end();)
+        {
+            if (diff < itr->second.leftMs)
+            {
+                itr->second.leftMs -= diff;
+                ++itr;
+                continue;
+            }
+            due.emplace_back(itr->first, itr->second.scriptId);
+            itr = data->timers.erase(itr);
+        }
+        for (auto const& timer : due)
+            if (map->GetGameObject(ObjectGuid(timer.first)))      // the timer ends with its object
+                map->ScriptsStart(sGenericScripts, timer.second, ObjectGuid(timer.first), ObjectGuid());
+    }
+}
+
 bool Map::ScriptCommand_GoTimer(TwScriptInfo const& script, WorldObject* source, WorldObject* /*target*/)
 {
     GameObject* pSource = ToGameObject(source);
@@ -3042,7 +3087,8 @@ bool Map::ScriptCommand_GoTimer(TwScriptInfo const& script, WorldObject* source,
     }
 
     uint32 const maxMs = script.goTimer.maxDelayMs;
-    pSource->GetMap()->AddMapTimer(maxMs ? urand(script.goTimer.delayMs, maxMs) : script.goTimer.delayMs, script.goTimer.scriptId, pSource->GetObjectGuid(), pSource->GetObjectGuid());
+    McmMapData<TwGoTimers>(pSource->GetMap(), GO_TIMERS_KEY).timers[pSource->GetObjectGuid().GetRawValue()] =
+        { maxMs ? urand(script.goTimer.delayMs, maxMs) : script.goTimer.delayMs, script.goTimer.scriptId };
     return false;
 }
 

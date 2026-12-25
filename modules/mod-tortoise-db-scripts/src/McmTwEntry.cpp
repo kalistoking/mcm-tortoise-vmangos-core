@@ -24,7 +24,7 @@
 // TwScriptInfo is the row the TW loader fills: the core's ScriptInfo must be no smaller, and the handlers read it in place.
 static_assert(sizeof(TwScriptInfo) <= sizeof(ScriptInfo), "TwScriptInfo does not fit the core's ScriptInfo");
 
-namespace McmTw { void ReportScriptBoot(); void PointArrived(Creature* creature, uint32 pointId); }
+namespace McmTw { void ReportScriptBoot(); void PointArrived(Creature* creature, uint32 pointId); void UpdateGoTimers(Map* map, uint32 diff); }
 namespace
 {
     template<bool (Map::*F)(TwScriptInfo const&, WorldObject*, WorldObject*)>
@@ -199,6 +199,7 @@ namespace
     void TwMapUpdate(Map* map, uint32 diff)
     {
         sMcmTw.UpdateMapPlayerTicks(map, McmMapData<TwTickTimers>(map, "mod-tortoise-db-scripts.ticks").timers, diff);
+        McmTw::UpdateGoTimers(map, diff);
     }
     void TwAuraEvent(Aura* aura, uint32 event)
     {
