@@ -8719,7 +8719,11 @@ void Unit::RemoveFromWorld()
     if (IsInWorld())
     {
         Uncharm();
-        RemoveNotOwnSingleTargetAuras();
+
+        // A player who only teleports keeps single target auras, both received and cast.
+        if (!IsPlayer() || !static_cast<Player*>(this)->IsBeingTeleported())
+            RemoveNotOwnSingleTargetAuras();
+
         RemoveGuardians();
         // Remove non-guardian pet
         if (Pet* pet = GetPet())
