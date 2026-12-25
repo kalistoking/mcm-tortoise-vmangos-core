@@ -19006,6 +19006,12 @@ bool Player::BuyItemFromVendor(ObjectGuid vendorGuid, uint32 item, uint8 count, 
 
     Creature* pCreature = GetNPCIfCanInteractWith(vendorGuid, UNIT_NPC_FLAG_VENDOR);
 
+    if (!pCreature && ScriptRegistry<PlayerScript>::ForEachEnabledHookWithReturn(PLAYERHOOK_CAN_BUY_FROM_VENDOR, [&](PlayerScript* script)
+        {
+            return script->OnVendorBuyRequest(this, vendorGuid, item);
+        }))
+        return false;
+
     // A creature without the vendor flag may sell to a player a script allowed (canSeeVendorList).
     if (!pCreature && canSeeVendorList)
     {

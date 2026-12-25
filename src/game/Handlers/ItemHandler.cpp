@@ -22,6 +22,8 @@
 #include "Common.h"
 #include "WorldPacket.h"
 #include "ServerTools.h"
+#include "ScriptMgr.h"
+#include "ScriptObjects.h"
 #include "WorldSession.h"
 #include "Opcodes.h"
 #include "Log.h"
@@ -273,6 +275,10 @@ void WorldSession::HandleDestroyItemOpcode(WorldPackets::Item::DestroyItem const
     }
 
     sServerTools.LogItem(_player, pItem, LogItemAction::Deleted, packet.count);
+    ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_DESTROY_ITEM_REQUEST, [&](PlayerScript* script)
+    {
+        script->OnDestroyItemRequest(_player, pItem, packet.count);
+    });
 
     if (packet.count)
     {
@@ -732,6 +738,13 @@ void WorldSession::SendListInventory(ObjectGuid vendorguid, uint8 menu_type)
         if (creature && creature->IsWithinDistInMap(GetPlayer(), INTERACTION_DISTANCE))
             pCreature = creature;
     }
+
+    if (!GetPlayer()->GetNPCIfCanInteractWith(vendorguid, UNIT_NPC_FLAG_VENDOR) &&
+        ScriptRegistry<PlayerScript>::ForEachEnabledHookWithReturn(PLAYERHOOK_CAN_LIST_VENDOR_INVENTORY, [&](PlayerScript* script)
+        {
+            return script->OnVendorListRequest(_player, vendorguid);
+        }))
+        return;
 
     if (!pCreature)
     {

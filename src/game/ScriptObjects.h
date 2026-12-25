@@ -174,6 +174,13 @@ class PlayerScript : public ScriptObject
         // A module that runs headless bots says which characters are its bots, and the roles a bot fills (a LFG_ROLE mask, 0 = none).
         virtual bool IsManagedBot(Player* /*who*/) { return false; }
         virtual uint8 GetBotRoles(Player* /*who*/) { return 0; }
+        // the player destroys an item (or `count` of it) from the client, before it goes
+        virtual void OnDestroyItemRequest(Player* /*player*/, Item* /*item*/, uint32 /*count*/) {}
+        // the list request and the purchase on a creature that is no vendor of the core's. true: the script answered it
+        virtual bool OnVendorListRequest(Player* /*player*/, ObjectGuid /*vendorGuid*/) { return false; }
+        virtual bool OnVendorBuyRequest(Player* /*player*/, ObjectGuid /*vendorGuid*/, uint32 /*itemId*/) { return false; }
+        // the npc flags of `creature` as they are sent to `player`
+        virtual void OnSeeNpcFlags(Player const* /*player*/, Creature const* /*creature*/, uint32& /*flags*/) {}
 };
 
 class CreatureScript : public ScriptObject, public UpdatableScript<Creature>

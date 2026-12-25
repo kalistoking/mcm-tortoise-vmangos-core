@@ -50,6 +50,8 @@
 #include "PathFinder.h"
 #include "TemporarySummon.h"
 #include "ZoneScriptMgr.h"
+#include "ScriptMgr.h"
+#include "ScriptObjects.h"
 #include "InstanceData.h"
 #include "Chat.h"
 #include "MonsterChatBuilder.h"
@@ -748,6 +750,10 @@ void Object::BuildValuesUpdate(uint8 updatetype, ByteBuffer* data, UpdateMask* u
                                 }
                             }
                         }
+                        ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_SEE_NPC_FLAGS, [&](PlayerScript* script)
+                        {
+                            script->OnSeeNpcFlags(target, static_cast<Creature const*>(this), appendValue);
+                        });
                     }
 
                     *data << uint32(appendValue);
