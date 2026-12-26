@@ -40,3 +40,8 @@ it requires its event.
 ## Quest 4261, Ancient Spirit (rows worlds only)
 
 In rows worlds the quest requires its event; on Tortoise it does not. C++ worlds keep the Tortoise behaviour.
+
+## Argent Dawn reward givers changing faction
+
+On Tortoise a Horde reward giver of the Scourge Invasion can turn into the Alliance one, because the script reads
+memory that was never written. Here a Horde giver stays Horde (`mod-event-naxxramas`).

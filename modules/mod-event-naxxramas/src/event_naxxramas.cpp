@@ -950,7 +950,7 @@ struct naxx_event_rewards_giverAI : public ScriptedAI
         Reset();
     }
 
-    bool _alliance;
+    bool _alliance = false;
 
     void Reset() override
     {
