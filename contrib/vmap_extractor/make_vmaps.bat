@@ -15,13 +15,11 @@ echo If YES hit Enter to continue if no CLOSE the program now! . . .
 pause>nul
 DEL /S /Q buildings)
 vmapExtractor.exe
-cls
-echo.
-echo.
-echo.
-IF NOT %ERRORLEVEL% LEQ 1 (echo The vmap extract tool finalized with errors.
-echo Hit Enter to continue . . .
-pause>nul)
+rem a crash ends with a negative code; a partial Buildings folder is not assembled
+IF NOT "%ERRORLEVEL%"=="0" (echo The vmap extract tool finalized with errors.
+echo Hit Enter to exit . . .
+pause>nul
+exit /b 1)
 cls
 echo.
 echo.
@@ -30,13 +28,10 @@ echo Vmaps extracted check log.txt for errors, now it's time to assemble the vma
 pause>nul
 md vmaps
 vmap_assembler.exe buildings vmaps
-cls
-echo.
-echo.
-echo.
-IF NOT %ERRORLEVEL% LEQ 1 (echo The vmap assembler tool finalized with errors.
-echo Hit Enter to continue . . .
-pause>nul)
+IF NOT "%ERRORLEVEL%"=="0" (echo The vmap assembler tool finalized with errors.
+echo Hit Enter to exit . . .
+pause>nul
+exit /b 1)
 cls
 echo.
 echo.

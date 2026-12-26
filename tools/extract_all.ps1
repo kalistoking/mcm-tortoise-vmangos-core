@@ -5,6 +5,10 @@ Runs the complete vmangos/Tortoise client-data extraction (stages A, B, C).
 .DESCRIPTION
 Extracts maps, DBC, Cameras, Buildings, vmaps and mmaps from a client root
 containing Data\ into a fresh (or resumable with -SkipExisting) output folder.
+
+A step is complete only when its program exited with 0 and the file counts are
+right. work\<step>.running exists while a step is unfinished; -SkipExisting
+removes the output of an unfinished step and runs it again.
 #>
 [CmdletBinding()]
 param(
@@ -49,6 +53,54 @@ function Get-FileCount {
     }
     $files = @(Get-ChildItem -LiteralPath $Path -Recurse -File -Force -ErrorAction SilentlyContinue)
     return $files.Count
+}
+
+function Test-StepRunning {
+    param([string]$Step)
+    return (Test-Path -LiteralPath (Join-Path $workDir ($Step + '.running')))
+}
+
+function Start-Step {
+    param([string]$Step)
+    Remove-Item -LiteralPath (Join-Path $workDir ($Step + '.done')) -Force -ErrorAction SilentlyContinue
+    Set-Content -LiteralPath (Join-Path $workDir ($Step + '.running')) -Value 'unfinished' -Encoding ASCII
+}
+
+function Complete-Step {
+    param([string]$Step)
+    Set-Content -LiteralPath (Join-Path $workDir ($Step + '.done')) -Value 'done' -Encoding ASCII
+    Remove-Item -LiteralPath (Join-Path $workDir ($Step + '.running')) -Force
+}
+
+# Counts of a complete extraction.
+$expectedCounts = @{ dbc = 158; maps = 2805; vmaps = 6940; mmaps = 2043 }
+
+function Test-Counts {
+    param([string[]]$Names)
+    $ok = $true
+    foreach ($name in $Names) {
+        $count = Get-FileCount -Path (Join-Path $OutputDir $name)
+        if ($count -ne $expectedCounts[$name]) {
+            Write-Host ("{0}: {1} files, a complete extraction has {2}" -f $name, $count, $expectedCounts[$name])
+            $ok = $false
+        }
+    }
+    return $ok
+}
+
+# Removes what an unfinished step left behind: the extractors keep existing files and refuse a used Buildings folder.
+function Clear-StepOutput {
+    param([string[]]$Paths)
+    foreach ($path in $Paths) {
+        if ((Get-FileCount -Path $path) -eq 0) { continue }
+        foreach ($checked in @($OutputDir, $path)) {
+            if (((Get-Item -LiteralPath $checked -Force).Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+                Stop-WithError ("{0} is a link; its files are not removed. Extract into an empty folder." -f $checked)
+            }
+        }
+        Write-Host ("removing unfinished output: {0}" -f $path)
+        Get-ChildItem -LiteralPath $path -Force | Remove-Item -Recurse -Force
+    }
 }
 
 function Reset-LogFile {
@@ -275,15 +327,16 @@ foreach ($dirPath in @($mapsDir, $dbcDir, $camerasDir, $vmapsDir, $mmapsDir, $wo
     }
 }
 
+$buildingsDir = Join-Path $workDir 'Buildings'
 $skipExistingFlag = [bool]$SkipExisting
-$hasMaps = (Get-FileCount -Path $mapsDir) -gt 0
-$hasDbc = (Get-FileCount -Path $dbcDir) -gt 0
-$hasVmaps = (Get-FileCount -Path $vmapsDir) -gt 0
-$hasMmaps = (Get-FileCount -Path $mmapsDir) -gt 0
-
-$skipStageA = $skipExistingFlag -and $hasMaps -and $hasDbc
-$skipStageB = $skipExistingFlag -and $hasVmaps
-$skipStageC = $skipExistingFlag -and $hasMmaps
+$skipMaps = $skipExistingFlag -and -not (Test-StepRunning 'maps') -and (Test-Counts @('dbc', 'maps'))
+$skipStageB = $skipExistingFlag -and -not (Test-StepRunning 'vmaps') -and (Test-Counts @('vmaps'))
+# Buildings is only the input of the assembler: finished vmaps need no new one.
+$skipBuildings = $skipStageB -or ($skipExistingFlag -and (Test-Path -LiteralPath (Join-Path $workDir 'buildings.done')) -and (Get-FileCount -Path $buildingsDir) -gt 0)
+$skipStageA = $skipMaps -and $skipBuildings
+# mmaps are made from maps and vmaps: new input makes old mmaps unfinished.
+if (-not $skipMaps -or -not $skipStageB) { Start-Step 'mmaps' }
+$skipStageC = $skipExistingFlag -and -not (Test-StepRunning 'mmaps') -and (Test-Counts @('mmaps'))
 
 $totalTimer = [System.Diagnostics.Stopwatch]::StartNew()
 $overallOk = $true
@@ -300,7 +353,7 @@ $stageAResult = "failed"
 $stageAOk = $false
 
 if ($skipStageA) {
-    Write-Host "[stage A] skipped (existing maps/dbc)"
+    Write-Host "[stage A] skipped (finished maps/dbc and Buildings)"
     $stageAResult = "skipped"
     $stageAOk = $true
 } else {
@@ -329,17 +382,31 @@ if ($skipStageA) {
         }
         $vmapArgs = "-d `"$dataDir`" -l --silent"
 
-        $mapProc = Start-External -FilePath $mapExe -Arguments $mapArgs -WorkingDirectory $OutputDir -LogPath $mapLog -ErrPath $mapErr
-        $vmapProc = Start-External -FilePath $vmapExe -Arguments $vmapArgs -WorkingDirectory $workDir -LogPath $vmapLog -ErrPath $vmapErr
+        $mapCode = 0
+        $vmapCode = 0
+        if (-not $skipMaps) {
+            Clear-StepOutput @($mapsDir, $dbcDir, $camerasDir)
+            Start-Step 'maps'
+            $mapProc = Start-External -FilePath $mapExe -Arguments $mapArgs -WorkingDirectory $OutputDir -LogPath $mapLog -ErrPath $mapErr
+        }
+        if (-not $skipBuildings) {
+            Clear-StepOutput @($buildingsDir)
+            Start-Step 'buildings'
+            $vmapProc = Start-External -FilePath $vmapExe -Arguments $vmapArgs -WorkingDirectory $workDir -LogPath $vmapLog -ErrPath $vmapErr
+        }
 
-        $mapCode = Complete-External -Handle $mapProc
-        $vmapCode = Complete-External -Handle $vmapProc
+        if (-not $skipMaps) { $mapCode = Complete-External -Handle $mapProc }
+        if (-not $skipBuildings) { $vmapCode = Complete-External -Handle $vmapProc }
 
         if ($mapCode -ne 0 -or $vmapCode -ne 0) {
             Write-Host ("[stage A] process failure: MapExtractor exit {0}, VMapExtractor exit {1}" -f $mapCode, $vmapCode)
-            $stageAOk = $false
-        } else {
-            $stageAOk = $true
+        }
+        $stageAOk = $true
+        if (-not $skipMaps) {
+            if ($mapCode -eq 0 -and (Test-Counts @('dbc', 'maps'))) { Complete-Step 'maps' } else { $stageAOk = $false }
+        }
+        if (-not $skipBuildings) {
+            if ($vmapCode -eq 0 -and (Get-FileCount -Path $buildingsDir) -gt 0) { Complete-Step 'buildings' } else { $stageAOk = $false }
         }
     } catch {
         Write-Host ("[stage A] error: {0}" -f $_.Exception.Message)
@@ -378,7 +445,7 @@ $stageBReady = $false
 if (-not $stageAOk) {
     Write-Host "[stage B] not run (stage A failed)"
 } elseif ($skipStageB) {
-    Write-Host "[stage B] skipped (existing vmaps)"
+    Write-Host "[stage B] skipped (finished vmaps)"
     $stageBResult = "skipped"
     $stageBReady = $true
 } else {
@@ -392,13 +459,16 @@ if (-not $stageAOk) {
 
     $assemblerOk = $false
     try {
+        Clear-StepOutput @($vmapsDir)
+        Start-Step 'vmaps'
         $assemblerArgs = '--silent work\Buildings vmaps'
         $assemblerProc = Start-External -FilePath $assemblerExe -Arguments $assemblerArgs -WorkingDirectory $OutputDir -LogPath $assemblerLog -ErrPath $assemblerErr
         $assemblerCode = Complete-External -Handle $assemblerProc
         if ($assemblerCode -ne 0) {
             Write-Host ("[stage B] process failure: VMapAssembler exit {0}" -f $assemblerCode)
             $assemblerOk = $false
-        } else {
+        } elseif (Test-Counts @('vmaps')) {
+            Complete-Step 'vmaps'
             $assemblerOk = $true
         }
     } catch {
@@ -427,7 +497,7 @@ $stageCResult = "not run"
 if (-not $stageBReady) {
     Write-Host "[stage C] not run (stage B failed)"
 } elseif ($skipStageC) {
-    Write-Host "[stage C] skipped (existing mmaps)"
+    Write-Host "[stage C] skipped (finished mmaps)"
     $stageCResult = "skipped"
 } else {
     Write-Host "[stage C] start"
@@ -435,6 +505,8 @@ if (-not $stageBReady) {
 
     $mmapOk = $false
     try {
+        Clear-StepOutput @($mmapsDir)
+        Start-Step 'mmaps'
         Ensure-Junction -LinkPath (Join-Path $mmapworkDir 'maps') -TargetPath $mapsDir
         Ensure-Junction -LinkPath (Join-Path $mmapworkDir 'vmaps') -TargetPath $vmapsDir
         Ensure-Junction -LinkPath (Join-Path $mmapworkDir 'mmaps') -TargetPath $mmapsDir
@@ -466,7 +538,8 @@ if (-not $stageBReady) {
         if ($mmapCode -ne 0) {
             Write-Host ("[stage C] process failure: MoveMapGenerator exit {0}" -f $mmapCode)
             $mmapOk = $false
-        } else {
+        } elseif (Test-Counts @('mmaps')) {
+            Complete-Step 'mmaps'
             $mmapOk = $true
         }
     } catch {

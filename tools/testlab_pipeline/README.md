@@ -198,9 +198,11 @@ Windows installer flow:
    verifies `bin/Release/mangosd.exe`/`realmd.exe` under the source tree. Runtime DLLs
    deferred by preflight are resolved after the source checkout and before build/staging.
 4. **Extraction** — skips only when `<data_dir>` already has exact counts `dbc`=158,
-   `maps`=2805, `vmaps`=6940, `mmaps`=2043; otherwise runs `tools/extract_all.ps1` with the
+   `maps`=2805, `vmaps`=6940, `mmaps`=2043 and no `work/*.running` (an unfinished extraction step);
+   otherwise runs `tools/extract_all.ps1` with the
    configured flags/threads/extractor dir. Ensures `<data_dir>/5875/{dbc,maps,vmaps,mmaps}`
-   are junctions to the top-level folders (the core appends `5875/`). With `-NoExtract` when
+   are junctions to the top-level folders (the core appends `5875/`). An existing data folder
+   that is not complete stops the run. With `-NoExtract` when
    `extract.enabled` is true, extraction is skipped but the `5875/` links are still
    ensured/verified if `<data_dir>` exists. Prints final counts.
 5. **Database prep** — detects existing target DBs, backs up each existing one with
