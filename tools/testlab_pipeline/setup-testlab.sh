@@ -2658,6 +2658,10 @@ invoke_bots_sql() {
         step_skipped "11: Importing bot module SQL data" "bots is off"
         return 0
     fi
+    if [[ "$NO_DB" == "1" ]]; then
+        step_skipped "11: Importing bot module SQL data" "--no-db"
+        return 0
+    fi
     # The bots' data SQL is applied once, to a new install: what has run is recorded nowhere and many files fail or
     # undo later ones when they run again.
     if [[ "$UPDATE_DB" == "1" ]]; then
@@ -3241,6 +3245,7 @@ render_conf() {
         TESTLAB_DB_PREFIX="$CFG_DB_PREFIX" \
         TESTLAB_DATA_DIR="$CFG_DATA_DIR" \
         TESTLAB_UPDATES_DIR="$CFG_DB_DIR/sql/database_updates" \
+        TESTLAB_MODULE_SQL_DIR="$([[ "$CFG_MODULE_SQL" == "1" ]] && printf '%s' "$CFG_SOURCE_DIR/modules" || true)" \
         TESTLAB_LOGS_DIR="$CFG_SERVER_DIR/logs" \
         TESTLAB_WORLD_PORT="$CFG_PORT_WORLD" \
         TESTLAB_REALM_PORT="$CFG_PORT_REALM" \
@@ -3298,6 +3303,8 @@ if mode == "world":
     lines = set_key(lines, "LogsDir", "LogsDir = " + q(logs_dir))
     # mangosd applies the database repo's pending updates when it starts.
     lines = set_key(lines, "Database.AutoUpdate.Path", "Database.AutoUpdate.Path = " + q(os.environ["TESTLAB_UPDATES_DIR"]))
+    # ... and the SQL of the modules when it changed (none with database.world.module_sql=false).
+    lines = set_key(lines, "Database.AutoUpdate.ModulesPath", "Database.AutoUpdate.ModulesPath = " + q(os.environ["TESTLAB_MODULE_SQL_DIR"]))
     lines = set_key(lines, "LoginDatabase.Info", "LoginDatabase.Info = " + db_info(prefix + "_logon"))
     lines = set_key(lines, "WorldDatabase.Info", "WorldDatabase.Info = " + db_info(prefix))
     lines = set_key(lines, "CharacterDatabase.Info", "CharacterDatabase.Info = " + db_info(prefix + "_characters"))
