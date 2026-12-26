@@ -551,6 +551,11 @@ void npc_escortAI::GetAIInformation(ChatHandler& reader)
 
 void npc_escortAI::ReturnToCombatStartPosition()
 {
+    // a grid unloading evades dead creatures too: sent back to the last fight, the escort
+    // would respawn at home and run off
+    if (!m_creature->IsAlive())
+        return;
+
     if (HasEscortState(STATE_ESCORT_ESCORTING))
     {
         sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "EscortAI has left combat and is now returning to CombatStartPosition.");
