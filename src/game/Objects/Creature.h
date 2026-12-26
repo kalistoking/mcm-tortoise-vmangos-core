@@ -715,7 +715,7 @@ class Creature : public Unit
                 ClearCreatureState(CSTATE_ESCORTABLE);
         }
         bool IsEscortable() const { return HasCreatureState(CSTATE_ESCORTABLE); }
-        bool CanAssistPlayers() const { return HasFactionTemplateFlag(FACTION_TEMPLATE_FLAG_ASSIST_PLAYERS) || HasExtraFlag(CREATURE_FLAG_EXTRA_CAN_ASSIST); }
+        bool CanAssistPlayers() const { return HasExtraFlag(CREATURE_FLAG_EXTRA_CAN_ASSIST); }
         bool CanSummonGuards() const { return HasStaticFlag(CREATURE_STATIC_FLAG_CALLS_GUARDS); }
         uint32 GetOriginalEntry() const { return m_originalEntry; }
 
