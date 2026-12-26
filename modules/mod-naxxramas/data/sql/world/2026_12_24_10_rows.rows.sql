@@ -249,13 +249,7 @@ INSERT INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`
 (1680311,16803,0,11,0,100,1,0,0,0,0,1680311,0,0,'Understudy - spawned: ready, swinging'),
 (1680312,16803,0,7,0,100,0,0,0,0,0,1680312,0,0,'Understudy - reset: ready, swinging'),
 (1680313,16803,0,4,0,100,0,0,0,0,0,1680313,0,0,'Understudy - fought: no swings, the others within 30 yd called'),
-(1680314,16803,0,1,0,100,1,5000,10000,5000,10000,1680314,0,0,'Understudy - a swing emote every 5-10 s, unless paused'),
-(5330391,16441,0,0,0,100,129,18000,18000,18000,18000,5330381,0,0,'Guardian of Icecrown - Blood Tap every 18 s'),
-(5330392,16441,0,8,0,100,1,9484,127,0,0,5339901,0,0,'Guardian of Icecrown - hit by Shackle Undead 9484: the shackled counted'),
-(5330393,16441,0,8,0,100,1,9485,127,0,0,5339901,0,0,'Guardian of Icecrown - hit by Shackle Undead 9485: the shackled counted'),
-(5330394,16441,0,8,0,100,1,10955,127,0,0,5339901,0,0,'Guardian of Icecrown - hit by Shackle Undead 10955: the shackled counted'),
-(5330395,16441,0,21,0,100,0,0,0,0,0,5339902,0,0,'Guardian of Icecrown - home after an evade: gone'),
-(5330396,16441,533943,10,0,100,1,1,20,1000,1000,5339903,0,0,'Guardian of Icecrown - a player within 20 yd in sight, at any height: the fight');
+(1680314,16803,0,1,0,100,1,5000,10000,5000,10000,1680314,0,0,'Understudy - a swing emote every 5-10 s, unless paused');
 DELETE FROM `creature_ai_scripts` WHERE `id` IN (1592801, 1592802, 1592803, 1592804, 1592805, 1592806, 1592807, 1592808, 1592809, 1592901, 1592902, 1592903, 1592904, 1592905, 1592906, 1592907, 1593001, 1593002, 1593003, 1593004, 1593005, 1593007, 1593111, 1593112, 1593113, 1593114, 1593116, 1593117, 1593118, 1593120, 1593121, 1593123, 1593190, 1593201, 1593203, 1593204, 1593601, 1593602, 1593603, 1593604, 1593611, 1593612, 1593613, 1593616, 1593617, 1593620, 1593621, 1593622, 1593623, 1593690, 1593691, 1595201, 1595202, 1595203, 1595204, 1595211, 1595212, 1595213, 1595214, 1595216, 1595217, 1595218, 1595311, 1595312, 1595313, 1595314, 1595315, 1595316, 1595318, 1595319, 1595321, 1595401, 1595402, 1595403, 1595411, 1595412, 1595413, 1595416, 1595417, 1595420, 1595422, 1595423, 1595424, 1595425, 1595426, 1595427, 1595428, 1595429, 1595490, 1595601, 1595602, 1595604, 1595605, 1595614, 1595615, 1595616, 1595690, 1598901, 1598902, 1598911, 1598912, 1598916, 1598921, 1598922, 1598926, 1599003, 1599007, 1599013, 1599015, 1599017, 1599018, 1599090, 1601101, 1601102, 1601103, 1601104, 1601111, 1601113, 1601114, 1601115, 1601116, 1601117, 1601118, 1601190, 1602801, 1602802, 1602803, 1602811, 1602812, 1602813, 1602814, 1602815, 1605611, 1605612, 1605613, 1605711, 1605712, 1606002, 1606012, 1606015, 1606018, 1606019, 1606020, 1606021, 1606022, 1606090, 1606101, 1606102, 1606103, 1606104, 1606112, 1606113, 1606114, 1606115, 1606117, 1606121, 1606122, 1606123, 1606124, 1606125, 1606126, 1606190, 1606202, 1606204, 1606205, 1606206, 1606207, 1606208, 1606209, 1606210, 1606211, 1606212, 1606213, 1606214, 1606215, 1606216, 1606217, 1606218, 1606302, 1606304, 1606305, 1606306, 1606307, 1606308, 1606309, 1606310, 1606311, 1606312, 1606313, 1606314, 1606315, 1606316, 1606317, 1606402, 1606404, 1606405, 1606406, 1606407, 1606408, 1606409, 1606410, 1606411, 1606412, 1606413, 1606414, 1606415, 1606416, 1606417, 1606502, 1606504, 1606505, 1606506, 1606507, 1606508, 1606509, 1606510, 1606511, 1606512, 1606513, 1606514, 1606515, 1606516, 1606517, 1613713, 1613716, 1613719, 1616411, 1616412, 1616413, 1616414, 1616415, 1616811, 1616812, 1616813, 1616814, 1616815, 1621801, 1621802, 1623602, 1623603, 1623604, 1623605, 1623606, 1624311, 1624312, 1624313, 1624314, 1636011, 1636012, 1637501, 1640011, 1640012, 1640013, 1640014, 1642711, 1642712, 1642713, 1642714, 1642811, 1642813, 1642911, 1642912, 1642913, 1642914, 1644613, 1644614, 1644615, 1644911, 1644912, 1644913, 1644914, 1644915, 1647413, 1647414, 1657301, 1657302, 1657303, 1657304, 1657305, 1677501, 1677511, 1677512, 1677601, 1677611, 1677612, 1677701, 1677711, 1677712, 1677801, 1677811, 1677812, 1678311, 1678312, 1678313, 1678314, 1678411, 1678412, 1678413, 1678414, 1678511, 1678512, 1678513, 1678514, 1680311, 1680312, 1680313, 1680314, 5330381, 5339901, 5339902, 5339903);
 INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 (1592801,0,0,49,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Thaddius - the zone'),
@@ -946,13 +940,7 @@ INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,
 (1680312,0,1,114,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Understudy - swings (data 0)'),
 (1680313,0,0,114,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Understudy - no swings (data 0)'),
 (1680313,0,1,50,0,0,0,0,0,0,0,0,0,0,0,0,30,0,0,0,0,'Understudy - help within 30 yd'),
-(1680314,0,0,1,36,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,229525,'Understudy - swings'),
-(5330381,0,0,74,28470,0,0,0,0,0,0,20,0,0,0,0,0,0,0,0,0,'Guardian of Icecrown - Blood Tap'),
-(5339901,0,0,114,0,0,0,0,0,0,0,20,0,0,0,0,0,0,0,0,0,'Guardian of Icecrown - none counted yet'),
-(5339901,0,1,68,5330382,2,16441,130,0,0,0,20,533736,0,0,0,0,0,0,0,0,'Guardian of Icecrown - each shackled one within 130 yd counted on this one'),
-(5339901,0,2,39,5330384,0,0,0,0,0,0,20,100,0,0,0,0,0,0,0,0,'Guardian of Icecrown - more than three: all dispelled'),
-(5339902,0,0,18,0,0,0,0,0,0,0,20,0,0,0,0,0,0,0,0,0,'Guardian of Icecrown - gone'),
-(5339903,0,0,26,0,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Guardian of Icecrown - at the player seen');
+(1680314,0,0,1,36,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,229525,'Understudy - swings');
 UPDATE `creature_template` SET `ai_name` = 'EventAI' WHERE `entry` = 15928;
 UPDATE `creature_template` SET `ai_name` = 'EventAI' WHERE `entry` = 15929;
 UPDATE `creature_template` SET `ai_name` = 'EventAI' WHERE `entry` = 15930;
@@ -1088,6 +1076,8 @@ UPDATE `creature_template` SET `spell_list_id`='0' WHERE `entry`='16777' AND `pa
 UPDATE `creature_template` SET `spell_list_id`='0' WHERE `entry`='16778' AND `patch`='0';
 UPDATE `creature_template` SET `ai_name`='NullAI' WHERE `entry`='533003' AND `patch`='0';
 UPDATE `creature_template` SET `unit_flags_residual`='2' WHERE `entry`='15989' AND `patch`='0';
+-- Kel'Thuzad waits not selectable and immune to players until his second phase.
+UPDATE `creature_template` SET `static_flags1` = `static_flags1` | 544 WHERE `entry` = 15990;
 DELETE FROM `gameobject_scripts` WHERE `id`='533008';
 REPLACE INTO `gameobject_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 ('533008','0','0','39','5330002','5330003','0','0','0','0','0','16','40','60','0','0','0','0','0','0','230000','Anub\'Rekhan\'s door - used: one of his five lines'),
@@ -1101,7 +1091,7 @@ REPLACE INTO `gameobject_spawn_state` (`guid`,`ord`,`condition_id`,`state`,`flag
 REPLACE INTO `gameobject_spawn_state` (`guid`,`ord`,`condition_id`,`state`,`flags_set`,`flags_clear`,`despawn`,`script_id`,`comment`) VALUES
 ('533005','0','229243','0','0','0','0','0','Patchwerk\'s exit: open once he is done');
 REPLACE INTO `gameobject_spawn_state` (`guid`,`ord`,`condition_id`,`state`,`flags_set`,`flags_clear`,`despawn`,`script_id`,`comment`) VALUES
-('533006','0','230040','0','0','0','0','0','Gothik\'s entry: open once Razuvious is done');
+('533006','0','0','0','0','0','0','0','Gothik\'s entry: open unless Razuvious is in progress');
 REPLACE INTO `gameobject_spawn_state` (`guid`,`ord`,`condition_id`,`state`,`flags_set`,`flags_clear`,`despawn`,`script_id`,`comment`) VALUES
 ('533007','0','230050','0','0','0','0','0','Gothik\'s exit: open once he is done');
 REPLACE INTO `gameobject_spawn_state` (`guid`,`ord`,`condition_id`,`state`,`flags_set`,`flags_clear`,`despawn`,`script_id`,`comment`) VALUES
