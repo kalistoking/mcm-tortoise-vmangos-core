@@ -406,14 +406,20 @@ namespace MMAP
 
         // if there is no data, give up now
         if (!meshData.solidVerts.size() && !meshData.liquidVerts.size())
+        {
+            m_terrainBuilder->unloadVMap(mapID, tileX, tileY);
             return;
+        }
         // gather all mesh data for final data check, and bounds calculation
         G3D::Array<float> allVerts;
         allVerts.append(meshData.liquidVerts);
         allVerts.append(meshData.solidVerts);
 
         if (!allVerts.size())
+        {
+            m_terrainBuilder->unloadVMap(mapID, tileX, tileY);
             return;
+        }
 
         // get bounds of current tile
         float bmin[3], bmax[3];
