@@ -29,6 +29,6 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (5500912,6003,5,68,5500913,2,5085,10,0,0,0,516,1100,0,0,0,0,0,0,0,0,'Archmage Tervosh - the guards within 10 yd, alive and out of a fight, salute him (dustwallow_marsh.cpp:140, 145)'),
 (5500912,6003,6,114,0,550912,0,0,0,0,0,512,0,0,0,0,0,0,0,0,0,'Archmage Tervosh - waits (dustwallow_marsh.cpp:154)'),
 (5500912,6003,7,115,5500910,60000,0,0,0,0,0,512,0,0,0,0,0,0,0,0,0,'Archmage Tervosh - for 60 s (dustwallow_marsh.cpp:51)'),
-(5500913,0,0,35,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Theramore Guard - faces Tervosh (dustwallow_marsh.cpp:148)'),
+(5500913,0,0,35,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Theramore Guard - stops and faces Tervosh (dustwallow_marsh.cpp:140, 141)'),
 (5500913,0,1,1,66,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Theramore Guard - salutes (dustwallow_marsh.cpp:150)'),
 (5500915,0,0,115,5500910,60000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Archmage Tervosh - a new player: 60 s again (dustwallow_marsh.cpp:87)');
