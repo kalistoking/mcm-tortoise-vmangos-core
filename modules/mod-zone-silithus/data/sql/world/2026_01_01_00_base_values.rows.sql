@@ -1441,7 +1441,6 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (5501937,0,6,3,0,0,4,3,0,0,0,0,0,0,0,0,-7173.81005859375,1385.199951171875,2.9197700023651123,2.285520076751709,533312,'Field Duty, a rifleman to his slot - number 6 runs to slot 10 (trigger_field_duty_alliance.cpp:624)'),
 (5501937,0,7,3,0,0,4,3,0,0,0,0,0,0,0,0,-7172.02978515625,1386.8199462890625,2.9197700023651123,2.285520076751709,533313,'Field Duty, a rifleman to his slot - number 7 runs to slot 11 (trigger_field_duty_alliance.cpp:627)'),
 (5501937,0,8,3,0,0,4,3,0,0,0,0,0,0,0,0,-7169.93017578125,1388.72998046875,2.914180040359497,2.285520076751709,533314,'Field Duty, a rifleman to his slot - number 8 runs to slot 12 (trigger_field_duty_alliance.cpp:630)'),
-(5501938,0,0,4,46,2147483650,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Field Duty, the summoned abomination - immune and not attackable until the line, BecomeImmune (npc_hivezora_abomination.cpp:141-144)'),
 (5501939,0,0,4,147,3,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Field Duty, the summoned Blackanvil - no gossip, no quests (trigger_field_duty_alliance.cpp:221-222)'),
 (5501939,0,1,112,1,2,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,'Field Duty, the summoned Blackanvil - he calls no help, SetNoCallAssistance(true) (trigger_field_duty_alliance.cpp:224), and SetCallsForHelp(false) (:223)'),
 (5501940,0,0,112,1,2,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,'Field Duty, a footman on the abomination - he calls no help, SetNoCallAssistance(true) (trigger_field_duty_alliance.cpp:693), and SetCallsForHelp(false) (:692)'),
