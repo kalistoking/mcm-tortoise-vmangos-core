@@ -164,7 +164,11 @@ void WorldSession::HandleChatMessageOpcode(WorldPackets::Chat::ChatMessage const
         return;
     }
 
-    if (!IsLanguageAllowedForChatType(packet.lang, packet.type))
+    // Addons send chat commands in the universal language. Such a text may be a command, but it is never said.
+    bool const onlyAsCommand = packet.lang == LANG_UNIVERSAL && !IsLanguageAllowedForChatType(packet.lang, packet.type) &&
+        !packet.message.empty() && (packet.message[0] == '.' || packet.message[0] == '!');
+
+    if (!onlyAsCommand && !IsLanguageAllowedForChatType(packet.lang, packet.type))
     {
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "CHAT: Wrong language %u received for chat type %u.", packet.lang, packet.type);
         return;
@@ -246,6 +250,12 @@ void WorldSession::HandleChatMessageOpcode(WorldPackets::Chat::ChatMessage const
             // process message
             if (!SanitizeChatMessageAndProcessCommand(const_cast<std::string&>(packet.message), const_cast<uint32&>(packet.lang), const_cast<uint32&>(packet.type))) // <-- includes `CheckChatMessageValidity`
                 return;
+
+            if (onlyAsCommand)
+            {
+                sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "CHAT: Universal language received for chat type %u and the text is no command.", packet.type);
+                return;
+            }
         }
     }
 
