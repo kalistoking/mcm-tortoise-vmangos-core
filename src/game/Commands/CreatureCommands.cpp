@@ -929,8 +929,8 @@ bool ChatHandler::HandleNpcEvadeCommand(char* /*args*/)
         return false;
     }
 
-    if (pTarget->AI())
-        pTarget->AI()->EnterEvadeMode();
+    // as in Tortoise: the whole leaving of combat, so a group and the instance hear of the evade too
+    pTarget->OnLeaveCombat();
 
     return true;
 }
