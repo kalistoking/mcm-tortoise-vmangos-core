@@ -9,6 +9,7 @@ Fails (exit 1) with a list when
     world's rows (sql/rows_package 63-66) names one or carries a row that standin_rows.py attributes to a content module.
 The bots checkout (modules/TortoiseBots) names its own plan legs after bosses: there a name counts only in a statement
 that names a script_name column.
+One published database update is let through by its exact path (PUBLISHED_UPDATE).
 Not checked: sql/base (the one world both installations share), the stock-route files of sql/rows_package (below 63,
 applied by apply.py to a stock vmangos world) and sql/tortoise_d6 (source files no installer applies).
 """
@@ -29,6 +30,10 @@ NOT_CONTENT = re.compile(r"^mod-(spells-.*|arena|bg-queue|cartographer|challenge
                          r"skill-race-class-mod|spell-tw-tables|sunnyglade|threat-meter|titles|transmog|waypoint-straight-path|"
                          r"xp-rules|tortoise-db-scripts|world-safe-locs|instance-data-slot|lab|probe|real|trttemplate)$")
 ROWS_FILES = ("63_*.sql", "64_*.sql", "65_*.sql", "66_*.sql")
+# Published and already applied by installs, so it is neither edited nor removed. It clears two script names that
+# mod-event-mirage-raceway has registered since; the installers set them again with that module's SQL, which they apply
+# after the database updates (-UpdateDb too). This one file only: any other central file that names them fails.
+PUBLISHED_UPDATE = "sql/database_updates/world/20261224010500_world.sql"
 
 
 def script_owners(core_dir):
@@ -87,14 +92,20 @@ def check_modules(core_dir, owners):
                 yield "%s:%d: script '%s' belongs to %s" % (path, number, name, ", ".join(sorted(owners[name])))
 
 
-def check_db_repo(db_repo, core_dir, owners):
+def check_central(db_repo, owners):
     central = sorted(glob.glob(os.path.join(db_repo, "sql", "database_updates", "**", "*.sql"), recursive=True))
     for pattern in ROWS_FILES:
         central += sorted(glob.glob(os.path.join(db_repo, "sql", "rows_package", pattern)))
     for path in central:
+        if os.path.relpath(path, db_repo).replace(os.sep, "/") == PUBLISHED_UPDATE:
+            continue
         for number, name in named_scripts(path, owners):
             if content_only(owners[name]):
                 yield "%s:%d: script '%s' belongs to %s" % (path, number, name, ", ".join(sorted(owners[name])))
+
+
+def check_db_repo(db_repo, core_dir, owners):
+    yield from check_central(db_repo, owners)
     sys.path.insert(0, os.path.join(db_repo, "tools", "db"))
     import standin_rows
     try:
