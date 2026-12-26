@@ -2982,7 +2982,23 @@ void Spell::SetTargetMap(SpellEffectIndex effIndex, uint32 targetMode, UnitList&
                 }
 
                 Position pos;
-                m_caster->GetFirstCollisionPosition(pos, radius, angle);
+                if (m_spellInfo->Effect[effIndex] == SPELL_EFFECT_LEAP)
+                {
+                    // Creature blinks use these targets. Follow the navmesh from the caster, so that he never lands
+                    // on a spot he cannot walk away from. Without such a point he stays where he is.
+                    m_caster->GetNearPoint(m_caster, pos.x, pos.y, pos.z, 0.0f, radius, angle);
+                    // in a cave the point's height can be that of the ground above it
+                    if (m_caster->GetDistance(pos.x, pos.y, pos.z) > radius * 2 && !m_caster->IsWithinLOS(pos.x, pos.y, pos.z, false))
+                    {
+                        m_caster->GetPosition(pos.x, pos.y, pos.z);
+                        m_caster->GetNearPoint2D(pos.x, pos.y, radius, angle);
+                    }
+                    if (!m_caster->GetMap()->GetWalkHitPosition(m_caster->GetTransport(), m_caster->GetPositionX(), m_caster->GetPositionY(), m_caster->GetPositionZ(), pos.x, pos.y, pos.z, NAV_GROUND | NAV_WATER, 1.0f, false) ||
+                        std::abs(m_caster->GetPositionZ() - pos.z) > radius)
+                        m_caster->GetPosition(pos.x, pos.y, pos.z);
+                }
+                else
+                    m_caster->GetFirstCollisionPosition(pos, radius, angle);
                 m_targets.setDestination(pos.x, pos.y, pos.z);
             }
 
