@@ -931,7 +931,11 @@ void ScriptMgr::LoadScripts(ScriptMapMap& scripts, char const* tablename)
             }
             case SCRIPT_COMMAND_TEMP_SUMMON_CREATURE:
             {
-                if (!MaNGOS::IsValidMapCoord(tmp.x, tmp.y, tmp.z, tmp.o))
+                // MCM: a module's own summon reads o as a radius, a distance or an id for some position types, not only as an angle
+                bool const validPosition = McmScriptCommandOverride(tmp.command)
+                    ? MaNGOS::IsValidMapCoord(tmp.x, tmp.y, tmp.z) && std::isfinite(tmp.o)
+                    : MaNGOS::IsValidMapCoord(tmp.x, tmp.y, tmp.z, tmp.o);
+                if (!validPosition)
                 {
                     sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `%s` has invalid coordinates (X: %f Y: %f) in SCRIPT_COMMAND_TEMP_SUMMON_CREATURE for script id %u", tablename, tmp.x, tmp.y, tmp.id);
                     continue;
