@@ -313,9 +313,9 @@ class InstallerLook(unittest.TestCase):
         self.assertIn("trap on_interrupt INT TERM HUP", sh)
         self.assertNotRegex(ps1, r"\$proc\.WaitForExit\(\)")
         # progress probes: extraction counts against the known totals, build counts, files of module SQL
-        for token in ("158", "2805", "6940", "2029", "compiling", "file {0} of {1}"):
+        for token in ("158", "2805", "6940", "2043", "compiling", "file {0} of {1}"):
             self.assertIn(token, ps1)
-        for token in ("158", "2805", "6940", "2029", "compiling", "file $file_index of"):
+        for token in ("158", "2805", "6940", "2043", "compiling", "file $file_index of"):
             self.assertIn(token, sh)
 
     def test_windows_output_goes_under_the_build_folder(self):

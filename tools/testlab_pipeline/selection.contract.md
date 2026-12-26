@@ -329,7 +329,7 @@ checkout exists. If `runtime_dll_dir` is configured it is validated immediately.
    directory); configure and build Release; verify `bin/Release/mangosd.exe` and
    `bin/Release/realmd.exe`.
 4. **Extraction:** when `extract.enabled` and not `-NoExtract`, skip only when `<data_dir>`
-   has exact counts `dbc/`=158, `maps/`=2805, `vmaps/`=6940, `mmaps/`=2029; otherwise run
+   has exact counts `dbc/`=158, `maps/`=2805, `vmaps/`=6940, `mmaps/`=2043; otherwise run
    `<source>/tools/extract_all.ps1 -ClientDir ... -OutputDir ... -Flags ... -Threads ...
    -ExtractorDir <extractor_dir or source/bin/Release>`. Ensure
    `<data_dir>/5875/{dbc,maps,vmaps,mmaps}` are directory junctions to the top-level

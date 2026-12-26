@@ -2704,7 +2704,7 @@ function Assert-ClientDataVersion {
 function Test-DataLayoutCounts {
     param([string]$Path)
     return ((Get-FileCount -Path (Join-Path $Path "dbc")) -eq 158 -and (Get-FileCount -Path (Join-Path $Path "maps")) -eq 2805 -and
-            (Get-FileCount -Path (Join-Path $Path "vmaps")) -eq 6940 -and (Get-FileCount -Path (Join-Path $Path "mmaps")) -eq 2029)
+            (Get-FileCount -Path (Join-Path $Path "vmaps")) -eq 6940 -and (Get-FileCount -Path (Join-Path $Path "mmaps")) -eq 2043)
 }
 
 # Removes ONLY the link (junction) itself: Directory.Delete(path, $false) on a reparse point never follows it, so nothing of the target is deleted.
@@ -2731,11 +2731,11 @@ function Install-DataFromSource {
     $dst = $Context.DataDir
     Write-Sub ("data_source: {0} (mode {1}) -> data_dir {2}" -f $src, $Context.DataSourceMode, $dst)
     if (-not (Test-DataLayoutCounts -Path $src)) {
-        throw ("data_source is not a complete data set (expected dbc=158 maps=2805 vmaps=6940 mmaps=2029): {0}" -f $src)
+        throw ("data_source is not a complete data set (expected dbc=158 maps=2805 vmaps=6940 mmaps=2043): {0}" -f $src)
     }
     Assert-ClientDataVersion -Context $Context -Path $src
     if ((Test-Path -LiteralPath $dst) -and (Test-DataLayoutCounts -Path $dst)) {
-        Write-Ok "data_dir already has the expected counts (dbc=158 maps=2805 vmaps=6940 mmaps=2029); nothing to copy or link."
+        Write-Ok "data_dir already has the expected counts (dbc=158 maps=2805 vmaps=6940 mmaps=2043); nothing to copy or link."
         return
     }
     if ($Context.DataSourceMode -eq "link") {
@@ -2773,7 +2773,7 @@ function Install-DataFromSource {
     }
     $global:LASTEXITCODE = 0
     if (-not (Test-DataLayoutCounts -Path $dst)) {
-        throw ("The copy in {0} does not have the expected counts (dbc=158 maps=2805 vmaps=6940 mmaps=2029)." -f $dst)
+        throw ("The copy in {0} does not have the expected counts (dbc=158 maps=2805 vmaps=6940 mmaps=2043)." -f $dst)
     }
     Write-Ok ("Copied the data set into {0}." -f $dst)
 }
@@ -2803,7 +2803,7 @@ function Invoke-Extraction {
         return
     }
     Write-PipelineHeader -StepName "08a: Client Data Extraction"
-    $expected = [ordered]@{ dbc = 158; maps = 2805; vmaps = 6940; mmaps = 2029 }
+    $expected = [ordered]@{ dbc = 158; maps = 2805; vmaps = 6940; mmaps = 2043 }
     $allMatch = $true
     foreach ($key in @("dbc", "maps", "vmaps", "mmaps")) {
         $actualCount = Get-FileCount -Path (Join-Path $Context.DataDir $key)
@@ -2813,7 +2813,7 @@ function Invoke-Extraction {
     }
 
     if ($allMatch) {
-        Write-Ok "Extraction output already has the expected counts (dbc=158 maps=2805 vmaps=6940 mmaps=2029); skipping extract_all.ps1."
+        Write-Ok "Extraction output already has the expected counts (dbc=158 maps=2805 vmaps=6940 mmaps=2043); skipping extract_all.ps1."
     } else {
         $extractorScript = Join-Path $Context.SourceDir "tools\extract_all.ps1"
         if (-not (Test-Path -LiteralPath $extractorScript -PathType Leaf)) {
@@ -4491,7 +4491,7 @@ function Show-ClientDataCheck {
         foreach ($name in @("dbc", "maps", "vmaps", "mmaps")) {
             [void]$parts.Add(("{0}={1}" -f $name, (Get-FileCount -Path (Join-Path $Context.DataDir $name))))
         }
-        Write-Sub ("existing data layout {0}: {1} (complete: dbc=158 maps=2805 vmaps=6940 mmaps=2029)" -f $Context.DataDir, ($parts -join " "))
+        Write-Sub ("existing data layout {0}: {1} (complete: dbc=158 maps=2805 vmaps=6940 mmaps=2043)" -f $Context.DataDir, ($parts -join " "))
     } else {
         Write-Sub ("existing data layout: none yet at {0}" -f $Context.DataDir)
     }
