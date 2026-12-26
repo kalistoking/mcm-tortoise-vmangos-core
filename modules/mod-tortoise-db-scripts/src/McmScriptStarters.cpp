@@ -347,15 +347,31 @@ void McmTwScripts::StartInstanceHookScripts(Map* pMap, InstanceHookEvent event, 
             continue;
         }
 
-        // A death and a spell cast: the steps at once run in the call, so a claim a row writes (a
-        // once-slot) is read by the next row and the next death. The later steps are scheduled; a step at once that
-        // aborts stops the rest.
+        // A creature's death and a spell cast are queued: their steps run at the end of the map update.
+        // A player's death runs its undelayed steps in the call: OnPlayerDeath comes before the player's death state is set, and
+        // steps run after it find a player off every threat list, who is not shown a new creature until his release timer starts.
+        // The later steps are scheduled; a step at once that aborts stops the rest.
         auto const script = sGenericScripts.find(row.scriptId);
         if (script == sGenericScripts.end())
             continue;
+        if (event != INSTANCE_HOOK_PLAYER_DEATH)
         {
             pMap->ScriptsStart(sGenericScripts, script->first, sourceGuid, targetGuid);   // GAP: the TW at-once step semantics are not on this core
             continue;
+        }
+
+        ScriptPickedTargets picked;
+        for (auto const& step : script->second)
+        {
+            if (step.first != 0 || (step.second.raw.data[4] & (SF_GENERAL_DELAY_MS | SF_GENERAL_HOLD_WHILE_PLAYER_GONE)))
+            {
+                pMap->ScriptCommandStart(step.second, step.first, sourceGuid, targetGuid);
+                continue;
+            }
+            if (!find(source, target))
+                return;
+            if (pMap->ScriptCommandStartDirect(step.second, source, target, &picked))
+                break;
         }
     }
 }
