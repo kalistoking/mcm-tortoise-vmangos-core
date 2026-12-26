@@ -1,7 +1,7 @@
 -- Rows of this module: values the base database held before it took Tortoise's values back. Runs before the
 -- module's other rows files, and again without harm.
 UPDATE `creature_template` SET `faction`=7 WHERE `entry`=60748;
-UPDATE `tw_x_creature_template` SET `unit_flags`=65536 WHERE `entry`=60748;
+UPDATE `creature_template` SET `unit_flags_residual`=65536 WHERE `entry`=60748;
 DELETE FROM `broadcast_text` WHERE `entry` IN (6074750);
 INSERT INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
 (6074750,'You will not disturb the Awakener...','You will not disturb the Awakener...',1,60376,0,0,0,0,0,0,0);
