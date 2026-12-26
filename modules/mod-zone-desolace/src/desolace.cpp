@@ -935,6 +935,8 @@ struct npc_cork_gizeltonAI : npc_escortAI
 
     void AddToFormation(Creature* const pWho, const Formation &form) const
     {
+        // A respawned leader is still in the group of its last run.
+        pWho->LeaveCreatureGroup();
         pWho->JoinCreatureGroup(m_creature, form.distance, form.angle,
             OPTION_FORMATION_MOVE | OPTION_AGGRO_TOGETHER);
     }
