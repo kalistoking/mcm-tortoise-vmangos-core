@@ -619,6 +619,8 @@ bool inline ConditionEntry::Evaluate(WorldObject const* target, Map const* map, 
         {
             time_t rawtime;
             time(&rawtime);
+            if (map)                                        // the hour of the place
+                rawtime += sObjectMgr.GetMapTrait(map->GetId()).timeOffset;
 
             std::tm tmv = McmLabLocalTime(rawtime);
             struct tm* timeinfo = &tmv;
