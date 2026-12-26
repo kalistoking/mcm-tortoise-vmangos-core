@@ -195,8 +195,27 @@ void FollowerAI::EnterEvadeMode()
     Reset();
 }
 
+// A creature that evaded clears its own threat list, not the lists it stands on.
+// Whatever is being fought is in combat, so one out of combat has evaded.
+static void DropEvadedFromThreatList(Creature* pFollower)
+{
+    std::vector<Creature*> evaded;
+    for (auto const& ref : pFollower->GetThreatManager().getThreatList())
+        if (Unit* pTarget = ref->getTarget())
+            if (Creature* pCreature = pTarget->ToCreature())
+                if (!pCreature->IsInCombat() || pCreature->IsInEvadeMode())
+                    evaded.push_back(pCreature);
+
+    for (Creature* pCreature : evaded)
+        pFollower->GetThreatManager().modifyThreatPercent(pCreature, -101);
+}
+
 void FollowerAI::UpdateAI(uint32 const uiDiff)
 {
+    // do not go back to a creature that has given up the fight, follow the leader
+    if (HasFollowState(STATE_FOLLOW_INPROGRESS))
+        DropEvadedFromThreatList(m_creature);
+
     if (HasFollowState(STATE_FOLLOW_INPROGRESS) && !m_creature->GetVictim())
     {
         if (m_uiUpdateFollowTimer < uiDiff)
