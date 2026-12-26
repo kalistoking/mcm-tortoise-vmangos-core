@@ -2378,9 +2378,12 @@ void Spell::SetTargetMap(SpellEffectIndex effIndex, uint32 targetMode, UnitList&
             UnitList tempTargetUnitMap;
             SpellScriptTargetBounds bounds = sSpellMgr.GetSpellScriptTargetBounds(m_spellInfo->Id);
 
+            // without a spell script target the effect picks its side itself: friends for a positive one, enemies for the rest
+            SpellTargets const ownTargets = m_spellInfo->IsPositiveEffect(effIndex) ? SPELL_TARGETS_FRIENDLY : SPELL_TARGETS_AOE_DAMAGE;
+
             // fill real target list if no spell script target defined
             FillAreaTargets(bounds.first != bounds.second ? tempTargetUnitMap : targetUnitMap,
-                            radius, PUSH_SRC_CENTER, SPELL_TARGETS_ALL);
+                            radius, PUSH_SRC_CENTER, bounds.first != bounds.second ? SPELL_TARGETS_ALL : ownTargets);
 
             for (const auto iter : tempTargetUnitMap)
             {

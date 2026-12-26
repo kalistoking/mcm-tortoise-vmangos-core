@@ -48,9 +48,6 @@ struct spell_thaddius_tesla_effect : public SpellScript
         if (unitTarget->GetTypeId() != TYPEID_UNIT)
             return false;
 
-        // only the coil's own add (15929 Stalagg, 15930 Feugen): the spell is an area one and also hits Thaddius and the coil,
-        // and dropping their threat lists resets the whole encounter in the middle of the transition
-
         if (spell->m_casterUnit->GetVictim() && !spell->m_casterUnit->IsWithinDistInMap(unitTarget, 60.0f))
         {
             // Cast Shock on nearby targets
