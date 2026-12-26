@@ -79,7 +79,8 @@ bool McmResolveScriptPosition(uint32 type, TwScriptInfo const& script, WorldObje
 
     bool const ofTarget = type == SCRIPT_POSITION_OFFSET_TARGET || type == SCRIPT_POSITION_DISTANCE_TARGET ||
                           type == SCRIPT_POSITION_POLAR_TARGET || type == SCRIPT_POSITION_NEAR_TARGET || type == SCRIPT_POSITION_RING_FACING_TARGET ||
-                          type == SCRIPT_POSITION_CONTACT_POINT || type == SCRIPT_POSITION_POLAR_TARGET_Z;
+                          type == SCRIPT_POSITION_CONTACT_POINT || type == SCRIPT_POSITION_POLAR_TARGET_Z ||
+                          type == SCRIPT_POSITION_RANDOM_AROUND_TARGET;
     WorldObject* centre = ofTarget ? target : source;
     if (type != SCRIPT_POSITION_ABSOLUTE && type != SCRIPT_POSITION_RANDOM_POINT && type != SCRIPT_POSITION_RANDOM_FACING && !centre)
         return false;
@@ -289,6 +290,17 @@ bool McmResolveScriptPosition(uint32 type, TwScriptInfo const& script, WorldObje
             return true;
         }
         // ---- group: batch 6 ---- end
+
+        case SCRIPT_POSITION_RANDOM_AROUND_TARGET:
+            // a random walkable point within x yards of the target, as the target draws it; none = the target's own spot
+            if (!centre->GetRandomPoint(centre->GetPositionX(), centre->GetPositionY(), centre->GetPositionZ(), script.x, x, y, z))
+            {
+                x = centre->GetPositionX();
+                y = centre->GetPositionY();
+                z = centre->GetPositionZ();
+            }
+            o = centre->GetOrientation();
+            return true;
 
         // ---- group: area geometry ---- begin
         case SCRIPT_POSITION_POLYGON:
@@ -621,6 +633,10 @@ bool Map::ScriptCommand_MoveTo(const TwScriptInfo& script, WorldObject* source, 
     }
     else
         pSource->MonsterMoveWithSpeed(x, y, z, orientation, speed, script.moveTo.movementOptions);
+
+    // the point it goes to is its home from now on, so a fight on the way ends there
+    if (script.moveTo.flags & SF_MOVETO_SET_HOME)
+        pSource->SetHomePosition(x, y, z, 0.0f);
 
     if ((script.moveTo.flags & SF_MOVETO_TRAVEL_SCRIPT) && travelComputed)
         AddMapTimer(travelMs, uint32(script.moveTo.scriptId), pSource->GetObjectGuid(), target ? target->GetObjectGuid() : ObjectGuid());

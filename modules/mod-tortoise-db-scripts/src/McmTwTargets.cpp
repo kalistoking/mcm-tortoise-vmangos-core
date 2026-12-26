@@ -195,6 +195,52 @@ namespace McmTw
             return sObjectMgr.GetCreatureTemplate(p1) && !(p2 & 0xFF000000) && range >= 1 && range <= 1000 && nth >= 1;
         }
 
+        // TW 45 TARGET_T_CREATURE_NOT_LISTED: param1 the entry, a creature of it that is not in one of the source creature's unit lists (UNIT_LIST).
+        // param2: bits 0-9 the search radius, bits 10-12 the list, bits 13-20 the near distance, bits 21-24 n, bits 25-31 the farthest
+        // distance in steps of 10 yd. The creatures of the grid cells within the radius are looked at in turn: one nearer than the last taken
+        // is taken, and one within the near distance is taken over a nearer one n - 1 times in n (n 0 or 1: never). A wanderer so takes one of
+        // those around it, and the nearest where there is none.
+        struct NotListedCheck
+        {
+            NotListedCheck(Creature const* c, uint32 entry, ObjectGuidSet const& listed, float nearDistance, uint32 n, float farthest)
+                : i_obj(c), i_entry(entry), i_listed(listed), i_near(nearDistance), i_n(n), i_range(farthest) {}
+            WorldObject const& GetFocusObject() const { return *i_obj; }
+            bool operator()(Creature* c)
+            {
+                if (c->GetEntry() != i_entry || i_listed.find(c->GetObjectGuid()) != i_listed.end())
+                    return false;
+                float const d = i_obj->GetDistance(c);
+                if (d < i_range || (i_n > 1 && d < i_near && urand(0, i_n - 1) != 0))
+                {
+                    i_range = d;
+                    return true;
+                }
+                return false;
+            }
+            Creature const* i_obj;
+            uint32 i_entry;
+            ObjectGuidSet const& i_listed;
+            float i_near;
+            uint32 i_n;
+            float i_range;
+        };
+        WorldObject* ResolveCreatureNotListed(WorldObject* source, WorldObject*, Map*, uint32 param1, uint32 param2, SpellEntry const*)
+        {
+            Creature* c = source ? source->ToCreature() : nullptr;
+            if (!c || !c->FindMap())
+                return nullptr;
+            ObjectGuidSet const listed = GetScriptUnitList(c, (param2 >> 10) & 0x7);
+            NotListedCheck check(c, param1, listed, float((param2 >> 13) & 0xFF), (param2 >> 21) & 0xF, float((param2 >> 25) & 0x7F) * 10.0f);
+            Creature* found = nullptr;
+            MaNGOS::CreatureLastSearcher<NotListedCheck> searcher(found, check);
+            Cell::VisitGridObjects(c, searcher, float(param2 & 0x3FF));
+            return found;
+        }
+        bool CheckCreatureNotListed(uint32 p1, uint32 p2, char const*, uint32)
+        {
+            return sObjectMgr.GetCreatureTemplate(p1) && (p2 & 0x3FF) && ((p2 >> 25) & 0x7F);
+        }
+
         // ---- types that read the step (patch 19)
         struct AnyCreatureInRange
         {
@@ -327,5 +373,6 @@ namespace McmTw
         McmRegisterTargetType(MCMT(41), &ResolveOwningPlayer, &CheckNoParameters);
         McmRegisterTargetType(MCMT(43), &ResolveFriendlyHpMissing);
         McmRegisterTargetType(MCMT(44), &ResolveRandomUnfriendly, &CheckRandomUnfriendly);
+        McmRegisterTargetType(MCMT(45), &ResolveCreatureNotListed, &CheckCreatureNotListed);
     }
 }

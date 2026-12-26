@@ -48,7 +48,7 @@ struct TwScriptInfo
             uint32 coordinatesType;                         // datalong
             uint32 travelTime;                              // datalong2
             uint32 movementOptions;                         // datalong3
-            uint32 flags;                                   // datalong4
+            uint32 flags;                                   // datalong4: with SF_MOVETO_SET_HOME (0x40) the point it goes to is its new home, facing 0
             uint32 unused;                                  // data_flags
             int32 pointId;                                  // dataint
             int32 scriptId;                                 // dataint2: the generic script of SF_MOVETO_ARRIVAL_SCRIPT or SF_MOVETO_TRAVEL_SCRIPT
