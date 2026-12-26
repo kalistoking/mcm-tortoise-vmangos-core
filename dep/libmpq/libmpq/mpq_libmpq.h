@@ -21,6 +21,7 @@
 
 #include "libmpq/mpq.h"
 #include <string.h>
+#include <string>
 #include <ctype.h>
 #include <vector>
 #include <iostream>
@@ -45,26 +46,19 @@ class MPQArchive
             libmpq__off_t size, transferred;
             libmpq__file_size_unpacked(mpq_a, filenum, &size);
 
-            char* buffer = new char[size];
+            std::string list(size, '\0');
+            libmpq__file_read(mpq_a, filenum, (unsigned char*)&list[0], size, &transferred);
 
-            libmpq__file_read(mpq_a, filenum, (unsigned char*)buffer, size, &transferred);
-
-            char seps[] = "\n";
-            char* token;
-
-            token = strtok(buffer, seps);
-            uint32_t counter = 0;
-            while ((token != NULL) && (counter < size))
+            // One file name per line. The last line may have no line end.
+            for (size_t start = 0; start < list.length();)
             {
-                //cout << token << endl;
-                token[strlen(token) - 1] = 0;
-                string s = token;
-                filelist.push_back(s);
-                counter += strlen(token) + 2;
-                token = strtok(NULL, seps);
+                size_t end = list.find_first_of("\r\n", start);
+                if (end == std::string::npos)
+                    end = list.length();
+                if (end > start)
+                    filelist.push_back(list.substr(start, end - start));
+                start = end + 1;
             }
-
-            delete[] buffer;
         }
 };
 typedef std::deque<MPQArchive*> ArchiveSet;
