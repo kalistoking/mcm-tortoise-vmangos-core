@@ -115,6 +115,8 @@ REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
 ('1198304','11983','0','0','0','100','9','2000','2000','1800','3000','1198304','0','0','Firemaw - Flame Buffet');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
+('1198306','11983','0','11','0','100','1','0','0','0','0','1198306','0','0','Firemaw - spawned: Thrash on one swing in three');
+REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
 ('1198391','11983','0','4','0','100','0','0','0','0','0','1198391','0','0','Firemaw - aggro: in progress (3), the zone into the fight');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
 ('1198392','11983','0','21','0','100','0','0','0','0','0','1198392','0','0','Firemaw - home: failed (3)');
@@ -669,6 +671,9 @@ REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`
 DELETE FROM `creature_ai_scripts` WHERE `id`='1198304';
 REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 ('1198304','0','0','15','23341','0','0','0','0','0','0','12','0','0','0','0','0','0','0','0','0','Firemaw - Flame Buffet');
+DELETE FROM `creature_ai_scripts` WHERE `id`='1198306';
+REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+('1198306','0','0','151','3391','0','3','1','0','0','0','0','0','0','0','0','0','0','0','0','0','Firemaw - Thrash (3391) on himself, one roll in 3 per swing, before the swing');
 DELETE FROM `creature_ai_scripts` WHERE `id`='1198391';
 REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 ('1198391','0','0','37','3','1','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','Firemaw - in progress'),
