@@ -35,6 +35,27 @@ class QueryResult;
 class Field;
 class Bag;
 
+// the message fields, split at the separator (the core's Tokenizer is not exported to modules)
+class BankParams
+{
+    public:
+        BankParams(std::string const& src, char sep, uint32 reserve = 0)
+        {
+            m_fields.reserve(reserve);
+            std::string::size_type start = 0;
+            for (std::string::size_type end; (end = src.find(sep, start)) != std::string::npos; start = end + 1)
+                m_fields.push_back(src.substr(start, end - start));
+            if (start < src.size())
+                m_fields.push_back(src.substr(start));
+        }
+
+        size_t size() const { return m_fields.size(); }
+        char const* operator[](size_t i) const { return m_fields[i].c_str(); }
+
+    private:
+        std::vector<std::string> m_fields;
+};
+
 struct BankItem
 {
     uint32 guildid;
@@ -86,7 +107,7 @@ struct BankItem
 
         enchant = 0;
 
-        Tokenizer params(enchantments, ' ', MAX_ENCHANTMENT_SLOT * MAX_ENCHANTMENT_OFFSET);
+        BankParams params(enchantments, ' ', MAX_ENCHANTMENT_SLOT * MAX_ENCHANTMENT_OFFSET);
         if (params.size() == MAX_ENCHANTMENT_SLOT * MAX_ENCHANTMENT_OFFSET)
             enchant = atoi(params[0]);
 

@@ -7,6 +7,7 @@
 #include "Mcm/McmExtensions.h"
 #include "Mcm/McmHooks.h"
 #include "Chat.h"
+#include "Config/Config.h"
 #include "Guild.h"
 #include "GuildMgr.h"
 #include "ObjectAccessor.h"

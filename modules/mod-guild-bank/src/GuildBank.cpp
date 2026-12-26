@@ -519,7 +519,7 @@ void GuildBank::UnlockGuildBank(std::string msg) {
     std::string query;
 
     // msg = "TW_GUILDBANK UnlockGuildBank:Cost or UnlockGuildBank:Ok
-    Tokenizer params(msg, ':', 2);
+    BankParams params(msg, ':', 2);
     if (params.size() == 2)
     {
         query = params[1];
@@ -598,7 +598,7 @@ void GuildBank::UnlockTab(std::string msg)
 
     // msg = UnlockTab:tab:moneysource
     // moneysource, 0 bank, 1 player
-    Tokenizer params(msg, ':', 3);
+    BankParams params(msg, ':', 3);
     if (params.size() == 3)
     {
         tab = atoi(params[1]);
@@ -680,7 +680,7 @@ void GuildBank::UnlockTabCost(std::string msg)
     uint32 cost = 0;
 
     // msg = UnlockTabCost:tab
-    Tokenizer params(msg, ':', 2);
+    BankParams params(msg, ':', 2);
     if (params.size() == 2)
     {
         tab = atoi(params[1]);
@@ -726,7 +726,7 @@ void GuildBank::UpdateTab(std::string msg)
     uint8 minrank;
 
     // msg = UpdateTab:tab:name:icon:withdrawals:minrank
-    Tokenizer params(msg, ':', 6);
+    BankParams params(msg, ':', 6);
     if (params.size() == 6)
     {
         tab         = atoi(params[1]);
@@ -815,7 +815,7 @@ void GuildBank::DepositMoney(std::string msg)
 
     uint32 money;
 
-    Tokenizer params(msg, ':', 2);
+    BankParams params(msg, ':', 2);
     if (params.size() == 2)
     {
         money = atoi(params[1]);
@@ -851,7 +851,7 @@ void GuildBank::WithdrawMoney(std::string msg)
 {
     uint32 money;
 
-    Tokenizer params(msg, ':', 2);
+    BankParams params(msg, ':', 2);
     if (params.size() == 2)
     {
         money = atol(params[1]);
@@ -951,7 +951,7 @@ void GuildBank::SendTabItems(std::string msg)
     uint8 tab;
 
     // msg = GetBank:tab
-    Tokenizer params(msg, ':', 2);
+    BankParams params(msg, ':', 2);
     if (params.size() == 2)
     {
         tab = atoi(params[1]);
@@ -1017,7 +1017,7 @@ void GuildBank::DepositItem(std::string msg) {
     uint8 count;
 
     // msg = DepositItem:playerbag:playerslot:bankTab:bankslot:count
-    Tokenizer params(msg, ':', 6);
+    BankParams params(msg, ':', 6);
     if (params.size() == 6)
     {
         playerBag  = atoi(params[1]);
@@ -1339,7 +1339,7 @@ void GuildBank::WithdrawItem(std::string msg)
     uint32 withdrawCount;
 
     // msg = WithdrawItem:bankTab:bankslot:playerbag:playerslot:count
-    Tokenizer params(msg, ':', 6);
+    BankParams params(msg, ':', 6);
     if (params.size() == 6)
     {
         bankTab       = atoi(params[1]);
@@ -1609,7 +1609,7 @@ void GuildBank::MoveItem(std::string msg)
     uint8 toSlot;
 
     // msg = MoveItem:tab:fromSlot:toSlot
-    Tokenizer params(msg, ':', 4);
+    BankParams params(msg, ':', 4);
     if (params.size() == 4)
     {
         bankTab  = atoi(params[1]);
@@ -1830,7 +1830,7 @@ void GuildBank::SplitItem(std::string msg)
     uint8 split;
 
     // msg = SplitItem:tab:fromSlot:toSlot:count
-    Tokenizer params(msg, ':', 5);
+    BankParams params(msg, ':', 5);
     if (params.size() == 5)
     {
         bankTab  = atoi(params[1]);
@@ -2026,7 +2026,7 @@ void GuildBank::DestroyItem(std::string msg)
     uint8 count;
 
     // msg = DestroyItem:tab:slot:count
-    Tokenizer params(msg, ':', 4);
+    BankParams params(msg, ':', 4);
     if (params.size() == 4)
     {
         bankTab  = atoi(params[1]);
@@ -2113,7 +2113,7 @@ void GuildBank::SendTabWithdrawalsLeft(std::string msg)
     uint8 tab;
 
     // msg = GetTabWithdrawalsLeft:tab
-    Tokenizer params(msg, ':', 2);
+    BankParams params(msg, ':', 2);
     if (params.size() == 2)
     {
         tab = atoi(params[1]);
@@ -2236,7 +2236,7 @@ void GuildBank::SendTabLog(std::string msg)
     uint8 tab;
 
     // msg = GetLog:tab
-    Tokenizer params(msg, ':', 2);
+    BankParams params(msg, ':', 2);
     if (params.size() == 2)
     {
         tab = atoi(params[1]);
@@ -2562,7 +2562,7 @@ void GuildBank::CloneItem(Item* item, BankItem* bItem)
     item->SetGuidValue(ITEM_FIELD_GIFTCREATOR, ObjectGuid(uint64(bItem->giftCreatorGuid)));
     item->SetUInt32Value(ITEM_FIELD_DURATION, bItem->duration);
 
-    Tokenizer chr(bItem->charges, ' ', MAX_ITEM_PROTO_SPELLS);
+    BankParams chr(bItem->charges, ' ', MAX_ITEM_PROTO_SPELLS);
     if (chr.size() == MAX_ITEM_PROTO_SPELLS)
         for (uint8 i = 0; i < MAX_ITEM_PROTO_SPELLS; ++i)
             item->SetSpellCharges(i, atoi(chr[i]));
@@ -2571,7 +2571,7 @@ void GuildBank::CloneItem(Item* item, BankItem* bItem)
 
     std::string enchants = bItem->enchantments;
 
-    Tokenizer ench(enchants, ' ', MAX_ENCHANTMENT_SLOT * MAX_ENCHANTMENT_OFFSET);
+    BankParams ench(enchants, ' ', MAX_ENCHANTMENT_SLOT * MAX_ENCHANTMENT_OFFSET);
 
     for (uint8 i = 0; i < MAX_ENCHANTMENT_SLOT; ++i) {
         item->SetUInt32Value(ITEM_FIELD_ENCHANTMENT + i * MAX_ENCHANTMENT_OFFSET + ENCHANTMENT_ID_OFFSET,
