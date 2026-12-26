@@ -1,0 +1,171 @@
+# Vendor buyback as in Tortoise. Its Player.cpp:18847-18866 saves the buyback slots, Player.cpp:17795-17798 loads them,
+# ItemHandler.cpp:634-684 pays the full vendor price for a damaged item.
+# Vendor prices (item_template): Linen Cloth 2589 = 13 copper each, Gladius 2488 = 107 copper (durability 35).
+# Same expectation on a world with C++ scripts and on a world with script rows: the behaviour is in the core.
+timeout = 300
+trash = "n/a"
+trash_why = "the card plays at one vendor in Goldshire; nothing is fought"
+setup_reason = "the Setup is the hop, the items to sell and one spell that damages the weapon"
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "vendor-buyback"
+title = "Vendor: sold items stay in the buyback list after a relog, a damaged item sells for its full price"
+family = "world"
+suites = ["World"]
+duration = "m"
+covers = [
+  "src/game/Objects/Player.cpp",
+  "src/game/Handlers/ItemHandler.cpp",
+]
+dungeon = "World"
+depends = [ "core:src/game" ]
+
+[preconditions]
+lab = "any"
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: five Linen Cloth, a Gladius damaged by the spell Corrupt Weapon, at Brog Hamfist"
+control = true
+actions = [
+  { mark = "s0" },
+  { lua = "function bbslot(id) for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do local l = GetContainerItemLink(b, s) if l and string.find(l, 'item:' .. id .. ':') then return b, s end end end end function bbcount(id) local n = 0 for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do local l = GetContainerItemLink(b, s) if l and string.find(l, 'item:' .. id .. ':') then local _, c = GetContainerItemInfo(b, s) n = n + (c or 1) end end end return n end function bblist(tag) local r = tag .. ' n=' .. GetNumBuybackItems() for i = 1, GetNumBuybackItems() do local n, _, p, q = GetBuybackItemInfo(i) r = r .. ' [' .. tostring(n) .. ' x' .. tostring(q) .. ' ' .. tostring(p) .. 'c]' end return r end function bbuy(name, price) for i = 1, GetNumBuybackItems() do local n, _, p = GetBuybackItemInfo(i) if n == name and p == price then BuybackItem(i) return 'bought ' .. n .. ' ' .. p end end return 'not in the list: ' .. name .. ' ' .. price end return 'helpers'" },
+  { say = ".go creature 80348" },
+  { wait = 5 },
+  { lua = "TargetUnit('player') return 'self'" },
+  { say = ".modify money 10000" },
+  { click = 151 },
+  { wait = 3 },
+  { until = "if GetNumBuybackItems() == 0 then return true end BuybackItem(1) return false", every = 1, max = 20 },
+  { lua = "CloseMerchant() return 'closed'" },
+  { wait = 1 },
+  { until = "local b, s = bbslot(2589) if not b then b, s = bbslot(2488) end if not b then return true end PickupContainerItem(b, s) DeleteCursorItem() return false", every = 1, max = 20 },
+  { say = ".additem 2589 5" },
+  { wait = 1 },
+  { say = ".additem 2488 1" },
+  { wait = 2 },
+  { lua = "bbB, bbS = bbslot(2488) if bbB then UseContainerItem(bbB, bbS) end return 'equip'" },
+  { wait = 2 },
+  { lua = "TargetUnit('player') return 'self'" },
+  { say = ".cast self 23436" },
+  { wait = 2 },
+  { mark = "dur" },
+  { lua = "GameTooltip:SetOwner(UIParent, 'ANCHOR_NONE') GameTooltip:SetInventoryItem('player', 16) local r = 'none' for i = 1, GameTooltip:NumLines() do local t = getglobal('GameTooltipTextLeft' .. i):GetText() or '' local _, _, a, m = string.find(t, 'Durability (%d+) / (%d+)') if a then r = a .. '/' .. m .. ((tonumber(a) < tonumber(m)) and ' damaged=yes' or ' damaged=no') end end GameTooltip:Hide() return 'weapon ' .. r" },
+  { wait = 1 },
+  { lua = "if GetContainerItemLink(bbB, bbS) then UseContainerItem(bbB, bbS) else PickupInventoryItem(16) PutItemInBackpack() end return 'own weapon back'" },
+  { wait = 2 },
+  { lua = "return 'gladius in bags ' .. bbcount(2488)" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "damaged=yes", log = "lua", after = "dur", within = 20, min = 1, premise = true, quote = "Premise: the Gladius lost durability by Corrupt Weapon (23436); otherwise the price cannot be judged" },
+  { expect = "gladius in bags 1", log = "lua", after = "dur", within = 20, min = 1, premise = true, quote = "Premise: the Gladius is off the hand and in a bag; otherwise it cannot be sold" },
+  { forbid_err = true, log = "console", after = "s0", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "Sell"
+card_text = "Two of five Linen Cloth, then the other three, then the damaged Gladius are sold"
+actions = [
+  { mark = "s1" },
+  { click = 151 },
+  { wait = 3 },
+  { lua = "bbm = GetMoney() local b, s = bbslot(2589) SplitContainerItem(b, s, 2) return 'split'" },
+  { wait = 1 },
+  { lua = "PickupMerchantItem(0) return 'drop'" },
+  { wait = 2 },
+  { lua = "return 'gain2 ' .. (GetMoney() - bbm)" },
+  { lua = "bbm = GetMoney() local b, s = bbslot(2589) UseContainerItem(b, s) return 'sell'" },
+  { wait = 2 },
+  { lua = "return 'gain3 ' .. (GetMoney() - bbm)" },
+  { lua = "bbm = GetMoney() local b, s = bbslot(2488) UseContainerItem(b, s) return 'sell'" },
+  { wait = 2 },
+  { lua = "return 'gainG ' .. (GetMoney() - bbm)" },
+  { lua = "return bblist('before')" },
+  { wait = 1 },
+  { shot = "sold" },
+  { lua = "CloseMerchant() return 'closed'" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "gain2 26", log = "lua", after = "s1", within = 20, min = 1, quote = "Expected: two of the stack sell for 26 copper" },
+  { expect = "gain3 39", log = "lua", after = "s1", within = 20, min = 1, quote = "Expected: the other three sell for 39 copper" },
+  { expect = "gainG 107", log = "lua", after = "s1", within = 20, min = 1, quote = "Expected: the damaged Gladius sells for its full 107 copper; less = the repair cost is taken off" },
+  { expect = "before n=3", log = "lua", after = "s1", within = 20, min = 1, quote = "Expected: three entries in the buyback list" },
+  { forbid_err = true, log = "console", after = "s1", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "Relog"
+card_text = "Logout and login: the same three entries; the Gladius and the two cloth are bought back"
+actions = [
+  { mark = "s2" },
+  { relog = 10 },
+  { wait = 3 },
+  { mark = "in" },
+  { lua = "function bbslot(id) for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do local l = GetContainerItemLink(b, s) if l and string.find(l, 'item:' .. id .. ':') then return b, s end end end end function bbcount(id) local n = 0 for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do local l = GetContainerItemLink(b, s) if l and string.find(l, 'item:' .. id .. ':') then local _, c = GetContainerItemInfo(b, s) n = n + (c or 1) end end end return n end function bblist(tag) local r = tag .. ' n=' .. GetNumBuybackItems() for i = 1, GetNumBuybackItems() do local n, _, p, q = GetBuybackItemInfo(i) r = r .. ' [' .. tostring(n) .. ' x' .. tostring(q) .. ' ' .. tostring(p) .. 'c]' end return r end function bbuy(name, price) for i = 1, GetNumBuybackItems() do local n, _, p = GetBuybackItemInfo(i) if n == name and p == price then BuybackItem(i) return 'bought ' .. n .. ' ' .. p end end return 'not in the list: ' .. name .. ' ' .. price end return 'helpers'" },
+  { click = 151 },
+  { wait = 3 },
+  { lua = "return bblist('after')" },
+  { wait = 1 },
+  { shot = "after-relog" },
+  { lua = "bbm = GetMoney() return bbuy('Gladius', 107)" },
+  { wait = 2 },
+  { lua = "return 'paidG ' .. (bbm - GetMoney()) .. ' have ' .. bbcount(2488)" },
+  { lua = "bbm = GetMoney() return bbuy('Linen Cloth', 26)" },
+  { wait = 2 },
+  { lua = "return 'paid2 ' .. (bbm - GetMoney()) .. ' have ' .. bbcount(2589)" },
+  { lua = "CloseMerchant() return 'closed'" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "after n=3", log = "lua", after = "in", within = 20, min = 1, quote = "Expected: the three sold items are still in the list after the relog; n=0 = they were deleted at logout" },
+  { expect = "paidG 107 have 1", log = "lua", after = "in", within = 20, min = 1, quote = "Expected: the Gladius comes back for 107 copper" },
+  { expect = "paid2 26 have 2", log = "lua", after = "in", within = 20, min = 1, quote = "Expected: the split stack of two comes back for 26 copper" },
+  { forbid_err = true, log = "console", after = "s2", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "Again"
+card_text = "Second relog: only the three cloth are left in the list, what was bought back is in the bags once"
+actions = [
+  { mark = "s3" },
+  { relog = 10 },
+  { wait = 3 },
+  { mark = "in2" },
+  { lua = "function bbslot(id) for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do local l = GetContainerItemLink(b, s) if l and string.find(l, 'item:' .. id .. ':') then return b, s end end end end function bbcount(id) local n = 0 for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do local l = GetContainerItemLink(b, s) if l and string.find(l, 'item:' .. id .. ':') then local _, c = GetContainerItemInfo(b, s) n = n + (c or 1) end end end return n end function bblist(tag) local r = tag .. ' n=' .. GetNumBuybackItems() for i = 1, GetNumBuybackItems() do local n, _, p, q = GetBuybackItemInfo(i) r = r .. ' [' .. tostring(n) .. ' x' .. tostring(q) .. ' ' .. tostring(p) .. 'c]' end return r end function bbuy(name, price) for i = 1, GetNumBuybackItems() do local n, _, p = GetBuybackItemInfo(i) if n == name and p == price then BuybackItem(i) return 'bought ' .. n .. ' ' .. p end end return 'not in the list: ' .. name .. ' ' .. price end return 'helpers'" },
+  { click = 151 },
+  { wait = 3 },
+  { lua = "return bblist('again') .. ' cloth=' .. bbcount(2589) .. ' gladius=' .. bbcount(2488)" },
+  { wait = 1 },
+  { lua = "return bbuy('Linen Cloth', 39)" },
+  { wait = 2 },
+  { lua = "return 'end n=' .. GetNumBuybackItems() .. ' cloth=' .. bbcount(2589) .. ' gladius=' .. bbcount(2488)" },
+  { wait = 1 },
+  { lua = "CloseMerchant() return 'closed'" },
+  { say = ".additem 2589 -5" },
+  { wait = 1 },
+  { say = ".additem 2488 -1" },
+  { wait = 1 },
+  { lua = "TargetUnit('player') return 'self'" },
+  { say = ".repairitems" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "again n=1", log = "lua", after = "in2", within = 20, min = 1, quote = "Expected: one entry left" },
+  { expect = "cloth=2 gladius=1", log = "lua", after = "in2", within = 20, min = 1, quote = "Expected: the bought items are in the bags, not doubled" },
+  { expect = "end n=0 cloth=5 gladius=1", log = "lua", after = "in2", within = 20, min = 1, quote = "Expected: everything is back, five cloth and one Gladius, no more" },
+  { forbid_err = true, log = "console", after = "s3", quote = "Must not: a console error while the card plays" },
+]
