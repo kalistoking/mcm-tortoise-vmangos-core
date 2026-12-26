@@ -24,6 +24,7 @@
 #include <G3D/Quat.h>
 #include <cassert>
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 Model::Model(std::string& filename) : filename(filename), vertices(nullptr), indices(nullptr)
@@ -271,10 +272,19 @@ void Doodad::ExtractSet(WMODoodadData const& doodadData, ADT::MODF const& wmo, u
 
         G3D::Vector3 position = wmoPosition + (wmoRotation * G3D::Vector3(doodad.Position.x, doodad.Position.y, doodad.Position.z));
 
+        // The doodad turns inside the building, then the building turns in the world.
+        G3D::Matrix3 doodadRotation = wmoRotation *
+            G3D::Quat(doodad.Rotation.X, doodad.Rotation.Y, doodad.Rotation.Z, doodad.Rotation.W).toRotationMatrix();
+
+        // Pitched straight up or down, the other two angles are both read from values near zero and come out
+        // as rounding noise. Within 0.1 degrees of that, let G3D use its branch for the exact case.
+        if (std::fabs(doodadRotation[2][0]) > 0.999999f)
+            doodadRotation[2][0] = doodadRotation[2][0] > 0.0f ? 1.0f : -1.0f;
+
+        // Same order as the server and the mmap generator rebuild it: fromEulerAnglesZYX(y, x, z).
+        // The return value only tells that the angles are not unique; they are valid all the same.
         Vec3D rotation;
-        (G3D::Quat(doodad.Rotation.X, doodad.Rotation.Y, doodad.Rotation.Z, doodad.Rotation.W)
-            .toRotationMatrix() * wmoRotation)
-            .toEulerAnglesXYZ(rotation.z, rotation.x, rotation.y);
+        doodadRotation.toEulerAnglesZYX(rotation.y, rotation.x, rotation.z);
 
         rotation.z = G3D::toDegrees(rotation.z);
         rotation.x = G3D::toDegrees(rotation.x);

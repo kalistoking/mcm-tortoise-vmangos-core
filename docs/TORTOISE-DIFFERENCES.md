@@ -45,3 +45,9 @@ In rows worlds the quest requires its event; on Tortoise it does not. C++ worlds
 
 On Tortoise a Horde reward giver of the Scourge Invasion can turn into the Alliance one, because the script reads
 memory that was never written. Here a Horde giver stays Horde (`mod-event-naxxramas`).
+
+## Tilted objects in buildings (vmaps and mmaps)
+
+Tortoise's extractor reads the rotation of a building's doodads (pipes, chairs, lamps) with the sign of one axis
+flipped, so a tilted one blocks sight and paths in a place where the client does not show it. Here the rotation is
+taken as it stands in the client files (`contrib/vmap_extractor/vmapextract/model.cpp`, `Doodad::ExtractSet`).
