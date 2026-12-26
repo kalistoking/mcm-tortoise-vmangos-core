@@ -3146,8 +3146,20 @@ void Creature::SetInCombatWithZone(bool initialPulse)
         // Prevent case where boss runs to somebody who just entered raid.
         if (initialPulse && !GetVictim() && AI())
         {
-            if (Player* pPlayer = FindNearestHostilePlayer(MAX_VISIBILITY_DISTANCE))
-                AI()->AttackStart(pPlayer);
+            Player* pNearest = nullptr;
+            float nearestDist = MAX_VISIBILITY_DISTANCE;
+            for (const auto& i : PlList)
+            {
+                Player* pPlayer = i.getSource();
+                if (!pPlayer || !IsWithinDistInMap(pPlayer, nearestDist) || !IsHostileTo(pPlayer) || !IsValidCombatTarget(pPlayer))
+                    continue;
+
+                pNearest = pPlayer;
+                nearestDist = GetDistance(pPlayer);
+            }
+
+            if (pNearest)
+                AI()->AttackStart(pNearest);
         }
     }
 
@@ -3158,11 +3170,11 @@ void Creature::SetInCombatWithZone(bool initialPulse)
             if (!initialPulse && pPlayer->IsInCombat())
                 continue;
 
-            if (IsValidAttackTarget(pPlayer))
+            if (IsValidCombatTarget(pPlayer))
             {
                 EnterCombatWithTarget(pPlayer);
                 Pet* pet = pPlayer->GetPet();
-                if (pet && IsValidAttackTarget(pet))
+                if (pet && IsValidCombatTarget(pet))
                     EnterCombatWithTarget(pet);
             }
         }

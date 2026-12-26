@@ -3935,6 +3935,28 @@ bool WorldObject::IsValidAttackTarget(Unit const* target, bool checkAlive) const
     if (!target->IsTargetableBy(this, false, checkAlive))
         return false;
 
+    return IsAttackAllowedByReaction(target);
+}
+
+bool WorldObject::IsValidCombatTarget(Unit const* target, bool checkAlive) const
+{
+    ASSERT(target);
+
+    // can't attack self
+    if (this == target)
+        return false;
+
+    if (FindMap() != target->FindMap())
+        return false;
+
+    if (!target->IsTargetable(true, IsCharmerOrOwnerPlayerOrPlayerItself(), false, checkAlive))
+        return false;
+
+    return IsAttackAllowedByReaction(target);
+}
+
+bool WorldObject::IsAttackAllowedByReaction(Unit const* target) const
+{
     Unit const* pThisUnit = ToUnit();
 
     // CvC case - can attack each other only when one of them is hostile

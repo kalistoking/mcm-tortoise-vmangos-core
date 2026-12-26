@@ -732,6 +732,10 @@ class WorldObject : public Object
         virtual ReputationRank GetReactionTo(WorldObject const* target) const;
         ReputationRank static GetFactionReactionTo(FactionTemplateEntry const* factionTemplateEntry, WorldObject const* target);
         bool IsValidAttackTarget(Unit const* target, bool checkAlive = true) const;
+        // same, but the attacker's own immunity flags do not count: a creature that nobody may attack still fights
+        bool IsValidCombatTarget(Unit const* target, bool checkAlive = true) const;
+        // the reaction and PvP part of both
+        bool IsAttackAllowedByReaction(Unit const* target) const;
         bool IsValidHelpfulTarget(Unit const* target, bool checkAlive = true) const;
 
         virtual void SaveRespawnTime() {}

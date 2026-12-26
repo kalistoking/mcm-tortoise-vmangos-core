@@ -319,7 +319,7 @@ HostileReference* ThreatContainer::selectNextVictim(Creature* pAttacker, Hostile
             MANGOS_ASSERT(target);                              // if the ref has status online the target must be there !
 
             bool outOfThreatArea = pAttacker->IsOutOfThreatArea(target);
-            bool validAttackTarget = pAttacker->IsValidAttackTarget(target);
+            bool validAttackTarget = pAttacker->IsValidCombatTarget(target);
 
             if (outOfThreatArea)
                 return nullptr;
