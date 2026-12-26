@@ -186,8 +186,8 @@ after a test quest is rewarded.
 
 | # | Mechanic | C++ | Why dead | Class |
 |---|---|---|---|---|
-| X1 | `npc_landing_site`: a player within 200 yd on mount 18510 without 130: a say "Ugh, another one… Welcome to tha Mirage Raceway, $N!", a whisper naming Jizzle and Gregor, a salute; no cooldown (spam if it ever lived) | `mr:736-768` | 50537 has no spawn and nothing summons it | U |
-| X2 | `npc_car_controller`: every 3 s teleports itself to its target player, 7 yd below | `mr:691-734`, `PH` | 50529 / 50531 have no spawn and nothing summons them; nothing calls `InformGuid` | U |
+| X1 | `npc_landing_site`: a player within 200 yd on mount 18510 without 130: a say "Ugh, another one… Welcome to tha Mirage Raceway, $N!", a whisper naming Jizzle and Gregor, a salute; no cooldown (spam if it ever lived) | `mr:736-768` | 50537 has no spawn and nothing summons it; card mr-landing-site summons it | M |
+| X2 | `npc_car_controller`: every 3 s teleports itself to its target player, 7 yd below | `mr:691-734`, `PH` | 50529 / 50531 have no spawn and nothing summons them; nothing calls `InformGuid`; card mr-landing-site reads the binding only | U |
 | X3 | The unused enum values (7084, 4051, 4050, 5134, 50212, 14495), `SheepAcceptanceRadius` 4.4, two `printf` lines (one live at `mr:146`, to the server's stdout per crystal pass), the `&` for `&&` at `mr:576` (harmless with bools) | `mr:9-43`, `mr:130`, `mr:146`, `mr:576` | not called | E |
 | X4 | `PLAYER_SALT_FLATS_RACER` (core) is cleared at login and set by nothing | `CH` | the module never sets it | E |
 
@@ -261,7 +261,7 @@ cards and in the generators. The generator is `test-cases/Mirage-Raceway/mr_card
 | E, reading of rows that act on both modes | W3, G1, G2, G3, X3, X4 |
 | E, the same code shape measured elsewhere | Q2 (Q1's branch), H3 (E5) |
 | E, a log read | W1 |
-| U, dead code | X1, X2, H4 |
+| U, dead code | X2, H4 |
 | U, not reachable or kept apart on purpose | K3 (Tanaris, a the lab read), K4 (both races at once, the cards forbid it) |
 
 ## 4. Party
@@ -559,16 +559,18 @@ is never set (`CH`). 3. Event 161 is a hardcoded event with no class (`HE`): har
 5. The dead code (X1, X2).
    - Default: delete `npc_landing_site` and `npc_car_controller` from the module in the fix; R1 writes nothing for them.
    - Alternative: keep them as they are (they never run).
+   - Decided 2026-12-26: both stay, as Tortoise has them (full parity). They have no rows form, so they are bound in both
+     modes. Card `mr-landing-site` summons them.
 
 ## Counts
 
-44 mechanic rows: M 30, E 9, U 5. The out-of-scope table 1.12 is not counted.
+44 mechanic rows: M 31, E 9, U 4. The out-of-scope table 1.12 is not counted.
 
 | Class | Rows |
 |---|---|
-| M (30) | W2, Q1, Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q10, S1, S2, S3, S4, S5, S6, K1, K2, B1, B2, H1, H2, E1, E2, E3, E4, E5, E6, E7, E8 |
+| M (31) | W2, Q1, Q3, Q4, Q5, Q6, Q7, Q8, Q9, Q10, S1, S2, S3, S4, S5, S6, K1, K2, B1, B2, H1, H2, E1, E2, E3, E4, E5, E6, E7, E8, X1 |
 | E (9) | W1, W3, Q2, H3, X3, X4, G1, G2, G3 |
-| U (5) | K3, K4, H4, X1, X2 |
+| U (4) | K3, K4, H4, X2 |
 
 D: 10 (D1-D10). Cards: 3 (mr-test-race, mr-real-race, mr-real-abandon). Module defects: 9; core notes: 3; rows defects: 0; core
 requests: 3 (C1, C2, C3).
