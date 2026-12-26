@@ -1647,9 +1647,9 @@ REPLACE INTO `gossip_menu_option` (`menu_id`,`id`,`option_icon`,`option_text`,`o
 DELETE FROM `gossip_scripts` WHERE `id`='197000';
 REPLACE INTO `gossip_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 ('197000','0','0','22','14','1','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','Ribbly Screwspigot - Set Faction'),
-('197000','0','0','0','0','0','0','0','0','0','0','0','4973','0','0','0','0','0','0','0','0','Ribbly Screwspigot - Say Text'),
-('197000','0','0','26','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','Ribbly Screwspigot - Start Attack'),
-('197000','0','0','37','9','3','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','Ribbly Screwspigot - Set Instance Data'),
+('197000','0','1','0','0','0','0','0','0','0','0','0','4973','0','0','0','0','0','0','0','0','Ribbly Screwspigot - Say Text'),
+('197000','0','2','26','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','Ribbly Screwspigot - Start Attack'),
+('197000','0','3','37','9','3','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','Ribbly Screwspigot - Set Instance Data'),
 ('197000','0','10','22','14','1','0','0','46616','0','11','2','0','0','0','0','0','0','0','0','1000','Blackbreath Crony (46616) - hostile with Ribbly'),
 ('197000','0','11','22','14','1','0','0','46617','0','11','2','0','0','0','0','0','0','0','0','1000','Blackbreath Crony (46617) - hostile with Ribbly'),
 ('197000','0','12','22','14','1','0','0','46618','0','11','2','0','0','0','0','0','0','0','0','1000','Blackbreath Crony (46618) - hostile with Ribbly');
