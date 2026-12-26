@@ -612,11 +612,11 @@ def cg_setup(text, boss=None, w2="warrior", pre=(), extra=(), checks=(), summon=
         chk.append(E("roster two=party", "lua", after="sm", within=14, mn=1, premise=True,
                      quote="Two is in One's party (the zone-pull read is his party unit's combat flag); otherwise cannot judge"))
     acts += [say(".debug instancedata 0 1", "FALLBACK, setup: W1, the world proof (SHEET 1.4): write slot 0 ..."), w(2),
-             mark("w"), say(".debug instancedata 0", "... and read it back: 0 on a C++ world (no SetData), 1 on a rows world (GenericInstanceData)"),
-             wait_for("chat", "Instance data 0 = ", 20, after="w")]
-    chk.append(E("Instance data 0 = 0", "chat", any_=["Instance data 0 = 1"], after="w", within=22, mn=1, premise=True,
-                 quote="W1: the instance's store answers (0: the C++ module keeps no data, 1: a rows world's GenericInstanceData); "
-                       "neither, and the world cannot be judged"))
+             mark("w"), say(".debug instancedata 0", "... and read it back: 0 on a C++ world (no SetData); a rows world has no store on this map"),
+             wait_for("chat", "nstance data", 20, after="w")]
+    chk.append(E("Instance data 0 = 0", "chat", any_=["This map has no instance data."], after="w", within=22, mn=1, premise=True,
+                 quote="W1: `.debug instancedata` answers (0: the C++ module's store, which keeps no data; no store: a rows world, "
+                       "whose rows need none); neither, and the world cannot be judged"))
     w2_q = ("W2: the unit answers `.npc aiinfo` with EventAI (the as_rows is on the world) or the default AggressorAI (without it); "
             "neither, and the world cannot be judged")
     if boss:

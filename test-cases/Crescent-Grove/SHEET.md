@@ -53,8 +53,8 @@ Every card lists both of its runs (green once on a C++ world and once on a rows 
 **World proof.** The module owns no AI class: `.npc aiinfo` at a boss cannot tell the worlds apart (Engryss, Ranathos and Raxxieth carry
 EventAI in the base on both). The proof is the instance's store: `.debug instancedata 0 1`, then `.debug instancedata 0`. The C++
 `instance_crescent_grove` has no `SetData` / `GetData` (the `InstanceData` defaults: the write does nothing, the read is 0): `Instance
-data 0 = 0`. A rows world's `GenericInstanceData` stores it: `Instance data 0 = 1`. The premise accepts either and records the world
-(W1). A second read says whether the as_rows is on the world: `.npc aiinfo` at a unit without a base AI name (a Groveweald Warrior
+data 0 = 0`. A rows world has no store on map 802 (no `instance_data_slot` rows; its rows need none): `This map has no instance data.`
+The premise accepts either and records the world (W1). A second read says whether the as_rows is on the world: `.npc aiinfo` at a unit without a base AI name (a Groveweald Warrior
 92100, or Fenektis 92111) answers `AIName: EventAI` with the as_rows and an empty AI name without (W2). A C++ world carrying the as_rows
 ran both before cg-rows (D2); with cg-rows every rule is gated off where the C++ instance script runs, so it plays once.
 
@@ -112,7 +112,7 @@ off their floors; those two pulls are at the spawn itself (`.go creature`, `enga
 
 | # | Mechanic | C++ | Rows | Card reads | Class | Parity | Card |
 |---|---|---|---|---|---|---|---|
-| W1 | the instance store answers a write | no `SetData` / `GetData` (`inst`): the read is 0 | `GenericInstanceData` stores it | `.debug instancedata 0 1`, `.gps`, `.debug instancedata 0` at w+2: premise E `Instance data 0 = 0\|Instance data 0 = 1` (records the world) | M | world proof | every card |
+| W1 | the instance store answers a write | no `SetData` / `GetData` (`inst`): the read is 0 | no store on map 802 | `.debug instancedata 0 1`, `.gps`, `.debug instancedata 0` at w+2: premise E `Instance data 0 = 0\|This map has no instance data.` (records the world) | M | world proof | every card |
 | W2 | the as_rows is on the world | `ai_name` '' on 92100 / 92111 (the base) without it | `rows:22`, `:30` | `.npc aiinfo` at the unit (mark `ai`): premise E `AIName: EventAI\|AIName:  (` (records it; the lint's lab proof) | M | world proof | every card |
 
 ## 1.5 Grovetender Engryss (92107) and the Elders (92105, 92106), "EN", "EL"
@@ -228,13 +228,13 @@ and re-pulses every 3 s while it fights). With One alone there is nothing to see
 ## 1.14 The state after a load ("L")
 
 C++: no `Save` / `Load`; the instance remembers nothing; a dead boss stays dead by the core's saved respawn time (Engryss 604800 s).
-Rows: `GenericInstanceData` saves what is written (W1's slot 0); nothing in Crescent Grove writes a slot. Read on i2 / i3 only (unload
+Rows: map 802 has no store (no `instance_data_slot` rows); nothing in Crescent Grove writes a slot. Read on i2 / i3 only (unload
 delay 20000 ms; 1800000 on i1, w1, w2). Marks: `out`, `in`.
 
 | # | Mechanic | C++ | Rows | Card reads | Class | Parity | Card |
 |---|---|---|---|---|---|---|---|
 | L1 | Engryss stays dead after a load | core respawn save | the same | `.go creature 2565832` (SETUP hop), `TargetByName('Grovetender Engryss')`: E `engryss=dead\|none` at in+12 | M | = | cg-reload |
-| L2 | the store across a load: 0 (C++) or W1's 1 (rows, if `instance_data_slot` types slot 0) | none | generic save | none: no mechanic of the dungeon reads a slot; the value is the card's own write (section 6 point 13) | M | = | none |
+| L2 | the store across a load: 0 (C++); no store on rows | none | none | none: no mechanic of the dungeon reads a slot; the value is the card's own write (section 6 point 13) | M | = | none |
 
 ## 1.15 Trash, objects and areatriggers ("T", "X")
 
