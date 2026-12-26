@@ -2603,9 +2603,12 @@ bool Player::CanInteractWithNPC(Creature const* pCreature, uint32 npcFlagMask) c
     if (pCreature->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE))
         return false;
 
-    // not unfriendly
-    if (pCreature->GetReactionTo(this) <= REP_UNFRIENDLY)
-        return false;
+    // not unfriendly: only the standing with the creature's faction counts, for game masters too,
+    // and a forced reaction does not replace it
+    if (FactionTemplateEntry const* factionTemplate = pCreature->GetFactionTemplateEntry())
+        if (FactionEntry const* faction = sObjectMgr.GetFactionEntry(factionTemplate->faction))
+            if (faction->CanHaveReputation() && GetReputationMgr().GetRank(faction) <= REP_UNFRIENDLY)
+                return false;
 
     // not too far
     if (!pCreature->IsWithinDistInMap(this, INTERACTION_DISTANCE))
@@ -13564,12 +13567,9 @@ void Player::IncompleteQuest(uint32 questId)
     {
         SetQuestStatus(questId, QUEST_STATUS_INCOMPLETE);
 
-        // The complete state of the quest log slot is the event objective, which stays done once the event happened.
-        QuestStatusMap::const_iterator itr = mQuestStatus.find(questId);
-        bool eventDone = itr != mQuestStatus.end() && itr->second.m_explored;
-
+        // Also for a quest whose event is done: the next login sets its complete state again.
         uint16 log_slot = FindQuestSlot(questId);
-        if (log_slot < MAX_QUEST_LOG_SIZE && !eventDone)
+        if (log_slot < MAX_QUEST_LOG_SIZE)
             RemoveQuestSlotState(log_slot, QUEST_STATE_COMPLETE);
     }
 }
@@ -14551,9 +14551,8 @@ void Player::ItemRemovedQuestCheck(uint32 entry, uint32 count)
                     if (q_status.uState != QUEST_NEW)
                         q_status.uState = QUEST_CHANGED;
 
-                    // Only a complete quest goes back to incomplete: a failed quest stays failed.
-                    if (q_status.m_status == QUEST_STATUS_COMPLETE)
-                        IncompleteQuest(questid);
+                    // Whatever the status was: a failed quest is incomplete again too.
+                    IncompleteQuest(questid);
                 }
                 break;
             }
@@ -19074,7 +19073,7 @@ bool Player::BuyItemFromVendor(ObjectGuid vendorGuid, uint32 item, uint8 count, 
         return false;
     }
 
-    uint8 playerRank = sWorld.getConfig(CONFIG_BOOL_ACCURATE_PVP_PURCHASE_REQUIREMENTS) ? (sWorld.GetWowPatch() < WOW_PATCH_107 ? m_honorMgr.GetHighestRank().rank : m_honorMgr.GetRank().rank) : m_honorMgr.GetHighestRank().rank;
+    uint8 playerRank = sWorld.getConfig(CONFIG_BOOL_ACCURATE_PVP_PURCHASE_REQUIREMENTS) ? m_honorMgr.GetRank().rank : m_honorMgr.GetHighestRank().rank;
 
     // do not check level requirement for normal items (PvP related bonus items is another case)
     if (pProto->RequiredHonorRank && (playerRank < (uint8)pProto->RequiredHonorRank || GetLevel() < pProto->RequiredLevel))

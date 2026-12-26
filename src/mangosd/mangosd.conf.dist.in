@@ -526,8 +526,9 @@ Anticrash.Rearm.Timer = 60000
 #        Default: 1
 #
 #    PvP.AccuratePurchaseRequirements
-#        Whether to enforce Blizzlike PVP rank requirements to purchase PVP gear (i.e. lifetime or current rank).
+#        Which PVP rank a vendor asks for when selling rank gear, at every content patch.
 #        Default: 1 (require current rank)
+#                 0 (the highest rank ever reached)
 #
 #    PvP.AccurateTimeline
 #        Whether to enforce accurate PVP timelines. eg. the honour system was not implemented before patch 1.4.
