@@ -4,7 +4,7 @@ REPLACE INTO `areatrigger_generic_script` (`trigger_id`,`script_id`,`condition_i
 (4033,5317022,0,3,'C\'Thun\'s stomach, 4033, the stomach\'s ground: a punt creature (once at a time) (module off; no game master, no dead player)'),
 (4034,5317023,0,3,'C\'Thun\'s stomach, 4034, the air above the knockback spot: the player to 4036 (module off; no game master, no dead player)'),
 (4036,5317024,0,3,'C\'Thun\'s stomach, 4036, above the stomach: the knockback (module off; no game master, no dead player)'),
-(4047,5310043,0,3,'The twins\' trigger: the intro, once (module off; no game master, no dead player)'),
+(4047,5310043,531765,3,'The twins\' trigger: the intro, once: not started yet (11 = 0; module off; no game master, no dead player)'),
 (4052,5310042,0,3,'Sartura\'s trigger: she is pulled into the zone (module off; no game master, no dead player)');
 -- The scripts those rows call, and the scripts those start.
 DELETE FROM `generic_scripts` WHERE `id` IN (5310042,5310043,5317022,5317024);
@@ -13,7 +13,7 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (5310042,0,1,32,531027,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Sartura trigger - she is up or done: no more'),
 (5310042,0,2,49,1,0,0,0,87648,0,11,18,0,0,0,0,0,0,0,0,0,'Battleguard Sartura - the zone into the fight'),
 (5310043,0,0,32,429055,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Twins\' intro trigger - the C++ owns the map: no more'),
-(5310043,0,1,32,531028,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Twins\' intro trigger - started already (11 != 0): no more'),
+(5310043,0,1,32,531766,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Twins\' intro trigger - started already (11 != 0): no more'),
 (5310043,0,2,37,11,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'The twins\' intro started (11 = 1)'),
 (5310043,0,3,0,3,0,0,0,88072,0,11,18,531120,0,0,0,0,0,0,0,0,'The Master\'s Eye - emote'),
 (5310043,2,4,35,1,0,0,0,88072,0,11,6,0,0,0,0,0,0,0,1.5700000524520874,0,'The Master\'s Eye - turns round'),

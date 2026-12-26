@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "scriptPCH.h"
 #include "Player.h"
+#include "Mcm/McmExtensions.h"
 
 namespace mod_temple_of_ahnqiraj
 {
@@ -31,6 +32,18 @@ struct spell_viscidus_freeze : public AuraScript
         }
 
         return SPELL_AURA_PROC_OK;
+    }
+
+    // The core starts no aura rows for an aura with an AuraScript: the thaw (the freeze removed) starts them here.
+    // With the C++ boss they only write object data that it does not read.
+    void OnAfterRealApply(Aura* aura, bool apply) override
+    {
+        if (apply)
+            return;
+
+        if (McmWorldHooks const* hooks = McmGetWorldHooks())
+            if (hooks->auraEvent)
+                hooks->auraEvent(aura, 1);
     }
 };
 
