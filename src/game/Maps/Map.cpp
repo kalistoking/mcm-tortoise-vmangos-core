@@ -892,6 +892,13 @@ inline void Map::UpdateCells(uint32 map_diff)
             };
         m_motionThreads->processWorkload().wait();
     }
+    else
+    {
+        // no motion threads: the same step on the map's own thread
+        for (Unit* unit : m_unitsMvtUpdate)
+            if (unit->IsInWorld())
+                unit->GetMotionMaster()->UpdateMotionAsync(diff);
+    }
     m_unitsMvtUpdate.clear();
 }
 
@@ -1446,6 +1453,9 @@ Map::Remove(T* obj, bool remove)
         // if option set then object already saved at this moment
         if (!sWorld.getConfig(CONFIG_BOOL_SAVE_RESPAWN_TIME_IMMEDIATELY))
             obj->SaveRespawnTime(); // requires map not being reset
+
+    if (Unit* unit = obj->ToUnit())
+        RemoveUnitFromMovementUpdate(unit);
 
     obj->ResetMap();
 

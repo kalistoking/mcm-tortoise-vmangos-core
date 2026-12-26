@@ -374,8 +374,8 @@ BindIP = "0.0.0.0"
 #        Default:     1066
 #
 #    Continents.MotionUpdate.Threads
-#        Threads for continent motion/spline updates. If disabled motion is updated in the unit update.
-#        Default:     0
+#        Threads for continent motion/spline updates, done after all units of the map were updated.
+#        Default:     0 (on the map's own thread)
 #
 #    AsyncTasks.Threads
 #        Threads for async world tasks (/who, auction listings, etc.).

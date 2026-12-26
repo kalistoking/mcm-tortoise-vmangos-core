@@ -344,7 +344,8 @@ void Unit::Update(uint32 update_diff, uint32 p_time)
     GetMotionMaster()->UpdateMotion(p_time);
     if (GetMotionMaster()->NeedsAsyncUpdate() && IsInWorld())
     {
-        if (sWorld.getConfig(CONFIG_UINT32_CONTINENTS_MOTIONUPDATE_THREADS) && GetMap()->IsContinent())
+        // on a continent the path is laid after all units of the pass were updated: a target lost meanwhile starts no move
+        if (GetMap()->IsContinent())
             GetMap()->AddUnitToMovementUpdate(this);
         else
             GetMotionMaster()->UpdateMotionAsync(p_time);
