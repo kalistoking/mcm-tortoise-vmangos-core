@@ -3645,18 +3645,74 @@ void DoOrSimulateScriptTextForMap(int32 textId, uint32 creatureId, Map* pMap, Cr
     pMap->SendMonsterTextToMap(textId, Language(languageId), ChatMsg(chatMsg), creatureId, pSource, pTarget);
 }
 
+namespace
+{
+    // the handlers of `before` that no longer stand once `after` takes its name
+    std::string ReplacedHandlers(Script const& before, Script const& after)
+    {
+        std::string names;
+        auto check = [&names](auto was, auto is, char const* name)
+        {
+            if (was && was != is)
+                names += (names.empty() ? "" : ", ") + std::string(name);
+        };
+        check(before.pGossipHello, after.pGossipHello, "pGossipHello");
+        check(before.pGOGossipHello, after.pGOGossipHello, "pGOGossipHello");
+        check(before.pQuestAcceptNPC, after.pQuestAcceptNPC, "pQuestAcceptNPC");
+        check(before.pGossipSelect, after.pGossipSelect, "pGossipSelect");
+        check(before.pGOGossipSelect, after.pGOGossipSelect, "pGOGossipSelect");
+        check(before.pGossipSelectWithCode, after.pGossipSelectWithCode, "pGossipSelectWithCode");
+        check(before.pGOGossipSelectWithCode, after.pGOGossipSelectWithCode, "pGOGossipSelectWithCode");
+        check(before.pQuestComplete, after.pQuestComplete, "pQuestComplete");
+        check(before.pNPCDialogStatus, after.pNPCDialogStatus, "pNPCDialogStatus");
+        check(before.pGODialogStatus, after.pGODialogStatus, "pGODialogStatus");
+        check(before.pQuestRewardedNPC, after.pQuestRewardedNPC, "pQuestRewardedNPC");
+        check(before.pQuestRewardedGO, after.pQuestRewardedGO, "pQuestRewardedGO");
+        check(before.pGOHello, after.pGOHello, "pGOHello");
+        check(before.pAreaTrigger, after.pAreaTrigger, "pAreaTrigger");
+        check(before.pProcessEventId, after.pProcessEventId, "pProcessEventId");
+        check(before.pGOQuestAccept, after.pGOQuestAccept, "pGOQuestAccept");
+        check(before.pEffectDummyCreature, after.pEffectDummyCreature, "pEffectDummyCreature");
+        check(before.pEffectDummyGameObj, after.pEffectDummyGameObj, "pEffectDummyGameObj");
+        check(before.pEffectAuraDummy, after.pEffectAuraDummy, "pEffectAuraDummy");
+        check(before.pGOOpen, after.pGOOpen, "pGOOpen");
+        check(before.GOGetAI, after.GOGetAI, "GOGetAI");
+        check(before.GetAI, after.GetAI, "GetAI");
+        check(before.GetInstanceData, after.GetInstanceData, "GetInstanceData");
+        check(before.GetSpellScript, after.GetSpellScript, "GetSpellScript");
+        check(before.GetAuraScript, after.GetAuraScript, "GetAuraScript");
+        check(before.pItemUse, after.pItemUse, "pItemUse");
+        check(before.pItemUseSpell, after.pItemUseSpell, "pItemUseSpell");
+        return names;
+    }
+}
+
 void Script::RegisterSelf(bool bReportError)
 {
     if (uint32 id = sScriptMgr.GetScriptId(Name.c_str()))
     {
-        // A spell script and an aura script are often registered apart under one name (a spell effect on one spell,
-        // an aura on another): the later registration keeps what the earlier one brought.
         if (Script const* previous = m_scripts[id])
         {
-            if (!GetSpellScript)
-                GetSpellScript = previous->GetSpellScript;
-            if (!GetAuraScript)
-                GetAuraScript = previous->GetAuraScript;
+            // One module may register a spell script and an aura script apart under one name (a spell effect on one
+            // spell, an aura on another): the later registration keeps what the earlier one brought. Not across modules:
+            // the inherited pointer would dangle when the other module goes.
+            bool sameOwner = !g_moduleScope;
+            if (g_moduleScope)
+                for (ModuleLegacyScript const& legacy : g_moduleScope->legacy)
+                    sameOwner = sameOwner || legacy.script == previous;
+
+            if (sameOwner)
+            {
+                if (!GetSpellScript)
+                    GetSpellScript = previous->GetSpellScript;
+                if (!GetAuraScript)
+                    GetAuraScript = previous->GetAuraScript;
+            }
+
+            std::string const lost = ReplacedHandlers(*previous, *this);
+            if (!lost.empty())
+                sLog.outString("Script name %s registered twice: the later registration replaces %s of the earlier one.",
+                    Name.c_str(), lost.c_str());
         }
 
         if (g_moduleScope)
