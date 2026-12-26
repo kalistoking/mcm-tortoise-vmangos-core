@@ -1,0 +1,128 @@
+-- Rows of this module: values the base database held before it took Tortoise's values back. Runs before the
+-- module's other rows files, and again without harm.
+DELETE FROM `conditions` WHERE `condition_entry` IN (3490030,3490031,3490032);
+INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(3490030,-1,230126,999,0,0,0),
+(3490031,-2,230130,3490030,0,0,0),
+(3490032,36,3490020,0,0,0,0);
+DELETE FROM `creature_ai_events` WHERE `id` IN (3490001,3490002,3490003,3490004,3490005);
+INSERT INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
+(3490001,349,3490032,29,0,100,1,2,25,0,0,3490001,0,0,'Corporal Keeshan - point 26 reached: sits and says 26'),
+(3490002,349,3490032,29,0,100,1,2,52,0,0,3490002,0,0,'Corporal Keeshan - point 53 reached: says 29 and the group credit'),
+(3490003,349,3490032,29,0,100,1,2,53,0,0,3490003,0,0,'Corporal Keeshan - point 54 reached: the end of the path'),
+(3490004,349,0,0,0,100,1,5000,5000,5000,5000,3490004,0,0,'Corporal Keeshan - Mocking Blow every 5 s in combat'),
+(3490005,349,0,0,0,100,1,8000,8000,8000,8000,3490005,0,0,'Corporal Keeshan - Shield Bash every 8 s in combat');
+DELETE FROM `creature_ai_scripts` WHERE `id` IN (3490001,3490002,3490003,3490004,3490005);
+INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(3490001,0,0,28,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'sits at point 26 (redridge_mountains.cpp:91)'),
+(3490001,0,1,0,0,0,0,0,3490020,0,23,16,26,0,0,0,0,0,0,0,0,'text 26 to the player (redridge_mountains.cpp:93)'),
+(3490001,0,2,39,3490011,0,0,0,0,0,0,0,100,0,0,0,0,0,0,0,0,'the 16 s wait of the point over: text 27 and up (redridge_mountains.cpp:72-77)'),
+(3490002,0,0,0,0,0,0,0,0,0,0,0,29,0,0,0,0,0,0,0,0,'text 29, no target (redridge_mountains.cpp:96)'),
+(3490002,0,1,7,219,0,2,0,3490020,0,23,16,0,0,0,0,0,0,0,0,0,'GroupEventHappens for the starter and the group at reward distance of him (redridge_mountains.cpp:98)'),
+(3490002,0,2,39,3490012,0,0,0,0,0,0,0,100,0,0,0,0,0,0,0,0,'the 4 s wait of the point over: text 30 (redridge_mountains.cpp:80-81)'),
+(3490003,0,0,39,3490013,0,0,0,0,0,0,0,100,0,0,0,0,0,0,0,0,'the 4 s wait of the last point over: the end of the path (ScriptedEscortAI.cpp:252-283)'),
+(3490004,0,0,15,21008,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,'Mocking Blow on the victim (redridge_mountains.cpp:109-112)'),
+(3490005,0,0,15,11972,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,'Shield Bash on the victim (redridge_mountains.cpp:117-120)');
+DELETE FROM `creature_movement_template` WHERE (`entry`=349 AND `point`=1) OR (`entry`=349 AND `point`=10) OR (`entry`=349 AND `point`=11) OR (`entry`=349 AND `point`=12) OR (`entry`=349 AND `point`=13) OR (`entry`=349 AND `point`=14) OR (`entry`=349 AND `point`=15) OR (`entry`=349 AND `point`=16) OR (`entry`=349 AND `point`=17) OR (`entry`=349 AND `point`=18) OR (`entry`=349 AND `point`=19) OR (`entry`=349 AND `point`=2) OR (`entry`=349 AND `point`=20) OR (`entry`=349 AND `point`=21) OR (`entry`=349 AND `point`=22) OR (`entry`=349 AND `point`=23) OR (`entry`=349 AND `point`=24) OR (`entry`=349 AND `point`=25) OR (`entry`=349 AND `point`=26) OR (`entry`=349 AND `point`=27) OR (`entry`=349 AND `point`=28) OR (`entry`=349 AND `point`=29) OR (`entry`=349 AND `point`=3) OR (`entry`=349 AND `point`=30) OR (`entry`=349 AND `point`=31) OR (`entry`=349 AND `point`=32) OR (`entry`=349 AND `point`=33) OR (`entry`=349 AND `point`=34) OR (`entry`=349 AND `point`=35) OR (`entry`=349 AND `point`=36) OR (`entry`=349 AND `point`=37) OR (`entry`=349 AND `point`=38) OR (`entry`=349 AND `point`=39) OR (`entry`=349 AND `point`=4) OR (`entry`=349 AND `point`=40) OR (`entry`=349 AND `point`=41) OR (`entry`=349 AND `point`=42) OR (`entry`=349 AND `point`=43) OR (`entry`=349 AND `point`=44) OR (`entry`=349 AND `point`=45) OR (`entry`=349 AND `point`=46) OR (`entry`=349 AND `point`=47) OR (`entry`=349 AND `point`=48) OR (`entry`=349 AND `point`=49) OR (`entry`=349 AND `point`=5) OR (`entry`=349 AND `point`=50) OR (`entry`=349 AND `point`=51) OR (`entry`=349 AND `point`=52) OR (`entry`=349 AND `point`=53) OR (`entry`=349 AND `point`=54) OR (`entry`=349 AND `point`=6) OR (`entry`=349 AND `point`=7) OR (`entry`=349 AND `point`=8) OR (`entry`=349 AND `point`=9);
+INSERT INTO `creature_movement_template` (`entry`,`point`,`position_x`,`position_y`,`position_z`,`orientation`,`waittime`,`wander_distance`,`script_id`,`path_id`) VALUES
+(349,1,-8769.58984375,-2185.72998046875,141.97500610351562,100,0,0,0,0),
+(349,10,-8809.1796875,-2230.4599609375,143.43800354003906,100,0,0,0,0),
+(349,11,-8797.0400390625,-2240.719970703125,146.54800415039062,100,0,0,0,0),
+(349,12,-8795.240234375,-2251.81005859375,146.80799865722656,100,0,0,0,0),
+(349,13,-8780.16015625,-2258.6201171875,148.5540008544922,100,0,0,0,0),
+(349,14,-8762.650390625,-2259.56005859375,151.1439971923828,100,0,0,0,0),
+(349,15,-8754.3603515625,-2253.739990234375,152.2429962158203,100,0,0,0,0),
+(349,16,-8741.8701171875,-2251,154.48599243164062,100,0,0,0,0),
+(349,17,-8733.2197265625,-2251.010009765625,154.36000061035156,100,0,0,0,0),
+(349,18,-8717.4697265625,-2245.0400390625,154.68600463867188,100,0,0,0,0),
+(349,19,-8712.240234375,-2246.830078125,154.70899963378906,100,0,0,0,0),
+(349,2,-8776.5400390625,-2193.780029296875,140.9600067138672,100,0,0,0,0),
+(349,20,-8693.83984375,-2240.409912109375,152.91000366210938,100,0,0,0,0),
+(349,21,-8681.8203125,-2245.330078125,155.51800537109375,100,0,0,0,0),
+(349,22,-8669.8603515625,-2252.77001953125,154.85400390625,100,0,0,0,0),
+(349,23,-8670.5595703125,-2264.68994140625,156.97799682617188,100,0,0,0,0),
+(349,24,-8676.5595703125,-2269.199951171875,155.41099548339844,100,0,0,0,0),
+(349,25,-8673.33984375,-2288.64990234375,157.0540008544922,100,0,0,0,0),
+(349,26,-8677.759765625,-2302.56005859375,155.91700744628906,100,16000,0,0,0),
+(349,27,-8682.4599609375,-2321.68994140625,155.91700744628906,100,0,0,0,0),
+(349,28,-8690.400390625,-2331.780029296875,155.9709930419922,100,0,0,0,0),
+(349,29,-8715.099609375,-2353.949951171875,156.18800354003906,100,0,0,0,0),
+(349,3,-8783.2900390625,-2194.820068359375,140.46200561523438,100,0,0,0,0),
+(349,30,-8748.0400390625,-2370.699951171875,157.98800659179688,100,0,0,0,0),
+(349,31,-8780.900390625,-2421.3701171875,156.10899353027344,100,0,0,0,0),
+(349,32,-8792.009765625,-2453.3798828125,142.74600219726562,100,0,0,0,0),
+(349,33,-8804.7802734375,-2472.429931640625,134.19200134277344,100,0,0,0,0),
+(349,34,-8841.349609375,-2503.6298828125,132.2760009765625,100,0,0,0,0),
+(349,35,-8867.5703125,-2529.889892578125,134.73899841308594,100,0,0,0,0),
+(349,36,-8870.669921875,-2542.080078125,131.04400634765625,100,0,0,0,0),
+(349,37,-8922.0498046875,-2585.31005859375,132.4459991455078,100,0,0,0,0),
+(349,38,-8949.080078125,-2596.8701171875,132.53700256347656,100,0,0,0,0),
+(349,39,-8993.4599609375,-2604.0400390625,130.75599670410156,100,0,0,0,0),
+(349,4,-8792.51953125,-2188.800048828125,142.0780029296875,100,0,0,0,0),
+(349,40,-9006.7099609375,-2598.469970703125,127.96600341796875,100,0,0,0,0),
+(349,41,-9038.9599609375,-2572.7099609375,124.74800109863281,100,0,0,0,0),
+(349,42,-9046.919921875,-2560.639892578125,124.4469985961914,100,0,0,0,0),
+(349,43,-9066.6904296875,-2546.6298828125,123.11000061035156,100,0,0,0,0),
+(349,44,-9077.5400390625,-2541.669921875,121.16999816894531,100,0,0,0,0),
+(349,45,-9125.3203125,-2490.06005859375,116.05699920654297,100,0,0,0,0),
+(349,46,-9145.0595703125,-2442.239990234375,108.23200225830078,100,0,0,0,0),
+(349,47,-9158.2001953125,-2425.360107421875,105.5,100,0,0,0,0),
+(349,48,-9151.919921875,-2393.669921875,100.85600280761719,100,0,0,0,0),
+(349,49,-9165.1904296875,-2376.030029296875,94.82150268554688,100,0,0,0,0),
+(349,5,-8807.5498046875,-2186.10009765625,141.50399780273438,100,0,0,0,0),
+(349,50,-9187.099609375,-2360.52001953125,89.92310333251953,100,0,0,0,0),
+(349,51,-9235.4404296875,-2305.239990234375,77.92530059814453,100,0,0,0,0),
+(349,52,-9264.73046875,-2292.919921875,70.00890350341797,100,0,0,0,0),
+(349,53,-9277.4697265625,-2296.18994140625,68.089599609375,100,4000,0,0,0),
+(349,54,-9277.4697265625,-2296.18994140625,68.089599609375,100,4000,0,0,0),
+(349,6,-8818,-2184.800048828125,139.1529998779297,100,0,0,0,0),
+(349,7,-8825.8095703125,-2188.840087890625,138.45899963378906,100,0,0,0,0),
+(349,8,-8827.51953125,-2199.81005859375,139.6219940185547,100,0,0,0,0),
+(349,9,-8821.1396484375,-2212.639892578125,143.12600708007812,100,0,0,0,0);
+DELETE FROM `generic_scripts` WHERE `id` IN (3490011,3490012,3490013,3490014);
+INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(3490011,0,0,20,0,0,0,1,0,0,0,16,0,0,0,0,0,0,0,0,3490032,'stands at point 26: idle, the path dropped, so no evade can walk him on (ScriptedEscortAI.cpp:248)'),
+(3490011,0,1,34,1,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,3490032,'home where he sits: a fight here ends with him back at point 26 (ScriptedEscortAI.cpp:210)'),
+(3490011,1,0,32,3490032,0,1,0,0,0,0,144,0,0,0,0,0,0,0,0,0,'second 1 of 16, counted only while he has no victim (over with the escort)'),
+(3490011,2,0,32,3490032,0,1,0,0,0,0,144,0,0,0,0,0,0,0,0,0,'second 2 of 16, counted only while he has no victim (over with the escort)'),
+(3490011,3,0,32,3490032,0,1,0,0,0,0,144,0,0,0,0,0,0,0,0,0,'second 3 of 16, counted only while he has no victim (over with the escort)'),
+(3490011,4,0,32,3490032,0,1,0,0,0,0,144,0,0,0,0,0,0,0,0,0,'second 4 of 16, counted only while he has no victim (over with the escort)'),
+(3490011,5,0,32,3490032,0,1,0,0,0,0,144,0,0,0,0,0,0,0,0,0,'second 5 of 16, counted only while he has no victim (over with the escort)'),
+(3490011,6,0,32,3490032,0,1,0,0,0,0,144,0,0,0,0,0,0,0,0,0,'second 6 of 16, counted only while he has no victim (over with the escort)'),
+(3490011,7,0,32,3490032,0,1,0,0,0,0,144,0,0,0,0,0,0,0,0,0,'second 7 of 16, counted only while he has no victim (over with the escort)'),
+(3490011,8,0,32,3490032,0,1,0,0,0,0,144,0,0,0,0,0,0,0,0,0,'second 8 of 16, counted only while he has no victim (over with the escort)'),
+(3490011,9,0,32,3490032,0,1,0,0,0,0,144,0,0,0,0,0,0,0,0,0,'second 9 of 16, counted only while he has no victim (over with the escort)'),
+(3490011,10,0,32,3490032,0,1,0,0,0,0,144,0,0,0,0,0,0,0,0,0,'second 10 of 16, counted only while he has no victim (over with the escort)'),
+(3490011,11,0,32,3490032,0,1,0,0,0,0,144,0,0,0,0,0,0,0,0,0,'second 11 of 16, counted only while he has no victim (over with the escort)'),
+(3490011,12,0,32,3490032,0,1,0,0,0,0,144,0,0,0,0,0,0,0,0,0,'second 12 of 16, counted only while he has no victim (over with the escort)'),
+(3490011,13,0,32,3490032,0,1,0,0,0,0,144,0,0,0,0,0,0,0,0,0,'second 13 of 16, counted only while he has no victim (over with the escort)'),
+(3490011,14,0,32,3490032,0,1,0,0,0,0,144,0,0,0,0,0,0,0,0,0,'second 14 of 16, counted only while he has no victim (over with the escort)'),
+(3490011,15,0,32,3490032,0,1,0,0,0,0,144,0,0,0,0,0,0,0,0,0,'second 15 of 16, counted only while he has no victim (over with the escort)'),
+(3490011,16,0,0,0,0,0,0,3490020,0,23,144,27,0,0,0,0,0,0,0,3490032,'text 27 to the player (redridge_mountains.cpp:76)'),
+(3490011,16,1,28,0,0,0,0,0,0,0,144,0,0,0,0,0,0,0,0,3490032,'stands again (redridge_mountains.cpp:77)'),
+(3490011,16,2,34,2,0,0,0,0,0,0,144,0,0,0,0,0,0,0,0,0,'home back at his spawn point (the C++ walks by points and never sets one, ScriptedEscortAI.cpp:294)'),
+(3490011,16,3,60,2,26,0,0,0,0,0,144,0,0,0,0,0,0,0,0,3490032,'walks on from point 26 to 27 (key 26 = template point 27, redridge_mountains.cpp:72-77)'),
+(3490012,4,0,0,0,0,0,0,3490020,0,23,16,30,0,0,0,0,0,0,0,3490032,'text 30 to the player (redridge_mountains.cpp:81)'),
+(3490013,4,0,4,147,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,3490032,'the quest giver flag back (ScriptedEscortAI.cpp:252-283)'),
+(3490013,4,1,62,3490020,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3490032,'the escort ends in success'),
+(3490013,4,2,34,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'home back at his spawn point before he goes (the core keeps it into the respawn, Creature.cpp:483)'),
+(3490013,4,3,18,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'he disappears and comes back at his respawn (ScriptedEscortAI.cpp:275)'),
+(3490014,0,0,70,219,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'the starter fails the quest (ScriptedEscortAI.cpp:168-178)'),
+(3490014,0,1,4,147,2,1,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'the quest giver flag back (ScriptedEscortAI.cpp:332-349)'),
+(3490014,0,2,34,2,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'home back at his spawn point before he goes (the core keeps it into the respawn, Creature.cpp:483)'),
+(3490014,0,3,18,0,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,1000,'he disappears if alive and comes back at his respawn (ScriptedEscortAI.cpp:332-349)');
+DELETE FROM `quest_start_scripts` WHERE `id` IN (219);
+INSERT INTO `quest_start_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(219,0,0,32,230121,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'over when the module holds the name npc_corporal_keeshan: its C++ runs the escort (redridge_mountains.cpp:134-146)'),
+(219,0,1,32,3490032,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'over if the escort already runs (the C++ Start is refused while it escorts, ScriptedEscortAI.cpp:468)'),
+(219,0,2,0,0,0,0,0,0,0,0,0,25,0,0,0,0,0,0,0,0,'Corporal Keeshan - the accept text 25 to the accepting player (redridge_mountains.cpp:140)'),
+(219,0,3,22,10,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'faction 10 until he respawns (redridge_mountains.cpp:141)'),
+(219,0,4,4,147,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'no quest giver flag while he walks (ScriptedEscortAI.cpp:513)'),
+(219,0,5,61,3490020,3600,0,0,0,0,0,0,0,0,3490031,3490014,0,0,0,0,0,'the escort: one hour, ends at the last point, fails with him or the player (ScriptedEscortAI.cpp:168-178 and :307-327)'),
+(219,0,6,25,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'walks (redridge_mountains.cpp:142 Start(false))'),
+(219,0,7,60,2,0,2500,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'walks the path of his entry from point 1, the first wait 2.5 s (ScriptedEscortAI.cpp:26-46)');
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(230126,1025,2,100,0,0,0),
+(230130,1025,1,0,0,0,0);
+UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (349) AND `ai_name`='';
+UPDATE `quest_template` SET `StartScript`=219 WHERE `entry` IN (219) AND `StartScript`=0;

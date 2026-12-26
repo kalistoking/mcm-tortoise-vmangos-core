@@ -41,3 +41,29 @@ INSERT INTO `creature_movement_scripts` (`id`,`delay`,`priority`,`command`,`data
 (384911,10,0,0,0,0,0,0,0,0,0,0,1324,0,0,0,0,0,0,0,0,'Deathstalker Adamant - Say Text 4'),
 (384911,10,0,25,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Deathstalker Adamant - Set Run'),
 (384911,11,0,41,0,0,0,0,20835,0,14,2,0,0,0,0,0,0,0,0,0,'Deathstalker Adamant - Remove Courtyard Door');
+DELETE FROM `conditions` WHERE `condition_entry` IN (329125);
+INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(329125,34,7,4,0,0,0);
+DELETE FROM `creature_ai_events` WHERE `id` IN (1000001,444408);
+INSERT INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
+(1000001,10000,33004,11,0,100,1,1,0,0,0,1000001,0,0,'Arugal - hidden once the intro is done'),
+(444408,4444,33004,11,0,100,1,1,0,0,0,444408,0,0,'Deathstalker Vincent - lies dead once the intro is done');
+DELETE FROM `creature_ai_scripts` WHERE `id` IN (444408);
+INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(444408,0,0,28,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,43001,'Deathstalker Vincent - dead');
+DELETE FROM `gameobject_spawn_state` WHERE (`guid`=20835 AND `ord`=0) OR (`guid`=33241 AND `ord`=0) OR (`guid`=33785 AND `ord`=0);
+INSERT INTO `gameobject_spawn_state` (`guid`,`ord`,`condition_id`,`state`,`flags_set`,`flags_clear`,`despawn`,`script_id`,`comment`) VALUES
+(20835,0,532001,0,0,0,0,0,'Courtyard Door: open once the prisoners are freed (1 = 3)'),
+(33241,0,33003,0,0,0,0,0,'Arugal\'s Door: open once Nandos is dead (4 = 3)'),
+(33785,0,532003,0,0,0,0,0,'Sorcerer\'s Door: open once Fenrus is dead (3 = 3)');
+DELETE FROM `instance_data_slot` WHERE (`map`=33 AND `slot`=1) OR (`map`=33 AND `slot`=2) OR (`map`=33 AND `slot`=3) OR (`map`=33 AND `slot`=4) OR (`map`=33 AND `slot`=5) OR (`map`=33 AND `slot`=6) OR (`map`=33 AND `slot`=7);
+INSERT INTO `instance_data_slot` (`map`,`slot`,`flags`,`name`) VALUES
+(33,1,16,'the prisoners freed (3)'),
+(33,2,16,'Rethilgore (3 dead)'),
+(33,3,16,'Fenrus the Devourer (3 dead)'),
+(33,4,16,'Wolf Master Nandos (3 dead)'),
+(33,5,16,'Arugal\'s intro (3 done)'),
+(33,6,20,'Arugal\'s voidwalkers (3 one dead; 0 after a load)'),
+(33,7,4,'Arugal\'s voidwalkers dead, counted to 4 (0 after a load)');
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(33004,34,5,3,0,0,0);
