@@ -365,3 +365,20 @@ UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (11832,15491
 UPDATE `creature_template` SET `gossip_menu_id`=5501222 WHERE `entry` IN (11956) AND `gossip_menu_id`=0;
 UPDATE `quest_template` SET `CompleteScript`=41342 WHERE `entry` IN (41342) AND `CompleteScript`=0;
 UPDATE `quest_template` SET `StartScript`=8736 WHERE `entry` IN (8736) AND `StartScript`=0;
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(5501222,1041,85,2,3,0,2),
+(5501223,1041,83,2,3,0,2),
+(5501224,1041,75,2,3,0,2),
+(5501225,1041,35,2,3,0,2),
+(5501226,1041,31,2,3,0,2),
+(5501229,1041,27,2,3,0,2),
+(5501230,1041,25,2,3,0,2),
+(9420001,1062,0,0,0,0,7),
+(9420006,1016,11832,0,0,0,0),
+(9420015,-1,9420006,9420001,0,0,0);
+DELETE FROM `creature_ai_scripts` WHERE `id` IN (5501294);
+INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(5501294,0,0,60,3,1,0,0,15633,300,10,18,0,0,0,0,0,0,0,0,0,'Tyrande - after the wait, straight on to her channel spot (special path, moonglade.cpp:1424)');
+DELETE FROM `creature_ai_events` WHERE `id` IN (5501294);
+INSERT INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
+(5501294,15491,5501201,0,0,100,16512,3600000,3600000,0,0,5501294,0,0,'Eranikus - Tyrande waits 5 s at her heal spot, counted only while he has a victim (moonglade.cpp:1403-1428)');

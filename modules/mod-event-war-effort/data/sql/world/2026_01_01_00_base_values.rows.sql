@@ -1494,3 +1494,5 @@ UPDATE `quest_template` SET `CompleteScript`=8613 WHERE `entry` IN (8613) AND `C
 UPDATE `quest_template` SET `CompleteScript`=8614 WHERE `entry` IN (8614) AND `CompleteScript`=0;
 UPDATE `quest_template` SET `CompleteScript`=8615 WHERE `entry` IN (8615) AND `CompleteScript`=0;
 UPDATE `quest_template` SET `CompleteScript`=8616 WHERE `entry` IN (8616) AND `CompleteScript`=0;
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(310315,1004,490,0,0,0,0);

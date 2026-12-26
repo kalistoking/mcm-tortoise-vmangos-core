@@ -2060,3 +2060,8 @@ INSERT INTO `locales_broadcast_text` (`entry`,`male_text_loc1`,`male_text_loc2`,
 (5503507,'','La paix est un rÃªve Ã©phÃ©mÃ¨re ! Que le CAUCHEMARD rÃ¨gne !','','和平只是一个转瞬即逝的梦想！让噩梦统治吧！','','','','','','','','','','','',''),
 (5503508,'','Enfant de la Folie - Je vous libÃ¨re de ce monde !','','疯狂之子 - 我将你们释放到这个世界上！','','','','','','','','','','','','');
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (14887,14888,14889,14890,15224,15260,15261,15302) AND `ai_name`='';
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(5501224,1041,75,2,3,0,2),
+(5501230,1041,25,2,3,0,2),
+(5502650,1038,5,2,12,0,0),
+(5502730,1041,50,2,3,0,2);

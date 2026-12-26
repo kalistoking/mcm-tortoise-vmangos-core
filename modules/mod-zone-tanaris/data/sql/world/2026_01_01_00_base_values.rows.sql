@@ -259,3 +259,6 @@ INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`val
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (5955,8579,9453) AND `ai_name`='';
 UPDATE `quest_template` SET `CompleteScript`=8181 WHERE `entry` IN (8181) AND `CompleteScript`=0;
 UPDATE `quest_template` SET `StartScript`=1560 WHERE `entry` IN (1560) AND `StartScript`=0;
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(5500046,1047,5500090,531611,3,0,1),
+(5500047,-1,5500003,5500046,0,0,0);

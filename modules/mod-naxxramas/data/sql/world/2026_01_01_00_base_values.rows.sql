@@ -2904,3 +2904,28 @@ UPDATE `creature_template` SET `gossip_menu_id`=5503602 WHERE `entry` IN (16285,
 UPDATE `creature_template` SET `gossip_menu_id`=5503614 WHERE `entry` IN (16384,16395) AND `gossip_menu_id`=0;
 UPDATE `creature_template` SET `gossip_menu_id`=5503615 WHERE `entry` IN (16433,16435) AND `gossip_menu_id`=0;
 UPDATE `creature_template` SET `gossip_menu_id`=5503616 WHERE `entry` IN (16434,16436) AND `gossip_menu_id`=0;
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(5500772,1108,1,11,0,0,0),
+(5502350,1108,1,2,0,0,0),
+(5502351,1108,1,3,0,0,0),
+(5502352,1108,1,4,0,0,0),
+(5502353,1108,1,5,0,0,0),
+(5502354,1108,1,6,0,0,0),
+(5502355,1108,1,7,0,0,0),
+(5502356,1108,1,8,0,0,0),
+(5502357,1108,1,9,0,0,0),
+(5502358,1108,1,10,0,0,0),
+(5502360,1108,1,12,0,0,0),
+(5502361,1108,1,13,0,0,0),
+(5502362,1108,1,14,0,0,0),
+(5502363,1108,1,15,0,0,0),
+(5502364,1108,1,16,0,0,0),
+(5502365,1108,1,17,0,0,0),
+(5502366,1108,1,18,0,0,0),
+(9315002,14,0,1040,0,0,0),
+(9315005,-1,11000085,9315002,0,0,0),
+(9315006,-1,11000085,106,0,0,0),
+(9315007,-1,11000085,92,0,0,0);
+DELETE FROM `gameobject_spawn_state` WHERE `guid`=533006 AND `ord`=1;
+INSERT INTO `gameobject_spawn_state` (`guid`,`ord`,`condition_id`,`state`,`flags_set`,`flags_clear`,`despawn`,`script_id`,`comment`) VALUES
+(533006,1,818012,1,16,0,0,0,'Gothik\'s entry: shut and not usable while Razuvious is in progress');

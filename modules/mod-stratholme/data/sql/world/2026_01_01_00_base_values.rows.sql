@@ -3105,3 +3105,27 @@ INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`val
 (329125,34,7,4,0,0,0),
 (329166,1038,39,2,1,0,0),
 (818013,34,7,1,0,0,0);
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(9100001,1016,10438,0,0,0,0),
+(9100002,1016,10437,0,0,0,0);
+DELETE FROM `generic_scripts` WHERE `id` IN (9100001,9100002,9100003,9100004,9100005,9100006);
+INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(9100001,0,0,98,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,9100001,'Ice Tomb - Maleki puts the target\'s threat aside and drops it'),
+(9100002,0,0,98,2,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,'Ice Tomb - Maleki gives the target\'s threat back'),
+(9100003,0,0,98,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,9100002,'Encasing Webs - Nerub\'enkan puts the target\'s threat aside and drops it'),
+(9100004,0,0,98,2,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,'Encasing Webs - Nerub\'enkan gives the target\'s threat back'),
+(9100005,0,0,98,1,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,9100003,'Sleep - Balnazzar puts the target\'s threat aside and drops it'),
+(9100006,0,0,98,3,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,'Sleep - Balnazzar sets the target\'s threat back');
+DELETE FROM `aura_event_script` WHERE `spell_id`=4962 AND `eff_index`=0 AND `event`=0 AND `script_id`=9100003;
+DELETE FROM `aura_event_script` WHERE `spell_id`=4962 AND `eff_index`=0 AND `event`=1 AND `script_id`=9100004;
+DELETE FROM `aura_event_script` WHERE `spell_id`=12098 AND `eff_index`=0 AND `event`=0 AND `script_id`=9100005;
+DELETE FROM `aura_event_script` WHERE `spell_id`=12098 AND `eff_index`=0 AND `event`=1 AND `script_id`=9100006;
+DELETE FROM `aura_event_script` WHERE `spell_id`=16869 AND `eff_index`=0 AND `event`=0 AND `script_id`=9100001;
+DELETE FROM `aura_event_script` WHERE `spell_id`=16869 AND `eff_index`=0 AND `event`=1 AND `script_id`=9100002;
+INSERT INTO `aura_event_script` (`spell_id`,`eff_index`,`event`,`script_id`,`comment`) VALUES
+(4962,0,0,9100003,'Encasing Webs: apply puts the target\'s threat on Nerub\'enkan aside and drops it (boss_nerubenkan)'),
+(4962,0,1,9100004,'Encasing Webs: removal gives the threat back (boss_nerubenkan)'),
+(12098,0,0,9100005,'Sleep: apply puts the target\'s threat on Balnazzar aside and drops it (boss_dathrohan_balnazzar)'),
+(12098,0,1,9100006,'Sleep: removal sets the threat back (boss_dathrohan_balnazzar)'),
+(16869,0,0,9100001,'Ice Tomb: apply puts the target\'s threat on Maleki aside and drops it (boss_maleki_the_pallid)'),
+(16869,0,1,9100002,'Ice Tomb: removal gives the threat back (boss_maleki_the_pallid)');

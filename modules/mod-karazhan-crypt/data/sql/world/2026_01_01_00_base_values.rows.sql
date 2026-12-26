@@ -305,3 +305,6 @@ INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`val
 (509001,43,0,0,0,0,2),
 (800033,1038,14,2,0,0,0);
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (91912,91913,91916,91917,91918,91919,91920,91921,91923,91925,91927,91928,91929,91930,91932,92935) AND `ai_name`='';
+DELETE FROM `gameobject_scripts` WHERE `id` IN (14032);
+INSERT INTO `gameobject_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(14032,0,0,1,16,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,800005,'Karazhan Crypt Gate - the user kneels (karazhan_crypt_triggers.cpp)');

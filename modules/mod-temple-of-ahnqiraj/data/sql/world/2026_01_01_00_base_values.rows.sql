@@ -774,3 +774,9 @@ INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`val
 (531612,1071,2,1,0,0,3),
 (531728,1071,0,4,2,0,2),
 (533741,1028,1,0,0,0,0);
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(531513,1087,1,0,0,0,0),
+(531514,1087,1,1,0,0,0);
+DELETE FROM `creature_ai_events` WHERE `id` IN (1595704);
+INSERT INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
+(1595704,15957,469181,4,0,100,0,0,0,0,0,1595702,0,0,'Ouro Spawner - pulled into combat by a player: Summon Ouro');

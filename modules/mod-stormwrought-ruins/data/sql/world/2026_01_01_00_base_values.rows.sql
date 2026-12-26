@@ -248,3 +248,5 @@ INSERT INTO `instance_data_slot` (`map`,`slot`,`flags`,`name`) VALUES
 (818,7,4,'Chamber Lever 4 pulled'),
 (818,8,1,'Ighal\'for channelling at the Bloodstone');
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (62547,62548,62549,62550,62551,62552,62652,62661,62664,62665) AND `ai_name`='';
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(818015,20,62664,100,0,0,2);

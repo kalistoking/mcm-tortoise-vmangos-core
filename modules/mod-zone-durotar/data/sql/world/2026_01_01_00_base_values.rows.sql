@@ -86,3 +86,8 @@ DELETE FROM `spell_scripts` WHERE `id` IN (19938);
 INSERT INTO `spell_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 (19938,0,0,8,10556,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,9420012,'Awaken Peon - kill credit for a sleeping Lazy Peon (LazyPeons)');
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (10556,160100,160101,160102,160103,160105) AND `ai_name`='';
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(9420001,1062,0,0,0,0,7),
+(9420003,1016,10556,0,0,0,0),
+(9420004,1,17743,0,0,0,2),
+(9420012,-1,9420003,9420004,9420001,0,0);

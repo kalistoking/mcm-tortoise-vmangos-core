@@ -166,3 +166,13 @@ INSERT INTO `spell_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datal
 (51203,0,0,48,6000,0,0,0,0,0,0,5,4,0,0,0,0,0,0,0,9262007,'Overflowing Hatred - 6000 damage unless the victim is Sanv Tas\'dal or a Rift Elemental (spell_overflowing_hatred)'),
 (51205,0,0,48,12000,0,0,0,0,0,0,5,64,0,0,0,0,0,0,0,9262006,'Rift Feedback - 12000 damage unless the victim is Sanv Tas\'dal or has Curse of the Rift (spell_rift_feedback)'),
 (51216,0,0,71,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,'Redemption - the dead Pawn stands up where it lies (spell_restore_creature_to_life)');
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(9262001,1,51080,0,0,0,0),
+(9262002,1,51081,0,0,0,0),
+(9262003,1016,59981,0,0,0,1),
+(9262004,1016,59974,0,0,0,1),
+(9262005,1,51196,0,0,0,1),
+(9262006,-1,9262003,9262005,0,0,0),
+(9262007,-1,9262003,9262004,0,0,0),
+(9262008,35,9262001,0,12,1,0),
+(9262009,1,22805,0,0,0,1);

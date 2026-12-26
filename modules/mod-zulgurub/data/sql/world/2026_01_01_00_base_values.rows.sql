@@ -3623,3 +3623,29 @@ INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`val
 (329030,1038,8,1,0,0,0),
 (35017,1038,4,2,0,0,0),
 (450028,1038,40,2,0,0,0);
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(309690,1038,10,1,4,0,0),
+(309691,1038,40,2,4,0,0),
+(309692,-1,309690,309691,0,0,0),
+(309693,1038,10,1,12,0,0),
+(309694,1038,200,2,12,0,0),
+(309772,1041,50,1,3,0,2),
+(309963,-1,5502650,229525,0,0,0),
+(5502650,1038,5,2,12,0,0),
+(10309653,-1,230090,5500918,0,0,0),
+(10309654,-1,229251,5500918,0,0,0),
+(10309655,-1,230064,5500918,0,0,0),
+(10309656,-1,229237,5500918,0,0,0),
+(10309657,-1,349003,5500918,0,0,0);
+DELETE FROM `generic_scripts` WHERE `id` IN (3091101,3091109);
+INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(3091101,0,0,32,429055,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'the C++ owns the map: these rows sleep'),
+(3091101,0,1,114,0,1,0,0,0,0,0,17,0,0,0,0,0,0,0,0,0,'Bloodlord Mandokir - Threatening Gaze on a player: watching (object data 0 = 1)'),
+(3091109,0,0,32,429055,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'the C++ owns the map: these rows sleep'),
+(3091109,0,1,114,0,0,0,0,0,0,0,17,0,0,0,0,0,0,0,0,309673,'Bloodlord Mandokir - Threatening Gaze gone, he stood still: not watching (object data 0 = 0)'),
+(3091109,1,2,114,0,0,0,0,0,0,0,17,0,0,0,0,0,0,0,0,0,'Bloodlord Mandokir - Threatening Gaze gone, after the kill: not watching (object data 0 = 0)');
+DELETE FROM `aura_event_script` WHERE `spell_id`=24314 AND `eff_index`=0 AND `event`=0 AND `script_id`=3091101;
+DELETE FROM `aura_event_script` WHERE `spell_id`=24314 AND `eff_index`=0 AND `event`=1 AND `script_id`=3091109;
+INSERT INTO `aura_event_script` (`spell_id`,`eff_index`,`event`,`script_id`,`comment`) VALUES
+(24314,0,0,3091101,'Threatening Gaze on: Bloodlord Mandokir is watching'),
+(24314,0,1,3091109,'Threatening Gaze gone: Bloodlord Mandokir is not watching');

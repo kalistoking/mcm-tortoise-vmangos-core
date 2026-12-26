@@ -2821,3 +2821,9 @@ INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`val
 (230130,1025,1,0,0,0,0);
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (7780) AND `ai_name`='';
 UPDATE `quest_template` SET `StartScript`=2742 WHERE `entry` IN (2742) AND `StartScript`=0;
+DELETE FROM `creature_ai_scripts` WHERE `id` IN (5500397);
+INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(5500397,0,0,4,46,512,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Rin\'ji - immune to creatures again');
+DELETE FROM `creature_ai_events` WHERE `id` IN (5500397);
+INSERT INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
+(5500397,7780,0,11,0,100,1,2,0,0,0,5500397,0,0,'Rin\'ji - respawned: immune to creatures again');
