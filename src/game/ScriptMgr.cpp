@@ -3649,6 +3649,16 @@ void Script::RegisterSelf(bool bReportError)
 {
     if (uint32 id = sScriptMgr.GetScriptId(Name.c_str()))
     {
+        // A spell script and an aura script are often registered apart under one name (a spell effect on one spell,
+        // an aura on another): the later registration keeps what the earlier one brought.
+        if (Script const* previous = m_scripts[id])
+        {
+            if (!GetSpellScript)
+                GetSpellScript = previous->GetSpellScript;
+            if (!GetAuraScript)
+                GetAuraScript = previous->GetAuraScript;
+        }
+
         if (g_moduleScope)
             g_moduleScope->legacy.push_back({ id, this, m_scripts[id] });
         m_scripts[id] = this;
