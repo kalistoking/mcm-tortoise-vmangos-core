@@ -642,6 +642,9 @@ void Spell::EffectSendEvent(SpellEffectIndex effIdx)
     WorldObject* pTarget = focusObject;
     if (!pTarget)
         pTarget = gameObjTarget;
+    // A spell with no target of its own used on a game object (an altar ritual): the event still gets that object.
+    if (!pTarget && m_targets.getGOTargetGuid())
+        pTarget = m_caster->GetMap()->GetGameObject(m_targets.getGOTargetGuid());
     if (!pTarget)
         pTarget = unitTarget;
     
