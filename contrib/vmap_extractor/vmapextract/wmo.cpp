@@ -92,12 +92,25 @@ bool WMORoot::open()
             char* end = ptr + size;
             DoodadData.Paths = std::make_unique<char[]>(size);
             memcpy(DoodadData.Paths.get(), ptr, size);
+
+            // The Tortoise extractor misreads the last name when 2 or 3 NUL bytes close the chunk (with 1 or
+            // 4 it reads it), does not find that model and leaves its doodads out. The server data has to match,
+            // so they are left out here too.
+            uint32 padding = 0;
+            while (padding < size && !ptr[size - 1 - padding])
+                ++padding;
+            bool const skipLastName = padding == 2 || padding == 3;
+            uint32 const namesEnd = size - padding;
+
             while (ptr < end)
             {
                 std::string path = ptr;
 
                 uint32 doodadNameIndex = ptr - f.getPointer();
                 ptr += path.length() + 1;
+
+                if (skipLastName && doodadNameIndex + path.length() == namesEnd)
+                    continue;
 
                 std::string fixedName;
                 if (ExtractSingleModel(path, fixedName, failedPaths))
