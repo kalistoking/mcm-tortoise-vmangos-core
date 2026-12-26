@@ -1,0 +1,22 @@
+# mod-client-commands
+
+What the interface of the TortoiseWoW 1.18.1 client and its addons ask of the server.
+
+Chat commands, as TortoiseWoW has them:
+
+- `.queststatuses` (player): the ids of the turned-in quests, as addon messages `TWQUEST\t<id> <id> ... `. Quest addons ask at login.
+- `.radio 1|2` (player): plays music 60401 or 60423.
+- `.account email <old> <new> <new>` (player): changes the e-mail of the own account.
+- `.guild leader [name]` (developer): makes the named or selected member the leader of their guild.
+
+Addon requests (`SendAddonMessage(prefix, text, "GUILD")`):
+
+- `TW_CHAT_MSG_WHISPER<Name>`: hands the text to that player, as TortoiseWoW does. Errors come back as
+  `SyntaxError:WrongDestination` and `Error:CantFindPlayer:<Name>`.
+- `TW_TIME`: the server's clock as `HH:MM` (the client's `GameTime.lua`).
+- `TW_UI`, `REQUEST_PLAYER_CHALLENGES;<guid>`: answered with `RESPONSE_PLAYER_CHALLENGES`, `<guid>:<mask>` (the client's
+  `TargetFrame.lua`). The bits follow `Turtle_AvailableChallenges` of the client's `Globals.lua`. A player without a challenge,
+  and one the asker neither sees nor is grouped with, gets no answer: the client takes that for none.
+
+`TW_TIME` and `TW_UI` are not in the TortoiseWoW server source; their form comes from the Lua of the 1.18.1 client.
+The threat list (`TWT_UDTSv4`) is `mod-threat-meter`. No SQL and no configuration.
