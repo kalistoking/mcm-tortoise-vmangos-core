@@ -6,7 +6,8 @@
 Fails (exit 1) with a list when
   - a module's data/sql names a script that only another content module registers;
   - with --db-repo: an update of sql/database_updates names a script of a content module, or a file of the converted
-    world's rows (sql/rows_package 63-66) names one or carries a row that standin_rows.py attributes to a content module.
+    world's rows (sql/rows_package 63-66) names one or carries a row that standin_rows.py attributes to a content module;
+  - with --db-repo: a module's data/sql writes a row of a test overlay (sql/lab_rows.py of that repository).
 The bots checkout (modules/TortoiseBots) names its own plan legs after bosses: there a name counts only in a statement
 that names a script_name column.
 Not checked: sql/base (the one world both installations share), the stock-route files of sql/rows_package (below 63,
@@ -112,6 +113,16 @@ def check_db_repo(db_repo, core_dir, owners):
         yield "rows_package/%s: %d %s row(s) of %s" % (source, count, table, module)
 
 
+def check_lab_rows(db_repo, core_dir):
+    path = os.path.join(db_repo, "sql", "lab_rows.py")
+    if not os.path.isfile(path):  # a database repository from before the check
+        return
+    sys.path.insert(0, os.path.dirname(path))
+    import lab_rows
+    for name in sorted(glob.glob(os.path.join(core_dir, "modules", "*", "data", "sql", "**", "*.sql"), recursive=True)):
+        yield from lab_rows.check_file(name)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--core-dir", default=os.path.join(HERE, "..", ".."))
@@ -121,6 +132,7 @@ def main(argv=None):
     found = list(check_modules(args.core_dir, owners))
     if args.db_repo:
         found += check_db_repo(args.db_repo, args.core_dir, owners)
+        found += check_lab_rows(args.db_repo, args.core_dir)
     for line in found:
         print(line)
     print("module SQL gate: %d violation(s)%s" % (len(found), "" if args.db_repo else " (database repository not checked)"))
