@@ -211,3 +211,5 @@ INSERT INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`
 (9026146,7886,9026802,8,2,100,1,12825,-1,0,0,9026120,0,0,'Spitelash Enchantress - hit by Polymorph Rank 3 (12825) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
 (9026147,7886,9026802,8,2,100,1,12826,-1,0,0,9026120,0,0,'Spitelash Enchantress - hit by Polymorph Rank 4 (12826) from a player on quest 9364: sheep, tail in 5 s (phase 1)');
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (6190,6193,6194,6195,6196,7885,7886) AND `ai_name`='';
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(9026802,9,9364,1,0,0,0);
