@@ -29,7 +29,7 @@ INSERT INTO `quest_start_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,
 (945,0,9,60,2,0,2500,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Therylune - the path, the first move after 2.5 s'),
 (945,0,10,115,358401,1001,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Therylune - the player check, first at 1 s (ScriptedEscortAI.cpp:523)');
 UPDATE `spell_template` SET `effect2`=77, `effectImplicitTargetA2`=38 WHERE `entry`=9439;
-DELETE FROM `conditions` WHERE `condition_entry` IN (5500501,5500502,5500503,5500504,5500505,5500506,5500507,5500508,5500509,5500510,5500511,5500512,5500513,5500514,5500515,5500516,5500517,5500518,5500519,5500520,5500521,5500522,5500523,5500524,5500525,5500526,5500527,5500528,5500529,5500530,5500531,5500532,5500533,5500534,5500535,5500536,5500537,5500538,5500539,5500540,5500541,5500542,5500543,5500544,5500545,5500546,5500547,5500548,5500549,5500550,5500551,5500552,5500553,5500554,5500555,5500556,5500557,5500558,5500559,5500560,5500561,5500562,5500563,5500564,5500565,5500566,5500567,5500568,5500569,5500570,5500571,5500573,5500574,5500575,5500576,5500577,5500578,5500579,5500580,5500581,5500582);
+DELETE FROM `conditions` WHERE `condition_entry` IN (5500501,5500502,5500503,5500504,5500505,5500506,5500507,5500508,5500509,5500510,5500511,5500512,5500513,5500514,5500515,5500516,5500517,5500518,5500519,5500520,5500521,5500522,5500523,5500524,5500525,5500526,5500527,5500528,5500529,5500530,5500531,5500532,5500533,5500534,5500535,5500536,5500537,5500538,5500539,5500540,5500541,5500542,5500543,5500544,5500545,5500546,5500547,5500548,5500549,5500550,5500551,5500553,5500554,5500555,5500556,5500557,5500558,5500559,5500560,5500561,5500562,5500563,5500564,5500565,5500566,5500567,5500568,5500569,5500570,5500571,5500573,5500574,5500575,5500576,5500577,5500578,5500579,5500580,5500581,5500582);
 INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
 (5500501,1106,0,0,0,0,6),
 (5500502,1106,0,0,0,0,7),
@@ -82,7 +82,6 @@ INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`v
 (5500549,1016,6667,0,0,0,2),
 (5500550,-1,5500549,5500502,5500545,0,0),
 (5500551,9,2078,1,0,0,0),
-(5500552,36,5500503,0,0,0,0),
 (5500553,1025,4,100,731,0,0),
 (5500554,-1,5500553,999,5500552,0,0),
 (5500555,36,5500504,0,0,0,0),
@@ -440,7 +439,7 @@ INSERT INTO `creature_movement_template` (`entry`,`point`,`position_x`,`position
 (3692,7,4619.77001953125,27.469999313354492,70.4000015258789,100,0,0,0,0),
 (3692,8,4626.27978515625,42.459999084472656,68.75,100,0,0,0,0),
 (3692,9,4633.1298828125,51.16999816894531,67.4000015258789,100,0,0,0,0);
-DELETE FROM `generic_scripts` WHERE `id` IN (5500501,5500502,5500503,5500504,5500505,5500506,5500507,5500508,5500509,5500510,5500511,5500512,5500513,5500514,5500517,5500518,5500519);
+DELETE FROM `generic_scripts` WHERE `id` IN (5500501,5500502,5500503,5500504,5500506,5500507,5500508,5500509,5500510,5500511,5500512,5500513,5500514,5500517,5500518,5500519,9420010);
 INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 (5500501,0,0,70,5321,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,230130,'Kerlonian Evershade - dead: 5321 failed for the group (FollowerAI JustDied)'),
 (5500501,0,1,34,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Kerlonian Evershade - his home his spawn point'),
@@ -453,9 +452,6 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (5500504,0,0,62,5500502,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'The Threshwackonator - the follow done'),
 (5500504,0,1,34,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'The Threshwackonator - its home its spawn point'),
 (5500504,0,2,18,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'The Threshwackonator - gone, back at the respawn (FollowerAI UpdateAI)'),
-(5500505,0,0,70,731,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Prospector Remtravel - lost or dead: 731 failed (ScriptedEscortAI.cpp:178, 321)'),
-(5500505,0,1,34,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Prospector Remtravel - his home his spawn point'),
-(5500505,0,2,71,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1000,'Prospector Remtravel - back at his spawn at once (Start: instant respawn)'),
 (5500506,5001,0,62,5500503,1,0,0,0,0,0,2560,0,0,0,0,0,0,0,0,0,'Prospector Remtravel - the end of his path (ScriptedEscortAI.cpp:278-285)'),
 (5500506,5001,1,4,147,2,1,0,0,0,0,2560,0,0,0,0,0,0,0,0,0,'Prospector Remtravel - a quest giver again (ScriptedEscortAI.cpp:278)'),
 (5500506,5001,2,34,2,0,0,0,0,0,0,2560,0,0,0,0,0,0,0,0,0,'Prospector Remtravel - his home his spawn point'),
@@ -542,7 +538,12 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (5500519,20,10,0,0,0,0,0,3694,40,10,2,1303,0,0,0,0,0,0,0,0,'Escape Through Force or Stealth: Sentinel Selarin - Say Text 2'),
 (5500519,20,11,1,1,0,0,0,3694,40,10,2,0,0,0,0,0,0,0,0,0,'Escape Through Force or Stealth: Sentinel Selarin - Emote Talk'),
 (5500519,25,10,0,0,0,0,0,3694,40,10,2,1304,0,0,0,0,0,0,0,0,'Escape Through Force or Stealth: Sentinel Selarin - Say Text 3'),
-(5500519,25,11,1,1,0,0,0,3694,40,10,2,0,0,0,0,0,0,0,0,0,'Escape Through Force or Stealth: Sentinel Selarin - Emote Talk');
+(5500519,25,11,1,1,0,0,0,3694,40,10,2,0,0,0,0,0,0,0,0,0,'Escape Through Force or Stealth: Sentinel Selarin - Emote Talk'),
+(9420010,0,0,27,11836,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Trapped Bear - the Rabid Thistle Bear becomes the Captured Rabid Thistle Bear (11836)'),
+(9420010,0,1,8,11836,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Trapped Bear - kill credit for the player (11836)'),
+(9420010,0,2,33,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Trapped Bear - the bear evades'),
+(9420010,0,3,20,15,0,0,0,0,0,0,0,0,0,0,0,2,0,0,1.5707999467849731,0,'Trapped Bear - the bear follows the player (FollowerAI::StartFollow, 2 yd, angle pi/2)'),
+(9420010,180,4,18,0,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,9420007,'Trapped Bear - the captured bear leaves after 180 s (Captured_Timer)');
 DELETE FROM `gossip_menu` WHERE (`entry`=5500580 AND `text_id`=718);
 INSERT INTO `gossip_menu` (`entry`,`text_id`,`script_id`,`condition_id`) VALUES
 (5500580,718,0,0);
@@ -565,7 +566,7 @@ INSERT INTO `quest_end_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`d
 (2118,0,0,32,230121,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Tharnariun Treetender - the module loaded: its hook did it'),
 (2118,0,1,31,0,0,0,0,0,0,0,0,5500513,0,0,0,0,0,0,0,0,'Tharnariun Treetender - a show of his on: it starts over (darkshore.cpp:1108-1113)'),
 (2118,0,2,39,5500513,0,0,0,0,0,0,0,100,0,0,0,0,0,0,0,0,'Tharnariun Treetender - the show at the turn-in of 2118 (darkshore.cpp:1197)');
-DELETE FROM `quest_start_scripts` WHERE `id` IN (5321,731,994,995);
+DELETE FROM `quest_start_scripts` WHERE `id` IN (5321,994,995);
 INSERT INTO `quest_start_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 (5321,0,0,32,230121,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Kerlonian Evershade - the module loaded: its hook did it'),
 (5321,0,1,28,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Kerlonian Evershade - stands (darkshore.cpp:293)'),
@@ -581,18 +582,6 @@ INSERT INTO `quest_start_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,
 (5321,0,11,115,1121801,2501,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Kerlonian Evershade - the follow check, first at 2.5 s (FollowerAI)'),
 (5321,0,12,115,1121802,101,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Kerlonian Evershade - the area checks of the trigger creatures'),
 (5321,0,13,115,1121803,10001,0,45001,0,0,0,0,0,0,0,0,0,0,0,0,0,'Kerlonian Evershade - his first sleep in 10-45 s (darkshore.cpp:150)'),
-(731,0,0,32,230121,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Prospector Remtravel - the module loaded: its hook did it'),
-(731,0,1,22,10,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Prospector Remtravel - faction 10 (darkshore.cpp:503)'),
-(731,0,2,0,0,0,0,0,0,0,0,0,925,0,0,0,0,0,0,0,0,'Prospector Remtravel - the start line to the player (darkshore.cpp:507)'),
-(731,0,3,1,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Prospector Remtravel - the question emote (darkshore.cpp:508)'),
-(731,0,4,4,46,512,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Prospector Remtravel - IMMUNE_TO_NPC off (darkshore.cpp:509)'),
-(731,0,5,32,999,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Prospector Remtravel - in a fight: no start (ScriptedEscortAI Start)'),
-(731,0,6,32,5500552,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Prospector Remtravel - an escort on: no second'),
-(731,0,7,2,147,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Prospector Remtravel - no npc flags while escorting (ScriptedEscortAI Start)'),
-(731,0,8,61,5500503,4294967295,0,3,0,0,0,0,0,0,230130,5500505,0,0,0,0,0,'Prospector Remtravel - the escort, failed at the death or the loss of the escort'),
-(731,0,9,25,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Prospector Remtravel - walks (Start)'),
-(731,0,10,60,2,0,2500,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Prospector Remtravel - the path, the first move after 2.5 s'),
-(731,0,11,115,291701,1001,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Prospector Remtravel - the player check, first at 1 s (ScriptedEscortAI.cpp:523)'),
 (994,0,0,32,230121,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Volcor (994) - the module loaded: its hook did it'),
 (994,0,1,28,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Volcor - stands (darkshore.cpp:812)'),
 (994,0,2,35,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Volcor - faces the player (darkshore.cpp:813)'),
@@ -615,6 +604,9 @@ INSERT INTO `quest_start_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,
 (995,0,8,25,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Volcor (995) - runs (Start)'),
 (995,0,9,39,5500512,0,0,0,0,0,0,0,100,0,0,0,0,0,0,0,0,'Volcor - the escort paused at once: the stealth walk instead (darkshore.cpp:821-822)'),
 (995,0,10,115,369201,1001,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Volcor (995) - the player check, first at 1 s (ScriptedEscortAI.cpp:523)');
+DELETE FROM `spell_scripts` WHERE `id` IN (9439);
+INSERT INTO `spell_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(9439,0,0,39,9420010,0,0,0,0,0,0,1,100,0,0,0,0,0,0,0,9420014,'Trapped Bear - a player captures the bear (npc_rabid_thistle_bear)');
 INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
 (230130,1025,1,0,0,0,0);
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (2164,2917,3584,3692,3701,6669,10323,11218) AND `ai_name`='';

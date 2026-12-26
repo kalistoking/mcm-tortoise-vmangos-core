@@ -11,14 +11,10 @@ DELETE FROM `broadcast_text` WHERE `entry` IN (3600101,3600102);
 INSERT INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
 (3600101,'You there, check out that noise!','You there, check out that noise!',6,5775,7,0,0,0,0,0,0),
 (3600102,'We\'re under attack! A vast, ye swabs! Repel the invaders!','We\'re under attack! A vast, ye swabs! Repel the invaders!',6,5777,7,0,0,0,0,0,0);
-DELETE FROM `conditions` WHERE `condition_entry` IN (10036007,10036008,10036009,10036010,10036011,10036012,10036014,10036015,10036016,10036018,10036019,10036021,10036022,10036023,10036024,10036025,3600104);
+DELETE FROM `conditions` WHERE `condition_entry` IN (10036007,10036008,10036014,10036015,10036016,10036018,10036019,10036021,10036022,10036023,10036024,10036025,3600104);
 INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
 (10036007,50,30534,3600101,0,0,1),
 (10036008,-1,43001,10036007,0,0,0),
-(10036009,9,7938,2,0,0,0),
-(10036010,8,7938,0,0,0,0),
-(10036011,-2,10036009,10036010,0,0,0),
-(10036012,-1,43001,10036011,0,0,0),
 (10036014,1041,32,2,0,0,0),
 (10036015,1041,33,1,0,0,0),
 (10036016,1021,144111,150,0,0,1),
@@ -96,7 +92,7 @@ DELETE FROM `gameobject_use_generic_script` WHERE (`entry`=101833 AND `script_id
 INSERT INTO `gameobject_use_generic_script` (`entry`,`script_id`,`condition_id`,`flags`,`comment`) VALUES
 (101833,3600103,10036008,2,'Iron Clad Door lever: nothing while the door is not closed (GOHello)'),
 (17155,3600102,43001,2,'Defias Gunpowder: the use is the rows\' (GOHello returns true)');
-DELETE FROM `generic_scripts` WHERE `id` IN (16777201,16777202,3600101,3600102,3600103,3600104,3600105,3600106,3600107);
+DELETE FROM `generic_scripts` WHERE `id` IN (16777201,16777202,3600101,3600102,3600103,3600105,3600106,3600107);
 INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 (16777201,0,0,42,0,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Mr. Smite - Melee off'),
 (16777201,0,1,43,0,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Mr. Smite - Combat movement off'),
@@ -137,7 +133,6 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (3600102,0,1,37,11,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Defias Gunpowder - slot 11 = 1: used'),
 (3600102,0,2,10,634,310000,0,0,0,0,0,0,0,3600101,-1,4,-131.29100036621094,-591.2429809570312,18.077199935913086,4.792190074920654,0,'Defias Gunpowder - summon the Defias Overseer'),
 (3600103,0,0,32,43001,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Iron Clad Door lever - the door is not closed: nothing moves'),
-(3600104,0,0,82,18927,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Darkmoon chest - there once a player with 7938 complete enters'),
 (3600105,0,0,32,999,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Mr. Smite - out of combat: the rest goes'),
 (3600105,0,1,32,533219,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Mr. Smite - not changing weapons (reset since): the rest goes'),
 (3600105,0,2,35,0,0,0,0,144111,150,13,16,0,0,0,0,0,0,0,0,0,'Mr. Smite - turn to the chest (:163); cosmetic, a no-op while he still moves (Unit.cpp:3202-3206)'),
@@ -164,9 +159,8 @@ INSERT INTO `instance_data_slot` (`map`,`slot`,`flags`,`name`) VALUES
 (36,11,4,'gunpowder used (GUN_POWDER_EVENT)'),
 (36,2,0,'Rhahk\'Zor (3 done)'),
 (36,3,0,'entrance Fortitude given');
-DELETE FROM `map_player_script` WHERE (`map_id`=36 AND `event`=0 AND `script_id`=3600104);
-INSERT INTO `map_player_script` (`map_id`,`event`,`script_id`,`condition_id`,`flags`,`interval`,`comment`) VALUES
-(36,0,3600104,10036012,0,0,'Darkmoon chest: a player with 7938 complete enters (OnPlayerEnter)');
 INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(229213,34,11,1,0,0,0),
+(533219,1071,0,1,0,0,0),
 (533931,1075,1,0,0,0,1);
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (643,646) AND `ai_name`='';

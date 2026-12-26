@@ -3,3 +3,21 @@
 DELETE FROM `conditions` WHERE `condition_entry` IN (800301);
 INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
 (800301,1,1243,0,0,0,1);
+DELETE FROM `conditions` WHERE `condition_entry` IN (800301);
+INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(800301,1,1243,0,0,0,1);
+DELETE FROM `conditions` WHERE `condition_entry` IN (800301);
+INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(800301,1,1243,0,0,0,1);
+DELETE FROM `conditions` WHERE `condition_entry` IN (800301);
+INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(800301,1,1243,0,0,0,1);
+DELETE FROM `conditions` WHERE `condition_entry` IN (800301);
+INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(800301,1,1243,0,0,0,1);
+DELETE FROM `conditions` WHERE `condition_entry` IN (800301);
+INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(800301,1,1243,0,0,0,1);
+DELETE FROM `conditions` WHERE `condition_entry` IN (800301);
+INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(800301,1,1243,0,0,0,1);

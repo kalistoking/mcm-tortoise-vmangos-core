@@ -1,6 +1,5 @@
 -- Rows of this module: values the base database held before it took Tortoise's values back. Runs before the
 -- module's other rows files, and again without harm.
-UPDATE `creature_template` SET `loot_id`=2000291 WHERE `entry`=59989;
 UPDATE `spell_template` SET `effect1`=77 WHERE `entry`=51083;
 UPDATE `spell_template` SET `effect1`=77 WHERE `entry`=51086;
 UPDATE `spell_template` SET `effect1`=77 WHERE `entry`=51185;
@@ -78,7 +77,7 @@ INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,
 (8140219,0,0,68,8140001,2,59973,300,0,0,0,0,0,0,0,0,0,0,0,0,0,'Sanv Tas\'dal - every Rift Portal within 300 yd gone'),
 (8140220,0,0,14,51096,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Gnarlmoon - Worgen Dimension off'),
 (8140221,0,0,14,51096,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Gnarlmoon - Worgen Dimension off');
-DELETE FROM `generic_scripts` WHERE `id` IN (8140001,8140002,8140003,8140004,8140005,8140006,8140007,8140008,8140009,8140010,8140011,8140012,8140013,8140014,8140015,8140016,8140017,8140018,8140019,8140020,8140022,8140024,8140025,8140026,8140027,8140028,8140029,8140030,8140031,8140101,8140102,8140103,9263101);
+DELETE FROM `generic_scripts` WHERE `id` IN (8140001,8140002,8140003,8140004,8140005,8140006,8140007,8140008,8140009,8140010,8140011,8140012,8140013,8140014,8140015,8140016,8140017,8140018,8140019,8140020,8140022,8140024,8140025,8140026,8140027,8140028,8140029,8140030,8140031,8140101,8140102,8140103,9262001,9262002,9262003,9262004,9262005,9262006,9262007,9262008,9262009,9262010,9262020,9262021,9262030,9262040,9263101);
 INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 (8140001,0,0,18,0,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Upper Karazhan Halls - a summon gone'),
 (8140002,8000,0,48,100,1,0,0,0,0,0,16916,0,0,0,0,0,0,0,0,0,'Unstable Magic Zone - dead after 8 s'),
@@ -122,9 +121,48 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (8140102,0,1,39,8140020,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,8140152,'a living player - the Blue Moon once the count is spent'),
 (8140102,0,2,65,8140101,0,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,'the map - the count down by 2'),
 (8140103,0,0,65,8140101,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,'the map - one player counted'),
+(9262001,0,0,39,9262004,9262005,0,0,0,0,0,0,50,50,0,0,0,0,0,0,0,'Ley-Line Disturbance - a Crystal or a Red Affinity'),
+(9262002,0,0,39,9262006,9262007,0,0,0,0,0,0,50,50,0,0,0,0,0,0,0,'Ley-Line Disturbance - a Green or a Blue Affinity'),
+(9262003,0,0,39,9262008,9262009,0,0,0,0,0,0,50,50,0,0,0,0,0,0,0,'Ley-Line Disturbance - a Black or a Mana Affinity'),
+(9262004,0,0,10,59987,30000,0,0,0,0,0,0,0,9262010,-1,7,-11334.2001953125,-1782.5699462890625,179.73399353027344,3.141590118408203,0,'Ley-Line Disturbance - a Crystal Affinity at the home position'),
+(9262005,0,0,10,59986,30000,0,0,0,0,0,0,0,9262010,-1,7,-11334.2001953125,-1782.5699462890625,179.73399353027344,3.141590118408203,0,'Ley-Line Disturbance - a Red Affinity at the home position'),
+(9262006,0,0,10,59985,30000,0,0,0,0,0,0,0,9262010,-1,7,-11334.2001953125,-1782.5699462890625,179.73399353027344,3.141590118408203,0,'Ley-Line Disturbance - a Green Affinity at the home position'),
+(9262007,0,0,10,59984,30000,0,0,0,0,0,0,0,9262010,-1,7,-11334.2001953125,-1782.5699462890625,179.73399353027344,3.141590118408203,0,'Ley-Line Disturbance - a Blue Affinity at the home position'),
+(9262008,0,0,10,59983,30000,0,0,0,0,0,0,0,9262010,-1,7,-11334.2001953125,-1782.5699462890625,179.73399353027344,3.141590118408203,0,'Ley-Line Disturbance - a Black Affinity at the home position'),
+(9262009,0,0,10,59982,30000,0,0,0,0,0,0,0,9262010,-1,7,-11334.2001953125,-1782.5699462890625,179.73399353027344,3.141590118408203,0,'Ley-Line Disturbance - a Mana Affinity at the home position'),
+(9262010,15000,0,32,738,0,0,0,0,0,0,16912,0,0,0,0,0,0,0,0,0,'Ley-Line Disturbance - the Affinity is dead: nothing'),
+(9262010,15000,1,15,26662,2,0,0,0,0,0,16917,0,0,0,0,0,0,0,0,0,'Ley-Line Disturbance - the summoner casts Berserk (26662) on itself'),
+(9262010,15000,2,0,2,0,0,0,0,0,0,16913,2384,0,0,0,0,0,0,0,0,'Ley-Line Disturbance - the summoner emotes "%s becomes enraged!"'),
+(9262010,15000,3,15,1449,8192,0,0,0,0,0,16900,0,0,0,0,0,0,0,0,0,'Ley-Line Disturbance - the Affinity shows the visual of Arcane Missiles (1449), as the cast of the module does'),
+(9262010,15000,4,48,100,1,0,0,0,0,0,16900,0,0,0,0,0,0,0,0,0,'Ley-Line Disturbance - the Affinity dies'),
+(9262020,0,0,14,51080,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,'Lunar Shift - the Blue Moon off the player'),
+(9262020,0,1,74,51081,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,'Lunar Shift - the Red Moon on the player, from the caster'),
+(9262020,0,2,29,0,0,0,0,0,0,0,0,0,0,0,0,-100,0,0,0,0,'Lunar Shift - the caster\'s threat on the player down 100 %'),
+(9262020,0,3,15,51085,2,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,'Lunar Shift - the caster casts Lunar Shift (51085) on itself'),
+(9262021,0,0,14,51081,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,'Lunar Shift - the Red Moon off the player'),
+(9262021,0,1,74,51080,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,'Lunar Shift - the Blue Moon on the player, from the caster'),
+(9262021,0,2,29,0,0,0,0,0,0,0,0,0,0,0,0,-100,0,0,0,0,'Lunar Shift - the caster\'s threat on the player down 100 %'),
+(9262021,0,3,15,51085,2,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,'Lunar Shift - the caster casts Lunar Shift (51085) on itself'),
+(9262030,0,0,32,738,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Flock of Ravens - the player is dead: no raven'),
+(9262030,0,1,32,9262008,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Flock of Ravens - twelve ravens out: no more'),
+(9262030,0,2,65,9262001,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,'Flock of Ravens - one more raven counted'),
+(9262030,0,3,10,59999,30000,0,0,0,0,0,1,524288,0,0,2,5,0,0,0,0,'Flock of Ravens - a Blood Raven within 5 yd of the player, at the player'),
+(9262040,0,0,32,738,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Form Rift Elemental - the caster is dead: no fusion'),
+(9262040,0,1,32,121,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Form Rift Elemental - the target is dead: no fusion'),
+(9262040,0,2,10,59974,30000,0,0,0,0,0,0,0,0,-1,2,0,0,0,0,0,'Form Rift Elemental - a Rift Elemental at the caster'),
+(9262040,0,3,48,100,1,0,0,0,0,0,5,0,0,0,0,0,0,0,0,0,'Form Rift Elemental - the target dies'),
+(9262040,0,4,48,100,1,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,'Form Rift Elemental - the caster dies'),
 (9263101,0,0,109,0,0,100,0,0,0,0,16,-1,0,0,0,1.2999999523162842,0,1,0,0,'Pawn\'s Advance: main hand = template x max(1, (Pawns within 100 yd incl. self and dead - 1) x 1.3) (C++ spell_pawns_advance)');
-DELETE FROM `spell_scripts` WHERE `id` IN (51203,51205);
+DELETE FROM `spell_scripts` WHERE `id` IN (51083,51086,51185,51199,51203,51205,51216);
 INSERT INTO `spell_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(51083,0,0,61,9262001,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Flock of Ravens - the cast\'s counter, map event 9262001 for 5 s (spell_flock_of_ravens)'),
+(51083,0,1,68,9262030,3,0,100,0,0,0,0,0,0,0,0,0,0,0,0,0,'Flock of Ravens - every player within 100 yd (spell_flock_of_ravens)'),
+(51086,0,0,39,9262020,0,0,0,0,0,0,0,100,0,0,0,0,0,0,0,9262001,'Lunar Shift - the target has the Blue Moon: Blue to Red (spell_lunar_shift)'),
+(51086,0,1,39,9262021,0,0,0,0,0,0,0,100,0,0,0,0,0,0,0,9262002,'Lunar Shift - the target has the Red Moon: Red to Blue (spell_lunar_shift)'),
+(51185,0,0,39,9262001,9262002,9262003,0,0,0,0,0,33,33,34,0,0,0,0,0,0,'Ley-Line Disturbance - a pair of Affinities, a third each (spell_ley_line_disturbance)'),
+(51199,0,0,74,22805,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,'Form Rift Elemental - the caster marks itself (spell_form_rift_elemental)'),
+(51199,0,1,39,9262040,0,0,0,0,0,0,0,100,0,0,0,0,0,0,0,9262009,'Form Rift Elemental - the target is not the caster: the fusion (spell_form_rift_elemental)'),
+(51199,0,2,14,22805,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Form Rift Elemental - the mark off (spell_form_rift_elemental)'),
 (51203,0,0,48,6000,0,0,0,0,0,0,5,4,0,0,0,0,0,0,0,9262007,'Overflowing Hatred - 6000 damage unless the victim is Sanv Tas\'dal or a Rift Elemental (spell_overflowing_hatred)'),
-(51205,0,0,48,12000,0,0,0,0,0,0,5,64,0,0,0,0,0,0,0,9262006,'Rift Feedback - 12000 damage unless the victim is Sanv Tas\'dal or has Curse of the Rift (spell_rift_feedback)');
-UPDATE `creature_template` SET `spell_list_id`=0 WHERE `entry` IN (59967) AND `spell_list_id`=599670;
+(51205,0,0,48,12000,0,0,0,0,0,0,5,64,0,0,0,0,0,0,0,9262006,'Rift Feedback - 12000 damage unless the victim is Sanv Tas\'dal or has Curse of the Rift (spell_rift_feedback)'),
+(51216,0,0,71,0,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,'Redemption - the dead Pawn stands up where it lies (spell_restore_creature_to_life)');

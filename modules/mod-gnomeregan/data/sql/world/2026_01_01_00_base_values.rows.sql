@@ -8,7 +8,7 @@ UPDATE `gameobject_template` SET `data3`=1423450 WHERE `entry`=142345;
 UPDATE `gameobject_template` SET `data3`=1424750 WHERE `entry`=142475;
 UPDATE `gameobject_template` SET `data3`=1424760 WHERE `entry`=142476;
 UPDATE `gameobject_template` SET `data3`=1426960 WHERE `entry`=142696;
-DELETE FROM `broadcast_text` WHERE `entry` IN (799100,799101,799102,799103,799104,799105,799106,799108,799109,799110,799111,799112,799113,799114,799115,799116,799117,799118,799119,799123,799144);
+DELETE FROM `broadcast_text` WHERE `entry` IN (799100,799101,799102,799103,799104,799105,799106,799108,799109,799110,799111,799112,799113,799114,799115,799116,799117,799118,799119,799123,799142,799143,799144);
 INSERT INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
 (799100,'With your help, I can evaluate these tunnels.','With your help, I can evaluate these tunnels.',0,0,0,1,0,0,0,0,0),
 (799101,'Let\'s see if we can find out where these Troggs are coming from.... and put a stop to the invasion!','Let\'s see if we can find out where these Troggs are coming from.... and put a stop to the invasion!',0,0,0,1,0,0,0,0,0),
@@ -30,8 +30,10 @@ INSERT INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sou
 (799118,'10 seconds to blast! Stand back!!!','10 seconds to blast! Stand back!!!',1,0,0,5,0,0,0,0,0),
 (799119,'5 seconds until detonation!!!!!','5 seconds until detonation!!!!!',1,0,0,5,0,0,0,0,0),
 (799123,'We come from below! You can never stop us!','We come from below! You can never stop us!',1,0,0,1,0,0,0,0,0),
+(799142,'Anti-escape countermeasures activated. Self-destruct in t-minus 20 seconds...','Anti-escape countermeasures activated. Self-destruct in t-minus 20 seconds...',0,0,0,0,0,0,0,0,0),
+(799143,'I see the exit! Hurry, hurry!','I see the exit! Hurry, hurry!',0,0,0,0,0,0,0,0,0),
 (799144,'Thank you for rescuing me! Word of your deed will not go unnoticed. ','Thank you for rescuing me! Word of your deed will not go unnoticed. ',0,0,0,0,0,0,0,0,0);
-DELETE FROM `conditions` WHERE `condition_entry` IN (10035004,10289330,10901348,289329,901301,901302,901305,901306,901311,901312,901315,901316,901319,901320,901323,901324,901330,901331,901355,901356,901361,901362,901363,901364,901365,901367,901382);
+DELETE FROM `conditions` WHERE `condition_entry` IN (10035004,10289330,10901348,289329,901301,901302,901305,901306,901311,901312,901315,901316,901319,901320,901323,901324,901330,901331,901354,901355,901356,901361,901362,901363,901364,901365,901366,901367,901368,901369,901370,901371,901382);
 INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
 (10035004,-1,43001,822002,0,0,0),
 (10289330,-2,329002,289329,0,0,0),
@@ -51,6 +53,7 @@ INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`v
 (901324,-1,901301,41,901323,0,0),
 (901330,-1,901324,901306,0,0,0),
 (901331,-1,901302,901306,0,0,0),
+(901354,1025,5,100,0,0,0),
 (901355,-1,999,901354,0,0,0),
 (901356,-2,230130,901355,0,0,0),
 (901361,9,2904,1,0,0,1),
@@ -58,7 +61,12 @@ INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`v
 (901363,1025,4,100,2904,0,0),
 (901364,-1,999,901363,0,0,0),
 (901365,-2,230130,901364,0,0,0),
+(901366,54,-391,42,-155,11,2),
 (901367,54,-331,-3,-153,11,2),
+(901368,54,-391,42,-155,11,0),
+(901369,20,7897,10,0,0,2),
+(901370,20,7897,300,0,0,3),
+(901371,-2,901369,901370,0,0,0),
 (901382,-1,230000,800010,0,0,0);
 DELETE FROM `creature_ai_events` WHERE `id` IN (785001,785002,785003,785004,785005,785006,799804,799805,799811,799812,799813,799814,799815,799816,799817,799818,799820,799821,799822,799823,799824,799825,799826);
 INSERT INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
@@ -85,12 +93,24 @@ INSERT INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`
 (799824,7998,0,1,0,100,2176,0,0,0,0,799824,0,0,'Blastmaster Emi Shortfuse - leaves waypoint 13 (its wait, held in a fight and on the walk back)'),
 (799825,7998,0,1,0,100,2176,0,0,0,0,799825,0,0,'Blastmaster Emi Shortfuse - leaves waypoint 16 (its wait, held in a fight and on the walk back)'),
 (799826,7998,0,1,0,100,2176,0,0,0,0,799826,0,0,'Blastmaster Emi Shortfuse - leaves waypoint 17 (its wait, held in a fight and on the walk back)');
-DELETE FROM `creature_ai_scripts` WHERE `id` IN (785005,785006,799811,799812,799813,799814,799815,799816,799817,799818,799820,799821,799822,799823,799824,799825,799826);
+DELETE FROM `creature_ai_scripts` WHERE `id` IN (785001,785002,785003,785004,785005,785006,799804,799805,799811,799812,799813,799814,799815,799816,799817,799818,799820,799821,799822,799823,799824,799825,799826);
 INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(785001,0,0,28,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'dead (the constructor and QuestReset)'),
+(785001,0,1,4,46,512,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'immune to NPCs (JustRespawned)'),
+(785002,0,0,44,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,901371,'phase 2: he follows'),
+(785002,0,1,39,901342,0,0,0,0,0,0,0,100,0,0,0,0,0,0,0,901371,'the bomb is within 10 yd (or gone): he walks and follows'),
+(785003,0,0,44,2,1,0,0,30134,0,11,16,0,0,0,0,0,0,0,0,901368,'the fuse is lit (phase +2)'),
+(785003,0,1,39,901343,0,0,0,30134,0,11,16,100,0,0,0,0,0,0,0,901368,'the bomb is within 11 yd of the spot'),
+(785004,0,0,44,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,901366,'he has seen the end (phase +1)'),
+(785004,0,1,0,0,0,0,0,0,0,0,0,799143,0,0,0,0,0,0,0,901366,'Kernobee - "I can see the end!"'),
 (785005,0,0,44,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,901367,'phase 6: no other rule runs'),
 (785005,0,1,39,901345,0,0,0,0,0,0,0,100,0,0,0,0,0,0,0,901367,'he is within 11 yd of the end'),
 (785006,0,0,44,6,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'phase 6: no other rule runs'),
 (785006,0,1,39,901346,0,0,0,0,0,0,0,100,0,0,0,0,0,0,0,0,'the bomb explodes'),
+(799804,0,0,32,409407,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'the escort is over: no check'),
+(799804,0,1,62,799860,0,0,0,799860,0,23,16,0,0,0,0,0,0,0,0,901354,'the escort fails: her player, or every online member of his group, dead or past 100 yd'),
+(799804,0,2,115,799804,5001,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'the next check in 5 s'),
+(799805,0,0,62,799860,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,409407,'the escort fails (its failure script 799850)'),
 (799811,0,0,39,799841,0,0,0,0,0,0,0,100,0,0,0,0,0,0,0,0,'waypoint 4 reached'),
 (799812,0,0,39,799842,0,0,0,0,0,0,0,100,0,0,0,0,0,0,0,0,'waypoint 9 reached'),
 (799813,0,0,39,799843,0,0,0,0,0,0,0,100,0,0,0,0,0,0,0,0,'waypoint 11 reached'),
@@ -140,7 +160,7 @@ INSERT INTO `gameobject_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`
 DELETE FROM `gameobject_spawn_state` WHERE (`guid`=6910 AND `ord`=0);
 INSERT INTO `gameobject_spawn_state` (`guid`,`ord`,`condition_id`,`state`,`flags_set`,`flags_clear`,`despawn`,`script_id`,`comment`) VALUES
 (6910,0,10070025,0,0,0,0,0,'the Final Chamber door: open as it is created once Thermaplugg is dead');
-DELETE FROM `generic_scripts` WHERE `id` IN (785041,785042,785043,799840,799841,799842,799843,799844,799845,799846,799847,799848,799850,799851,799852,799853,799854,799855,799856,799857,799876,799877,799878,799879,901345,901346);
+DELETE FROM `generic_scripts` WHERE `id` IN (785041,785042,785043,799840,799841,799842,799843,799844,799845,799846,799847,799848,799850,799851,799852,799853,799854,799855,799856,799857,799876,799877,799878,799879,901342,901343,901344,901345,901346);
 INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 (785041,0,0,15,27745,2,0,0,30134,0,11,22,0,0,0,0,0,0,0,0,0,'Alarm-a-bomb 2600 - explodes (27745)'),
 (785041,0,1,113,785042,200,200,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Kernobee - he and the bomb go in 0.2 s (785042)'),
@@ -283,6 +303,14 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (799879,0,10,43,1,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,901342,'fights and chases again'),
 (799879,0,11,42,1,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,901342,'swings again'),
 (799879,10,0,0,0,0,0,0,0,0,0,144,799117,0,0,0,0,0,0,0,901342,'Blastmaster Emi Shortfuse - CHARGE_4'),
+(901342,0,0,25,0,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,901360,'walks (speed influences the follower)'),
+(901342,0,1,20,15,0,0,0,785050,0,23,16,0,0,0,0,2,0,0,1.5707999467849731,901360,'follows the starter'),
+(901343,0,0,0,0,0,0,0,0,0,0,18,799142,0,0,0,0,0,0,0,0,'Alarm-a-bomb 2600 - "I can see the end!" -- the bomb'),
+(901343,0,1,39,901344,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,0,'the fuse: twenty seconds'),
+(901344,20,0,15,27745,2,0,0,0,0,0,22,0,0,0,0,0,0,0,0,901360,'the bomb explodes (27745)'),
+(901344,20,1,48,100,1,0,0,0,0,0,18,0,0,0,0,0,0,0,0,901360,'the bomb kills Kernobee'),
+(901344,20,2,48,100,1,0,0,0,0,0,22,0,0,0,0,0,0,0,0,901360,'the bomb kills itself'),
+(901344,21,0,48,100,1,0,0,0,0,0,18,0,0,0,0,0,0,0,0,901360,'the bomb kills Kernobee again'),
 (901345,0,0,0,0,0,0,0,0,0,0,16,799144,0,0,0,0,0,0,0,0,'Kernobee - "We\'re finally here!"'),
 (901345,0,1,7,2904,0,2,0,785050,0,23,16,0,0,0,0,0,0,0,0,0,'A Fine Mess - credit for the group'),
 (901345,0,2,62,785050,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'the walk ends in success'),
@@ -323,7 +351,5 @@ INSERT INTO `instance_data_slot` (`map`,`slot`,`flags`,`name`) VALUES
 INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
 (10070025,-1,43001,532001,0,0,0),
 (230126,1025,2,100,0,0,0),
-(230130,1025,1,0,0,0,0),
-(329002,34,0,0,0,0,0);
+(230130,1025,1,0,0,0,0);
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (7800,7850,7998) AND `ai_name`='';
-UPDATE `quest_template` SET `StartScript`=2904 WHERE `entry` IN (2904) AND `StartScript`=0;

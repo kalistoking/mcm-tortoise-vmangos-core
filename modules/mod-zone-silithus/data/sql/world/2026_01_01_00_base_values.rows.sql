@@ -367,7 +367,7 @@ INSERT INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`
 (5501930,15449,0,29,0,100,1,9,3,0,0,5501930,0,0,'the abomination - at point 3'),
 (5501931,15449,0,7,0,100,1024,0,0,0,0,5501931,0,0,'the abomination - evade'),
 (5501933,15449,0,6,0,100,0,0,0,0,0,5501933,0,0,'the abomination - death');
-DELETE FROM `creature_ai_scripts` WHERE `id` IN (5501341,5501342,5501343,5501344,5501346,5501349,5501351,5501354,5501356,5501359,5501360,5501361,5501362,5501364,5501365,5501474,5501475,5501476,5501477,5501478,5501479,5501480,5501481,5501482,5501483,5501484,5501485,5501486,5501488,5501489,5501490,5501492,5501494,5501495,5501496,5501581,5501582,5501583,5501584,5501585,5501586,5501587,5501588,5501589,5501590,5501591,5501592,5501593,5501598,5501599,5501702,5501703,5501704,5501705,5501706,5501707,5501708,5501709,5501710,5501711,5501712,5501821,5501822,5501823,5501824,5501825,5501826,5501827,5501828,5501829,5501830,5501831,5501832,5501833,5501834,5501835,5501836,5501837,5501838,5501839,5501840,5501841,5501842,5501843,5501844,5501845,5501847,5501848,5501849,5501850,5501851,5501852,5501853,5501901,5501902,5501903,5501905,5501906,5501907,5501909,5501910,5501911,5501912,5501913,5501914,5501915,5501916,5501917,5501918,5501919,5501920,5501921,5501922,5501923,5501924,5501925,5501926,5501927,5501928,5501929,5501930,5501931,5501933);
+DELETE FROM `creature_ai_scripts` WHERE `id` IN (5501341,5501342,5501343,5501344,5501346,5501349,5501351,5501354,5501356,5501359,5501360,5501361,5501362,5501364,5501365,5501474,5501475,5501476,5501477,5501478,5501479,5501480,5501481,5501482,5501483,5501484,5501485,5501486,5501488,5501489,5501490,5501491,5501492,5501494,5501495,5501496,5501581,5501582,5501583,5501584,5501585,5501586,5501587,5501588,5501589,5501590,5501591,5501592,5501593,5501598,5501599,5501702,5501703,5501704,5501705,5501706,5501707,5501708,5501709,5501710,5501711,5501712,5501821,5501822,5501823,5501824,5501825,5501826,5501827,5501828,5501829,5501830,5501831,5501832,5501833,5501834,5501835,5501836,5501837,5501838,5501839,5501840,5501841,5501842,5501843,5501844,5501845,5501846,5501847,5501848,5501849,5501850,5501851,5501852,5501853,5501901,5501902,5501903,5501905,5501906,5501907,5501909,5501910,5501911,5501912,5501913,5501914,5501915,5501916,5501917,5501918,5501919,5501920,5501921,5501922,5501923,5501924,5501925,5501926,5501927,5501928,5501929,5501930,5501931,5501933);
 INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 (5501341,0,0,15,20568,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,'Prince Thunderaan - Ragnaros Emerge (silithus.cpp:648)'),
 (5501342,0,0,0,1,0,0,0,0,0,0,0,9572,0,0,0,0,0,0,0,0,'Prince Thunderaan - the aggro yell (silithus.cpp:639)'),
@@ -563,13 +563,14 @@ INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,
 (5501489,0,3,115,5501493,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,'Emissary Roman\'khan - the waiting check is gone at the evade (silithus.cpp:1149)'),
 (5501490,0,0,188,2,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,'Emissary Roman\'khan - Wilt: the list is emptied before the cast (silithus.cpp:1214)'),
 (5501490,0,1,15,23772,16384,0,0,0,0,0,12,0,0,0,0,0,0,0,0,0,'Emissary Roman\'khan - Wilt on himself (silithus.cpp:1216)'),
+(5501491,0,0,39,5501964,0,0,0,0,0,4,8,100,0,0,0,0,0,0,0,0,'Emissary Roman\'khan - System Shock: a random attacker (not a totem) starts the cast script (silithus.cpp:1198)'),
 (5501492,0,0,188,2,0,0,0,0,0,0,12,0,0,0,0,0,0,0,0,5501487,'Emissary Roman\'khan - Suffering of Sanity: the list is emptied before the cast (silithus.cpp:1226)'),
 (5501492,0,1,15,23773,16384,0,0,0,0,0,12,0,0,0,0,0,0,0,0,5501487,'Emissary Roman\'khan - Suffering of Sanity on himself at full mana (silithus.cpp:1222-1228)'),
 (5501494,0,0,0,7,0,0,0,0,0,0,0,11425,0,0,0,0,0,0,0,0,'Colossus 15740 - its line to the zone as a monster emote (silithus.cpp:716)'),
 (5501495,0,0,0,7,0,0,0,0,0,0,0,11424,0,0,0,0,0,0,0,0,'Colossus 15741 - its line to the zone as a monster emote (silithus.cpp:716)'),
-(5501496,0,0,0,7,0,0,0,0,0,0,0,11426,0,0,0,0,0,0,0,0,'Colossus 15742 - its line to the zone as a monster emote (silithus.cpp:716)'),
-(5501581,0,0,1,11,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Nelson - he laughs');
+(5501496,0,0,0,7,0,0,0,0,0,0,0,11426,0,0,0,0,0,0,0,0,'Colossus 15742 - its line to the zone as a monster emote (silithus.cpp:716)');
 INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(5501581,0,0,1,11,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Nelson - he laughs'),
 (5501582,0,0,115,5501589,1200000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Solenor - the 20 minutes (silithus.cpp:351, 352, 353)'),
 (5501582,0,1,27,14530,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Solenor the Slayer'),
 (5501582,0,2,34,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Solenor - home on the spot'),
@@ -706,6 +707,7 @@ INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,
 (5501844,0,3,114,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Merok - Healing Wave not ready (npc_merok_longstride.h:180)'),
 (5501844,0,4,115,5501838,2000,0,6000,0,0,0,0,0,0,0,0,0,0,0,0,0,'Merok - Healing Wave in 2-6 s (npc_merok_longstride.h:180)'),
 (5501845,0,0,115,5501846,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Shai - the poll armed (npc_shadow_priestess_shai.h:31)'),
+(5501846,0,0,39,5501817,0,0,0,15620,100,10,16,100,0,0,0,0,0,0,0,5501892,'Shai - the Hunter-Killer within 100 yd, one she can attack (npc_shadow_priestess_shai.h:39)'),
 (5501847,0,0,114,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Shai - GCD on (npc_shadow_priestess_shai.h:27)'),
 (5501848,0,0,114,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Shai - GCD off (npc_shadow_priestess_shai.h:14)'),
 (5501849,0,0,15,17146,49152,0,0,0,0,1,8,0,0,0,0,0,0,0,0,229561,'Shai - casts 17146 on the victim (npc_shadow_priestess_shai.h:69), then the swing timer starts over (npc_shadow_priestess_shai.h:73)'),
@@ -767,10 +769,10 @@ INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,
 (5501909,0,2,62,5501905,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Field Duty trigger, the reset - map event 5501905 ends'),
 (5501909,0,3,115,5501909,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,'Field Duty trigger, the reset - event 5501909 off: the force reset timer waits (trigger_field_duty_alliance.cpp:283)'),
 (5501909,0,4,18,0,0,0,0,15449,200,10,18,0,0,0,0,0,0,0,0,0,'Field Duty trigger, the reset - the abomination goes (trigger_field_duty_alliance.cpp:126)'),
-(5501909,0,5,18,0,0,0,0,15440,200,10,18,0,0,0,0,0,0,0,0,0,'Field Duty trigger, the reset - a live Blackanvil within 200 yd goes (trigger_field_duty_alliance.cpp:130)'),
-(5501909,0,6,71,0,0,0,0,166513,0,11,18,0,0,0,0,0,0,0,0,531072,'Field Duty trigger, the reset - Blackanvil\'s spawn 166513 back, if the event sent it away (trigger_field_duty_alliance.cpp:138)'),
-(5501909,0,7,114,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Field Duty trigger, the reset - the trigger\'s data 0 0 (trigger_field_duty_alliance.cpp:144)');
+(5501909,0,5,18,0,0,0,0,15440,200,10,18,0,0,0,0,0,0,0,0,0,'Field Duty trigger, the reset - a live Blackanvil within 200 yd goes (trigger_field_duty_alliance.cpp:130)');
 INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(5501909,0,6,71,0,0,0,0,166513,0,11,18,0,0,0,0,0,0,0,0,531072,'Field Duty trigger, the reset - Blackanvil\'s spawn 166513 back, if the event sent it away (trigger_field_duty_alliance.cpp:138)'),
+(5501909,0,7,114,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Field Duty trigger, the reset - the trigger\'s data 0 0 (trigger_field_duty_alliance.cpp:144)'),
 (5501909,0,8,114,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Field Duty trigger, the reset - the trigger\'s data 1 0 (trigger_field_duty_alliance.cpp:144)'),
 (5501909,0,9,114,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Field Duty trigger, the reset - the trigger\'s data 2 0 (trigger_field_duty_alliance.cpp:144)'),
 (5501909,0,10,114,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Field Duty trigger, the reset - the trigger\'s data 3 0 (trigger_field_duty_alliance.cpp:144)'),
@@ -841,7 +843,7 @@ DELETE FROM `gameobject` WHERE `guid` IN (5501529,5501530);
 INSERT INTO `gameobject` (`guid`,`id`,`map`,`position_x`,`position_y`,`position_z`,`orientation`,`rotation0`,`rotation1`,`rotation2`,`rotation3`,`spawntimesecsmin`,`spawntimesecsmax`,`animprogress`,`state`,`spawn_flags`,`visibility_mod`,`patch_min`,`patch_max`) VALUES
 (5501529,180502,1,-7928.4599609375,1938.1300048828125,5.757289886474609,0,0,0,0,1,900,900,100,1,12,0,0,10),
 (5501530,180502,1,-7898.39013671875,1891.27001953125,9.226340293884277,0,0,0,0,1,900,900,100,1,12,0,0,10);
-DELETE FROM `generic_scripts` WHERE `id` IN (5501338,5501339,5501340,5501371,5501372,5501373,5501374,5501375,5501376,5501377,5501378,5501379,5501380,5501381,5501382,5501383,5501384,5501385,5501386,5501387,5501388,5501389,5501390,5501391,5501392,5501393,5501394,5501395,5501396,5501397,5501398,5501501,5501502,5501503,5501504,5501505,5501506,5501507,5501508,5501509,5501510,5501511,5501512,5501518,5501521,5501524,5501527,5501532,5501535,5501538,5501541,5501544,5501547,5501550,5501553,5501556,5501559,5501562,5501594,5501595,5501596,5501713,5501714,5501715,5501716,5501717,5501718,5501719,5501720,5501721,5501722,5501723,5501724,5501725,5501726,5501727,5501728,5501729,5501730,5501731,5501732,5501733,5501734,5501735,5501736,5501737,5501813,5501814,5501815,5501818,5501819,5501820,5501934,5501935,5501936,5501937,5501938,5501939,5501944,5501945,5501946,5501947,5501948,5501949);
+DELETE FROM `generic_scripts` WHERE `id` IN (5501338,5501339,5501340,5501371,5501372,5501373,5501374,5501375,5501376,5501377,5501378,5501379,5501380,5501381,5501382,5501383,5501384,5501385,5501386,5501387,5501388,5501389,5501390,5501391,5501392,5501393,5501394,5501395,5501396,5501397,5501398,5501501,5501502,5501503,5501504,5501505,5501506,5501507,5501508,5501509,5501510,5501511,5501512,5501518,5501521,5501524,5501527,5501532,5501535,5501538,5501541,5501544,5501547,5501550,5501553,5501556,5501559,5501562,5501594,5501595,5501596,5501713,5501714,5501715,5501716,5501717,5501718,5501719,5501720,5501721,5501722,5501723,5501724,5501725,5501726,5501727,5501728,5501729,5501730,5501731,5501732,5501733,5501734,5501735,5501736,5501737,5501813,5501814,5501815,5501816,5501817,5501818,5501819,5501820,5501934,5501935,5501936,5501937,5501938,5501939,5501940,5501941,5501942,5501943,5501944,5501945,5501946,5501947,5501948,5501949,5501964);
 INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 (5501338,0,0,59,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Wind stone templar - no attack for 7 s (the pacify of silithus.cpp:238)'),
 (5501338,1500,0,35,0,0,0,0,0,0,0,528,0,0,0,0,0,0,0,0,0,'Wind stone templar - faces the caster at 1.5 s (silithus.cpp:243, 244)'),
@@ -1363,6 +1365,10 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (5501815,57076,0,22,14,0,0,0,0,0,0,512,0,0,0,0,0,0,0,0,0,'Hunter-Killer - faction 14 at the camp (npc_hiveregal_hunterkiller.h:91)'),
 (5501815,57076,1,26,0,0,0,0,15612,50,10,528,0,0,0,0,0,0,0,0,0,'Hunter-Killer - attacks Krug within 50 yd (npc_hiveregal_hunterkiller.h:92-93)'),
 (5501815,57076,2,34,1,0,0,0,0,0,0,512,0,0,0,0,0,0,0,0,0,'Hunter-Killer - home here (npc_hiveregal_hunterkiller.h:96)'),
+(5501816,0,1,26,0,2,0,0,0,0,1,272,0,0,0,0,0,0,0,0,5500003,'assist - attacks the victim of the target without a victim (Creature.cpp:4015-4016), forced as EnterCombatWithTarget (no validity test)'),
+(5501816,0,0,26,0,2,0,0,0,0,1,272,0,0,0,0,0,0,0,0,5500659,'assist - forced attack (the threat and the fight of EnterCombatWithTarget) on the victim of the target while it fights another (Creature.cpp:4017-4020)'),
+(5501817,0,1,26,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5500003,'assist - attacks the target without a victim (Creature.cpp:4015-4016), forced as EnterCombatWithTarget (no validity test)'),
+(5501817,0,0,26,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5500659,'assist - forced attack (the threat and the fight of EnterCombatWithTarget) on the target while it fights another (Creature.cpp:4017-4020)'),
 (5501818,0,0,0,8,0,0,0,0,0,0,0,11427,0,0,0,0,0,0,0,0,'the gong - the champion named to the world, the ringing player (silithus.cpp:2400-2401)'),
 (5501818,1000,0,87,0,0,0,0,176147,150,13,528,0,0,0,0,0,0,0,0,0,'the gong - the roots reset (silithus.cpp:2340, 2304)'),
 (5501818,1000,2,11,0,0,1,0,176147,150,13,528,0,0,0,0,0,0,0,0,0,'the gong - the roots open, a button with no autoclose (silithus.cpp:2340, 2305)'),
@@ -1438,14 +1444,21 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (5501938,0,0,4,46,2147483650,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Field Duty, the summoned abomination - immune and not attackable until the line, BecomeImmune (npc_hivezora_abomination.cpp:141-144)'),
 (5501939,0,0,4,147,3,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Field Duty, the summoned Blackanvil - no gossip, no quests (trigger_field_duty_alliance.cpp:221-222)'),
 (5501939,0,1,112,1,2,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,'Field Duty, the summoned Blackanvil - he calls no help, SetNoCallAssistance(true) (trigger_field_duty_alliance.cpp:224), and SetCallsForHelp(false) (:223)'),
+(5501940,0,0,112,1,2,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,'Field Duty, a footman on the abomination - he calls no help, SetNoCallAssistance(true) (trigger_field_duty_alliance.cpp:693), and SetCallsForHelp(false) (:692)'),
+(5501940,0,1,26,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Field Duty, a footman on the abomination - he attacks the abomination (trigger_field_duty_alliance.cpp:694), forced as EnterCombatWithTarget (no validity test)'),
+(5501941,0,0,26,0,2,0,0,15440,200,10,259,0,0,0,0,0,0,0,0,0,'Field Duty, Blackanvil engages - Blackanvil attacks the abomination (trigger_field_duty_alliance.cpp:707), forced as EnterCombatWithTarget (no validity test)');
+INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(5501942,0,0,26,0,2,0,0,15444,200,10,259,0,0,0,0,0,0,0,0,0,'Field Duty, all engage - Nozzlespring attacks the abomination (trigger_field_duty_alliance.cpp:724), forced as EnterCombatWithTarget (no validity test)'),
+(5501942,0,1,26,0,2,0,0,15443,200,10,259,0,0,0,0,0,0,0,0,0,'Field Duty, all engage - Janela attacks the abomination (trigger_field_duty_alliance.cpp:725), forced as EnterCombatWithTarget (no validity test)'),
+(5501942,0,2,26,0,2,0,0,15903,200,10,259,0,0,0,0,0,0,0,0,0,'Field Duty, all engage - Carnes attacks the abomination (trigger_field_duty_alliance.cpp:726), forced as EnterCombatWithTarget (no validity test)'),
+(5501943,0,0,26,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Field Duty, a soldier on the abomination - he attacks it (trigger_field_duty_alliance.cpp:434), forced as EnterCombatWithTarget (no validity test)'),
 (5501944,0,0,26,0,2,0,0,15443,200,10,275,0,0,0,0,0,0,0,0,5500003,'Field Duty, back on the abomination - Janela with no victim attacks it (trigger_field_duty_alliance.cpp:399), forced as EnterCombatWithTarget (no validity test)'),
 (5501944,0,1,26,0,2,0,0,15903,200,10,275,0,0,0,0,0,0,0,0,5500003,'Field Duty, back on the abomination - Carnes with no victim attacks it (trigger_field_duty_alliance.cpp:406), forced as EnterCombatWithTarget (no validity test)'),
 (5501944,0,2,26,0,2,0,0,15444,200,10,275,0,0,0,0,0,0,0,0,5500003,'Field Duty, back on the abomination - Nozzlespring with no victim attacks it (trigger_field_duty_alliance.cpp:413), forced as EnterCombatWithTarget (no validity test)'),
 (5501944,0,3,68,5501943,2,15442,50,0,0,0,1,5501435,0,0,0,0,0,0,0,0,'Field Duty, back on the abomination - each live footman within 50 yd of the trigger with no victim (trigger_field_duty_alliance.cpp:423)'),
 (5501944,0,4,68,5501943,2,15441,50,0,0,0,1,5501435,0,0,0,0,0,0,0,0,'Field Duty, back on the abomination - each live rifleman within 50 yd of the trigger with no victim (trigger_field_duty_alliance.cpp:432)'),
 (5501945,0,0,3,0,0,4,3,0,0,0,0,0,0,0,0,-7164.31005859375,1387.010009765625,2.8415699005126953,1.9896800518035889,5501450,'Field Duty, a footman home at the end - spawn 42911 runs to its spawn spot (trigger_field_duty_alliance.cpp:330)'),
-(5501945,0,1,3,0,0,4,3,0,0,0,0,0,0,0,0,-7172.89013671875,1381.3199462890625,2.9267001152038574,1.937309980392456,5501451,'Field Duty, a footman home at the end - spawn 42912 runs to its spawn spot (trigger_field_duty_alliance.cpp:330)');
-INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(5501945,0,1,3,0,0,4,3,0,0,0,0,0,0,0,0,-7172.89013671875,1381.3199462890625,2.9267001152038574,1.937309980392456,5501451,'Field Duty, a footman home at the end - spawn 42912 runs to its spawn spot (trigger_field_duty_alliance.cpp:330)'),
 (5501945,0,2,3,0,0,4,3,0,0,0,0,0,0,0,0,-7166.91015625,1391.5999755859375,2.9267001152038574,5.131269931793213,5501452,'Field Duty, a footman home at the end - spawn 42913 runs to its spawn spot (trigger_field_duty_alliance.cpp:330)'),
 (5501945,0,3,3,0,0,4,3,0,0,0,0,0,0,0,0,-7173.259765625,1392.8599853515625,2.6812000274658203,2.2933900356292725,5501453,'Field Duty, a footman home at the end - spawn 2582817 runs to its spawn spot (trigger_field_duty_alliance.cpp:330)'),
 (5501945,0,4,112,0,2,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,'Field Duty, a footman home at the end - he calls help again, SetNoCallAssistance(false) (trigger_field_duty_alliance.cpp:332), and SetCallsForHelp(true) (:331)'),
@@ -1472,7 +1485,11 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (5501948,0,5,3,0,0,4,3,0,0,0,0,0,0,0,0,-7164.14013671875,1391.239990234375,2.9665699005126953,3.8397200107574463,5501459,'Field Duty, a rifleman home at the reset - spawn 42909 runs to its spawn spot (trigger_field_duty_alliance.cpp:183)'),
 (5501948,0,6,3,0,0,4,3,0,0,0,0,0,0,0,0,-7178.14013671875,1390.4200439453125,2.9267001152038574,2.2340199947357178,5501460,'Field Duty, a rifleman home at the reset - spawn 42910 runs to its spawn spot (trigger_field_duty_alliance.cpp:183)'),
 (5501948,0,7,3,0,0,4,3,0,0,0,0,0,0,0,0,-7169.93017578125,1388.72998046875,2.914180040359497,2.285520076751709,5501461,'Field Duty, a rifleman home at the reset - spawn 2582816 runs to its spawn spot (trigger_field_duty_alliance.cpp:183)'),
-(5501949,0,0,114,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Field Duty, a footman - no longer the sent one');
+(5501949,0,0,114,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Field Duty, a footman - no longer the sent one'),
+(5501964,0,0,115,5501491,1000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,533745,'Emissary Roman\'khan - System Shock: the pick is not a player, the next try in 1 s (silithus.cpp:1206)'),
+(5501964,0,1,115,5501491,0,0,0,0,0,0,8,0,0,0,0,0,0,0,0,11000085,'Emissary Roman\'khan - System Shock: a player, so a failed cast is tried again at the next update (silithus.cpp:1202)'),
+(5501964,0,2,15,23774,16384,0,0,0,0,0,8,0,0,0,0,0,0,0,0,11000085,'Emissary Roman\'khan - System Shock on the player (silithus.cpp:1202)'),
+(5501964,0,3,115,5501491,6000,0,10000,0,0,0,0,0,0,0,0,0,0,0,0,11000085,'Emissary Roman\'khan - System Shock cast: the next one in 6 to 10 s (silithus.cpp:1203)');
 DELETE FROM `gossip_menu` WHERE (`entry`=5501321 AND `text_id`=6812) OR (`entry`=5501322 AND `text_id`=6842) OR (`entry`=5501323 AND `text_id`=6843) OR (`entry`=5501324 AND `text_id`=6844) OR (`entry`=5501325 AND `text_id`=6867) OR (`entry`=5501326 AND `text_id`=6868) OR (`entry`=5501327 AND `text_id`=6869) OR (`entry`=5501328 AND `text_id`=6870) OR (`entry`=5501329 AND `text_id`=6984) OR (`entry`=5501471 AND `text_id`=2593005) OR (`entry`=5501471 AND `text_id`=7874) OR (`entry`=5501472 AND `text_id`=2593002) OR (`entry`=5501473 AND `text_id`=2593004) OR (`entry`=5501563 AND `text_id`=7044) OR (`entry`=5501810 AND `text_id`=8059) OR (`entry`=5501811 AND `text_id`=8059);
 INSERT INTO `gossip_menu` (`entry`,`text_id`,`script_id`,`condition_id`) VALUES
 (5501321,6812,0,0),
@@ -1603,13 +1620,10 @@ INSERT INTO `quest_start_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,
 INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
 (229537,1071,0,2,0,0,0),
 (229561,1071,1,0,0,0,2),
-(3600101,55,1,0,0,0,0),
 (4276001,1071,1,1,1,0,2),
 (531072,1071,1,1,0,0,0),
 (531333,1071,0,3,0,0,2),
 (531601,1071,0,1,0,0,3),
-(531731,1071,1,1,1,0,0),
-(533295,1071,3,1,0,0,0),
 (533296,1071,3,2,0,0,0),
 (533297,1071,3,3,0,0,0),
 (533298,1071,3,4,0,0,0),
@@ -1617,11 +1631,11 @@ INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`val
 (533312,1071,3,6,0,0,0),
 (533313,1071,3,7,0,0,0),
 (533314,1071,3,8,0,0,0),
-(533393,1071,2,1,0,0,0),
-(533475,1071,2,2,0,0,0),
 (533480,1071,2,3,0,0,0),
 (533589,1071,1,1,2,0,0),
-(5500328,55,1,0,0,0,2);
+(533745,1028,0,0,0,0,1),
+(5500328,55,1,0,0,0,2),
+(5500659,1106,0,0,0,0,2);
 UPDATE `creature_template` SET `ai_name`='CreatureEventAI' WHERE `entry` IN (14761) AND `ai_name`='';
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (14862,15183,15378,15379,15380,15381,15382,15440,15443,15444,15449,15612,15613,15615,15616,15620,15740,15741,15742,2509000) AND `ai_name`='';
 UPDATE `creature_template` SET `gossip_menu_id`=5501321 WHERE `entry` IN (14347) AND `gossip_menu_id`=0;

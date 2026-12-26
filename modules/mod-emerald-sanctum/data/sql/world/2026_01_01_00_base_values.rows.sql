@@ -5,7 +5,7 @@ UPDATE `tw_x_creature_template` SET `unit_flags`=65536 WHERE `entry`=60748;
 DELETE FROM `broadcast_text` WHERE `entry` IN (6074750);
 INSERT INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
 (6074750,'You will not disturb the Awakener...','You will not disturb the Awakener...',1,60376,0,0,0,0,0,0,0);
-DELETE FROM `conditions` WHERE `condition_entry` IN (129001,807011,807013,8070131,8070132,8070133,8070134,807014,8070141,807015,807016,807019,807020,807021,807022,807023,807024,807025,807026);
+DELETE FROM `conditions` WHERE `condition_entry` IN (129001,807011,807013,8070131,8070132,8070133,8070134,807014,8070141,807015,807016,807019,807021,807022,807023,807024,807025,807026);
 INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
 (129001,34,1,1,0,0,0),
 (807011,1041,89,2,0,0,2),
@@ -19,7 +19,6 @@ INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`v
 (807015,1,25148,0,0,0,2),
 (807016,34,8,1,2,0,0),
 (807019,34,10,1,1,0,0),
-(807020,34,10,0,0,0,0),
 (807021,54,3320,3042,25,50,2),
 (807022,-1,43001,229241,0,0,0),
 (807023,-1,43001,807011,0,0,0),

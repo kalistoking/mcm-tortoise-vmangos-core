@@ -1,24 +1,22 @@
 -- Rows of this module: values the base database held before it took Tortoise's values back. Runs before the
 -- module's other rows files, and again without harm.
 UPDATE `spell_template` SET `effect2`=77, `effectImplicitTargetA2`=25 WHERE `entry`=25813;
-DELETE FROM `conditions` WHERE `condition_entry` IN (4276001,533397,5501202,5501203,5501204,5501205,5501206,5501207,5501208,5501210,5501211,5501212,5501213,5501214,5501215,5501217,5501218,5501219,5501220,5501221,5501298);
+DELETE FROM `conditions` WHERE `condition_entry` IN (4276001,533397,5501203,5501204,5501205,5501206,5501208,5501209,5501210,5501211,5501212,5501213,5501214,5501215,5501218,5501219,5501220,5501221,5501298);
 INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
 (4276001,1071,1,1,1,0,2),
 (533397,1071,1,10,0,0,0),
-(5501202,36,5501247,0,0,0,0),
 (5501203,9,5929,1,0,0,0),
 (5501204,9,5930,1,0,0,0),
 (5501205,-2,5501203,5501204,0,0,0),
 (5501206,-2,5501203,5501204,0,0,1),
-(5501207,9,8447,1,0,0,0),
 (5501208,1025,4,100,8447,0,0),
+(5501209,1041,20,1,3,0,0),
 (5501210,1041,20,1,1,0,2),
 (5501211,1041,20,2,3,0,2),
 (5501212,1071,0,551201,0,0,0),
 (5501213,1071,0,551202,0,0,0),
 (5501214,1071,0,551202,0,0,2),
 (5501215,1071,1,10,0,0,3),
-(5501217,-2,5501201,5501202,0,0,0),
 (5501218,9,8736,1,0,0,0),
 (5501219,1025,0,200,0,0,1),
 (5501220,1071,1,1,1,0,6),
@@ -69,7 +67,7 @@ INSERT INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`
 (5501290,15491,5501210,7,0,100,1024,0,0,0,0,5501290,0,0,'Eranikus - an evade at 20 % or more: the event lost'),
 (5501291,15491,5501298,6,0,100,0,0,0,0,0,5501291,0,0,'Eranikus - death before the redemption'),
 (5501299,11832,0,4,0,100,0,0,0,0,0,5501299,0,0,'Keeper Remulos - aggro');
-DELETE FROM `creature_ai_scripts` WHERE `id` IN (5501250,5501251,5501252,5501253,5501254,5501255,5501256,5501257,5501258,5501259,5501260,5501261,5501262,5501263,5501264,5501265,5501266,5501268,5501269,5501270,5501271,5501272,5501273,5501274,5501275,5501276,5501277,5501278,5501279,5501280,5501281,5501282,5501283,5501284,5501285,5501286,5501287,5501288,5501289,5501290,5501291,5501299);
+DELETE FROM `creature_ai_scripts` WHERE `id` IN (5501250,5501251,5501252,5501253,5501254,5501255,5501256,5501257,5501258,5501259,5501260,5501261,5501262,5501263,5501264,5501265,5501266,5501267,5501268,5501269,5501270,5501271,5501272,5501273,5501274,5501275,5501276,5501277,5501278,5501279,5501280,5501281,5501282,5501283,5501284,5501285,5501286,5501287,5501288,5501289,5501290,5501291,5501292,5501293,5501299);
 INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 (5501250,0,0,0,0,0,0,0,5501227,0,23,16,11282,0,0,0,0,0,0,0,0,'Keeper Remulos - point 0, 11282 to the player (moonglade.cpp:447)'),
 (5501250,0,1,108,0,220,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Remulos - point 0, walk speed 2.2 (moonglade.cpp:448)'),
@@ -96,6 +94,7 @@ INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,
 (5501266,0,0,0,0,0,0,0,0,0,0,0,11302,0,0,0,0,0,0,0,0,'Keeper Remulos - point 30, 11302 (moonglade.cpp:519)'),
 (5501266,0,1,35,0,0,0,0,15491,300,10,16,0,0,0,0,0,0,0,0,0,'Keeper Remulos - point 30, he faces Eranikus'),
 (5501266,0,2,39,5501228,0,0,0,0,0,0,4,100,0,0,0,0,0,0,0,0,'Keeper Remulos - point 30, the first wave in 5 s (moonglade.cpp:521)'),
+(5501267,0,0,15,23381,16384,0,0,100,1,143,16,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 23381 on the first friend within 100 yd who misses health, in hit points (moonglade.cpp:706)'),
 (5501268,0,0,15,21668,16384,0,0,0,0,4,8,0,0,0,0,0,0,0,0,0,'Keeper Remulos - Starfire on a random attacker (moonglade.cpp:725)'),
 (5501269,0,0,20,15,0,0,0,5501227,0,23,16,0,0,0,0,2,0,0,1.570796251296997,5501221,'Keeper Remulos - after a fight he follows his player within 200 yd with 8736 (moonglade.cpp:317)'),
 (5501270,0,0,115,5501271,1000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Remulos - the zone test armed'),
@@ -151,6 +150,8 @@ INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,
 (5501291,0,3,33,0,0,0,0,11832,200,10,18,0,0,0,0,0,0,0,0,0,'Keeper Remulos - his evade (moonglade.cpp:1210)'),
 (5501291,0,4,73,0,0,0,0,11832,200,10,18,0,0,0,0,0,0,0,0,0,'Keeper Remulos - out of the fight (moonglade.cpp:1213)'),
 (5501291,0,5,39,5501241,0,0,0,11832,200,10,18,100,0,0,0,0,0,0,0,0,'Keeper Remulos - the outro (moonglade.cpp:1215)'),
+(5501292,0,0,15,20664,16384,0,0,100,1,143,16,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 20664 on the first friend within 100 yd who misses health, in hit points (moonglade.cpp:709)'),
+(5501293,0,0,15,20665,16384,0,0,100,1,143,16,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 20665 on the first friend within 100 yd who misses health, in hit points (moonglade.cpp:712)'),
 (5501299,0,0,32,5501201,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Remulos - his melee only in the 8736 escort (moonglade.cpp:732)'),
 (5501299,0,1,42,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Remulos - no melee out of the 8736 escort');
 DELETE FROM `creature_movement_scripts` WHERE `id` IN (5501293,5501294,5501295,5501296);
@@ -207,7 +208,7 @@ INSERT INTO `creature_movement_template` (`entry`,`point`,`position_x`,`position
 (15633,1,7939.4833984375,-2577.43994140625,488.6153259277344,100,0,0,0,0),
 (15633,2,7888.31982421875,-2566.25,487.0199890136719,100,0,0,5501294,0),
 (15634,1,7939.4833984375,-2577.43994140625,488.6153259277344,100,0,0,5501296,0);
-DELETE FROM `generic_scripts` WHERE `id` IN (5501201,5501202,5501203,5501204,5501205,5501206,5501207,5501227,5501228,5501229,5501230,5501231,5501232,5501233,5501234,5501235,5501236,5501237,5501238,5501239,5501240,5501241,5501242,5501243,5501244,5501245,5501246,5501247,5501248,5501249);
+DELETE FROM `generic_scripts` WHERE `id` IN (5501201,5501202,5501203,5501204,5501205,5501206,5501207,5501227,5501228,5501229,5501230,5501231,5501232,5501233,5501234,5501235,5501236,5501237,5501238,5501239,5501240,5501241,5501242,5501243,5501244,5501245,5501246,5501250,5501297);
 INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 (5501201,5000,0,0,0,0,0,0,15633,300,10,530,11320,0,0,0,0,0,0,0,0,'Tyrande - 11320 (moonglade.cpp:1356)'),
 (5501201,5000,1,39,5501202,0,0,0,0,0,0,512,100,0,0,0,0,0,0,0,0,'Eranikus - the redemption\'s next step in 6 s, from this update (moonglade.cpp:1357)'),
@@ -317,71 +318,11 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (5501245,5000,5,39,5501201,0,0,0,0,0,0,512,100,0,0,0,0,0,0,0,0,'Eranikus - the redemption\'s next step in 5 s, from this update (moonglade.cpp:1352)'),
 (5501246,11000,0,0,0,0,0,0,0,0,0,16896,11324,0,0,0,0,0,0,0,0,'Eranikus - 11324 (moonglade.cpp:1371)'),
 (5501246,11000,1,39,5501204,0,0,0,0,0,0,16896,100,0,0,0,0,0,0,0,0,'Eranikus - the next line in 11 s, from this update (moonglade.cpp:1372)'),
-(5501247,0,0,70,8447,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 8447 failed for the group (ScriptedEscortAI JustDied)'),
-(5501247,0,1,31,0,0,0,0,0,0,0,0,5501248,0,0,0,0,0,0,0,0,'Keeper Remulos - the walk stops'),
-(5501247,0,2,4,147,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Remulos - quest giver again (ScriptedEscortAI ResetEscort)'),
-(5501247,0,3,34,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Remulos - home at his spawn'),
-(5501247,0,4,18,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1000,'Keeper Remulos - gone, back at his spawn (ScriptedEscortAI ResetEscort)'),
-(5501248,0,0,32,5501207,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 0 s, 8447 no longer incomplete: the walk stops'),
-(5501248,0,1,0,0,0,0,0,0,0,0,0,10866,0,0,0,0,0,0,0,0,'Keeper Remulos - 0 s, 10866 (moonglade.cpp:750)'),
-(5501248,3000,2,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 3 s, 8447 no longer incomplete: the walk stops'),
-(5501248,3000,3,3,0,0,1,2,0,0,0,8704,0,0,0,0,7828.18017578125,-2246.510009765625,463.5660095214844,0,0,'Keeper Remulos - 3 s, to his point 0 by pathfinding (moonglade.cpp:759)'),
-(5501248,10000,4,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 10 s, 8447 no longer incomplete: the walk stops'),
-(5501248,10000,5,3,0,0,0,2,0,0,0,8704,1,0,0,0,7817.91015625,-2303.469970703125,456.02801513671875,0,0,'Keeper Remulos - 10 s, to his point 1 (moonglade.cpp:774)'),
-(5501248,19000,6,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 19 s, 8447 no longer incomplete: the walk stops'),
-(5501248,19000,7,3,0,0,0,2,0,0,0,8704,2,0,0,0,7772.02978515625,-2325.159912109375,454.4150085449219,0,0,'Keeper Remulos - 19 s, to his point 2 (moonglade.cpp:789)'),
-(5501248,27000,8,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 27 s, 8447 no longer incomplete: the walk stops'),
-(5501248,27000,9,3,0,0,0,2,0,0,0,8704,3,0,0,0,7753.64013671875,-2305.02001953125,456.9960021972656,0,0,'Keeper Remulos - 27 s, to his point 3 (moonglade.cpp:804)'),
-(5501248,32000,10,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 32 s, 8447 no longer incomplete: the walk stops'),
-(5501248,32000,11,3,0,0,0,2,0,0,0,8704,4,0,0,0,7749.47998046875,-2304.860107421875,455.8909912109375,0,0,'Keeper Remulos - 32 s, to his point 4 (moonglade.cpp:819)'),
-(5501248,36000,12,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 36 s, 8447 no longer incomplete: the walk stops'),
-(5501248,36000,13,0,0,0,0,0,0,0,0,8704,10867,0,0,0,0,0,0,0,0,'Keeper Remulos - 36 s, 10867 (moonglade.cpp:831)'),
-(5501248,43000,14,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 43 s, 8447 no longer incomplete: the walk stops'),
-(5501248,43000,15,15,25004,0,0,0,0,0,0,8708,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 43 s, Throw Nightmare Object (moonglade.cpp:843)'),
-(5501248,51000,16,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 51 s, 8447 no longer incomplete: the walk stops'),
-(5501248,51000,17,10,15362,96000,0,0,0,0,0,8704,0,5501249,-1,3,7734.580078125,-2312.1201171875,452.67999267578125,0.06872600317001343,0,'Malfurion - 51 s, for 96 s (moonglade.cpp:855)'),
-(5501248,54000,18,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 54 s, 8447 no longer incomplete: the walk stops'),
-(5501248,54000,19,0,0,0,0,0,0,0,0,8704,10868,0,0,0,0,0,0,0,0,'Keeper Remulos - 54 s, 10868 (moonglade.cpp:867)'),
-(5501248,57000,20,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 57 s, 8447 no longer incomplete: the walk stops'),
-(5501248,57000,21,0,0,0,0,0,15362,100,10,8722,10869,0,0,0,0,0,0,0,0,'Malfurion - 57 s, 10869 (moonglade.cpp:881)'),
-(5501248,65000,22,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 65 s, 8447 no longer incomplete: the walk stops'),
-(5501248,65000,23,0,0,0,0,0,0,0,0,8704,10870,0,0,0,0,0,0,0,0,'Keeper Remulos - 65 s, 10870 (moonglade.cpp:893)'),
-(5501248,78000,24,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 78 s, 8447 no longer incomplete: the walk stops'),
-(5501248,78000,25,0,0,0,0,0,15362,100,10,8722,10871,0,0,0,0,0,0,0,0,'Malfurion - 78 s, 10871 (moonglade.cpp:907)'),
-(5501248,94000,26,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 94 s, 8447 no longer incomplete: the walk stops'),
-(5501248,94000,27,0,0,0,0,0,0,0,0,8704,10872,0,0,0,0,0,0,0,0,'Keeper Remulos - 94 s, 10872 (moonglade.cpp:919)'),
-(5501248,104000,28,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 104 s, 8447 no longer incomplete: the walk stops'),
-(5501248,104000,29,0,0,0,0,0,15362,100,10,8722,10873,0,0,0,0,0,0,0,0,'Malfurion - 104 s, 10873 (moonglade.cpp:933)'),
-(5501248,109000,30,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 109 s, 8447 no longer incomplete: the walk stops'),
-(5501248,109000,31,0,0,0,0,0,0,0,0,8704,10874,0,0,0,0,0,0,0,0,'Keeper Remulos - 109 s, 10874 (moonglade.cpp:946)'),
-(5501248,120000,32,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 120 s, 8447 no longer incomplete: the walk stops'),
-(5501248,120000,33,0,0,0,0,0,15362,100,10,8722,10876,0,0,0,0,0,0,0,0,'Malfurion - 120 s, 10876 (moonglade.cpp:960)'),
-(5501248,141000,34,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 141 s, 8447 no longer incomplete: the walk stops'),
-(5501248,141000,35,0,0,0,0,0,15362,100,10,8722,10878,0,0,0,0,0,0,0,0,'Malfurion - 141 s, 10878 (moonglade.cpp:974)'),
-(5501248,153000,36,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 153 s, 8447 no longer incomplete: the walk stops'),
-(5501248,153000,37,0,0,0,0,0,0,0,0,8704,10877,0,0,0,0,0,0,0,0,'Keeper Remulos - 153 s, 10877 (moonglade.cpp:986)'),
-(5501248,162000,38,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 162 s, 8447 no longer incomplete: the walk stops'),
-(5501248,162000,39,0,0,0,0,0,0,0,0,8704,10879,0,0,0,0,0,0,0,0,'Keeper Remulos - 162 s, 10879 (moonglade.cpp:998)'),
-(5501248,169000,40,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 169 s, 8447 no longer incomplete: the walk stops'),
-(5501248,169000,41,3,0,0,0,2,0,0,0,8704,3,0,0,0,7753.64013671875,-2305.02001953125,456.9960021972656,0,0,'Keeper Remulos - 169 s, to his point 3'),
-(5501248,170000,42,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 170 s, 8447 no longer incomplete: the walk stops'),
-(5501248,170000,43,3,0,0,0,2,0,0,0,8704,2,0,0,0,7772.02978515625,-2325.159912109375,454.4150085449219,0,0,'Keeper Remulos - 170 s, to his point 2'),
-(5501248,178000,44,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 178 s, 8447 no longer incomplete: the walk stops'),
-(5501248,178000,45,3,0,0,0,2,0,0,0,8704,1,0,0,0,7817.91015625,-2303.469970703125,456.02801513671875,0,0,'Keeper Remulos - 178 s, to his point 1'),
-(5501248,185000,46,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 185 s, 8447 no longer incomplete: the walk stops'),
-(5501248,185000,47,3,0,0,1,2,0,0,0,8704,0,0,0,0,7828.18017578125,-2246.510009765625,463.5660095214844,0,0,'Keeper Remulos - 185 s, to his point 0 by pathfinding'),
-(5501248,191000,48,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 191 s, 8447 no longer incomplete: the walk stops'),
-(5501248,191000,49,3,0,0,0,2,0,0,0,8704,5,0,0,0,7848.2998046875,-2216.35009765625,470.88800048828125,0,0,'Keeper Remulos - 191 s, to his point 5 (moonglade.cpp:1011)'),
-(5501248,202000,50,32,5501207,0,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 202 s, 8447 no longer incomplete: the walk stops'),
-(5501248,202000,51,34,2,0,0,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 202 s, home at his spawn'),
-(5501248,202000,52,6,1,0,0,0,0,0,0,8704,0,0,0,0,7848.2998046875,-2216.35009765625,470.88800048828125,3.9095399379730225,0,'Keeper Remulos - 202 s, at home (moonglade.cpp:1024)'),
-(5501248,202000,53,7,8447,0,2,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 202 s, 8447 to the group'),
-(5501248,202000,54,4,147,2,1,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 202 s, quest giver again (moonglade.cpp:1025)'),
-(5501248,202000,55,62,5501247,1,0,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 202 s, the walk over'),
-(5501248,202000,56,18,0,1,0,0,0,0,0,8704,0,0,0,0,0,0,0,0,0,'Keeper Remulos - 202 s, gone and back at once (moonglade.cpp:1027)'),
-(5501249,0,0,74,10665,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,'Malfurion - 10665 (moonglade.cpp:352)'),
-(5501249,0,1,74,24999,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,'Malfurion - 24999 (moonglade.cpp:353)'),
-(5501249,0,2,4,147,3,2,0,0,0,0,4,0,0,0,0,0,0,0,0,0,'Malfurion - no quest, no gossip (his script on every map, sunken_temple.cpp:67)');
+(5501250,0,0,74,17131,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,'Eranikus - at his summon: hover (moonglade.cpp:330)'),
+(5501250,0,1,77,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Eranikus - at his summon: flying (moonglade.cpp:331)'),
+(5501250,0,2,3,0,800,0,5,0,0,0,0,0,0,0,0,7881.72021484375,-2651.22998046875,493.2900085449219,0,0,'Eranikus - at his summon: the move to his point at his run speed, seen as a flight (moonglade.cpp:332)'),
+(5501297,0,0,24,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'a Priestess of Elune - unmounted at the heal spot (moonglade.cpp:1307)'),
+(5501297,0,1,26,0,0,0,0,15491,300,10,16,0,0,0,0,0,0,0,0,5501209,'a Priestess of Elune - she attacks Eranikus above 20 % (moonglade.cpp:1308, 1309)');
 DELETE FROM `gossip_menu` WHERE (`entry`=5501222 AND `text_id`=4718) OR (`entry`=5501222 AND `text_id`=4719) OR (`entry`=5501223 AND `text_id`=4721) OR (`entry`=5501224 AND `text_id`=4733) OR (`entry`=5501225 AND `text_id`=4734) OR (`entry`=5501226 AND `text_id`=4735);
 INSERT INTO `gossip_menu` (`entry`,`text_id`,`script_id`,`condition_id`) VALUES
 (5501222,4718,0,5501206),
@@ -406,17 +347,8 @@ INSERT INTO `quest_end_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`d
 (41342,0,0,32,230121,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Remulos - the module loaded: its reward hook did it'),
 (41342,0,1,0,1,0,0,0,0,0,0,0,30226,0,0,0,0,0,0,0,0,'Keeper Remulos - the White Stag yell naming the player (moonglade.cpp:1521)'),
 (41342,0,2,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Remulos - talk (moonglade.cpp:1522)');
-DELETE FROM `quest_start_scripts` WHERE `id` IN (8447,8736);
+DELETE FROM `quest_start_scripts` WHERE `id` IN (8736);
 INSERT INTO `quest_start_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-(8447,0,0,32,230121,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Remulos 8447 - the module loaded: its accept hook did it'),
-(8447,0,1,4,147,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Remulos 8447 - quest giver off at the accept, the start taken or not (moonglade.cpp:1050)'),
-(8447,0,2,32,999,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Remulos 8447 - in a fight: no start (ScriptedEscortAI Start)'),
-(8447,0,3,32,5501217,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Remulos 8447 - an event on: no second (moonglade.cpp:1054)'),
-(8447,0,4,2,147,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Remulos 8447 - no npc flags while escorting (ScriptedEscortAI Start)'),
-(8447,0,5,61,5501247,4294967295,0,3,0,0,0,0,0,0,230130,5501247,0,0,0,0,0,'Keeper Remulos 8447 - the walk, failed at his death or the loss of the player'),
-(8447,0,6,115,5501272,1001,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Remulos 8447 - the player check, first at 1 s (ScriptedEscortAI)'),
-(8447,0,7,25,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Remulos 8447 - walk (moonglade.cpp:1055)'),
-(8447,0,8,39,5501248,0,0,0,0,0,0,0,100,0,0,0,0,0,0,0,0,'Keeper Remulos 8447 - the walk with Malfurion'),
 (8736,0,0,32,230121,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Remulos 8736 - the module loaded: its accept hook did it'),
 (8736,0,1,4,147,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Remulos 8736 - quest giver off at the accept, the start taken or not (moonglade.cpp:1050)'),
 (8736,0,2,32,999,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Remulos 8736 - in a fight: no start (ScriptedEscortAI Start)'),
@@ -426,6 +358,9 @@ INSERT INTO `quest_start_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,
 (8736,0,6,61,5501227,4294967295,0,3,0,0,0,0,0,0,230130,5501227,0,0,0,0,0,'Keeper Remulos 8736 - the escort, failed at his death only (moonglade.cpp:1060)'),
 (8736,0,7,25,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Remulos 8736 - walk (moonglade.cpp:1055)'),
 (8736,0,8,60,2,0,2500,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Keeper Remulos 8736 - his 33 points after 2.5 s');
+DELETE FROM `spell_scripts` WHERE `id` IN (25813);
+INSERT INTO `spell_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(25813,0,0,10,15491,600000,0,0,0,0,0,1,0,5501250,-1,1,7881.72021484375,-2651.22998046875,493.2900085449219,0.4000000059604645,9420015,'Conjure Rift - Eranikus, Tyrant of the Dream (npc_keeper_remulos)');
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (11832,15491) AND `ai_name`='';
 UPDATE `creature_template` SET `gossip_menu_id`=5501222 WHERE `entry` IN (11956) AND `gossip_menu_id`=0;
 UPDATE `quest_template` SET `CompleteScript`=41342 WHERE `entry` IN (41342) AND `CompleteScript`=0;

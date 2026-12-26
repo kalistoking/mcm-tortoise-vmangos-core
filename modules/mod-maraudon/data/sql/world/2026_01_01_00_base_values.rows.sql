@@ -157,7 +157,6 @@ INSERT INTO `quest_start_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,
 (7046,0,5,61,1371601,1800,0,0,0,0,0,0,0,1371623,349011,1371624,0,0,0,0,0,'Celebras the Redeemed - the escort: 30 min, ends at WP13, fails with him or the player'),
 (7046,0,6,60,2,0,5000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Celebras the Redeemed - walks (the template of his entry, from the start, 5 s on)');
 INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
-(230130,1025,1,0,0,0,0),
-(429055,1063,0,0,0,0,0);
+(230130,1025,1,0,0,0,0);
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (12201,12203,12225,13282,13716) AND `ai_name`='';
 UPDATE `quest_template` SET `StartScript`=7046 WHERE `entry` IN (7046) AND `StartScript`=0;

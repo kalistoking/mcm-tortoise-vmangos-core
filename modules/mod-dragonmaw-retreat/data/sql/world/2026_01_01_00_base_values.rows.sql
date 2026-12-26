@@ -1,77 +1,17 @@
 -- Rows of this module: values the base database held before it took Tortoise's values back. Runs before the
 -- module's other rows files, and again without harm.
-DELETE FROM `creature_ai_scripts` WHERE `id`=6206701;
-INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-(6206701,0,0,0,1,0,0,0,0,0,0,0,6206701,0,0,0,0,0,0,0,0,'Dragonmaw Retreat - Web Master Torkon - Aggro Line');
-DELETE FROM `creature_ai_scripts` WHERE `id`=6206702;
-INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-(6206702,0,0,0,1,0,0,0,0,0,0,0,6206702,0,0,0,0,0,0,0,0,'Dragonmaw Retreat - Web Master Torkon - 50% Health Line');
-DELETE FROM `creature_ai_scripts` WHERE `id`=6206703;
-INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-(6206703,0,0,0,1,0,0,0,0,0,0,0,6206703,0,0,0,0,0,0,0,0,'Dragonmaw Retreat - Web Master Torkon - Death Line');
-DELETE FROM `creature_ai_scripts` WHERE `id`=6207101;
-INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-(6207101,0,0,0,1,0,0,0,0,0,0,0,6207101,0,0,0,0,0,0,0,0,'Dragonmaw Retreat - Garlok Flamekeeper - Aggro Line');
-DELETE FROM `creature_ai_scripts` WHERE `id`=6207102;
-INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-(6207102,0,0,0,1,0,0,0,0,0,0,0,6207102,0,0,0,0,0,0,0,0,'Dragonmaw Retreat - Garlok Flamekeeper - 50% Health Line');
-DELETE FROM `creature_ai_scripts` WHERE `id`=6207103;
-INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-(6207103,0,0,0,1,0,0,0,0,0,0,0,6207103,0,0,0,0,0,0,0,0,'Dragonmaw Retreat - Garlok Flamekeeper - Death Line');
-DELETE FROM `creature_ai_scripts` WHERE `id`=6203801;
-INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-(6203801,0,0,0,0,0,0,0,0,0,0,0,6203801,0,0,0,0,0,0,0,0,'Dragonmaw Retreat - Elder Hollowblood - Aggro Line');
-DELETE FROM `creature_ai_scripts` WHERE `id`=6203802;
-INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-(6203802,0,0,0,0,0,0,0,0,0,0,0,6203802,0,0,0,0,0,0,0,0,'Dragonmaw Retreat - Elder Hollowblood - 50% Health Line');
-DELETE FROM `creature_ai_scripts` WHERE `id`=6203803;
-INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-(6203803,0,0,0,0,0,0,0,0,0,0,0,6203803,0,0,0,0,0,0,0,0,'Dragonmaw Retreat - Elder Hollowblood - Death Line');
-DELETE FROM `creature_ai_scripts` WHERE `id`=6207001;
-INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-(6207001,0,0,0,1,0,0,0,0,0,0,0,6207001,0,0,0,0,0,0,0,0,'Dragonmaw Retreat - Overlord Blackheart - Aggro Line');
-DELETE FROM `creature_ai_scripts` WHERE `id`=6207002;
-INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-(6207002,0,0,0,1,0,0,0,0,0,0,0,6207002,0,0,0,0,0,0,0,0,'Dragonmaw Retreat - Overlord Blackheart - 50% Health Line');
-DELETE FROM `creature_ai_scripts` WHERE `id`=6207003;
-INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-(6207003,0,0,0,2,0,0,0,0,0,0,0,6207003,0,0,0,0,0,0,0,0,'Dragonmaw Retreat - Overlord Blackheart - Death Line');
-DELETE FROM `creature_ai_scripts` WHERE `id`=6206801;
-INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-(6206801,0,0,0,1,0,0,0,0,0,0,0,6206801,0,0,0,0,0,0,0,0,'Dragonmaw Retreat - Slagfist Destroyer - Aggro Line');
-DELETE FROM `creature_ai_scripts` WHERE `id`=6206802;
-INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-(6206802,0,0,0,1,0,0,0,0,0,0,0,6206802,0,0,0,0,0,0,0,0,'Dragonmaw Retreat - Slagfist Destroyer - 50% Health Line');
-DELETE FROM `creature_ai_scripts` WHERE `id`=6206803;
-INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-(6206803,0,0,0,1,0,0,0,0,0,0,0,6206803,0,0,0,0,0,0,0,0,'Dragonmaw Retreat - Slagfist Destroyer - Death Line');
-DELETE FROM `broadcast_text` WHERE `entry` IN (6203701,6203702,6203703,6203704,6203801,6203802,6203803,6205701,6205702,6205703,6206701,6206702,6206703,6206801,6206802,6206803,6206901,6206902,6206903,6207001,6207002,6207003,6207101,6207102,6207103,6207201,6207202,6207203,6245301);
+DELETE FROM `broadcast_text` WHERE `entry` IN (6203701,6203702,6203703,6203704,6205701,6205702,6205703,6206901,6206902,6206903,6207201,6207202,6207203,6245301);
 INSERT INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
 (6203701,'The Dragonmaw Clan shall live forever!','The Dragonmaw Clan shall live forever!',1,60504,0,0,0,0,0,0,0),
 (6203702,'You are under MY command!','You are under MY command!',1,60506,0,0,0,0,0,0,0),
 (6203703,'The Dragonmaw will never be destroyed... Another will take my place, whelps!','The Dragonmaw will never be destroyed... Another will take my place, whelps!',1,60507,0,0,0,0,0,0,0),
 (6203704,'Your power is mine!','Your power is mine!',1,60505,0,0,0,0,0,0,0),
-(6203801,'The destiny of our clan is set in stone, you can not change fate.','The destiny of our clan is set in stone, you can not change fate.',0,60592,0,0,0,0,0,0,0),
-(6203802,'Behold, the power of the elements!','Behold, the power of the elements!',0,60593,0,0,0,0,0,0,0),
-(6203803,'My legacy...','My legacy...',0,60594,0,0,0,0,0,0,0),
 (6205701,'Who messes with Mosshide? We gnolls are strongest!','Who messes with Mosshide? We gnolls are strongest!',1,60527,0,0,0,0,0,0,0),
 (6205702,'No one defeats Gowlfang, I am leader!','No one defeats Gowlfang, I am leader!',1,60528,0,0,0,0,0,0,0),
 (6205703,'Mosshide is mine! No-no one else...','Mosshide is mine! No-no one else...',1,60529,0,0,0,0,0,0,0),
-(6206701,'You won\'t interrupt my plans...','You won\'t interrupt my plans...',1,60520,0,0,0,0,0,0,0),
-(6206702,'The brood will live on, my work will not end here!','The brood will live on, my work will not end here!',1,60521,0,0,0,0,0,0,0),
-(6206703,'Pointless...','Pointless...',1,60522,0,0,0,0,0,0,0),
-(6206801,'Unidentified intruder detected.','Unidentified intruder detected.',1,60501,0,0,0,0,0,0,0),
-(6206802,'Execute destruction measure 13.','Execute destruction measure 13.',1,60502,0,0,0,0,0,0,0),
-(6206803,'Protocal failure...','Protocal failure...',1,60503,0,0,0,0,0,0,0),
 (6206901,'These halls are a sacred place, you can go no further.','These halls are a sacred place, you can go no further.',1,60495,0,0,0,0,0,0,0),
 (6206902,'I shall not falter.','I shall not falter.',1,60496,0,0,0,0,0,0,0),
 (6206903,'To the great... Beyond.','To the great... Beyond.',1,60497,0,0,0,0,0,0,0),
-(6207001,'More Slaves? How fortunate for you to deliver yourself to me!','More Slaves? How fortunate for you to deliver yourself to me!',1,60523,0,0,0,0,0,0,0),
-(6207002,'Get into order, maggots!','Get into order, maggots!',1,60524,0,0,0,0,0,0,0),
-(6207003,'Overlord Blackheart begins to laugh maniacally.','Overlord Blackheart begins to laugh maniacally.',2,60525,0,0,0,0,0,0,0),
-(6207101,'I have been tasked to keep our sacred flame, do not test me!','I have been tasked to keep our sacred flame, do not test me!',1,60492,0,0,0,0,0,0,0),
-(6207102,'You have no place here!','You have no place here!',1,60493,0,0,0,0,0,0,0),
-(6207103,'My duty... Is failed...','My duty... Is failed...',1,60494,0,0,0,0,0,0,0),
 (6207201,'This sanctum is mine... Begone from this place.','This sanctum is mine... Begone from this place.',1,60498,0,0,0,0,0,0,0),
 (6207202,'Bathe in fire, and fury.','Bathe in fire, and fury.',1,60499,0,0,0,0,0,0,0),
 (6207203,'I am... Free, once again.','I am... Free, once again.',1,60500,0,0,0,0,0,0,0),

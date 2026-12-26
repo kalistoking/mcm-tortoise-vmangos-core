@@ -429,6 +429,7 @@ INSERT INTO `quest_start_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,
 (6403,1,8,39,5503008,0,0,0,0,0,0,512,100,0,0,0,0,0,0,0,0,'Windsor masquerade - start the 20 min despawn'),
 (6403,1,9,39,5503011,0,0,0,0,0,0,512,100,0,0,0,0,0,0,0,0,'Windsor masquerade - start the gate scene');
 INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(531070,1071,3,2,0,0,2),
 (531072,1071,1,1,0,0,0),
 (531413,1071,3,0,0,0,2),
 (533219,1071,0,1,0,0,0);

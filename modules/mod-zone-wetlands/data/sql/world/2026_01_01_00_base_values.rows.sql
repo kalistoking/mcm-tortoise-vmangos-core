@@ -120,7 +120,8 @@ INSERT INTO `quest_start_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,
 (1249,0,2,68,1150010,2,4962,20,0,0,0,0,0,0,0,0,0,0,0,0,0,'the start on Tapoke 4962 within 20 yd of Mikhail (wetlands.cpp:449, :464)');
 INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
 (230130,1025,1,0,0,0,0),
-(509001,43,0,0,0,0,2);
+(509001,43,0,0,0,0,2),
+(70044,0,0,0,0,0,1);
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (4962,4971) AND `ai_name`='';
 UPDATE `creature_template` SET `gossip_menu_id`=1150070 WHERE `entry` IN (4963) AND `gossip_menu_id`=0;
 UPDATE `creature_template` SET `spell_list_id`=49710 WHERE `entry` IN (4971) AND `spell_list_id`=0;

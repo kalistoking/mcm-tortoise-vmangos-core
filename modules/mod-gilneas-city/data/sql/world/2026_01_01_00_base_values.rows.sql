@@ -2,7 +2,6 @@
 -- module's other rows files, and again without harm.
 DELETE FROM `creature_ai_events` WHERE `id`=899712;
 DELETE FROM `creature_ai_events` WHERE `id`=899708;
-DELETE FROM `creature_ai_events` WHERE `id`=899705;
 UPDATE `creature_template` SET `spell_list_id`=0 WHERE `entry`=61365;
 UPDATE `creature_template` SET `spell_list_id`=0 WHERE `entry`=61390;
 UPDATE `creature_template` SET `spell_list_id`=0 WHERE `entry`=61418;
@@ -110,10 +109,4 @@ INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,
 (6142202,0,0,0,1,0,0,0,0,0,0,0,815006,0,0,0,0,0,0,0,0,'Dustivan Blackcowl - yells "This was not meant to be..."'),
 (6142301,0,0,0,1,0,0,0,0,0,0,0,815007,0,0,0,0,0,0,0,0,'Marshal Magnus Greystone - yells "I have served as Marshal throughout all of the orcish incurs"'),
 (6142302,0,0,0,1,0,0,0,0,0,0,0,815008,0,0,0,0,0,0,0,0,'Marshal Magnus Greystone - yells "The brave defenders of this city... will not let you put it "');
-DELETE FROM `generic_scripts` WHERE `id` IN (815001);
-INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-(815001,0,0,96,1,200,1,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Gilneas City - rain on the zone of the player entering, held');
-DELETE FROM `map_player_script` WHERE (`map_id`=815 AND `event`=0 AND `script_id`=815001);
-INSERT INTO `map_player_script` (`map_id`,`event`,`script_id`,`condition_id`,`flags`,`interval`,`comment`) VALUES
-(815,0,815001,43001,0,0,'Gilneas City: rain on the zone of the player entering');
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (61365,61390,61418,61421,61423) AND `ai_name`='';

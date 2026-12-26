@@ -48,8 +48,9 @@ DELETE FROM `creature_ai_events` WHERE `id` IN (1000001,444408);
 INSERT INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
 (1000001,10000,33004,11,0,100,1,1,0,0,0,1000001,0,0,'Arugal - hidden once the intro is done'),
 (444408,4444,33004,11,0,100,1,1,0,0,0,444408,0,0,'Deathstalker Vincent - lies dead once the intro is done');
-DELETE FROM `creature_ai_scripts` WHERE `id` IN (444408);
+DELETE FROM `creature_ai_scripts` WHERE `id` IN (1000001,444408);
 INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(1000001,0,0,103,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,43001,'Arugal - hidden: the intro is done (SetVisibility(VISIBILITY_OFF); sfk-rows D5)'),
 (444408,0,0,28,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,43001,'Deathstalker Vincent - dead');
 DELETE FROM `gameobject_spawn_state` WHERE (`guid`=20835 AND `ord`=0) OR (`guid`=33241 AND `ord`=0) OR (`guid`=33785 AND `ord`=0);
 INSERT INTO `gameobject_spawn_state` (`guid`,`ord`,`condition_id`,`state`,`flags_set`,`flags_clear`,`despawn`,`script_id`,`comment`) VALUES
@@ -65,5 +66,3 @@ INSERT INTO `instance_data_slot` (`map`,`slot`,`flags`,`name`) VALUES
 (33,5,16,'Arugal\'s intro (3 done)'),
 (33,6,20,'Arugal\'s voidwalkers (3 one dead; 0 after a load)'),
 (33,7,4,'Arugal\'s voidwalkers dead, counted to 4 (0 after a load)');
-INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
-(33004,34,5,3,0,0,0);

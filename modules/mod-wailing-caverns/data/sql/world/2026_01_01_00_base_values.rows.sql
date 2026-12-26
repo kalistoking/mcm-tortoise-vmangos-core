@@ -47,17 +47,14 @@ INSERT INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sou
 (367915,'Come. We must continue. There is much to be done before we can pull Naralex from his nightmare.','Come. We must continue. There is much to be done before we can pull Naralex from his nightmare.',0,0,0,0,0,0,0,0,0),
 (367916,'These caverns were once a temple of promise for regrowth in the Barrens. Now, they are the halls of nightmares.','These caverns were once a temple of promise for regrowth in the Barrens. Now, they are the halls of nightmares.',0,0,0,0,0,0,0,0,0),
 (367917,'I must take the necessary preparations before the awakening ritual can begin. You must protect me!','I must take the necessary preparations before the awakening ritual can begin. You must protect me!',0,0,0,0,0,0,0,0,0);
-DELETE FROM `conditions` WHERE `condition_entry` IN (10043021,10043022,10043023,10043034,209022,43008,43018,43027,43028,43029,43032,43033,43043,43044,43045,43047);
+DELETE FROM `conditions` WHERE `condition_entry` IN (10043021,10043022,10043023,10043034,209022,43027,43029,43032,43033,43043,43044,43045,43047);
 INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
 (10043021,-1,532004,209022,43001,0,0),
 (10043022,-1,230042,1000,43001,0,0),
 (10043023,-1,230042,43001,0,0,0),
 (10043034,-2,230130,43033,0,0,0),
 (209022,34,4,0,0,0,0),
-(43008,34,7,0,0,0,0),
-(43018,9,7944,2,0,0,0),
 (43027,-1,43008,43001,0,0,0),
-(43028,-1,43018,43008,43001,0,0),
 (43029,36,367801,0,0,0,0),
 (43032,1047,367801,230126,0,0,0),
 (43033,-1,999,43032,0,0,0),
@@ -203,7 +200,7 @@ INSERT INTO `creature_movement_template` (`entry`,`point`,`position_x`,`position
 DELETE FROM `gameobject_spawn_state` WHERE (`guid`=18926 AND `ord`=0);
 INSERT INTO `gameobject_spawn_state` (`guid`,`ord`,`condition_id`,`state`,`flags_set`,`flags_clear`,`despawn`,`script_id`,`comment`) VALUES
 (18926,0,43027,-1,0,0,1,0,'Darkmoon Faire chest: not until a player with Fortune Awaits complete enters (7 = 0)');
-DELETE FROM `generic_scripts` WHERE `id` IN (364050,367850,367851,367852,367853,367854,367855,367856,367857,367858,367859,367860,367861,367862,367863,367864,367865,367866,367867,367868);
+DELETE FROM `generic_scripts` WHERE `id` IN (364050,367850,367851,367852,367854,367855,367856,367857,367858,367859,367860,367861,367862,367863,367864,367865,367866,367867,367868);
 INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 (364050,10,0,14,7940,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Evolving Ectoplasm - Frost Immunity ends'),
 (364050,10,1,14,7942,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Evolving Ectoplasm - Fire Immunity ends'),
@@ -216,8 +213,6 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (367851,0,1,84,202,0,0,0,18675,0,11,18,0,0,0,0,0,0,0,0,10043021,'Disciple of Naralex - his default menu 202: the event offered'),
 (367851,0,2,37,4,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,10043021,'Wailing Caverns - the event offered (4 = 4)'),
 (367852,0,0,18,0,0,0,0,0,0,0,20,0,0,0,0,0,0,0,0,43044,'Wailing Caverns - one of the nightmare\'s creatures despawns: alive or looted empty, not the druids, Kresh, a critter or a player\'s'),
-(367853,0,0,37,7,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Wailing Caverns - the Darkmoon Faire chest shown (7 = 1)'),
-(367853,0,1,82,18926,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Wailing Caverns - the Darkmoon Faire chest spawns'),
 (367854,5,0,68,367855,3,0,30,0,0,0,16,0,0,0,0,0,0,0,0,43029,'every player within 30 yd of him runs the mark'),
 (367854,5,1,60,2,1,0,0,0,0,0,16,0,0,0,0,0,0,0,0,43029,'walks on from waypoint 1 (the mark is cast)'),
 (367855,0,0,15,5232,4,0,0,18675,0,11,18,0,0,0,0,0,0,0,0,116,'Mark of the Wild from the Disciple on that player'),
@@ -304,11 +299,9 @@ INSERT INTO `instance_data_slot` (`map`,`slot`,`flags`,`name`) VALUES
 (43,5,1,'Mutanus the Devourer (3 dead)'),
 (43,6,4,'Serpentis has warned of the intruders'),
 (43,7,4,'the Darkmoon Faire chest shown');
-DELETE FROM `map_player_script` WHERE (`map_id`=43 AND `event`=0 AND `script_id`=367853);
-INSERT INTO `map_player_script` (`map_id`,`event`,`script_id`,`condition_id`,`flags`,`interval`,`comment`) VALUES
-(43,0,367853,43028,0,0,'Wailing Caverns: Fortune Awaits complete shows the Darkmoon Faire chest');
 INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
 (230042,34,6,0,0,0,0),
+(230126,1025,2,100,0,0,0),
 (230130,1025,1,0,0,0,0),
 (532004,-1,532000,532001,3704,532003,0);
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (3640,3678,5762,5763) AND `ai_name`='';

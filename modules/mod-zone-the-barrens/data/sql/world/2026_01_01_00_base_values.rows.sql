@@ -34,7 +34,7 @@ INSERT INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sou
 (5500624,'Half way there...','Half way there...',1,0,1,0,0,0,0,0,0),
 (5500625,'The Kolkar are the strongest!','The Kolkar are the strongest!',1,0,0,0,0,0,0,0,0),
 (5500626,'The Kolkar invaders are retreating!','The Kolkar invaders are retreating!',1,0,1,0,0,0,0,0,0);
-DELETE FROM `conditions` WHERE `condition_entry` IN (5500601,5500602,5500603,5500604,5500605,5500606,5500607,5500609,5500610,5500611,5500612,5500613,5500614,5500618,5500620,5500623,5500624,5500625,5500626,5500627,5500628,5500629,5500630,5500631,5500632,5500633,5500634,5500635,5500636,5500637,5500638,5500639,5500640,5500641,5500642,5500643,5500644,5500645,5500646,5500647,5500648,5500649,5500650,5500651,5500652,5500653,5500654,5500655,5500656,5500657,5500658,5500660,5500661);
+DELETE FROM `conditions` WHERE `condition_entry` IN (5500601,5500602,5500603,5500604,5500605,5500606,5500607,5500609,5500610,5500611,5500612,5500613,5500614,5500618,5500620,5500624,5500625,5500626,5500627,5500628,5500629,5500630,5500631,5500632,5500633,5500634,5500635,5500636,5500637,5500638,5500639,5500640,5500641,5500642,5500643,5500644,5500645,5500646,5500647,5500648,5500649,5500650,5500651,5500652,5500653,5500654,5500655,5500656,5500657,5500658,5500659,5500660,5500661);
 INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
 (5500601,36,5500601,0,0,0,0),
 (5500602,1025,4,100,898,0,0),
@@ -51,7 +51,6 @@ INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`v
 (5500614,-1,5500611,5500613,0,0,0),
 (5500618,1,17775,0,0,0,3),
 (5500620,1038,12,1,0,0,0),
-(5500623,1071,0,550640,0,0,2),
 (5500624,1071,3,550641,0,0,2),
 (5500625,1071,2,550642,0,0,2),
 (5500626,1071,1,550666,0,0,2),
@@ -87,6 +86,7 @@ INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`v
 (5500656,1071,0,66063,0,0,0),
 (5500657,1071,0,64080,0,0,0),
 (5500658,1071,0,65619,0,0,0),
+(5500659,1106,0,0,0,0,2),
 (5500660,20,9456,200,0,0,3),
 (5500661,1016,9457,0,0,0,0);
 DELETE FROM `creature` WHERE `guid` IN (5500699);
@@ -442,7 +442,7 @@ INSERT INTO `event_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datal
 (5246,0,0,10,12319,120000,0,0,0,0,0,0,0,0,8,1,331.5199890136719,-2270.93994140625,242.2100067138672,5.150000095367432,0,'Burning Blade Toxicologist - at the player, 2 min or dead, at him (the_barrens.cpp:1510, the_barrens.cpp:1528-1536)'),
 (5246,0,1,10,12319,120000,0,0,0,0,0,0,0,0,8,1,332.0899963378906,-2291.260009765625,241.86000061035156,1.0499999523162842,0,'Burning Blade Toxicologist - at the player, 2 min or dead, at him (the_barrens.cpp:1511, the_barrens.cpp:1528-1536)'),
 (5246,0,2,10,12319,120000,0,0,0,0,0,0,0,0,8,1,345.9700012207031,-2282.659912109375,241.77000427246094,3.1600000858306885,0,'Burning Blade Toxicologist - at the player, 2 min or dead, at him (the_barrens.cpp:1512, the_barrens.cpp:1528-1536)');
-DELETE FROM `generic_scripts` WHERE `id` IN (5500601,5500602,5500603,5500604,5500605,5500606,5500607,5500610,5500611,5500612,5500613,5500614,5500615,5500616,5500617,5500618,5500619,5500620,5500621,5500624,5500625,5500626,5500627,5500628,5500629,5500630,5500631,5500632,5500633,5500634,5500635,5500636,5500637,5500638,5500639,5500640,5500641,5500642,5500643,5500644,5500645,5500646);
+DELETE FROM `generic_scripts` WHERE `id` IN (5500601,5500602,5500603,5500604,5500605,5500606,5500607,5500610,5500611,5500612,5500613,5500614,5500615,5500616,5500617,5500618,5500619,5500620,5500621,5500622,5500623,5500624,5500625,5500626,5500627,5500628,5500629,5500630,5500631,5500632,5500633,5500634,5500635,5500636,5500637,5500638,5500639,5500640,5500641,5500642,5500643,5500644,5500645,5500646);
 INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 (5500601,0,0,70,898,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Gilthares - lost or dead: 898 failed (ScriptedEscortAI.cpp:178, 321)'),
 (5500601,0,1,18,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1000,'Gilthares - gone, back at his cell at the respawn (ScriptedEscortAI.cpp:340-349)'),
@@ -513,6 +513,8 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (5500620,0,1,39,5500627,0,0,0,0,0,0,0,100,0,0,0,0,0,0,0,0,'Twiggy Flathead - the reset (the_barrens.cpp:491)'),
 (5500621,0,0,0,0,0,0,0,0,0,132,18,2355,0,0,0,0,0,0,0,0,'Twiggy Flathead - a challenger down (the_barrens.cpp:425)'),
 (5500621,0,1,18,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Affray Challenger - the corpse gone (the_barrens.cpp:426)'),
+(5500622,0,0,39,5500623,0,0,0,0,0,0,0,20,0,0,0,0,0,0,0,0,'Affray Challenger - one in five (the_barrens.cpp:506)'),
+(5500623,0,0,1,15,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Affray Challenger - roars (the_barrens.cpp:507)'),
 (5500624,0,0,39,5500625,5500626,5500624,0,0,0,0,0,9,9,1,0,0,0,0,0,0,'Affray Spectator - 9 in 99 cheers, 9 in 99 rude, 1 in 100 rolls again: one in eleven each (the_barrens.cpp:514-520)'),
 (5500625,0,0,1,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Affray Spectator - cheers (the_barrens.cpp:517)'),
 (5500626,0,0,1,14,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Affray Spectator - rude (the_barrens.cpp:520)'),
@@ -641,10 +643,10 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (5500644,0,15,115,338920,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,'Regthar Deathgate - no timer left (the_barrens.cpp:953)'),
 (5500644,0,16,115,338921,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,'Regthar Deathgate - no timer left (the_barrens.cpp:953)'),
 (5500644,0,17,115,338922,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,'Regthar Deathgate - no timer left (the_barrens.cpp:953)'),
-(5500644,0,18,115,338923,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,'Regthar Deathgate - no timer left (the_barrens.cpp:953)'),
-(5500644,0,19,115,338924,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,'Regthar Deathgate - no timer left (the_barrens.cpp:953)'),
-(5500644,0,20,115,338925,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,'Regthar Deathgate - no timer left (the_barrens.cpp:953)');
+(5500644,0,18,115,338923,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,'Regthar Deathgate - no timer left (the_barrens.cpp:953)');
 INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(5500644,0,19,115,338924,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,'Regthar Deathgate - no timer left (the_barrens.cpp:953)'),
+(5500644,0,20,115,338925,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,'Regthar Deathgate - no timer left (the_barrens.cpp:953)'),
 (5500644,0,21,115,338927,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,'Regthar Deathgate - no timer left (the_barrens.cpp:953)'),
 (5500645,0,0,107,0,0,0,0,0,0,132,18,0,0,0,0,0,0,0,0,0,'Regthar Deathgate - the point of this pair kept (the_barrens.cpp:876)'),
 (5500646,0,0,105,1,5500646,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Bubbling Fissure - and at each update after it (the_barrens.cpp:1587)'),

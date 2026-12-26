@@ -66,7 +66,7 @@ INSERT INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`
 (478103,4781,10047131,8,1,100,1,8283,127,0,0,478103,0,0,'Snufflenose gopher - Snufflenose Command while walking or holding, its caster selecting it: the emote, follow again (rfk-rows D8, D9)'),
 (478104,4781,230121,29,5,100,1,9,1,0,0,478104,0,0,'Snufflenose gopher - at the tuber: it is uncovered, a 5 s hold (rfk-rows D8, D10)'),
 (478105,4781,230121,38,3,100,128,0,0,0,0,478105,0,0,'Snufflenose gopher - the hold over: follow again (the C++ follow-paused timer; rfk-rows D8)');
-DELETE FROM `creature_ai_scripts` WHERE `id` IN (444201,444203,444205,444206,450801,450802,450803,450804,450805,450806,450807,450808,450809,478101,478102,478103,478105);
+DELETE FROM `creature_ai_scripts` WHERE `id` IN (444201,444203,444205,444206,450801,450802,450803,450804,450805,450806,450807,450808,450809,478101,478102,478103,478104,478105);
 INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 (444201,0,0,15,7164,1,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,'Razorfen Defender - Defensive Stance (interrupt previous, not triggered: rfk-rows D1)'),
 (444203,0,0,49,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Razorfen Defender - SetInCombatWithZone'),
@@ -105,6 +105,9 @@ INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,
 (478103,0,0,0,2,0,0,0,0,0,0,0,478141,0,0,0,0,0,0,0,0,'Snufflenose gopher - wiggles its whiskers at the caster'),
 (478103,0,1,88,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Snufflenose gopher - follows its owner again (the follow unpaused; rfk-rows D8)'),
 (478103,0,2,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Snufflenose gopher - phase 0: following (rfk-rows D8)'),
+(478104,0,0,39,478121,0,0,0,20920,10,13,16,100,0,0,0,0,0,0,0,0,'Snufflenose gopher - the tuber it walked to: the one within 10 yd (tubers stand 31.9 yd apart or more)'),
+(478104,0,1,44,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Snufflenose gopher - phase 2: holding'),
+(478104,0,2,115,478105,5000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Snufflenose gopher - follows in 5 s'),
 (478105,0,0,88,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Snufflenose gopher - follows its owner again (rfk-rows D8)'),
 (478105,0,1,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Snufflenose gopher - phase 0: following (rfk-rows D8)');
 DELETE FROM `creature_movement_template` WHERE (`entry`=4508 AND `point`=1) OR (`entry`=4508 AND `point`=10) OR (`entry`=4508 AND `point`=11) OR (`entry`=4508 AND `point`=12) OR (`entry`=4508 AND `point`=13) OR (`entry`=4508 AND `point`=14) OR (`entry`=4508 AND `point`=15) OR (`entry`=4508 AND `point`=16) OR (`entry`=4508 AND `point`=17) OR (`entry`=4508 AND `point`=18) OR (`entry`=4508 AND `point`=19) OR (`entry`=4508 AND `point`=2) OR (`entry`=4508 AND `point`=20) OR (`entry`=4508 AND `point`=21) OR (`entry`=4508 AND `point`=22) OR (`entry`=4508 AND `point`=23) OR (`entry`=4508 AND `point`=24) OR (`entry`=4508 AND `point`=25) OR (`entry`=4508 AND `point`=26) OR (`entry`=4508 AND `point`=27) OR (`entry`=4508 AND `point`=28) OR (`entry`=4508 AND `point`=29) OR (`entry`=4508 AND `point`=3) OR (`entry`=4508 AND `point`=30) OR (`entry`=4508 AND `point`=31) OR (`entry`=4508 AND `point`=32) OR (`entry`=4508 AND `point`=33) OR (`entry`=4508 AND `point`=34) OR (`entry`=4508 AND `point`=35) OR (`entry`=4508 AND `point`=36) OR (`entry`=4508 AND `point`=37) OR (`entry`=4508 AND `point`=38) OR (`entry`=4508 AND `point`=39) OR (`entry`=4508 AND `point`=4) OR (`entry`=4508 AND `point`=40) OR (`entry`=4508 AND `point`=41) OR (`entry`=4508 AND `point`=42) OR (`entry`=4508 AND `point`=43) OR (`entry`=4508 AND `point`=44) OR (`entry`=4508 AND `point`=45) OR (`entry`=4508 AND `point`=46) OR (`entry`=4508 AND `point`=5) OR (`entry`=4508 AND `point`=6) OR (`entry`=4508 AND `point`=7) OR (`entry`=4508 AND `point`=8) OR (`entry`=4508 AND `point`=9);
@@ -158,7 +161,7 @@ INSERT INTO `creature_movement_template` (`entry`,`point`,`position_x`,`position
 DELETE FROM `gameobject_spawn_state` WHERE (`guid`=35698 AND `ord`=0);
 INSERT INTO `gameobject_spawn_state` (`guid`,`ord`,`condition_id`,`state`,`flags_set`,`flags_clear`,`despawn`,`script_id`,`comment`) VALUES
 (35698,0,532003,0,0,0,0,0,'Agathelos\'s ward: open where the last keeper opened it (slot 3 = 3; rfk-rows D6)');
-DELETE FROM `generic_scripts` WHERE `id` IN (450820,450821,478120);
+DELETE FROM `generic_scripts` WHERE `id` IN (450820,450821,478120,478121);
 INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 (450820,0,0,63,450801,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'a group member joins the escort'),
 (450821,0,0,70,1144,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Willix the Importer - failed for the group'),
@@ -167,7 +170,9 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (478120,0,0,0,2,0,0,0,0,0,0,16,478142,0,0,0,0,0,0,0,0,'Snufflenose gopher - sniffs at the ground'),
 (478120,0,1,88,0,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Snufflenose gopher - stays: the follow paused'),
 (478120,0,2,3,2,0,0,3,0,0,0,16,1,0,0,0,1,0,0,-1,0,'walks to the tuber (point 1)'),
-(478120,0,3,44,1,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Snufflenose gopher - phase 1: walking to a tuber');
+(478120,0,3,44,1,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Snufflenose gopher - phase 1: walking to a tuber'),
+(478121,0,0,4,9,4,2,0,0,0,0,18,0,0,0,0,0,0,0,0,0,'no longer covered (GO_FLAG_INTERACT_COND off) -- on the tuber (swapped)'),
+(478121,0,1,9,0,180,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'the tuber stands for 3 minutes');
 DELETE FROM `instance_data_slot` WHERE (`map`=47 AND `slot`=2) OR (`map`=47 AND `slot`=3) OR (`map`=47 AND `slot`=4);
 INSERT INTO `instance_data_slot` (`map`,`slot`,`flags`,`name`) VALUES
 (47,2,4,'keepers created minus killed (m_uiWardKeepersRemaining, not saved)'),

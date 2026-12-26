@@ -82,4 +82,7 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (1400032,0,0,25,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Lazy Peon - walks (durotar.cpp:129)'),
 (1400032,0,1,3,2,0,3,2,175784,20,13,16,1,0,0,0,0.9976000189781189,0,0,-1,0,'Lazy Peon - to the contact point of the nearest lumber pile within 20 yd, point 1 (durotar.cpp:127-139)'),
 (1400033,0,0,0,0,0,0,0,0,0,0,16,1400060,1400061,0,0,0,0,0,0,0,'Lazy Peon - one of its two lines while the whacking player is on the map (durotar.cpp:144-150)');
+DELETE FROM `spell_scripts` WHERE `id` IN (19938);
+INSERT INTO `spell_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(19938,0,0,8,10556,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,9420012,'Awaken Peon - kill credit for a sleeping Lazy Peon (LazyPeons)');
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (10556,160100,160101,160102,160103,160105) AND `ai_name`='';

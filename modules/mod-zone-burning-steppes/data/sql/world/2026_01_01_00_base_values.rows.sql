@@ -215,7 +215,7 @@ INSERT INTO `creature_movement_template` (`entry`,`point`,`position_x`,`position
 (9520,7,-7717.27001953125,-1481.699951171875,140.72000122070312,100,5000,0,0,0),
 (9520,8,-7726.22998046875,-1500.780029296875,132.99000549316406,100,0,0,0,0),
 (9520,9,-7744.60986328125,-1531.6099853515625,132.69000244140625,100,0,0,0,0);
-DELETE FROM `generic_scripts` WHERE `id` IN (4600021,4600022,4600023,4600024,4600025,4600026,4600027,4600028,4600031,4600032,4600033,4600034,4600035,4600036,4600037,4600040,4600041,4600042);
+DELETE FROM `generic_scripts` WHERE `id` IN (4600021,4600022,4600023,4600024,4600025,4600026,4600027,4600028,4600031,4600032,4600033,4600034,4600035,4600036,4600037,4600040,4600041,4600042,9420020);
 INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 (4600021,0,0,70,4121,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'4121 failed for the group (GroupEventFailHappens, ScriptedEscortAI.cpp:175)'),
 (4600021,0,1,6,0,0,0,0,0,0,0,0,0,0,0,0,-7699.6201171875,-1444.2900390625,139.87100219726562,4.258600234985352,1000,'back at his spawn point first: a living respawn is no new object to the client (ScriptedEscortAI.cpp:343)'),
@@ -266,7 +266,10 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (4600041,0,3,10,14503,1200000,0,0,0,0,0,0,262144,0,-1,1,0,0,0,6.28318977355957,0,'The Cleaner on his spot for 20 minutes (burning_steppes.cpp:529)'),
 (4600041,0,4,68,4600042,4,0,100000,14503,5,10,16,0,0,0,0,0,0,0,0,0,'The Cleaner on each of his fighters (burning_steppes.cpp:533-545)'),
 (4600041,0,5,18,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'he is gone (burning_steppes.cpp:549)'),
-(4600042,0,0,26,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,'The Cleaner attacks him (burning_steppes.cpp:542)');
+(4600042,0,0,26,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,'The Cleaner attacks him (burning_steppes.cpp:542)'),
+(9420020,0,0,0,0,0,0,0,0,0,0,0,4918,0,0,0,0,0,0,0,0,'Capture Grark - Grark Lorkrub submits (emote text)'),
+(9420020,0,1,22,85,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Capture Grark - faction 85 until respawn (TEMPFACTION_RESTORE_RESPAWN)'),
+(9420020,0,2,33,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Capture Grark - Grark evades');
 DELETE FROM `gossip_menu` WHERE (`entry`=4600001 AND `text_id`=7043);
 INSERT INTO `gossip_menu` (`entry`,`text_id`,`script_id`,`condition_id`) VALUES
 (4600001,7043,0,0);
@@ -314,5 +317,8 @@ INSERT INTO `quest_start_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,
 (4121,0,9,25,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'he walks (Start(false), burning_steppes.cpp:390)'),
 (4121,0,10,60,2,0,2500,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'his path from its first point, the first move after 2500 ms (ScriptedEscortAI.cpp:30)'),
 (4121,0,11,115,4600030,1001,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'the first lost check 1 s after the start (esc:28)');
+DELETE FROM `spell_scripts` WHERE `id` IN (14250);
+INSERT INTO `spell_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(14250,0,0,39,9420020,0,0,0,0,0,0,1,100,0,0,0,0,0,0,0,9420013,'Capture Grark - Grark at 25 % or less submits (npc_grark_lorkrub)');
 UPDATE `creature_template` SET `gossip_menu_id`=4600001 WHERE `entry` IN (14529) AND `gossip_menu_id`=0;
 UPDATE `quest_template` SET `StartScript`=4121 WHERE `entry` IN (4121) AND `StartScript`=0;

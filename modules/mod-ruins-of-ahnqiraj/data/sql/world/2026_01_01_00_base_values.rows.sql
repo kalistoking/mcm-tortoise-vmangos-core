@@ -10,9 +10,8 @@ INSERT INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sou
 (509104,'Sands of the desert rise and block out the sun!','Sands of the desert rise and block out the sun!',1,8598,0,0,0,0,0,0,0),
 (509105,'You are terminated.','You are terminated.',1,8602,0,0,0,0,0,0,0),
 (509106,'I...have...failed.','I...have...failed.',1,8594,0,0,0,0,0,0,0);
-DELETE FROM `conditions` WHERE `condition_entry` IN (10509028,10509041,10509042,10509044,10509045,10509046,10509047,10509048,10509049,10509050,10509051,10509052,10509053,10509054,10509055,10509146,10509162,10509168,10509175,10509182,10509211,10509226,10509230,10509237,10509251,109031,109032,109033,109034,309310,509000,509003,509004,509005,509006,509007,509008,509009,509010,509011,509013,509014,509015,509016,509017,509018,509019,509020,509021,509022,509023,509031,509033,509048,509049,509050,509051,509052,509053,509055,509056,509060,509061,509062,509063,509064,509065,509066,509067,509068,509069,509070,509071,509072,509074,509076,509077,509078,509079,509080,509081,509082,509084,509085,509086,509087,509089,509090,509092,509093,509094,509095,509096,509097,509104,509105,509106,509107,509108,509109,509110,509116,509117,509118,509119,509120,509121,509127,509128,509129,509130,509131,509132,509135,509136,509137,509138,509139,509140,509141,509142,509143,509144,509145,509147,509148,509149,509150,509151,509152,509153,509154,509155,509156,509157,509158,509159,509160,509161,509163,509164,509165,509166,509167,509169,509170,509171,509172,509173,509174,509176,509177,509178,509179,509180,509181,509183,509184,509185,509186,509187,509188,509189,509190,509191,509192,509193,509194,509195,509196,509197,509198,509199,509200,509201,509202,509203,509204,509205,509206,509207,509208,509209,509210,509212,509213,509214,509215,509216,509217,509218,509219,509220,509221,509222,509223,509224,509225,509227,509228,509229,509231,509232,509233,509234,509235,509236,509238,509239,509240,509241,509242,509243,509244,509245,509246,509247,509248,509249,509250,509252,5502415);
+DELETE FROM `conditions` WHERE `condition_entry` IN (10509041,10509042,10509044,10509045,10509046,10509047,10509048,10509049,10509050,10509051,10509052,10509053,10509054,10509055,10509146,10509162,10509168,10509175,10509182,10509211,10509226,10509230,10509237,10509251,109031,109032,109033,109034,309310,509000,509003,509004,509005,509006,509007,509008,509009,509010,509011,509013,509014,509015,509016,509017,509018,509019,509020,509021,509022,509023,509031,509033,509048,509049,509050,509051,509052,509053,509055,509056,509060,509061,509062,509063,509064,509065,509066,509067,509068,509069,509070,509071,509072,509074,509076,509077,509078,509079,509080,509081,509082,509084,509085,509086,509087,509089,509090,509092,509093,509094,509095,509096,509097,509104,509105,509106,509107,509108,509109,509110,509116,509117,509118,509119,509120,509121,509127,509128,509129,509130,509131,509132,509135,509136,509137,509138,509139,509140,509141,509142,509143,509144,509145,509147,509148,509149,509150,509151,509152,509153,509154,509155,509156,509157,509158,509159,509160,509161,509163,509164,509165,509166,509167,509169,509170,509171,509172,509173,509174,509176,509177,509178,509179,509180,509181,509183,509184,509185,509186,509187,509188,509189,509190,509191,509192,509193,509194,509195,509196,509197,509198,509199,509200,509201,509202,509203,509204,509205,509206,509207,509208,509209,509210,509212,509213,509214,509215,509216,509217,509218,509219,509220,509221,509222,509223,509224,509225,509227,509228,509229,509231,509232,509233,509234,509235,509236,509238,509239,509240,509241,509242,509243,509244,509245,509246,509247,509248,509249,509250,509252,5502415);
 INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
-(10509028,-1,43001,532000,230090,229240,0),
 (10509041,-2,822002,129001,309310,4623,0),
 (10509042,-2,298,9938,818012,0,0),
 (10509044,-2,10509041,10509042,0,0,1),
@@ -211,9 +210,9 @@ INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`v
 (509224,-1,509138,509130,0,0,0),
 (509225,-1,509140,309010,0,0,0),
 (509227,-1,509140,509130,0,0,0),
-(509228,-1,509141,309010,0,0,0);
+(509228,-1,509141,309010,0,0,0),
+(509229,-1,509141,509123,0,0,0);
 INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
-(509229,-1,509141,509123,0,0,0),
 (509231,-1,509141,509125,0,0,0),
 (509232,-1,509141,509127,0,0,0),
 (509233,-1,509141,509131,0,0,0),
@@ -235,7 +234,7 @@ INSERT INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`v
 (509250,-1,509143,509129,0,0,0),
 (509252,-1,509143,509125,0,0,0),
 (5502415,1041,30,2,1,0,2);
-DELETE FROM `generic_scripts` WHERE `id` IN (1542810,5090001,5090002,5090003,5090004,5090005,5090006,5090007,5090008,5090009,5090010,5090011,5090012,5090013,5090014,5090015,5090016,5090017,5090018,5090019,5090020,5090021,5090022,5090023,5090024,5090025,5090026,5090027,5090028,5090029,5090030,5090031,5090035,5090036,5090037,5090038,5090039,5090040,5090041,5090042,5090043,5090044,5090045,5090046,5090047,5090050,5090051,5090052,5090053,5090054,5090055,5090056,5090057,5090058,5090100,5090101,5090102,5090103,5090104,5090105,5090106,5090107,5090108,5090109,5090110,5090111,5090112,5090113,5090150,5090151,5090170,5090171,5090172,5090173,5090174,5090175,5090176,5090177,5090178,5090179,5090180,5090181,5090182,5090183,5090184,5090185,5090186,5090187,5090188,5090189,5090190,5090191,5090192,5090193,5090194,5090195,5090196,5090197,5090198,5090199,5090200,5090201,5090202,5090203,5090204,5090205,5090206,5090207,5090208,5090209,5090210,5090211,5090212,5090213,5090214,5090215,5090216,5090217,5090218,5090219,5090220,5090221,5090222,5090223,5090224,5090225,5090226,5090227,5090228,5090229,5090230,5090231,5090232,5090233,5090234,5090235,5090236,5090237,5090238,5090239,5090240,5090241,5090242,5090243,5090244,5090245,5090246,5090247,5090248,5090249,5090250,5090251,5090252,5090253,5090254,5090255,5090256,5090257,5090258,5090259,5090260,5090261,5090262,5090263,5090264,5090265,5090266,5090267,5090268,5090269,5090270,5090271,5090272,5090273,5090274,5090275,5090276,5090277,5090278,5090279,5090280,5090281,5090282,5090283,5090284,5090285,5090286,5090287,5090288,5090289,5090290,5090291,5090292,5090293,5090294,5090295,5090296,5090297,5090298,5090299,5090300,5090301,5090302);
+DELETE FROM `generic_scripts` WHERE `id` IN (1542810,5090001,5090002,5090003,5090004,5090005,5090006,5090007,5090008,5090009,5090010,5090011,5090012,5090013,5090014,5090015,5090016,5090017,5090018,5090019,5090020,5090021,5090022,5090023,5090024,5090025,5090026,5090027,5090028,5090029,5090030,5090031,5090035,5090036,5090037,5090038,5090039,5090040,5090041,5090042,5090043,5090044,5090045,5090047,5090050,5090051,5090052,5090053,5090054,5090055,5090056,5090057,5090058,5090100,5090101,5090102,5090103,5090104,5090105,5090106,5090107,5090108,5090109,5090110,5090111,5090112,5090113,5090150,5090151,5090170,5090171,5090172,5090173,5090174,5090175,5090176,5090177,5090178,5090179,5090180,5090181,5090182,5090183,5090184,5090185,5090186,5090187,5090188,5090189,5090190,5090191,5090192,5090193,5090194,5090195,5090196,5090197,5090198,5090199,5090200,5090201,5090202,5090203,5090204,5090205,5090206,5090207,5090208,5090209,5090210,5090211,5090212,5090213,5090214,5090215,5090216,5090217,5090218,5090219,5090220,5090221,5090222,5090223,5090224,5090225,5090226,5090227,5090228,5090229,5090230,5090231,5090232,5090233,5090234,5090235,5090236,5090237,5090238,5090239,5090240,5090241,5090242,5090243,5090244,5090245,5090246,5090247,5090248,5090249,5090250,5090251,5090252,5090253,5090254,5090255,5090256,5090257,5090258,5090259,5090260,5090261,5090262,5090263,5090264,5090265,5090266,5090267,5090268,5090269,5090270,5090271,5090272,5090273,5090274,5090275,5090276,5090277,5090278,5090279,5090280,5090281,5090282,5090283,5090284,5090285,5090286,5090287,5090288,5090289,5090290,5090291,5090292,5090293,5090294,5090295,5090296,5090297,5090298,5090299,5090300,5090301,5090302);
 INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 (1542810,1,0,15,10092,0,0,0,0,0,0,20,0,0,0,0,0,0,0,0,0,'Sand Vortex - Sand Storm (the second)'),
 (5090001,5,0,81,0,0,0,0,180647,100,13,16,0,0,0,0,0,0,0,0,0,'Kurinnaxx - the sand trap cleared'),
@@ -323,10 +322,6 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (5090043,0,3,39,5090045,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,0,'the door down, if no boss fights'),
 (5090044,0,0,4,46,512,1,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Andorov\'s squad - immune to NPCs again'),
 (5090045,1,0,41,0,0,0,0,5090001,0,14,16,0,0,0,0,0,0,0,0,10509055,'the door of the Ruins down, if no boss fights'),
-(5090046,0,0,91,1242569,1,0,0,0,0,0,8,0,0,0,0,0,0,0,0,0,'General Andorov and his four elites loaded'),
-(5090046,0,1,37,9,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'General Andorov loaded (9 = 1)'),
-(5090046,1,2,84,7048,0,0,0,1242569,0,11,6,0,0,0,0,0,0,0,0,0,'General Andorov - gossip 7048'),
-(5090046,1,3,60,0,0,0,0,1242569,0,11,6,0,0,0,0,0,0,0,0,0,'General Andorov - on his path'),
 (5090047,1,0,90,5090042,0,0,0,0,0,0,18,100,0,0,0,0,0,0,0,0,'the killer\'s group - Cenarion Circle, 150 and 45 a helper'),
 (5090047,1,1,39,5090043,0,0,0,1242569,0,11,18,100,0,0,0,0,0,0,0,0,'General Andorov - done: a vendor, gossip 7047, the squad immune, the door'),
 (5090047,1,2,39,5090045,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,0,'the door down, if no boss fights'),
@@ -436,12 +431,12 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (5090171,0,10,39,5090198,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509156,'Ossirian Crystal - spot 0 used, a crystal at 2, the one before at 3: where the new one stands 1 98 %, 10 2 %'),
 (5090171,0,11,39,5090199,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509157,'Ossirian Crystal - spot 0 used, a crystal at 2, the one before at 4: where the new one stands 1 96 %, 3 2 %, 10 2 %'),
 (5090171,0,12,39,5090199,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509158,'Ossirian Crystal - spot 0 used, a crystal at 2, the one before at 8: where the new one stands 1 96 %, 3 2 %, 10 2 %'),
-(5090171,0,13,39,5090199,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509159,'Ossirian Crystal - spot 0 used, a crystal at 2, the one before at 9: where the new one stands 1 96 %, 3 2 %, 10 2 %');
-INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(5090171,0,13,39,5090199,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509159,'Ossirian Crystal - spot 0 used, a crystal at 2, the one before at 9: where the new one stands 1 96 %, 3 2 %, 10 2 %'),
 (5090171,0,14,39,5090200,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509160,'Ossirian Crystal - spot 0 used, a crystal at 2, the one before at 10: where the new one stands 1 98 %, 3 2 %'),
 (5090171,0,15,39,5090201,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509161,'Ossirian Crystal - spot 0 used, a crystal at 3, the one before at 1: where the new one stands 9 89 %, 4 11 %'),
 (5090171,0,16,39,5090202,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,10509162,'Ossirian Crystal - spot 0 used, a crystal at 3, the one before at 2: where the new one stands 9 88 %, 4 11 %, 1 1 %'),
-(5090171,0,17,39,5090203,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509163,'Ossirian Crystal - spot 0 used, a crystal at 3, the one before at 4: where the new one stands 9 98 %, 1 2 %'),
+(5090171,0,17,39,5090203,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509163,'Ossirian Crystal - spot 0 used, a crystal at 3, the one before at 4: where the new one stands 9 98 %, 1 2 %');
+INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 (5090171,0,18,39,5090202,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509164,'Ossirian Crystal - spot 0 used, a crystal at 3, the one before at 5: where the new one stands 9 88 %, 4 11 %, 1 1 %'),
 (5090171,0,19,39,5090204,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509165,'Ossirian Crystal - spot 0 used, a crystal at 3, the one before at 9: where the new one stands 4 68 %, 1 26 %, 2 6 %'),
 (5090171,0,20,39,5090202,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509166,'Ossirian Crystal - spot 0 used, a crystal at 3, the one before at 10: where the new one stands 9 88 %, 4 11 %, 1 1 %'),
@@ -637,12 +632,12 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (5090175,0,39,39,5090271,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509233,'Ossirian Crystal - spot 4 used, a crystal at 6, the one before at 9: where the new one stands 8 68 %, 7 26 %, 10 6 %'),
 (5090175,0,40,39,5090272,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509234,'Ossirian Crystal - spot 4 used, a crystal at 6, the one before at 10: where the new one stands 8 73 %, 7 27 %'),
 (5090175,0,41,39,5090273,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509235,'Ossirian Crystal - spot 4 used, a crystal at 7, the one before at 0: where the new one stands 6 62 %, 5 38 %'),
-(5090175,0,42,39,5090273,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509236,'Ossirian Crystal - spot 4 used, a crystal at 7, the one before at 1: where the new one stands 6 62 %, 5 38 %');
-INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(5090175,0,42,39,5090273,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509236,'Ossirian Crystal - spot 4 used, a crystal at 7, the one before at 1: where the new one stands 6 62 %, 5 38 %'),
 (5090175,0,43,39,5090273,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,10509237,'Ossirian Crystal - spot 4 used, a crystal at 7, the one before at 2: where the new one stands 6 62 %, 5 38 %'),
 (5090175,0,44,39,5090273,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509238,'Ossirian Crystal - spot 4 used, a crystal at 7, the one before at 3: where the new one stands 6 62 %, 5 38 %'),
 (5090175,0,45,39,5090274,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509208,'Ossirian Crystal - spot 4 used, a crystal at 7, the one before at 5: where the new one stands 6 98 %, 8 2 %'),
-(5090175,0,46,39,5090275,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509209,'Ossirian Crystal - spot 4 used, a crystal at 7, the one before at 6: where the new one stands 5 95 %, 8 5 %'),
+(5090175,0,46,39,5090275,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509209,'Ossirian Crystal - spot 4 used, a crystal at 7, the one before at 6: where the new one stands 5 95 %, 8 5 %');
+INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 (5090175,0,47,39,5090273,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509239,'Ossirian Crystal - spot 4 used, a crystal at 7, the one before at 8: where the new one stands 6 62 %, 5 38 %'),
 (5090175,0,48,39,5090273,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509240,'Ossirian Crystal - spot 4 used, a crystal at 7, the one before at 9: where the new one stands 6 62 %, 5 38 %'),
 (5090175,0,49,39,5090273,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509241,'Ossirian Crystal - spot 4 used, a crystal at 7, the one before at 10: where the new one stands 6 62 %, 5 38 %'),
@@ -838,12 +833,12 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (5090180,0,19,39,5090232,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509167,'Ossirian Crystal - spot 9 used, a crystal at 4, the one before at 1: where the new one stands 5 53 %, 3 33 %, 10 8 %, 6 3 %, 7 3 %'),
 (5090180,0,20,39,5090295,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,10509168,'Ossirian Crystal - spot 9 used, a crystal at 4, the one before at 2: where the new one stands 1 38 %, 5 38 %, 3 20 %, 10 3 %, 6 1 %'),
 (5090180,0,21,39,5090259,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509194,'Ossirian Crystal - spot 9 used, a crystal at 4, the one before at 3: where the new one stands 1 45 %, 5 45 %, 10 6 %, 6 2 %, 7 2 %'),
-(5090180,0,22,39,5090281,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509169,'Ossirian Crystal - spot 9 used, a crystal at 4, the one before at 5: where the new one stands 1 53 %, 3 33 %, 10 8 %, 6 3 %, 7 3 %');
-INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(5090180,0,22,39,5090281,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509169,'Ossirian Crystal - spot 9 used, a crystal at 4, the one before at 5: where the new one stands 1 53 %, 3 33 %, 10 8 %, 6 3 %, 7 3 %'),
 (5090180,0,23,39,5090286,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509195,'Ossirian Crystal - spot 9 used, a crystal at 4, the one before at 6: where the new one stands 1 38 %, 5 38 %, 3 20 %, 10 3 %, 7 1 %'),
 (5090180,0,24,39,5090295,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509196,'Ossirian Crystal - spot 9 used, a crystal at 4, the one before at 7: where the new one stands 1 38 %, 5 38 %, 3 20 %, 10 3 %, 6 1 %'),
 (5090180,0,25,39,5090295,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509197,'Ossirian Crystal - spot 9 used, a crystal at 4, the one before at 8: where the new one stands 1 38 %, 5 38 %, 3 20 %, 10 3 %, 6 1 %'),
-(5090180,0,26,39,5090302,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509199,'Ossirian Crystal - spot 9 used, a crystal at 4, the one before at 10: where the new one stands 1 39 %, 5 39 %, 3 20 %, 6 1 %, 7 1 %'),
+(5090180,0,26,39,5090302,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509199,'Ossirian Crystal - spot 9 used, a crystal at 4, the one before at 10: where the new one stands 1 39 %, 5 39 %, 3 20 %, 6 1 %, 7 1 %');
+INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 (5090180,0,27,39,5090234,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509225,'Ossirian Crystal - spot 9 used, a crystal at 5, the one before at 0: where the new one stands 7 60 %, 4 36 %, 6 4 %'),
 (5090180,0,28,39,5090234,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,509220,'Ossirian Crystal - spot 9 used, a crystal at 5, the one before at 1: where the new one stands 7 60 %, 4 36 %, 6 4 %'),
 (5090180,0,29,39,5090234,0,0,0,0,0,0,16,100,0,0,0,0,0,0,0,10509226,'Ossirian Crystal - spot 9 used, a crystal at 5, the one before at 2: where the new one stands 7 60 %, 4 36 %, 6 4 %'),
@@ -1039,12 +1034,12 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (5090274,0,0,39,5090020,5090022,0,0,0,0,0,16,98,2,0,0,0,0,0,0,0,'Ossirian Crystal - the new one, after spot 4 used'),
 (5090275,0,0,39,5090019,5090022,0,0,0,0,0,16,95,5,0,0,0,0,0,0,0,'Ossirian Crystal - the new one, after spot 4 used'),
 (5090276,0,0,39,5090022,5090015,5090014,0,0,0,0,16,52,32,16,0,0,0,0,0,0,'Ossirian Crystal - the new one, after spot 4 used'),
-(5090277,0,0,39,5090015,5090014,5090020,0,0,0,0,16,46,27,27,0,0,0,0,0,0,'Ossirian Crystal - the new one, after spot 4 used');
-INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(5090277,0,0,39,5090015,5090014,5090020,0,0,0,0,16,46,27,27,0,0,0,0,0,0,'Ossirian Crystal - the new one, after spot 4 used'),
 (5090278,0,0,39,5090018,5090015,5090016,5090014,0,0,0,16,67,25,6,2,0,0,0,0,0,'Ossirian Crystal - the new one, after spot 5 used'),
 (5090279,0,0,39,5090015,5090017,5090023,5090229,0,0,0,16,48,29,15,8,0,0,0,0,0,'Ossirian Crystal - the new one, after spot 5 used'),
 (5090280,0,0,39,5090015,5090017,5090023,5090231,0,0,0,16,48,29,15,8,0,0,0,0,0,'Ossirian Crystal - the new one, after spot 5 used'),
-(5090281,0,0,39,5090015,5090017,5090024,5090225,0,0,0,16,53,33,8,6,0,0,0,0,0,'Ossirian Crystal - the new one, after spot 5 used'),
+(5090281,0,0,39,5090015,5090017,5090024,5090225,0,0,0,16,53,33,8,6,0,0,0,0,0,'Ossirian Crystal - the new one, after spot 5 used');
+INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 (5090282,0,0,39,5090015,5090017,5090023,5090225,0,0,0,16,50,30,16,4,0,0,0,0,0,'Ossirian Crystal - the new one, after spot 5 used'),
 (5090283,0,0,39,5090021,5090024,0,0,0,0,0,16,73,27,0,0,0,0,0,0,0,'Ossirian Crystal - the new one, after spot 5 used'),
 (5090284,0,0,39,5090018,5090022,5090024,5090015,0,0,0,16,44,43,12,1,0,0,0,0,0,'Ossirian Crystal - the new one, after spot 5 used'),
@@ -1083,9 +1078,6 @@ INSERT INTO `instance_data_slot` (`map`,`slot`,`flags`,`name`) VALUES
 (509,6,3,'Ossirian the Unscarred (1 in progress, 2 failed, 3 done)'),
 (509,8,4,'the Qiraji Gladiators fallen (a count, not saved)'),
 (509,9,4,'General Andorov loaded (1)');
-DELETE FROM `map_player_script` WHERE (`map_id`=509 AND `event`=2 AND `script_id`=5090046);
-INSERT INTO `map_player_script` (`map_id`,`event`,`script_id`,`condition_id`,`flags`,`interval`,`comment`) VALUES
-(509,2,5090046,10509028,5,1000,'General Andorov loaded once Kurinnaxx is down (the C++\'s per-update poll, here each second)');
 DELETE FROM `spell_mod` WHERE `Id` IN (25676,25754);
 INSERT INTO `spell_mod` (`Id`,`procChance`,`procFlags`,`procCharges`,`DurationIndex`,`Category`,`CastingTimeIndex`,`StackAmount`,`SpellIconID`,`activeIconID`,`manaCost`,`Attributes`,`AttributesEx`,`AttributesEx2`,`AttributesEx3`,`AttributesEx4`,`Custom`,`InterruptFlags`,`AuraInterruptFlags`,`ChannelInterruptFlags`,`Dispel`,`Stances`,`StancesNot`,`SpellVisual`,`ManaCostPercentage`,`StartRecoveryCategory`,`StartRecoveryTime`,`MaxAffectedTargets`,`MaxTargetLevel`,`DmgClass`,`rangeIndex`,`RecoveryTime`,`CategoryRecoveryTime`,`SpellFamilyName`,`SpellFamilyFlags`,`Mechanic`,`EquippedItemClass`,`Comment`,`speed`) VALUES
 (25676,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,33554432,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,6,-1,-1,-1,-1,-1,-1,0,-1,-1,'Moam Drain Mana, six targets, mana users only',-1),
@@ -1094,12 +1086,8 @@ INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`val
 (129001,34,1,1,0,0,0),
 (209001,34,1,0,0,0,0),
 (229213,34,11,1,0,0,0),
-(229240,34,9,0,0,0,0),
 (229241,34,9,1,0,0,0),
-(309010,34,12,1,0,0,0),
 (509001,43,0,0,0,0,2),
 (509123,34,12,2,0,0,0),
 (509125,34,12,4,0,0,0),
-(509126,34,12,5,0,0,0),
-(533112,34,12,3,0,0,0),
-(807020,34,10,0,0,0,0);
+(509126,34,12,5,0,0,0);
