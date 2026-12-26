@@ -11934,6 +11934,10 @@ void Player::AddItemToBuyBackSlot(Item* pItem, uint32 money, ObjectGuid vendorGu
     SetUInt64Value(PLAYER_FIELD_BUYBACK_NPC, vendorGuid);
 #endif
 
+    // the item is saved in its buyback slot, so it can still be bought back after a relog
+    pItem->SetContainer(nullptr);
+    pItem->SetSlot(slot);
+    pItem->SetState(ITEM_CHANGED, this);
 }
 
 Item* Player::GetItemFromBuyBackSlot(uint32 slot)
@@ -16181,6 +16185,12 @@ bool Player::_LoadInventory(std::unique_ptr<QueryResult> result, uint32 timediff
                         success = false;
                     }
                 }
+                else if (slot >= BUYBACK_SLOT_START && slot < BUYBACK_SLOT_END)
+                {
+                    // back to the slot it was saved in
+                    m_currentBuybackSlot = slot;
+                    AddItemToBuyBackSlot(item, proto->SellPrice * item->GetCount(), ObjectGuid());
+                }
 
                 if (success)
                 {
@@ -17302,25 +17312,6 @@ bool Player::SaveAura(SpellAuraHolder const* holder, AuraSaveStruct& saveStruct)
 
 void Player::_SaveInventory()
 {
-    // force items in buyback slots to new state
-    // and remove those that aren't already
-    for (uint8 i = BUYBACK_SLOT_START; i < BUYBACK_SLOT_END; ++i)
-    {
-        Item* item = m_items[i];
-        if (!item || item->GetState() == ITEM_NEW) continue;
-
-        static SqlStatementID delInv ;
-        static SqlStatementID delItemInst ;
-
-        SqlStatement stmt = CharacterDatabase.CreateStatement(delInv, "DELETE FROM `character_inventory` WHERE `item_guid` = ?");
-        stmt.PExecute(item->GetGUIDLow());
-
-        stmt = CharacterDatabase.CreateStatement(delItemInst, "DELETE FROM `item_instance` WHERE `guid` = ?");
-        stmt.PExecute(item->GetGUIDLow());
-
-        m_items[i]->FSetState(ITEM_NEW);
-    }
-
     // update enchantment durations
     for (auto& itr : m_enchantDuration)
         itr.item->SetEnchantmentDuration(itr.slot, itr.leftduration);
@@ -17338,7 +17329,9 @@ void Player::_SaveInventory()
         if (item->GetState() != ITEM_REMOVED)
         {
             // Several anti-duplicate tests ...
-            Item* test = GetItemByPos(item->GetBagSlot(), item->GetSlot());
+            // GetItemByPos does not know the buyback slots
+            bool const inBuyBack = !item->GetContainer() && item->GetSlot() >= BUYBACK_SLOT_START && item->GetSlot() < BUYBACK_SLOT_END;
+            Item* test = inBuyBack ? m_items[item->GetSlot()] : GetItemByPos(item->GetBagSlot(), item->GetSlot());
 
             if (test == nullptr)
             {

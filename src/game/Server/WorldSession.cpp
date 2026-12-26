@@ -862,7 +862,7 @@ void WorldSession::LogoutPlayer(bool Save)
             }
         }
 
-        // empty buyback items and save the player in the database
+        // save the player in the database, the buyback items too
         // some save parts only correctly work in case player present in map/player_lists (pets, etc)
         if (Save)
             _player->SaveToDB(false, removedFromMap);
