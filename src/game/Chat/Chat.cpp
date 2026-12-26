@@ -1382,6 +1382,10 @@ ChatCommand * ChatHandler::getCommandTable()
                             std::vector<ChatCommand>& out = mergedChildren.back();
                             for (ChatCommand* e = core.ChildCommands; e->Name; ++e)
                                 out.push_back(*e);
+                            // the row with the empty name takes every text, so the module's rows go before it
+                            size_t insertAt = 0;
+                            while (insertAt < out.size() && *out[insertAt].Name)
+                                ++insertAt;
                             for (ChatCommand* e = command.ChildCommands; e->Name; ++e)
                             {
                                 bool taken = false;
@@ -1390,7 +1394,7 @@ ChatCommand * ChatHandler::getCommandTable()
                                 if (taken)
                                     sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Module command '.%s %s' is refused, the name is taken", command.Name, e->Name);
                                 else
-                                    out.push_back(*e);
+                                    out.insert(out.begin() + insertAt++, *e);
                             }
                             out.push_back(ChatCommand(nullptr, 0, false, nullptr, "", nullptr));
                             core.ChildCommands = out.data();
