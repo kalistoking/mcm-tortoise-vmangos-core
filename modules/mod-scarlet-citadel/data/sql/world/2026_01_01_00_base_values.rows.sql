@@ -1211,3 +1211,12 @@ INSERT INTO `instance_data_slot` (`map`,`slot`,`flags`,`name`) VALUES
 (45,1,3,'Grand Sorcerer Ardaeus (1 in progress, 2 failed, 3 done)'),
 (45,2,3,'High Inquisitor Mariella (1 in progress, 2 failed, 3 done)'),
 (45,3,3,'High General Abbendis (1 in progress, 2 failed, 3 done)');
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(450010,1,15473,0,0,0,3),
+(9028005,-1,1000,9028004,0,0,0);
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(9028004,-2,9028001,9028002,9028003,0,1);
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(9028001,31,46,262144,0,0,0),
+(9028002,31,46,4194304,0,0,0),
+(9028003,31,46,8388608,0,0,0);

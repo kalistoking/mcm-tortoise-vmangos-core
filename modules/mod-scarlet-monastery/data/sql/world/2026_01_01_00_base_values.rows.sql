@@ -526,3 +526,5 @@ INSERT INTO `instance_data_slot` (`map`,`slot`,`flags`,`name`) VALUES
 INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
 (309310,34,2,1,0,0,0),
 (3600104,34,3,0,0,0,0);
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(189005,1038,15,1,0,0,0);

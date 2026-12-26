@@ -774,3 +774,10 @@ INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`val
 (531612,1071,2,1,0,0,3),
 (531728,1071,0,4,2,0,2),
 (533741,1028,1,0,0,0,0);
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(109031,34,11,0,0,0,0),
+(329145,1041,24,2,0,0,0),
+(531028,34,11,0,0,0,1),
+(531080,1071,2,0,0,0,2),
+(531412,1071,2,1,1,0,2),
+(533625,1071,1,3,1,0,2);

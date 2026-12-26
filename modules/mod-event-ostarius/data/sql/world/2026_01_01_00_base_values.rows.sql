@@ -628,3 +628,31 @@ INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`val
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (80935,80938,80939) AND `ai_name`='';
 UPDATE `quest_template` SET `StartScript`=40107 WHERE `entry` IN (40107) AND `StartScript`=0;
 UPDATE `quest_template` SET `StartScript`=434 WHERE `entry` IN (434) AND `StartScript`=0;
+DELETE FROM `quest_start_scripts` WHERE `id` IN (434);
+INSERT INTO `quest_start_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(434,0,0,32,230121,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Tyrion - the rows stop here when the C++ script is loaded'),
+(434,0,1,32,5501124,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Tyrion - a running event gets no second start (stormwind_city.cpp:1228)'),
+(434,0,2,32,5501125,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Tyrion - no Spybot within 166 yd: no start (stormwind_city.cpp:1233)'),
+(434,0,3,107,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Tyrion - the player of the event, for the Spybot and the line at point 2'),
+(434,0,4,4,147,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Tyrion - no quest giver (stormwind_city.cpp:1240)'),
+(434,0,5,114,0,551106,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Tyrion - the event runs (stormwind_city.cpp:1242)'),
+(434,0,6,39,5501147,0,0,0,8856,166,10,2,100,0,0,0,0,0,0,0,0,'Tyrion - the Spybot''s escort (stormwind_city.cpp:1239)');
+DELETE FROM `generic_scripts` WHERE `id` IN (5501147);
+INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(5501147,0,0,0,0,0,0,0,0,0,0,0,4593,0,0,0,0,0,0,0,0,'Tyrion''s Spybot - 4593 (stormwind_city.cpp:1237)'),
+(5501147,0,1,32,999,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Tyrion''s Spybot - in a fight: no start (the escort Start)'),
+(5501147,0,2,32,5501127,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Tyrion''s Spybot - an escort on: no second'),
+(5501147,0,3,2,147,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Tyrion''s Spybot - no npc flags while escorting (the escort Start)'),
+(5501147,0,4,61,5501148,4294967295,0,3,0,0,131,264,0,0,230130,5501148,0,0,0,0,0,'Tyrion''s Spybot - the escort of Tyrion''s player, failed at the death or the loss (stormwind_city.cpp:1238)'),
+(5501147,0,5,25,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Tyrion''s Spybot - walks (the escort Start, run false)'),
+(5501147,0,6,114,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Tyrion''s Spybot - no wait from an earlier run'),
+(5501147,0,7,60,2,0,2500,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Tyrion''s Spybot - the path, the first move after 2.5 s'),
+(5501147,0,8,115,5501112,1001,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Tyrion''s Spybot - the player check, first at 1 s');
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(5501127,36,5501148,0,0,0,0);
+DELETE FROM `generic_scripts` WHERE `id` IN (5501148);
+INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(5501148,0,0,70,434,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Tyrion''s Spybot - lost or dead: 434 failed'),
+(5501148,0,1,4,147,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Tyrion''s Spybot - the npc flag the escort reset sets'),
+(5501148,0,2,34,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1000,'Tyrion''s Spybot - its home is its spawn again'),
+(5501148,0,3,18,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1000,'Tyrion''s Spybot - gone, back at its spawn at the respawn');

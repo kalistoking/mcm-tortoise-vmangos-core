@@ -294,3 +294,5 @@ UPDATE `creature_template` SET `gossip_menu_id`=5500930 WHERE `entry` IN (4968) 
 UPDATE `quest_template` SET `CompleteScript`=1265 WHERE `entry` IN (1265) AND `CompleteScript`=0;
 UPDATE `quest_template` SET `StartScript`=1222 WHERE `entry` IN (1222) AND `StartScript`=0;
 UPDATE `quest_template` SET `StartScript`=1270 WHERE `entry` IN (1270) AND `StartScript`=0;
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(230130,1025,1,0,0,0,0);

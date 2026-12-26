@@ -2276,3 +2276,8 @@ SELECT 5500619,0,1,0,0,0,0,0,0,0,131,16,5500601,0,0,0,0,0,0,0,0,'Big Will - read
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (14455,14458,14460,14462,14527,16384) AND `ai_name`='';
 UPDATE `creature_template` SET `gossip_menu_id`=5500860 WHERE `entry` IN (14527) AND `gossip_menu_id`=0;
 UPDATE `creature_template` SET `gossip_menu_id`=5503614 WHERE `entry` IN (16384) AND `gossip_menu_id`=0;
+DELETE FROM `gossip_menu` WHERE `entry` IN (5500860,5503614);
+INSERT INTO `gossip_menu` (`entry`,`text_id`,`script_id`,`condition_id`) VALUES
+(5500860,7041,0,0),
+(5503614,8526,0,5502350),
+(5503614,8527,0,0);

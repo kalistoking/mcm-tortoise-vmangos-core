@@ -632,3 +632,5 @@ UPDATE `quest_template` SET `CompleteScript`=996 WHERE `entry` IN (996) AND `Com
 UPDATE `quest_template` SET `CompleteScript`=998 WHERE `entry` IN (998) AND `CompleteScript`=0;
 UPDATE `quest_template` SET `StartScript`=4261 WHERE `entry` IN (4261) AND `StartScript`=0;
 UPDATE `quest_template` SET `StartScript`=5203 WHERE `entry` IN (5203) AND `StartScript`=0;
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(230130,1025,1,0,0,0,0);

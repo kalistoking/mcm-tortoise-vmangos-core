@@ -146,3 +146,15 @@ INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`val
 (5503419,1041,15,2,3,0,2);
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (1100,7604,49001,49002,49004,49005,49006,49007,49008,49009,49010,49011,61498,80269) AND `ai_name`='';
 UPDATE `creature_template` SET `gossip_menu_id`=760400 WHERE `entry` IN (7604) AND `gossip_menu_id`=0;
+DELETE FROM `gossip_menu` WHERE `entry` IN (760400);
+INSERT INTO `gossip_menu` (`entry`,`text_id`,`script_id`,`condition_id`) VALUES
+(760400,1515,0,209001),
+(760400,1516,0,10209005),
+(760400,1517,0,209004);
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(209001,34,1,0,0,0,0),
+(209004,34,1,8,0,0,0),
+(10209005,-1,209006,209007,0,0,0);
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(209006,34,1,0,0,0,1),
+(209007,34,1,8,0,0,1);

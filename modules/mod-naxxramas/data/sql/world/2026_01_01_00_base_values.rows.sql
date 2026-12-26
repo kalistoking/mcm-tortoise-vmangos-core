@@ -2904,3 +2904,8 @@ UPDATE `creature_template` SET `gossip_menu_id`=5503602 WHERE `entry` IN (16285,
 UPDATE `creature_template` SET `gossip_menu_id`=5503614 WHERE `entry` IN (16384,16395) AND `gossip_menu_id`=0;
 UPDATE `creature_template` SET `gossip_menu_id`=5503615 WHERE `entry` IN (16433,16435) AND `gossip_menu_id`=0;
 UPDATE `creature_template` SET `gossip_menu_id`=5503616 WHERE `entry` IN (16434,16436) AND `gossip_menu_id`=0;
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(230063,34,4,1,0,0,1),
+(429040,34,19,1,0,0,0),
+(429041,34,20,1,0,0,0),
+(429097,34,21,1,0,0,0);

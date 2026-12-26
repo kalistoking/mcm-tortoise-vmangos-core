@@ -812,3 +812,10 @@ INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`val
 (129001,34,1,1,0,0,0),
 (209001,34,1,0,0,0,0),
 (309310,34,2,1,0,0,0);
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(35017,1038,4,2,0,0,0),
+(35023,1041,19,2,0,0,2),
+(35024,1041,9,2,0,0,2),
+(807003,1041,49,2,0,0,2),
+(807013,1041,39,2,0,0,2),
+(10035004,-1,43001,822002,0,0,0);
