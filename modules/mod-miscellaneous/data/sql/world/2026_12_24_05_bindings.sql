@@ -138,7 +138,6 @@ UPDATE `creature_template` SET `script_name` = 'npc_minion_of_omen' WHERE `scrip
 UPDATE `creature_template` SET `script_name` = 'npc_misletoe' WHERE `script_name` = '' AND `entry` IN (50654);
 UPDATE `creature_template` SET `script_name` = 'npc_mithril_dragonling' WHERE `script_name` = '' AND `entry` IN (8615);
 UPDATE `creature_template` SET `script_name` = 'npc_morgan_the_storm' WHERE `script_name` = '' AND `entry` IN (51607);
-UPDATE `creature_template` SET `script_name` = 'npc_mysterious_stranger' WHERE `script_name` = '' AND `entry` IN (81030);
 UPDATE `creature_template` SET `script_name` = 'npc_naxiar' WHERE `script_name` = '' AND `entry` IN (60409);
 UPDATE `creature_template` SET `script_name` = 'npc_nazz_firecracker' WHERE `script_name` = '' AND `entry` IN (61024);
 UPDATE `creature_template` SET `script_name` = 'npc_nert_blastentom' WHERE `script_name` = '' AND `entry` IN (80100);

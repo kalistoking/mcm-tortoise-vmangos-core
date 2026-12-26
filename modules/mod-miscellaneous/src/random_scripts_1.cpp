@@ -5,7 +5,6 @@
 #include "chronoboon_world_buffs.h"
 #include "../../mod-player-state/src/mod_player_state_api.h"
 #include "../../mod-challenge-modes/src/mod_challenge_modes_api.h"
-#include "../../mod-hardcore/src/mod_hardcore_api.h"
 #include "Bag.h"
 #include "Utilities/EventProcessor.h"
 #include <algorithm>
@@ -2196,41 +2195,6 @@ bool GossipSelect_MiningEnchanter(Player* player, Creature* creature, uint32 sen
 
     player->CLOSE_GOSSIP_MENU();
     return true;
-}
-
-bool QuestAccept_npc_mysterious_stranger(Player* pPlayer, Creature* pQuestGiver, Quest const* pQuest)
-{
-    if (!pQuestGiver)
-        return false;
-
-    if (!pPlayer)
-        return false;
-
-    if (pQuest->GetQuestId() == 80388) // Stay awhile and listen...
-    {
-        pQuestGiver->HandleEmote(EMOTE_ONESHOT_LAUGH);
-        pQuestGiver->MonsterSayToPlayer("What would misery, frustration, and pain bring you? Fame? Glory?", pPlayer);
-        ChatHandler(pPlayer).PSendSysMessage("If you complete this quest you will become mortal. In this mode you only have one life and can only trade and group up with other mortal players. Your bag, bank and mail items will be destroyed.");
-    }
-    return false;
-}
-
-bool QuestRewarded_npc_mysterious_stranger(Player* pPlayer, Creature* pQuestGiver, Quest const* pQuest)
-{
-    if (!pQuestGiver)
-        return false;
-
-    if (!pPlayer)
-        return false;
-
-    if (pQuest->GetQuestId() == 80388) // Stay awhile and listen...
-    {
-        pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
-        pQuestGiver->MonsterSayToPlayer("You are aware this won't be easy, now go and stay safe on your journey.", pPlayer);
-        if (mod_hardcore::SetupHardcoreMode(pPlayer))
-            return true;
-    }
-    return false;
 }
 
 #define OK_TEXT 70003
@@ -7204,12 +7168,6 @@ void AddSC_random_scripts_1()
     newscript->Name = "npc_caledra";
     newscript->pGossipHello = &GossipHello_npc_caledra;
     newscript->pGossipSelect = &GossipSelect_npc_caledra;
-    newscript->RegisterSelf();
-
-    newscript = new Script;
-    newscript->Name = "npc_mysterious_stranger";
-    newscript->pQuestAcceptNPC = &QuestAccept_npc_mysterious_stranger;
-    newscript->pQuestRewardedNPC = &QuestRewarded_npc_mysterious_stranger;
     newscript->RegisterSelf();
 
     newscript = new Script;
