@@ -250,6 +250,10 @@ class Creature : public Unit
         }
 
         bool IsInEvadeMode() const;
+        // takes the creatures that gave up the fight off the threat list, for a creature that follows a player
+        void DropEvadedFromThreatList();
+        // a script escort that follows, also while a chase is on top of the follow
+        bool IsFollowingScriptEscort() const;
 
         bool AIM_Initialize();
         void SetAI(CreatureAI * ai) { m_AI = ai; }

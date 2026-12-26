@@ -3491,6 +3491,33 @@ bool Creature::IsInEvadeMode() const
     return false;
 }
 
+// A creature that evaded clears its own threat list, not the lists it stands on.
+// Whatever is being fought is in combat, so one out of combat has evaded.
+void Creature::DropEvadedFromThreatList()
+{
+    std::vector<Creature*> evaded;
+    for (auto const& ref : GetThreatManager().getThreatList())
+        if (Unit* pTarget = ref->getTarget())
+            if (Creature* pCreature = pTarget->ToCreature())
+                if (!pCreature->IsInCombat() || pCreature->IsInEvadeMode())
+                    evaded.push_back(pCreature);
+
+    for (Creature* pCreature : evaded)
+        GetThreatManager().modifyThreatPercent(pCreature, -101);
+}
+
+bool Creature::IsFollowingScriptEscort() const
+{
+    if (!HasScriptEscort())
+        return false;
+
+    for (MovementGenerator const* pGenerator : *GetMotionMaster())
+        if (pGenerator->GetMovementGeneratorType() == FOLLOW_MOTION_TYPE)
+            return true;
+
+    return false;
+}
+
 bool Creature::HasSpell(uint32 spellId) const
 {
     for (uint8 i = 0; i < CREATURE_MAX_SPELLS; ++i)
