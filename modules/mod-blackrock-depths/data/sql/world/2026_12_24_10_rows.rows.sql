@@ -141,15 +141,15 @@ REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
 ('1009647','10096','10230232','26','0','100','1','16059','0','0','0','1009647','0','0','Grimstone - Theldren gone alive: the ring done, 5 s on the gates and the walk');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1604901','16049','0','0','0','100','9','2000','2000','2000','3000','1604901','0','0','Lefty - Five Fat Finger Exploding Heart Technique');
+('1604901','16049','0','0','0','100','137','2001','2001','2001','3001','1604901','0','0','Lefty - Five Fat Finger Exploding Heart Technique');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1605101','16051','0','0','0','100','9','15000','15000','10000','20000','1605101','0','0','Snokh Blackspine - Pyroblast');
+('1605101','16051','0','0','0','100','137','15001','15001','10001','20001','1605101','0','0','Snokh Blackspine - Pyroblast');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1605102','16051','0','0','0','100','9','4000','4000','3000','5000','1605102','0','0','Snokh Blackspine - Scorch');
+('1605102','16051','0','0','0','100','137','4001','4001','3001','5001','1605102','0','0','Snokh Blackspine - Scorch');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1605103','16051','0','0','0','100','9','20000','20000','10000','20000','1605103','0','0','Snokh Blackspine - Flamestrike');
+('1605103','16051','0','0','0','100','137','20001','20001','10001','20001','1605103','0','0','Snokh Blackspine - Flamestrike');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1605104','16051','0','0','0','100','9','30000','30000','25000','30000','1605104','0','0','Snokh Blackspine - Polymorph');
+('1605104','16051','0','0','0','100','137','30001','30001','25001','30001','1605104','0','0','Snokh Blackspine - Polymorph');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
 ('1605201','16052','0','0','0','100','137','8001','8001','18001','24001','1605201','0','0','Malgen Longspear - Aimed Shot at a player out of melee');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
@@ -161,33 +161,33 @@ REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
 ('1605213','16052','0','0','0','100','137','10001','10001','50001','60001','1605213','0','0','Malgen Longspear - Feign Death, up again 1 s on with a Frost Trap');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1605301','16053','0','0','0','100','9','10000','10000','10000','12000','1605301','0','0','Korv - Frost Shock');
+('1605301','16053','0','0','0','100','137','10001','10001','10001','12001','1605301','0','0','Korv - Frost Shock');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1605302','16053','0','0','0','100','9','20000','20000','20000','20000','1605302','0','0','Korv - Earthbind Totem');
+('1605302','16053','0','0','0','100','137','20001','20001','20001','20001','1605302','0','0','Korv - Earthbind Totem');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1605303','16053','0','0','0','100','9','20000','20000','20000','20000','1605303','0','0','Korv - Fire Nova Totem');
+('1605303','16053','0','0','0','100','137','20001','20001','20001','20001','1605303','0','0','Korv - Fire Nova Totem');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1605501','16055','0','0','0','100','9','10000','10000','8000','14000','1605501','0','0','Va\'jashni - Flash Heal on the friend missing most');
+('1605501','16055','0','0','0','100','137','10001','10001','8001','14001','1605501','0','0','Va\'jashni - Flash Heal on the friend missing most');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1605502','16055','0','1','0','100','9','10000','10000','8000','14000','1605502','0','0','Va\'jashni - Flash Heal on the friend missing most (out of combat)');
+('1605502','16055','0','1','0','100','137','10001','10001','8001','14001','1605502','0','0','Va\'jashni - Flash Heal on the friend missing most (out of combat)');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1605503','16055','0','0','0','100','9','20000','20000','40000','50000','1605503','0','0','Va\'jashni - Power Word: Shield on the friend missing most');
+('1605503','16055','0','0','0','100','137','20001','20001','40001','50001','1605503','0','0','Va\'jashni - Power Word: Shield on the friend missing most');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1605504','16055','0','1','0','100','9','20000','20000','40000','50000','1605504','0','0','Va\'jashni - Power Word: Shield on the friend missing most (out of combat)');
+('1605504','16055','0','1','0','100','137','20001','20001','40001','50001','1605504','0','0','Va\'jashni - Power Word: Shield on the friend missing most (out of combat)');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1605505','16055','0','0','0','100','9','30000','30000','55000','65000','1605505','0','0','Va\'jashni - Renew on the friend missing most');
+('1605505','16055','0','0','0','100','137','30001','30001','55001','65001','1605505','0','0','Va\'jashni - Renew on the friend missing most');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1605506','16055','0','1','0','100','9','30000','30000','55000','65000','1605506','0','0','Va\'jashni - Renew on the friend missing most (out of combat)');
+('1605506','16055','0','1','0','100','137','30001','30001','55001','65001','1605506','0','0','Va\'jashni - Renew on the friend missing most (out of combat)');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1605801','16058','0','0','0','100','9','4000','4000','14000','18000','1605801','0','0','Volida - Blizzard');
+('1605801','16058','0','0','0','100','137','4001','4001','14001','18001','1605801','0','0','Volida - Blizzard');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1605802','16058','0','0','0','100','9','20000','20000','20000','20000','1605802','0','0','Volida - Cone of Cold');
+('1605802','16058','0','0','0','100','137','20001','20001','20001','20001','1605802','0','0','Volida - Cone of Cold');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1605901','16059','0','0','0','100','9','10000','10000','20000','30000','1605901','0','0','Theldren - Charge at a player out of melee');
+('1605901','16059','0','0','0','100','137','10001','10001','20001','30001','1605901','0','0','Theldren - Charge at a player out of melee');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1605902','16059','0','0','0','100','9','10000','10000','8000','15000','1605902','0','0','Theldren - Mortal Strike');
+('1605902','16059','0','0','0','100','137','10001','10001','8001','15001','1605902','0','0','Theldren - Mortal Strike');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1605903','16059','0','0','0','100','9','30000','30000','30000','40000','1605903','0','0','Theldren - Intimidating Shout');
+('1605903','16059','0','0','0','100','137','30001','30001','30001','40001','1605903','0','0','Theldren - Intimidating Shout');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
 ('892901','8929','0','0','0','100','1','16000','16000','14000','14000','892901','0','0','Princess Moira Bronzebeard - Mind Blast');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
