@@ -523,7 +523,7 @@ namespace mod_xp_rules
                     {
                         hook->xp = 0;
                         player->GetSession()->SendNotification("Your level is too low to earn exploration experience in this area.");
-                        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "PLAYER: Player %u discovered a high-level zone: %u.", player->GetGUIDLow(), hook->area_id);
+                        sLog.Out(LOG_BASIC, LOG_LVL_BASIC, "PLAYER: Player %u discovered a high-level zone: %u.", player->GetGUIDLow(), hook->area_id);
                     }
                     if (mod_hardcore::IsHardcore(player) && player->InBattleGround())
                         hook->xp = 0;
