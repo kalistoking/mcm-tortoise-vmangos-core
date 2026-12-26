@@ -545,6 +545,8 @@ bool WorldSession::Update(PacketFilter& updater)
 
         time_t const currTime = time(nullptr);
 
+        StartHeldLogin();
+
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_7_1
         // send these out every world update
         SendCompressedMovementPackets();

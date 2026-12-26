@@ -258,6 +258,7 @@ class WorldSession
         void SetPlayer(Player* plr) { _player = plr; }
         void SetMasterPlayer(MasterPlayer* plr) { m_masterPlayer = plr; }
         void LoginPlayer(ObjectGuid playerGuid);
+        void StartHeldLogin();
         std::shared_ptr<WorldSocket> GetSocket() { return m_socket; }
 
         // Session in auth.queue currently
@@ -916,6 +917,7 @@ class WorldSession
         time_t m_logoutTime;                                // when its time to log out character
         bool m_inQueue;                                     // session wait in auth.queue
         bool m_playerLoading;                               // code processed in LoginPlayer
+        ObjectGuid m_heldLogin;                             // entry waiting for the character's dump
         bool m_playerLogout;                                // code processed in LogoutPlayer
         uint32 m_fingerprint = 0;
         bool m_fingerprintBanned = false;

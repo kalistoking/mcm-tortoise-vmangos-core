@@ -10,6 +10,7 @@
 #include "ObjectGuid.h"
 
 #include <atomic>
+#include <condition_variable>
 #include <ctime>
 #include <map>
 #include <mutex>
@@ -102,6 +103,7 @@ class ServerTools
         std::unordered_map<uint32 /*accountId*/, std::unordered_map<uint32 /*targetGuid*/, time_t>> m_whisperTargets;
 
         std::mutex m_dumpLock;
+        std::condition_variable m_dumpWake;
         std::set<uint32> m_dumpPending;
         std::set<uint32> m_dumpLocked;
         std::map<uint32, time_t> m_dumpTimes;              // newest dump of a character
