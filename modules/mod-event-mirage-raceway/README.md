@@ -15,3 +15,6 @@ Taken from the core:
   start): the names find no script, and the core gives the creatures their `ai_name`.
 
 Split out of the core by script.
+
+`npc_car_controller` (50529, 50531) and `npc_landing_site` (50537) have no rows form (a guid told to the AI; a check
+of the player's mount display), so they are registered and bound whether the C++ switch is on or off.

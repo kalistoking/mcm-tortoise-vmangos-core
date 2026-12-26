@@ -13,6 +13,7 @@
 namespace mod_event_mirage_raceway
 {
     void AddSC_mirage_raceway();
+    void AddSC_mirage_raceway_without_rows();
 }
 
 namespace
@@ -72,6 +73,7 @@ void Addmod_event_mirage_racewayScripts()
         mod_event_mirage_raceway::AddSC_mirage_raceway();
     }
     // the rows cannot say this, so it does not follow the C++ switch
+    mod_event_mirage_raceway::AddSC_mirage_raceway_without_rows();
     McmWantHook(MCM_HOOK_TARGETS_ANY_PLAYER);
     McmWantHook(MCM_HOOK_DISMOUNT_COMMAND);
     new RaceCarSeams();
