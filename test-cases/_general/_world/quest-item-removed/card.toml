@@ -1,0 +1,117 @@
+# Losing a quest item, as in Tortoise: its Player.cpp:16136-16179 sends the quest back to incomplete whatever
+# its status was, and Player.cpp:15219-15229 drops the complete state of the quest log slot.
+# Quest 3522 "Iverron's Antidote": 300 s limit, item 10642. Quest 437 "The Dead Fields": the event is area
+# trigger 173 (Silverpine), item 3622. Both items are quest bound, so they leave the bags by deleting them.
+# Same expectation on a world with C++ scripts and on a world with script rows: the behaviour is in the core.
+timeout = 700
+trash = "n/a"
+trash_why = "nothing is fought"
+setup_reason = "the Setup removes what an earlier run left and adds the two quests"
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "quest-item-removed"
+title = "Quest: deleting the item of a failed quest, or of a quest whose event is done, sends it back to incomplete"
+family = "world"
+suites = ["World"]
+duration = "l"
+covers = [
+  "src/game/Objects/Player.cpp",
+]
+dungeon = "World"
+depends = [ "core:src/game" ]
+
+[preconditions]
+lab = "any"
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: quests 3522 and 437 and their items"
+control = true
+actions = [
+  { mark = "s0" },
+  { lua = "function qbag(id) for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do local l = GetContainerItemLink(b, s) if l and string.find(l, 'item:' .. id .. ':') then return b, s end end end end function qdel(id) local b, s = qbag(id) if not b then return 'not in bags ' .. id end PickupContainerItem(b, s) DeleteCursorItem() return 'deleted ' .. id end function qlog(name) for i = 1, GetNumQuestLogEntries() do local t, _, _, header, _, done = GetQuestLogTitle(i) if not header and t == name then return name .. ' complete=' .. tostring(done) end end return name .. ' not in the log' end return 'helpers'" },
+  { lua = "TargetUnit('player') return 'self'" },
+  { say = ".quest remove 3522" },
+  { say = ".quest remove 437" },
+  { wait = 1 },
+  { lua = "qdel(10642) qdel(3622) return 'clean'" },
+  { wait = 2 },
+  { say = ".quest add 3522" },
+  { say = ".quest add 437" },
+  { wait = 2 },
+  { lua = "if not qbag(10642) then return 'need the antidote' end return 'have the antidote'" },
+  { wait = 1 },
+  { lua = "if not qbag(10642) then SendChatMessage('.additem 10642 1', 'SAY') end return 'antidote'" },
+  { say = ".additem 3622 1" },
+  { wait = 3 },
+  { mark = "bags" },
+  { lua = "return 'bags ' .. tostring(qbag(10642) ~= nil) .. ' ' .. tostring(qbag(3622) ~= nil)" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "bags true true", log = "lua", after = "bags", within = 20, min = 1, premise = true, quote = "Premise: both quest items are in the bags" },
+  { forbid_err = true, log = "console", after = "s0", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "Event"
+card_text = "Area trigger 173 does the event of 437, the quest is complete; its item is deleted"
+actions = [
+  { mark = "s1" },
+  { say = ".go trigger 173" },
+  { wait = 8 },
+  { mark = "ev" },
+  { lua = "return 'before ' .. qlog('The Dead Fields')" },
+  { wait = 1 },
+  { lua = "return qdel(3622)" },
+  { wait = 3 },
+  { mark = "del" },
+  { lua = "return 'after ' .. qlog('The Dead Fields')" },
+  { wait = 1 },
+  { say = ".quest status 437" },
+  { wait = 3 },
+]
+checks = [
+  { expect = "before The Dead Fields complete=1", log = "lua", after = "ev", within = 20, min = 1, premise = true, quote = "Premise: the area trigger completed the quest; otherwise the event is not done and nothing can be judged" },
+  { expect = "after The Dead Fields complete=nil", log = "lua", after = "del", within = 20, min = 1, quote = "Expected: without its item the quest is not shown complete any more; complete=1 = the event kept the state" },
+  { expect = "[INCOMPLETE]", log = "chat", after = "del", within = 20, min = 1, quote = "Expected: the server holds the quest as incomplete" },
+  { forbid_err = true, log = "console", after = "s1", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "Failed"
+card_text = "The 300 s of 3522 run out, the quest is failed; its item is deleted"
+actions = [
+  { mark = "s2" },
+  { wait = 310 },
+  { lua = "TargetUnit('player') return 'self'" },
+  { mark = "f1" },
+  { say = ".quest status 3522" },
+  { wait = 3 },
+  { mark = "f2" },
+  { lua = "return qdel(10642)" },
+  { wait = 3 },
+  { mark = "f3" },
+  { say = ".quest status 3522" },
+  { wait = 3 },
+  { mark = "f4" },
+  { say = ".quest remove 3522" },
+  { say = ".quest remove 437" },
+]
+checks = [
+  { expect = "[FAILED]", log = "chat", after = "f1", before = "f2", within = 20, min = 1, premise = true, quote = "Premise: the quest is failed before the item is deleted" },
+  { expect = "[INCOMPLETE]", log = "chat", after = "f3", before = "f4", within = 20, min = 1, quote = "Expected: the failed quest is incomplete again; [FAILED] = it stayed failed" },
+  { forbid_err = true, log = "console", after = "s2", quote = "Must not: a console error while the card plays" },
+]

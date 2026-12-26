@@ -1,0 +1,108 @@
+# A vendor refuses by the standing with its faction alone, as in Tortoise (its Player.cpp:3362-3367): for a
+# game master too, whom the full reaction of the vendor would count as neutral.
+# Barkeep Dobbins 465 in Goldshire: faction template 12, Stormwind (faction 72). Linen Cloth 2589 sells for 13 copper.
+# The shop window is opened while the standing is good and the standing lowered under it, so the server alone
+# decides about each sale.
+# Same expectation on a world with C++ scripts and on a world with script rows: the behaviour is in the core.
+timeout = 300
+trash = "n/a"
+trash_why = "the card plays at one vendor in Goldshire; nothing is fought"
+setup_reason = "the Setup is the hop and three cloth to sell"
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "vendor-unfriendly"
+title = "Vendor: an unfriendly standing with its faction refuses the sale, a game master too"
+family = "world"
+suites = ["World"]
+duration = "m"
+covers = [
+  "src/game/Objects/Player.cpp",
+]
+dungeon = "World"
+depends = [ "core:src/game" ]
+
+[preconditions]
+lab = "any"
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: three Linen Cloth, the shop of Barkeep Dobbins is open, the standing with Stormwind is noted"
+control = true
+actions = [
+  { mark = "s0" },
+  { lua = "function cbag() for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do local l = GetContainerItemLink(b, s) if l and string.find(l, 'item:2589:') then return b, s end end end end function ccount() local n = 0 for b = 0, 4 do for s = 1, GetContainerNumSlots(b) do local l = GetContainerItemLink(b, s) if l and string.find(l, 'item:2589:') then local _, c = GetContainerItemInfo(b, s) n = n + (c or 1) end end end return n end function csell(tag) local b, s = cbag() local open = MerchantFrame:IsVisible() and 'yes' or 'no' cm, cn = GetMoney(), ccount() if b then UseContainerItem(b, s) end return tag .. ' open=' .. open end function cres(tag) return tag .. ' gain=' .. (GetMoney() - cm) .. ' sold=' .. (cn - ccount()) end function crep() ExpandFactionHeader(0) for i = 1, GetNumFactions() do local n, _, _, _, _, v = GetFactionInfo(i) if n == 'Stormwind' then return v end end end return 'helpers'" },
+  { lua = "TargetUnit('player') return 'self'" },
+  { say = ".gm off" },
+  { say = ".go creature 465" },
+  { wait = 5 },
+  { say = ".additem 2589 -200" },
+  { say = ".additem 2589 3" },
+  { wait = 2 },
+  { lua = "crep0 = crep() return 'standing ' .. tostring(crep0)" },
+  { click = 465 },
+  { wait = 3 },
+]
+checks = [
+  { forbid_err = true, log = "console", after = "s0", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "Friendly"
+card_text = "One cloth is sold at the good standing; the stack is split so that three sales can be tried"
+actions = [
+  { mark = "s1" },
+  { lua = "local b, s = cbag() SplitContainerItem(b, s, 1) return 'split'" },
+  { wait = 1 },
+  { lua = "cm, cn = GetMoney(), ccount() PickupMerchantItem(0) return 'friendly open=' .. (MerchantFrame:IsVisible() and 'yes' or 'no')" },
+  { wait = 3 },
+  { lua = "return cres('friendly')" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "friendly open=yes", log = "lua", after = "s1", within = 20, min = 1, premise = true, quote = "Premise: the shop window is open" },
+  { expect = "friendly gain=13 sold=1", log = "lua", after = "s1", within = 20, min = 1, premise = true, quote = "Premise: the sale works at the good standing; otherwise a refusal proves nothing" },
+]
+
+[[step]]
+name = "Unfriendly"
+card_text = "Standing -1000: the sale is refused, without and with GM mode"
+actions = [
+  { mark = "s2" },
+  { lua = "TargetUnit('player') return 'self'" },
+  { say = ".modify rep 72 -1000" },
+  { wait = 3 },
+  { lua = "return csell('plain')" },
+  { wait = 3 },
+  { lua = "return cres('plain')" },
+  { say = ".gm on" },
+  { wait = 2 },
+  { lua = "return csell('gm')" },
+  { wait = 3 },
+  { lua = "return cres('gm')" },
+  { wait = 1 },
+  { shot = "refused" },
+  { say = ".gm off" },
+  { wait = 1 },
+  { lua = "CloseMerchant() TargetUnit('player') SendChatMessage('.modify rep 72 ' .. tostring(crep0), 'SAY') return 'restored ' .. tostring(crep0)" },
+  { wait = 2 },
+  { say = ".additem 2589 -200" },
+]
+checks = [
+  { expect = "plain open=yes", log = "lua", after = "s2", within = 20, min = 1, premise = true, quote = "Premise: the shop window is still open for the first try" },
+  { expect = "plain gain=0 sold=0", log = "lua", after = "s2", within = 20, min = 1, quote = "Expected: an unfriendly player cannot sell" },
+  { expect = "gm open=yes", log = "lua", after = "s2", within = 20, min = 1, premise = true, quote = "Premise: the shop window is still open for the GM try" },
+  { expect = "gm gain=0 sold=0", log = "lua", after = "s2", within = 20, min = 1, quote = "Expected: an unfriendly game master cannot sell either; gain=13 = the full reaction decided" },
+  { forbid_err = true, log = "console", after = "s2", quote = "Must not: a console error while the card plays" },
+]
