@@ -22,6 +22,7 @@
 #include "ObjectMgr.h"
 #include "Util.h"
 #include "SpellAuras.h"
+#include "SpellMgr.h"
 #include "TargetedMovementGenerator.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
@@ -2480,23 +2481,42 @@ bool ChatHandler::HandleDamageCommand(char* args)
         damage = rand_ditheru(player->CalcArmorReducedDamage(target, damage));
 
     // melee damage by specific school
-    uint32 absorb = 0;
-    int32 resist = 0;
+    if (!*args)
+    {
+        uint32 absorb = 0;
+        int32 resist = 0;
 
-    target->CalculateDamageAbsorbAndResist(player, schoolmask, SPELL_DIRECT_DAMAGE, damage, &absorb, &resist, nullptr);
+        target->CalculateDamageAbsorbAndResist(player, schoolmask, SPELL_DIRECT_DAMAGE, damage, &absorb, &resist, nullptr);
 
-    uint32 const bonus = (resist < 0 ? uint32(std::abs(resist)) : 0);
-    damage += bonus;
-    uint32 const malus = (resist > 0 ? (absorb + uint32(resist)) : absorb);
+        uint32 const bonus = (resist < 0 ? uint32(std::abs(resist)) : 0);
+        damage += bonus;
+        uint32 const malus = (resist > 0 ? (absorb + uint32(resist)) : absorb);
 
-    if (damage <= malus)
+        if (damage <= malus)
+            return true;
+
+        damage -= malus;
+
+        player->DealDamageMods(target, damage, &absorb);
+        player->DealDamage(target, damage, nullptr, DIRECT_DAMAGE, schoolmask, nullptr, false);
+        player->SendAttackStateUpdate(HITINFO_AFFECTS_VICTIM, target, schoolmask, damage, absorb, resist, VICTIMSTATE_NORMAL, 0);
         return true;
+    }
 
-    damage -= malus;
+    // non-melee damage
+    // number or [name] Shift-click form |color|Hspell:spell_id|h[name]|h|r or Htalent form
+    uint32 const spellId = ExtractSpellIdFromLink(&args);
+    SpellEntry const* spellInfo = spellId ? sSpellMgr.GetSpellEntry(spellId) : nullptr;
+    if (!spellInfo)
+        return false;
 
-    player->DealDamageMods(target, damage, &absorb);
-    player->DealDamage(target, damage, nullptr, DIRECT_DAMAGE, schoolmask, nullptr, false);
-    player->SendAttackStateUpdate(HITINFO_AFFECTS_VICTIM, target, schoolmask, damage, absorb, resist, VICTIMSTATE_NORMAL, 0);
+    SpellNonMeleeDamage damageInfo(player, target, spellInfo->Id, SpellSchools(spellInfo->School));
+    bool const isCrit = player->IsSpellCrit(target, spellInfo, GetSchoolMask(damageInfo.school), BASE_ATTACK);
+    player->CalculateSpellDamage(&damageInfo, damage, spellInfo, EFFECT_INDEX_0, BASE_ATTACK, nullptr, isCrit);
+    target->CalculateAbsorbResistBlock(player, &damageInfo, spellInfo);
+    player->DealDamageMods(target, damageInfo.damage, &damageInfo.absorb);
+    player->SendSpellNonMeleeDamageLog(&damageInfo);
+    player->DealSpellDamage(&damageInfo, true);
     return true;
 }
 
