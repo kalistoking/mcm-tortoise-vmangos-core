@@ -32,6 +32,7 @@
 #include "GossipDef.h"
 #include "SocialMgr.h"
 #include "Anticheat.h"
+#include "Bag.h"
 
 // Charters ID in item_template
 #define GUILD_CHARTER               5863
@@ -413,7 +414,17 @@ void WorldSession::HandleTurnInPetitionOpcode(WorldPackets::Petition::TurnInPeti
 
     Item *charter = _player->GetItemByGuid(packet.itemGuid);
     if (!charter)
-        return;
+    {
+        // the client sends no guid for a charter outside the backpack
+        for (int i = INVENTORY_SLOT_BAG_START; i < INVENTORY_SLOT_BAG_END && !charter; ++i)
+            if (Bag* bag = static_cast<Bag*>(_player->GetItemByPos(INVENTORY_SLOT_BAG_0, i)))
+                for (uint32 j = 0; j < bag->GetBagSize() && !charter; ++j)
+                    if (Item* item = bag->GetItemByPos(j))
+                        if (item->IsCharter())
+                            charter = item;
+        if (!charter)
+            return;
+    }
 
     uint32 petitionGuid = charter->GetEnchantmentId(EnchantmentSlot(0));
     sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "Petition %u turned in by %s", petitionGuid, _player->GetGuidStr().c_str());
@@ -422,7 +433,7 @@ void WorldSession::HandleTurnInPetitionOpcode(WorldPackets::Petition::TurnInPeti
     if (!petition)
     {
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "[PetitionHandler] No petition exists for charter with guid %u for guild master %s",
-            packet.itemGuid.GetCounter(), _player->GetGuidStr().c_str());
+            charter->GetGUIDLow(), _player->GetGuidStr().c_str());
         return;
     }
 
