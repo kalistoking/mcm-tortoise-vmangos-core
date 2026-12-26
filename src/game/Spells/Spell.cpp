@@ -8210,6 +8210,9 @@ public:
                 bool const forAttack = i_TargetType == SPELL_TARGETS_HOSTILE || i_TargetType == SPELL_TARGETS_NOT_FRIENDLY || i_TargetType == SPELL_TARGETS_AOE_DAMAGE;
                 if (!unit->IsTargetableBy(i_originalCaster, true, false, !forAttack) || !i_spell.m_spellInfo->CanTargetAliveState(unit->IsAlive()))
                     continue;
+                // as in Tortoise, an area spell does not find an unselectable unit, a friendly one neither
+                if (unit->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE))
+                    continue;
             }
 
             if (unit->IsCreature() && static_cast<Creature*>(unit)->IsImmuneToAoe())
