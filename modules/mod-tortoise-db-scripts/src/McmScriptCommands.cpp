@@ -1869,7 +1869,7 @@ bool Map::ScriptCommand_GameEvent(const TwScriptInfo& script, WorldObject* sourc
 {
     if (script.gameEvent.mode == 1 || script.gameEvent.mode == 2)
     {
-        sGameEventMgr.EnableEvent(script.gameEvent.eventId, script.gameEvent.mode == 2);
+        sGameEventMgr.EnableEvent(script.gameEvent.eventId, script.gameEvent.mode == 2, false);
         return false;
     }
 
