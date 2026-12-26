@@ -51,3 +51,8 @@ memory that was never written. Here a Horde giver stays Horde (`mod-event-naxxra
 Tortoise's extractor reads the rotation of a building's doodads (pipes, chairs, lamps) with the sign of one axis
 flipped, so a tilted one blocks sight and paths in a place where the client does not show it. Here the rotation is
 taken as it stands in the client files (`contrib/vmap_extractor/vmapextract/model.cpp`, `Doodad::ExtractSet`).
+
+## Buyback list with a free place
+
+On Tortoise, selling into a buyback list that has a free place below a taken one can still throw out the oldest sold
+item. Here the free place is used (`src/game/Objects/Player.cpp`, `Player::AddItemToBuyBackSlot`).
