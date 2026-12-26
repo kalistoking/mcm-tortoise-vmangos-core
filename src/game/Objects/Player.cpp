@@ -16187,8 +16187,6 @@ bool Player::_LoadInventory(std::unique_ptr<QueryResult> result, uint32 timediff
                 }
                 else if (slot >= BUYBACK_SLOT_START && slot < BUYBACK_SLOT_END)
                 {
-                    // back to the slot it was saved in
-                    m_currentBuybackSlot = slot;
                     AddItemToBuyBackSlot(item, proto->SellPrice * item->GetCount(), ObjectGuid());
                 }
 
