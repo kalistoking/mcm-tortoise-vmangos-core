@@ -223,3 +223,5 @@ INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`val
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (1449,14875,15069,15073,15080) AND `ai_name`='';
 UPDATE `quest_template` SET `CompleteScript`=349 WHERE `entry` IN (349) AND `CompleteScript`=0;
 UPDATE `quest_template` SET `CompleteScript`=8183 WHERE `entry` IN (8183) AND `CompleteScript`=0;
+-- Yenniku's reset above is 4900030: the base's reset script has no caller left.
+DELETE FROM `generic_scripts` WHERE `id`=9026801;
