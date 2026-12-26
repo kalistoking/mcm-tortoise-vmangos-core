@@ -189,7 +189,7 @@ ModelInstance::ModelInstance(MPQFile& f, const char* ModelInstName, uint32 mapID
     if (tileX == 65 && tileY == 65)
         flags |= MOD_WORLDSPAWN;
 
-    uint32 uniqueId = GenerateUniqueObjectId(id, 0);
+    uint32 uniqueId = GetServerObjectId(mapID, id, 0, ModelInstName, pos);
     // write mapID, tileX, tileY, Flags, ID, Pos, Rot, Scale, name
     fwrite(&mapID, sizeof(uint32), 1, pDirfile);
     fwrite(&tileX, sizeof(uint32), 1, pDirfile);
@@ -239,21 +239,8 @@ void Doodad::ExtractSet(WMODoodadData const& doodadData, ADT::MODF const& wmo, u
 
         WMO::MODD const& doodad = doodadData.Spawns[doodadIndex];
 
-        char ModelInstName[1024];
-        snprintf(ModelInstName, sizeof(ModelInstName), "%s", GetPlainName(&doodadData.Paths[doodad.NameIndex]));
-        uint32 nlen = strlen(ModelInstName);
-        FixNameCase(ModelInstName, nlen);
-        FixNameSpaces(ModelInstName, nlen);
-        if (nlen > 3)
-        {
-            char const* extension = &ModelInstName[nlen - 4];
-            if (!strcmp(extension, ".mdx") || !strcmp(extension, ".mdl"))
-            {
-                ModelInstName[nlen - 2] = '2';
-                ModelInstName[nlen - 1] = '\0';
-                --nlen;
-            }
-        }
+        std::string const ModelInstName = GetOutputName(&doodadData.Paths[doodad.NameIndex]);
+        uint32 nlen = ModelInstName.length();
 
         std::string tempname = std::string(szWorkDirWmo) + "/" + ModelInstName;
         FILE* input = fopen(tempname.c_str(), "r+b");
@@ -291,7 +278,7 @@ void Doodad::ExtractSet(WMODoodadData const& doodadData, ADT::MODF const& wmo, u
         rotation.y = G3D::toDegrees(rotation.y);
 
         uint16 nameSet = 0;     // not used for models
-        uint32 uniqueId = GenerateUniqueObjectId(wmo.UniqueId, doodadId);
+        uint32 uniqueId = GetServerObjectId(mapID, wmo.UniqueId, doodadId, ModelInstName, Vec3D(position.x, position.y, position.z));
         uint32 flags = MOD_M2;
         if (tileX == 65 && tileY == 65)
             flags |= MOD_WORLDSPAWN;
@@ -307,6 +294,6 @@ void Doodad::ExtractSet(WMODoodadData const& doodadData, ADT::MODF const& wmo, u
         fwrite(&rotation, sizeof(Vec3D), 1, pDirfile);
         fwrite(&doodad.Scale, sizeof(float), 1, pDirfile);
         fwrite(&nlen, sizeof(uint32), 1, pDirfile);
-        fwrite(ModelInstName, sizeof(char), nlen, pDirfile);
+        fwrite(ModelInstName.c_str(), sizeof(char), nlen, pDirfile);
     }
 }

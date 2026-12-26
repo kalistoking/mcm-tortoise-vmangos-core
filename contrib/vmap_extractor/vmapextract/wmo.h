@@ -42,6 +42,10 @@ enum MopyFlags
     WMO_MATERIAL_COLLIDE_HIT    = 0x80
 };
 
+// MOGP
+constexpr uint32 WMO_GROUP_INTERIOR = 0x2000;             // flag
+constexpr uint32 WMO_GROUP_NO_LIQUID = 15;                 // liquid type
+
 class WMOManager;
 class MPQFile;
 
@@ -155,6 +159,8 @@ class WMOGroup
         bool ShouldSkip(WMORoot const& root) const;
 
     private:
+        void FloodWithLiquid();
+
         std::string filename;
         char outfilename;
 };

@@ -26,6 +26,7 @@
 #include <set>
 #include <unordered_map>
 #include "loadlib/loadlib.h"
+#include "vec3d.h"
 
 typedef std::set<std::string> StringSet;
 
@@ -42,7 +43,18 @@ extern const char* szWorkDirWmo;
 extern const char* RAW_VMAP_MAGIC;                          // vmap magic string for extracted raw vmap data
 extern std::unordered_map<std::string, WMODoodadData> WmoDoodads;
 
-uint32 GenerateUniqueObjectId(uint32 clientId, uint16 clientDoodadId);
+/* Id of a map object in the server data. The same object is listed by every map tile it reaches, but the client
+ * id alone does not tell it apart: in some places different objects share one.
+ * @param clientId = placement id in the client file, for a doodad of a building the server id of that building
+ * @param doodadId = number of the doodad in its building, 0 for anything else
+ * @param modelName = output name of the model
+ */
+uint32 GetServerObjectId(uint32 mapId, uint32 clientId, uint16 doodadId, std::string const& modelName, Vec3D const& position);
+
+/* Name of the raw file (and so of the server's collision file) of a client model. All go to one folder, so models
+ * of the same name from different client folders are told apart by a suffix.
+ */
+std::string GetOutputName(std::string const& clientPath);
 
 bool FileExists(const char* file);
 void strToLower(char* str);
@@ -50,7 +62,7 @@ void strToLower(char* str);
 bool ExtractSingleWmo(std::string& fname);
 
 /* @param origPath = original path of the model, cleaned with fixnamen and fixname2
- * @param fixedName = will store the translated name (if changed)
+ * @param fixedName = will store the output name
  * @param failedPaths = Set to collect errors
  */
 bool ExtractSingleModel(std::string& origPath, std::string& fixedName, StringSet& failedPaths);

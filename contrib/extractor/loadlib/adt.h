@@ -65,7 +65,8 @@ class adt_MCVT
 #define ADT_MCNK_LIQUID_SLIME  0x020
 #define ADT_MCNK_LIQUID_MASK   (ADT_MCNK_LIQUID_RIVER | ADT_MCNK_LIQUID_OCEAN | ADT_MCNK_LIQUID_MAGMA | ADT_MCNK_LIQUID_SLIME)
 
-// Sub cell render flags of a liquid layer
+// Sub cell render flags of a liquid layer. The low four bits are the liquid type, all of them set
+// mean a dry sub cell whatever the other bits say.
 #define ADT_LIQUID_HIDDEN      0x0F
 #define ADT_LIQUID_DARK_WATER  0x80
 

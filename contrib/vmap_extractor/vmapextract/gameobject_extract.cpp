@@ -38,9 +38,9 @@ bool ExtractSingleModel(std::string& origPath, std::string& fixedName, StringSet
     char* name = GetPlainName((char*)origPath.c_str());
     FixNameCase(name, strlen(name));
     FixNameSpaces(name, strlen(name));
-    fixedName = name;
+    fixedName = GetOutputName(originalPath);
 
-    std::string output = std::string(szWorkDirWmo) + "/" + name;
+    std::string output = std::string(szWorkDirWmo) + "/" + fixedName;
     if (FileExists(output.c_str()))
         return true;
 
@@ -115,7 +115,10 @@ bool ExtractGameobjectModels()
         {
             result = ExtractSingleWmo(path);
             if (result)
-                FixNameSpaces(name, strlen(name));
+            {
+                fixedName = GetOutputName(path);
+                name = (char*)fixedName.c_str();
+            }
         }
         else if (!strcmp(ch_ext, ".mdl"))
         {

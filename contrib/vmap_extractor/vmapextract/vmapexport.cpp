@@ -22,6 +22,9 @@
 #include <vector>
 #include <list>
 #include <errno.h>
+#include <cmath>
+#include <tuple>
+#include <unordered_set>
 
 #ifdef _WIN32
 #include <Windows.h>
@@ -84,11 +87,84 @@ std::unordered_map<std::string, WMODoodadData> WmoDoodads;
 const char* szWorkDirWmo = "./Buildings";
 const char* RAW_VMAP_MAGIC = "VMAPs05";
 
-std::map<std::pair<uint32, uint16>, uint32> uniqueObjectIds;
-
-uint32 GenerateUniqueObjectId(uint32 clientId, uint16 clientDoodadId)
+struct PlacedObject
 {
-    return uniqueObjectIds.emplace(std::make_pair(clientId, clientDoodadId), uniqueObjectIds.size() + 1).first->second;
+    std::string modelName;
+    Vec3D position;
+    uint32 serverId;
+};
+
+uint32 GetServerObjectId(uint32 mapId, uint32 clientId, uint16 doodadId, std::string const& modelName, Vec3D const& position)
+{
+    // Tiles listing the same object differ by rounding, a few of the big buildings by up to 0.3 yards.
+    float const sameObjectDistance = 5.0f;
+
+    static std::map<std::tuple<uint32, uint32, uint16>, std::vector<PlacedObject>> placedObjects;
+    static uint32 lastServerId = 0;
+
+    std::vector<PlacedObject>& sameId = placedObjects[std::make_tuple(mapId, clientId, doodadId)];
+    for (PlacedObject const& object : sameId)
+        if (object.modelName == modelName &&
+            std::fabs(object.position.x - position.x) < sameObjectDistance &&
+            std::fabs(object.position.y - position.y) < sameObjectDistance &&
+            std::fabs(object.position.z - position.z) < sameObjectDistance)
+            return object.serverId;
+
+    sameId.push_back({ modelName, position, ++lastServerId });
+    return lastServerId;
+}
+
+std::string GetOutputName(std::string const& clientPath)
+{
+    static std::unordered_map<std::string, std::string> outputNames;    // client path -> output name
+    static std::unordered_set<std::string> usedNames;                   // in lower case
+
+    size_t const folderEnd = clientPath.find_last_of("\\/");
+    std::string folder = folderEnd == std::string::npos ? "" : clientPath.substr(0, folderEnd + 1);
+    std::string name = clientPath.substr(folder.length());
+
+    // placements name the models .mdx or .mdl, the files are .m2
+    if (name.length() > 4)
+    {
+        std::string extension = name.substr(name.length() - 4);
+        strToLower(&extension[0]);
+        if (extension == ".mdx" || extension == ".mdl")
+            name.replace(name.length() - 2, 2, "2");
+    }
+    FixNameCase(&name[0], name.length());
+    FixNameSpaces(&name[0], name.length());
+
+    std::string lowerName = name;
+    strToLower(&lowerName[0]);
+    strToLower(&folder[0]);
+    for (char& c : folder)
+        if (c == '/')
+            c = '\\';
+
+    std::string const key = folder + lowerName;
+    auto known = outputNames.find(key);
+    if (known != outputNames.end())
+        return known->second;
+
+    if (!usedNames.insert(lowerName).second)
+    {
+        // taken by a model from another folder
+        uint32 hash = 2166136261u;
+        for (char c : key)
+            hash = (hash ^ uint8(c)) * 16777619u;
+
+        size_t const extensionStart = name.find_last_of('.');
+        char suffix[16];
+        snprintf(suffix, sizeof(suffix), "_%08x", hash);
+        name.insert(extensionStart == std::string::npos ? name.length() : extensionStart, suffix);
+        lowerName = name;
+        strToLower(&lowerName[0]);
+        usedNames.insert(lowerName);
+        printf("%s is written as %s\n", clientPath.c_str(), name.c_str());
+    }
+
+    outputNames[key] = name;
+    return name;
 }
 
 // Local testing functions
@@ -145,10 +221,6 @@ bool ExtractSingleWmo(std::string& fname)
     char* plain_name = GetPlainName(&fname[0]);
     FixNameCase(plain_name, strlen(plain_name));
     FixNameSpaces(plain_name, strlen(plain_name));
-    snprintf(szLocalFile, sizeof(szLocalFile), "%s/%s", szWorkDirWmo, plain_name);
-
-    if (FileExists(szLocalFile))
-        return true;
 
     int p = 0;
     //Select root wmo files
@@ -168,6 +240,11 @@ bool ExtractSingleWmo(std::string& fname)
     if (p == 3)
         return true;
 
+    std::string const outputName = GetOutputName(fname);
+    snprintf(szLocalFile, sizeof(szLocalFile), "%s/%s", szWorkDirWmo, outputName.c_str());
+    if (FileExists(szLocalFile))
+        return true;
+
     bool file_ok = true;
     std::cout << "Extracting " << fname << std::endl;
     WMORoot froot(fname);
@@ -183,7 +260,7 @@ bool ExtractSingleWmo(std::string& fname)
         return false;
     }
     froot.ConvertToVMAPRootWmo(output);
-    WMODoodadData& doodads = WmoDoodads[plain_name];
+    WMODoodadData& doodads = WmoDoodads[outputName];
     std::swap(doodads, froot.DoodadData);
     int Wmo_nVertices = 0;
     uint32 RealNbOfGroups = froot.nGroups;

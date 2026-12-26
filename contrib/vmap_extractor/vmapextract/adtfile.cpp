@@ -189,14 +189,8 @@ bool ADTFile::init(uint32 map_num, uint32 tileX, uint32 tileY, StringSet& failed
                 char* p = buf;
                 while (p < buf + size)
                 {
-                    std::string path(p);
-
-                    char* s = GetPlainName(p);
-                    FixNameCase(s, strlen(s));
-                    FixNameSpaces(s, strlen(s));
-
+                    WmoInstanceNames.emplace_back(GetOutputName(p));
                     p = p + strlen(p) + 1;
-                    WmoInstanceNames.emplace_back(s);
                 }
                 delete[] buf;
             }

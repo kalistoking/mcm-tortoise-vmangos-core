@@ -661,9 +661,9 @@ namespace MMAP
                 if (ownModels[i].getWorldModel())
                     ownSpawns.insert(ownModels[i].ID);
         }
-        // A vmtile lists only the spawns that its own ADT references (TileAssembler::readMapSpawns),
-        // but a big WMO can reach into tiles whose ADT does not reference it. Load the neighbouring
-        // vmtiles too, so such WMOs are part of this tile's input; Recast clips them to the tile.
+        // A vmtile lists the spawns that reach its tile (TileAssembler::addReachedTiles), but the input also
+        // needs the big WMOs that end just outside, within the Recast border. Load the neighbouring vmtiles
+        // too, so such WMOs are part of this tile's input; Recast clips them to the tile.
         for (int dx = -2; dx <= 2; ++dx)
             for (int dy = -2; dy <= 2; ++dy)
             {
@@ -743,7 +743,9 @@ namespace MMAP
                 copyIndices(tempTriangles, meshData.solidTris, offset, isM2);
 
                 // now handle liquid data
-                if (liquid)
+                // A group flooded to the ceiling has its liquid at exactly the top of its bound (see
+                // WMOGroup::FloodWithLiquid in the vmap extractor). There is no surface to swim on.
+                if (liquid && liquid->GetHeightStorage()[0] != it->GetBound().high().z)
                 {
                     vector<Vector3> liqVerts;
                     vector<int> liqTris;

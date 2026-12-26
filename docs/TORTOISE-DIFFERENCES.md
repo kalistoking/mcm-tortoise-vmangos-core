@@ -51,3 +51,32 @@ memory that was never written. Here a Horde giver stays Horde (`mod-event-naxxra
 Tortoise's extractor reads the rotation of a building's doodads (pipes, chairs, lamps) with the sign of one axis
 flipped, so a tilted one blocks sight and paths in a place where the client does not show it. Here the rotation is
 taken as it stands in the client files (`contrib/vmap_extractor/vmapextract/model.cpp`, `Doodad::ExtractSet`).
+
+## Buildings and objects missing from or misplaced in the map data
+
+The client data gives some objects on the map the same id twice, gives different models the same file name, and does
+not name every tile that a building reaches. Tortoise's extractors read it as it stands. Here
+(`contrib/vmap_extractor`, `src/game/vmap/TileAssembler.cpp`):
+
+- Two objects with one id are both kept, unless they are the same model in the same place. On Tortoise only the first
+  one blocks sight and paths: about 210 buildings and 9500 smaller objects are missing, for example two Dark Iron
+  towers above the Slag Pit.
+- Two models with one file name in different folders each keep their own collision. On Tortoise the second one gets the
+  walls of the first, for example the common human farm those of a custom farm.
+- A building or object is listed on every map tile it reaches. On Tortoise it does not block on the tiles where the
+  client does not name it.
+- A building whose stored bound is smaller than its walls (Kul Tiras battleship and town, two Desolace bridges)
+  blocks as a whole. On Tortoise the part outside the bound does not block.
+
+## Water on dry ground
+
+A cell of a map's water layer that the client does not draw carries the mark `0x0F`, sometimes together with other
+flags. Tortoise takes only the bare mark as dry, so about 81000 dry cells count as water, for example in Northridge
+Point, where walking on grass can start the breath timer. Here the other flags are ignored
+(`contrib/extractor/System.cpp`).
+
+## Flooded rooms in buildings
+
+A few indoor rooms have a liquid type but no water surface in the client files: the client floods them up to the
+ceiling. On Tortoise they are dry on the server. Here they are filled with water
+(`contrib/vmap_extractor/vmapextract/wmo.cpp`). The pathfinding data leaves this water out.
