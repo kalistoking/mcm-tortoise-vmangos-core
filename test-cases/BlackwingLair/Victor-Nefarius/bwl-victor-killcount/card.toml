@@ -140,26 +140,30 @@ actions = [
   { wait_for = { log = "wire", text = "aura+ 10162 22663", within = 30, after = "ev", mark = "a" } },   # the third gossip page starts the event; the mark is the Nefarius Barrier
   { say = ".god on" },   # FALLBACK, a lab aid: the drakonids cannot kill One while the card kills them
   { wait = 1 },
-  { lua = "function trtk() local n = {'Bronze Drakonid', 'Blue Drakonid', 'Red Drakonid', 'Green Drakonid', 'Black Drakonid', 'Chromatic Drakonid'} for i = 1, table.getn(n) do TargetByName(n[i], true) if UnitExists('target') and UnitName('target') == n[i] and not UnitIsDead('target') then SendChatMessage('.damage 99999', 'SAY') TRTK = (TRTK or 0) + 1 return true end end return false end TRTK = 0 return 'killer armed'" },   # the kill helper: one living drakonid per call, `.damage 99999` on it, counted
+  { lua = "function trtk(want) local n = {'Bronze Drakonid', 'Blue Drakonid', 'Red Drakonid', 'Green Drakonid', 'Black Drakonid', 'Chromatic Drakonid'} local up = UnitExists('target') and not UnitIsDead('target') if TRTKS == 'hit' then TRTKS = '' if not up then TRTK = TRTK + 1 end end if TRTK >= want then return true end if TRTKS == 'sel' and up then SendChatMessage('.damage 99999', 'SAY') TRTKS = 'hit' return false end TRTKS = '' for i = 1, table.getn(n) do TargetByName(n[i], true) if UnitExists('target') and UnitName('target') == n[i] and not UnitIsDead('target') then TRTKS = 'sel' return false end end return false end TRTK = 0 TRTKS = '' return 'killer armed'" },   # the kill helper: select a living drakonid, `.damage 99999` it, count it once it is dead
   { wait = 1 },
-  { until = "if (TRTK or 0) >= 3 then return true end trtk() return false", every = 1, max = 90, mark = "k3" },   # kills 1..3 (every summoned add that dies counts for Victor)
-  { wait = 1 },
-  { lua = "return 'kills=' .. tostring(TRTK)" },
-  { mark = "k3x" },
-  { wait = 8 },
-  { until = "if (TRTK or 0) >= 5 then return true end trtk() return false", every = 1, max = 60, mark = "k5" },   # kills 4 and 5 (adds spawned before the third kill are alive: the waves stop at the third)
+  { until = "return trtk(2)", every = 1, max = 60, mark = "k2" },   # kills 1 and 2
   { wait = 1 },
   { lua = "return 'kills=' .. tostring(TRTK)" },
-  { wait = 20 },
+  { wait = 4 },
+  { mark = "k3" },
+  { until = "return trtk(3)", every = 1, max = 60, mark = "k3d" },   # kill 3: Nefarian is called
+  { wait = 1 },
+  { lua = "return 'kills=' .. tostring(TRTK)" },
+  { until = "return trtk(5)", every = 1, max = 60, mark = "k5" },   # kills 4 and 5: the waves go on until the fifth
+  { wait = 1 },
+  { lua = "return 'kills=' .. tostring(TRTK)" },
+  { wait = 26 },
 ]
 checks = [
   { expect = "encounter 6: state 0 -> 3 (DONE)", log = "chat", after = "d6", within = 6, min = 1, premise = true, quote = "Premise: `.lab instance done 6` answered DONE (Chromaggus done, Victor's gossip is offered); otherwise cannot judge" },
   { expect = "aura+ 10162 22663", log = "wire", after = "ev", within = 30, min = 1, premise = true, quote = "Premise: the gossip started the event: Nefarius Barrier 22663 on him; otherwise cannot judge" },
-  { expect = "kills=3", log = "lua", after = "k3", within = 4, min = 1, premise = true, quote = "Premise: Premise: three drakonids were killed; otherwise cannot judge" },
+  { expect = "kills=2", log = "lua", after = "k2", within = 4, min = 1, premise = true, quote = "Premise: Premise: two drakonids were killed; otherwise cannot judge" },
+  { expect = "kills=3", log = "lua", after = "k3d", within = 4, min = 1, premise = true, quote = "Premise: Premise: three drakonids were killed; otherwise cannot judge" },
   { expect = "kills=5", log = "lua", after = "k5", within = 4, min = 1, premise = true, quote = "Premise: Premise: five drakonids were killed; otherwise cannot judge" },
   { forbid = "seen 11583", log = "wire", after = "ev", before = "k3", quote = "Must not: VN-U1 Must not: Nefarian before the third kill (the scaled count; retail needs 40)" },
   { expect = "seen 11583", log = "wire", after = "k3", within = 25, min = 1, quote = "Expected: VN-U1: with the count 5 Nefarian is summoned at the third kill (count - 2: boss_victor_nefarius.cpp:432; rows condition 531446 in event 1016250); this also proves the scaled value live" },
   { expect = "go+ 179804", log = "wire", after = "k3", within = 40, min = 1, quote = "Expected: N-E2 precondition: the killed drakonids leave bones (object 179804) that Nefarian's phase 3 raises as constructs 14605" },
-  { forbid = "attack start by 14302 ", log = "wire", after = "k3x", within = 25, quote = "Must not: VN-U1: no new Chromatic Drakonid after the hand-off (the waves stop: :431-452 returns before the spawn code)" },
+  { forbid = "seen 1426", log = "wire", after = "k5", within = 25, quote = "Must not: VN-U1: no new drakonid (14261-14265, a pair every 6-7 s until then) after the fifth kill: the waves stop at the count itself, not at the hand-off" },
   { forbid_err = true, log = "console", after = "s1", quote = "Must not: a console error while the card plays" },
 ]

@@ -711,6 +711,19 @@ def drakonid_killer_lua_safe():
             "TRTKS = '' return false end TRTK = 0 TRTKS = '' return 'safe killer armed'") % names
 
 
+def drakonid_killer_lua_counted():
+    """Lua: `trtk(n)`: true once n drakonids of Victor's waves are dead. One call selects a living one, the next (the server has the selection by
+    then) sends `.damage 99999`, the one after counts it in TRTK only when it is dead. A call that finds n dead kills nothing more."""
+    names = ", ".join("'%s'" % n for n in DRAKONID_NAMES)
+    return ("function trtk(want) local n = {%s} local up = UnitExists('target') and not UnitIsDead('target') "
+            "if TRTKS == 'hit' then TRTKS = '' if not up then TRTK = TRTK + 1 end end "
+            "if TRTK >= want then return true end "
+            "if TRTKS == 'sel' and up then SendChatMessage('.damage 99999', 'SAY') TRTKS = 'hit' return false end "
+            "TRTKS = '' for i = 1, table.getn(n) do TargetByName(n[i], true) "
+            "if UnitExists('target') and UnitName('target') == n[i] and not UnitIsDead('target') then TRTKS = 'sel' return false end end "
+            "return false end TRTK = 0 TRTKS = '' return 'killer armed'") % names
+
+
 DRAKE_COUNT_LUA = ("local seen, byname, comb, n = {}, {}, {}, 0 "
                    "for i = 1, 90 do TargetNearestEnemy() if UnitExists('target') and not UnitIsDead('target') then local nm = UnitName('target') "
                    "local g = (UnitGUID and UnitGUID('target')) or (nm .. i) "
@@ -740,24 +753,36 @@ def card_victor_killcount(scaled):
     Nefarian appears at the 3rd kill, not before. RETAIL (knob unset, twin undone): five kills and no Nefarian: the proof of the restore."""
     st = setup("Setup: a new instance, Razorgore done, Victor selected", "Lord Victor Nefarius", 85785)
     a, c = victor_event_open()
-    killer = drakonid_killer_lua()
-    a += [Z.say(".god on", "FALLBACK, a lab aid: the drakonids cannot kill One while the card kills them"), Z.w(1),
-          Z.lua(killer, "the kill helper: one living drakonid per call, `.damage 99999` on it, counted"), Z.w(1),
+    a += [Z.say(".god on", "FALLBACK, a lab aid: the drakonids cannot kill One while the card kills them"), Z.w(1)]
+    if scaled:
+        # `k3` stands BEFORE the third kill: Nefarian comes within a tenth of a second of it, sooner than an `until` that saw the kill can set its mark
+        a += [Z.lua(drakonid_killer_lua_counted(), "the kill helper: select a living drakonid, `.damage 99999` it, count it once it is dead"), Z.w(1),
+              Z.until("return trtk(2)", 1, 60, mk="k2", c="kills 1 and 2"),
+              Z.w(1), Z.lua("return 'kills=' .. tostring(TRTK)"), Z.w(4), Z.mark("k3"),
+              Z.until("return trtk(3)", 1, 60, mk="k3d", c="kill 3: Nefarian is called"),
+              Z.w(1), Z.lua("return 'kills=' .. tostring(TRTK)"),
+              Z.until("return trtk(5)", 1, 60, mk="k5", c="kills 4 and 5: the waves go on until the fifth"),
+              Z.w(1), Z.lua("return 'kills=' .. tostring(TRTK)"), Z.w(26)]
+        c += [Z.E("kills=2", "lua", after="k2", within=4, mn=1, premise=True, quote="Premise: two drakonids were killed; otherwise cannot judge"),
+              Z.E("kills=3", "lua", after="k3d", within=4, mn=1, premise=True, quote="Premise: three drakonids were killed; otherwise cannot judge")]
+    else:
+        a += [
+          Z.lua(drakonid_killer_lua(), "the kill helper: one living drakonid per call, `.damage 99999` on it, counted"), Z.w(1),
           Z.until("if (TRTK or 0) >= 3 then return true end trtk() return false", 1, 90, mk="k3",
                   c="kills 1..3 (every summoned add that dies counts for Victor)"),
           Z.w(1), Z.lua("return 'kills=' .. tostring(TRTK)"), Z.mark("k3x"), Z.w(8),
           Z.until("if (TRTK or 0) >= 5 then return true end trtk() return false", 1, 60, mk="k5",
                   c="kills 4 and 5 (adds spawned before the third kill are alive: the waves stop at the third)"),
           Z.w(1), Z.lua("return 'kills=' .. tostring(TRTK)"), Z.w(20)]
-    c += [Z.E("kills=3", "lua", after="k3", within=4, mn=1, premise=True, quote="Premise: three drakonids were killed; otherwise cannot judge"),
-          Z.E("kills=5", "lua", after="k5", within=4, mn=1, premise=True, quote="Premise: five drakonids were killed; otherwise cannot judge")]
+        c += [Z.E("kills=3", "lua", after="k3", within=4, mn=1, premise=True, quote="Premise: three drakonids were killed; otherwise cannot judge")]
+    c += [Z.E("kills=5", "lua", after="k5", within=4, mn=1, premise=True, quote="Premise: five drakonids were killed; otherwise cannot judge")]
     if scaled:
         c += [Z.F("seen 11583", "wire", after="ev", before="k3", quote="VN-U1 Must not: Nefarian before the third kill (the scaled count; retail needs 40)"),
               Z.E("seen 11583", "wire", after="k3", within=25, mn=1,
                   quote="VN-U1: with the count 5 Nefarian is summoned at the third kill (count - 2: boss_victor_nefarius.cpp:432; rows condition 531446 in event 1016250); this also proves the scaled value live"),
               # UNVERIFIED (N-E2's precondition): whether a drakonid's death leaves the bones object 179804 the phase-3 constructs rise from; a probe
               Z.E("go+ 179804", "wire", after="k3", within=40, mn=1, quote="N-E2 precondition: the killed drakonids leave bones (object 179804) that Nefarian's phase 3 raises as constructs 14605"),
-              Z.F("attack start by 14302 ", "wire", after="k3x", within=25, quote="VN-U1: no new Chromatic Drakonid after the hand-off (the waves stop: :431-452 returns before the spawn code)")]
+              Z.F("seen 1426", "wire", after="k5", within=25, quote="VN-U1: no new drakonid (14261-14265, a pair every 6-7 s until then) after the fifth kill: the waves stop at the count itself, not at the hand-off")]
         title = "Blackwing Lair: Victor Nefarius's kill count scaled to 5 (Nefarian called at the third kill)"
     else:
         c += [Z.F("seen 11583", "wire", after="ev", within=300, quote="VN-U1 restore: five kills do not call Nefarian when the count is back to 42 (the knob unset, the rows twin undone)")]
