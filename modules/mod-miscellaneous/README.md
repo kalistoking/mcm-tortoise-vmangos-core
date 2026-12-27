@@ -37,6 +37,12 @@ mod-player-state (`character_variables`; mod-player-state copies the old `charac
 `honor_rank_display.cpp` answers the core's `MCM_HOOK_PLAYER_HONOR_RANK_DISPLAY` and keeps the rank byte and the honor bar
 as they are for such a character. Without mod-player-state loaded the choice is not saved.
 
+## Jolly Holly Dances Prolly
+
+Quest 50328 asks the player to get drunk and then dance with Holly Tallhair. `mod_miscellaneous_player_rules.cpp` credits
+the drink (70010) on `MCM_HOOK_SPELL_HIT_UNIT` for any spell with an inebriate effect a player casts; `npc_chihkoa`
+credits the dance (70011). Alcohol a creature puts on the player (Booze Spit) is not credited: the hook is for player casts.
+
 ## The switch
 
 - **loaded**: its C++ runs, as before;

@@ -69,6 +69,39 @@ public:
     }
 };
 
+// The Winter Veil quest "Jolly Holly Dances Prolly": a player who drinks alcohol gets drunk (the dance is npc_chihkoa's half).
+class MiscellaneousJollyHollyDrink : public WorldScript
+{
+public:
+    MiscellaneousJollyHollyDrink() : WorldScript("mod_miscellaneous_jolly_holly_drink") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args || id != MCM_HOOK_SPELL_HIT_UNIT || args->size < sizeof(McmHookSpellHitUnit))
+            return false;
+
+        auto const* hit = static_cast<McmHookSpellHitUnit const*>(args);
+        SpellEntry const* spell = static_cast<SpellEntry const*>(hit->spell_info);
+        if (!spell || !spell->HasEffect(SPELL_EFFECT_INEBRIATE))
+            return false;
+
+        Player* player = static_cast<Unit*>(hit->target)->ToPlayer();
+        if (!player || player->GetQuestStatus(QUEST_JOLLY_HOLLY) != QUEST_STATUS_INCOMPLETE)
+            return false;
+
+        if (CreatureInfo const* credit = sObjectMgr.GetCreatureTemplate(CREDIT_GET_DRUNK))
+            player->KilledMonster(credit, ObjectGuid());
+        return false;
+    }
+
+private:
+    enum
+    {
+        QUEST_JOLLY_HOLLY = 50328,
+        CREDIT_GET_DRUNK  = 70010,
+    };
+};
+
 // An item bound to an area or a map does not go into the bank.
 class MiscellaneousBankBoundItems : public ServerScript
 {
@@ -214,6 +247,7 @@ void AddSC_miscellaneous_player_rules()
     new MiscellaneousBankBoundItems();
     McmWantHook(MCM_HOOK_SPELL_CHECK_CAST);
     new MiscellaneousTransportSummons();
+    new MiscellaneousJollyHollyDrink();
 
 }
 }
