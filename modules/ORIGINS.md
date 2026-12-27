@@ -27,6 +27,7 @@ Origin classes:
 - `mod-collection-mount` — MCM: written for this core to provide a Tortoise WoW feature.
 - `mod-collection-pet` — MCM: written for this core to provide a Tortoise WoW feature.
 - `mod-collection-toy` — MCM: written for this core to provide a Tortoise WoW feature.
+- `mod-content-phase` — Tortoise WoW, ported: the content phase of entrances and game events, moved out of the core.
 - `mod-crescent-grove` — Tortoise WoW, copied.
 - `mod-custom-character-skins` — MCM: written for this core to provide a Tortoise WoW feature.
 - `mod-custom-merchant` — MCM: written for this core to provide a Tortoise WoW feature.

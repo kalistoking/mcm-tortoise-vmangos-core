@@ -1,0 +1,11 @@
+###################################################################################################
+# mod-content-phase module configuration
+###################################################################################################
+
+[ModuleConf]
+
+# mod-content-phase.Enable
+#     Entrances and game events of a later content phase than Progression.ContentPhase (mangosd.conf) stay
+#     closed. The phases come from tw_x_areatrigger_teleport and tw_x_game_event. When 0 everything is open.
+#     Default: 1
+mod-content-phase.Enable = 1

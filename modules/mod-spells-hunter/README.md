@@ -8,6 +8,9 @@ Tortoise are only API shims: `optional` instead of `std::optional`, `{}` instead
 cooldown map of the core (`SpellCaster::GetCooldownMap`, `RemoveSpellCooldown(SpellEntry const*, bool)`)
 instead of `GetSpellCooldownMap` / `RemoveSpellCooldown(spellId, bool)` (refocus, readiness, lock and load).
 
+Bestial Precision (51554, 51555) gives the pet 5 or 10 weapon skill through `MCM_HOOK_PET_WEAPON_SKILL` (API minor 96);
+on an older core that part does nothing.
+
 ## Scripts
 
 | script name | spell ids | Tortoise file:line | status |

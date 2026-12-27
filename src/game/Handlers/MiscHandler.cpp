@@ -716,6 +716,19 @@ void WorldSession::HandleAreaTriggerOpcode(WorldPackets::Misc::AreaTrigger const
     if (!pTargetMap)
         return;
 
+    // a module may close the entrance (MCM_HOOK_AREATRIGGER_TELEPORT, Mcm/McmHooks.h)
+    if (McmHookWanted(MCM_HOOK_AREATRIGGER_TELEPORT))
+    {
+        McmHookAreaTriggerTeleport hook;
+        McmHookInit(hook, MCM_HOOK_AREATRIGGER_TELEPORT);
+        hook.player = pPlayer;
+        hook.trigger = packet.triggerId;
+        hook.target_map = pTeleTrigger->destination.mapId;
+        McmFireHook(hook);
+        if (hook.refuse)
+            return;
+    }
+
     // ghost resurrected at enter attempt to dungeon with corpse (including fail enter cases)
     if (!pPlayer->IsAlive() && pTargetMap->IsDungeon())
     {
