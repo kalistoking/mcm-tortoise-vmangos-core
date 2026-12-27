@@ -1,0 +1,85 @@
+# The clock of Kalimdor runs 12 hours ahead of the one of the Eastern Kingdoms, as on Tortoise (its map_template.time_offset
+# of map 1 is 43200; its Player.cpp sends it with the clock at every map change, its Map::GetTime gives it to the
+# local time conditions). The world needs map_trait.time_offset (world update 20261226230000).
+# The client's clock is read by GetGameTime() on both continents; a minute may pass between the two reads.
+# Same expectation on a world with C++ scripts and on a world with script rows: the clock is in the core.
+timeout = 180
+trash = "n/a"
+trash_why = "the card reads the clock at two quiet spots; nothing is fought"
+setup_reason = "the Setup is the hop to Goldshire"
+
+[needs]
+map = 0
+instanced = false
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "kalimdor-clock"
+title = "Clock: Kalimdor is 12 hours ahead of the Eastern Kingdoms, and the clock is back after the return"
+family = "world"
+suites = ["World"]
+duration = "s"
+covers = [
+  "src/game/Objects/Player.cpp",
+  "sql:world.map_trait:1",
+]
+dungeon = "World"
+depends = [ "core:src/game" ]
+
+[preconditions]
+lab = "any"
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: One is in Goldshire and the clock is noted"
+control = true
+actions = [
+  { mark = "s0" },
+  { say = ".go creature 80348" },   # FALLBACK, setup: the Eastern Kingdoms
+  { wait = 8 },
+  { lua = "function ckmin() local h, m = GetGameTime() return h * 60 + m end function ckdiff(tag) local d = ckmin() - ck0 if d < 0 then d = d + 1440 end local r = 'other' if d <= 2 then r = 'same' elseif d >= 719 and d <= 723 then r = 'half a day' end return tag .. ' clock ' .. r .. ' (' .. d .. ' min)' end ck0 = ckmin() return 'clock noted ' .. ck0" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "clock noted", log = "lua", after = "s0", within = 30, min = 1, premise = true, quote = "Premise: the clock of the Eastern Kingdoms is noted" },
+  { forbid_err = true, log = "console", after = "s0", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "Kalimdor"
+card_text = "On Kalimdor the clock is 12 hours ahead"
+actions = [
+  { mark = "s1" },
+  { say = ".go xyz -6215 -3952 -58.5 1" },   # FALLBACK: the other continent
+  { wait = 12 },
+  { mark = "k" },
+  { lua = "return ckdiff('kalimdor')" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "kalimdor clock half a day", log = "lua", after = "k", within = 20, min = 1, quote = "Expected: the clock on Kalimdor is 12 hours ahead" },
+  { forbid_err = true, log = "console", after = "s1", quote = "Must not: a console error while the card plays" },
+]
+
+[[step]]
+name = "Back"
+card_text = "Back in the Eastern Kingdoms the clock is the first one again"
+actions = [
+  { mark = "s2" },
+  { say = ".go creature 80348" },   # FALLBACK: back
+  { wait = 12 },
+  { mark = "b" },
+  { lua = "return ckdiff('back')" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "back clock same", log = "lua", after = "b", within = 20, min = 1, quote = "Expected: the clock of the Eastern Kingdoms again" },
+  { forbid_err = true, log = "console", after = "s2", quote = "Must not: a console error while the card plays" },
+]

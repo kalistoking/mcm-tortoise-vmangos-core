@@ -2831,7 +2831,7 @@ void ObjectMgr::LoadWorldRules()
     WorldRules& rules = m_worldRules;
 
     ForEachRuleRow("SELECT `map_id`, `mount_allowed`, `drop_unreachable_threat`, `undermap_z`, `login_exit_map`, `login_exit_x`, `login_exit_y`, "
-        "`login_exit_z`, `login_exit_o`, `hidden_in_who`, `no_movement_sample` FROM `map_trait`", [&](Field* f)
+        "`login_exit_z`, `login_exit_o`, `hidden_in_who`, `no_movement_sample`, `time_offset` FROM `map_trait`", [&](Field* f)
     {
         MapTrait& t = rules.maps[f[0].GetUInt32()];
         t.mountAllowed = f[1].GetUInt8() != 0;
@@ -2844,6 +2844,7 @@ void ObjectMgr::LoadWorldRules()
         t.loginExitO = f[8].GetFloat();
         t.hiddenInWho = f[9].GetUInt8() != 0;
         t.noMovementSample = f[10].GetUInt8() != 0;
+        t.timeOffset = f[11].GetInt32();
     });
     ForEachRuleRow("SELECT `map_id`, `team`, `waiting_battleground_only`, `airborne_allowed`, `axis`, `above`, `value` FROM `movement_forbidden_area`", [&](Field* f)
     {

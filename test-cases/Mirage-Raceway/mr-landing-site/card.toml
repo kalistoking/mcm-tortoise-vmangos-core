@@ -1,0 +1,150 @@
+# The two Mirage Raceway creature scripts that have no rows form: npc_landing_site (Kogram Redcrag 50537) and
+# npc_car_controller (50529). Written by hand. Neither creature has a spawn, so both are summoned (temporary) and despawned
+# at the end. The controller's follow is not judged: nothing in the game tells it a player guid. ONE CARD FOR BOTH MODES:
+# the two scripts are registered and bound whether the module's C++ switch is on or off. The world needs the module's
+# SQL 2026_12_26_00_car_controller_landing_site.sql applied.
+
+timeout = 240
+trash = "n/a"
+trash_why = "no hostile spawn stands on the flats at the start of the race track; nothing is cleared"
+
+[needs]
+map = 1
+instanced = false
+module = "mod-event-mirage-raceway"
+exclusive_world = false
+knobs = []
+needs_two_bot = false
+reload = false
+
+[card]
+id = "mr-landing-site"
+title = "Mirage Raceway: Kogram Redcrag greets a player on the race mount, and only then; both controller scripts are bound"
+family = "mr"
+suites = ["Mirage-Raceway"]
+duration = "s"
+covers = [
+  "modules/mod-event-mirage-raceway/",
+  "sql:world.creature_template:50529,50537",
+]
+dungeon = "Mirage-Raceway"
+depends = [
+  "core:modules/mod-event-mirage-raceway/",
+  "trt:crates/trt/",
+]
+
+[preconditions]
+lab = false
+
+[env]
+party = ["One"]
+group = false
+
+[[step]]
+name = "Setup"
+card_text = "Setup: the hop to the flats, Kogram Redcrag summoned, the script name read"
+control = true
+actions = [
+  { mark = "s0" },
+  { say = ".gm on" },   # FALLBACK, setup: GM for the hop and the summon
+  { wait = 1 },
+  { say = ".gm visible on" },
+  { wait = 0.5 },
+  { say = ".go xyz -6215 -3952 -58.5 1" },   # FALLBACK, setup: the race track's flats
+  { wait = 8 },
+  { say = ".npc summon 50537" },   # FALLBACK, setup: the creature has no spawn
+  { wait = 2 },
+  { until = "if UnitName('target') ~= 'Kogram Redcrag' then TargetByName('Kogram Redcrag', true) return false end return true", every = 0.5, max = 16 },
+  { wait = 0.5 },
+  { mark = "ai" },
+  { say = ".npc aiinfo" },
+  { wait = 3 },
+  { mark = "aie" },
+  { say = ".gm off" },   # One is a player again: the greeting is for a player
+  { wait = 1 },
+  { say = ".gm visible on" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "npc_landing_site", log = "chat", after = "ai", before = "aie", min = 1, premise = true, quote = "Premise: Kogram Redcrag stands and runs npc_landing_site; otherwise cannot judge (the module SQL is not applied or the module is not loaded)" },
+]
+
+[[step]]
+name = "OnFoot"
+card_text = "On foot One walks by the Air Traffic Controller: no greeting"
+actions = [
+  { mark = "f0" },
+  { walk_to = [-6211, -3940] },
+  { walk_to = [-6215, -3952] },
+  { say = ".gps" },   # a chat line inside the window: the silence is read, not assumed
+  { wait = 2 },
+  { mark = "f1" },
+]
+checks = [
+  { forbid = "Welcome to tha Mirage Raceway", log = "chat", after = "f0", before = "f1", quote = "Must not: a greeting for a player who is not on the race mount" },
+]
+
+[[step]]
+name = "SlowFall"
+card_text = "On the race mount (display 18510) with Slow Fall on: no greeting"
+actions = [
+  { lua = "TargetUnit('player') return 'self'" },
+  { wait = 0.5 },
+  { say = ".aura 130" },   # FALLBACK: the aura the script excludes
+  { wait = 1 },
+  { mark = "a0" },
+  { say = ".modify mount 18510" },   # FALLBACK: the display the script looks for
+  { wait = 1 },
+  { walk_to = [-6211, -3940] },
+  { walk_to = [-6215, -3952] },
+  { say = ".gps" },   # a chat line inside the window: the silence is read, not assumed
+  { wait = 2 },
+  { mark = "a1" },
+]
+checks = [
+  { forbid = "Welcome to tha Mirage Raceway", log = "chat", after = "a0", before = "a1", quote = "Must not: a greeting while Slow Fall is on" },
+]
+
+[[step]]
+name = "Mounted"
+card_text = "Slow Fall gone: the say and the whisper"
+actions = [
+  { mark = "m0" },
+  { say = ".unaura 130" },
+  { wait = 1 },
+  { walk_to = [-6211, -3940] },
+  { walk_to = [-6215, -3952] },
+  { wait = 3 },
+  { mark = "m1" },
+]
+checks = [
+  { expect = "Welcome to tha Mirage Raceway", log = "chat", after = "m0", before = "m1", min = 1, quote = "Kogram Redcrag says: Ugh, another one… Welcome to tha Mirage Raceway, <name>!" },
+  { expect = "Ya go ahead and talk to Jizzle Grikbot", log = "chat", after = "m0", before = "m1", min = 1, quote = "and whispers where to go" },
+]
+
+[[step]]
+name = "Controller"
+card_text = "Off the mount; the gnome car controller summoned: its script is bound, no error"
+actions = [
+  { say = ".dismount" },
+  { wait = 1 },
+  { say = ".gm on" },   # FALLBACK: GM for the despawn and the summon
+  { wait = 1 },
+  { until = "if UnitName('target') ~= 'Kogram Redcrag' then TargetByName('Kogram Redcrag', true) return false end return true", every = 0.5, max = 16 },
+  { say = ".npc despawn" },
+  { wait = 1 },
+  { say = ".npc summon 50529" },
+  { wait = 2 },
+  { until = "if UnitName('target') ~= 'Gnome Car Controller' then TargetByName('Gnome Car Controller', true) return false end return true", every = 0.5, max = 16 },
+  { wait = 0.5 },
+  { mark = "c0" },
+  { say = ".npc aiinfo" },
+  { wait = 8 },
+  { mark = "c1" },
+  { say = ".npc despawn" },
+  { wait = 1 },
+]
+checks = [
+  { expect = "npc_car_controller", log = "chat", after = "c0", before = "c1", min = 1, quote = "The Gnome Car Controller runs npc_car_controller" },
+  { forbid_err = true, log = "console", quote = "Must not: a console error from the summons or the scripts" },
+]

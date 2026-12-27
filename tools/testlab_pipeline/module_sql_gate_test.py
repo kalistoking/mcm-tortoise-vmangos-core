@@ -47,6 +47,23 @@ class ModuleSqlGate(unittest.TestCase):
             self.assertEqual(1, len(found), found)
             self.assertIn(":4:", found[0])
 
+    def test_only_the_published_update_is_let_through(self):
+        with tempfile.TemporaryDirectory() as tree:
+            def put(name, text):
+                path = os.path.join(tree, *name.split("/"))
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write(text)
+            put("modules/mod-a/src/a.cpp", 'Register("boss_a");\n')
+            clearing = "UPDATE `creature_template` SET `script_name` = '' WHERE `script_name` = 'boss_a';\n"
+            owners = gate.script_owners(tree)
+            put(gate.PUBLISHED_UPDATE, clearing)
+            self.assertEqual([], list(gate.check_central(tree, owners)))
+            put("sql/database_updates/world/20261224010501_world.sql", clearing)
+            put("sql/database_updates/characters/" + gate.PUBLISHED_UPDATE.rsplit("/", 1)[1], clearing)
+            found = list(gate.check_central(tree, owners))
+            self.assertEqual(2, len(found), found)
+
 
 if __name__ == "__main__":
     unittest.main()

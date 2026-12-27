@@ -562,6 +562,80 @@ struct npc_race_sheep : public ScriptedAI
     }
 };
 
+// The controller hangs below the player it was told to follow. Nothing in the world data or in any script tells it one.
+struct npc_car_controller : public ScriptedAI
+{
+    npc_car_controller(Creature* InCreature) : ScriptedAI(InCreature)
+    {
+        Reset();
+    }
+
+    ObjectGuid targetGuid;
+
+    uint32 BackTimer;
+    static constexpr uint32 TickInterval = 3 * IN_MILLISECONDS;
+
+    void UpdateAI(const uint32 delta) override
+    {
+        if (BackTimer < delta)
+        {
+            BackTimer = TickInterval;
+
+            if (!targetGuid.IsEmpty())
+            {
+                // only a player on the controller's own map: a near teleport cannot take it to another one
+                if (Player* pl = me->GetMap()->GetPlayer(targetGuid))
+                {
+                    me->NearTeleportTo(pl->GetPositionX(), pl->GetPositionY(), pl->GetPositionZ() - 7.0f, 0.0f);
+                }
+            }
+        }
+        else
+        {
+            BackTimer -= delta;
+        }
+    }
+
+    void Reset() override
+    {
+        BackTimer = TickInterval;
+    }
+
+    void InformGuid(ObjectGuid playerGuid, uint32 = 0) override
+    {
+        targetGuid = playerGuid;
+    }
+};
+
+struct npc_landing_siteAI : public ScriptedAI
+{
+    npc_landing_siteAI(Creature* c) : ScriptedAI(c)
+    {
+        Reset();
+    }
+
+    void Reset() override
+    {
+        m_creature->EnableMoveInLosEvent();
+    }
+
+    void MoveInLineOfSight(Unit* pWho) override
+    {
+        if (pWho && pWho->IsPlayer())
+        {
+            if (Player* player = pWho->ToPlayer())
+            {
+                if (m_creature->IsWithinDistInMap(pWho, 200.0F) && pWho->GetMountID() == 18510 && !pWho->HasAura(130))
+                {
+                    me->MonsterSay("Ugh, another one\xE2\x80\xA6 Welcome to tha Mirage Raceway, $N!", 0U, pWho);
+                    me->MonsterWhisper("Ya go ahead and talk to Jizzle Grikbot or Gregor Fizzwuzz ta git ya on track in all manner of meanings.", pWho);
+                    me->HandleEmoteCommand(EMOTE_ONESHOT_SALUTE);
+                }
+            }
+        }
+    }
+};
+
 GameObjectAI* GetAI_go_speed_up(GameObject* gameobject)
 {
     return new go_speed_up(gameobject);
@@ -570,6 +644,16 @@ GameObjectAI* GetAI_go_speed_up(GameObject* gameobject)
 CreatureAI* GetAI_npc_race_sheep(Creature* creature)
 {
     return new npc_race_sheep(creature);
+}
+
+CreatureAI* GetAI_npc_car_controller(Creature* creature)
+{
+    return new npc_car_controller(creature);
+}
+
+CreatureAI* GetAI_npc_landing_site(Creature* creature)
+{
+    return new npc_landing_siteAI(creature);
 }
 
 CreatureAI* GetAI_npc_daisy(Creature* creature)
@@ -609,6 +693,22 @@ void AddSC_mirage_raceway()
     newscript = new Script;
     newscript->Name = "npc_race_sheep";
     newscript->GetAI = GetAI_npc_race_sheep;
+    newscript->RegisterSelf();
+}
+
+// The scripts no rows can say: registered whatever the C++ switch says.
+void AddSC_mirage_raceway_without_rows()
+{
+    Script* newscript;
+
+    newscript = new Script;
+    newscript->Name = "npc_car_controller";
+    newscript->GetAI = &GetAI_npc_car_controller;
+    newscript->RegisterSelf();
+
+    newscript = new Script;
+    newscript->Name = "npc_landing_site";
+    newscript->GetAI = &GetAI_npc_landing_site;
     newscript->RegisterSelf();
 }
 

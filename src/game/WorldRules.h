@@ -19,6 +19,7 @@ struct MapTrait                                             // map_trait
     float undermapZ = 0.0f;                                 // 0: none
     int32 loginExitMap = -1;                                // -1: none
     float loginExitX = 0.0f, loginExitY = 0.0f, loginExitZ = 0.0f, loginExitO = 0.0f;
+    int32 timeOffset = 0;                                   // seconds the clock of the map is ahead of the server's
 };
 
 struct MovementForbiddenArea                                // movement_forbidden_area

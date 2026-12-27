@@ -23,6 +23,7 @@
 #include "Spells/Spell.h"
 #include "GridNotifiersImpl.h"
 #include "Conditions.h"
+#include "ObjectMgr.h"
 #include <cmath>
 #include <ctime>
 
@@ -76,7 +77,10 @@ namespace McmTw
         // a name in the database is not enough: rows that stand in for a module's C++ run while it is off
         return sScriptMgr.IsScriptRegistered(id);
     }
-    time_t GetMapTime(Map const* /*m*/) { return sWorld.GetGameTime(); }
+    time_t GetMapTime(Map const* m)
+    {
+        return sWorld.GetGameTime() + (m ? sObjectMgr.GetMapTrait(m->GetId()).timeOffset : 0);
+    }
 
     // CONDITION_NEARBY_PLAYER with a minimum count: alive non-GM players in range; mode 1 hostile and attackable, 2 friendly
     uint32 CountNearbyPlayers(WorldObject const* o, float range, uint32 mode)
