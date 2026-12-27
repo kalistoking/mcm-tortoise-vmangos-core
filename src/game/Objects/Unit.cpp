@@ -185,8 +185,6 @@ Unit::Unit()
 
     m_doExtraAttacks = false;
 
-    m_spellUpdateTimeBuffer = 0;
-
     m_isCreatureLinkingTrigger = false;
     m_isSpawningLinked = false;
 }
@@ -224,27 +222,18 @@ void Unit::Update(uint32 update_diff, uint32 p_time)
         script->OnUnitUpdate(this, update_diff);
     });
 
-    // Buffer spell system update time to save on performance when players are updated twice per
-    // world update. We do not need to update spells when the interval is only a few ms (~10ms)
     UpdateCooldowns(GetMap()->GetCurrentClockTime());
-    m_spellUpdateTimeBuffer += update_diff;
-    if (m_spellUpdateTimeBuffer >= UNIT_SPELL_UPDATE_TIME_BUFFER)
-    {
-        // WARNING! Order of execution here is important, do not change.
-        // Spells must be processed with event system BEFORE they go to _UpdateSpells.
-        // Or else we may have some SPELL_STATE_FINISHED spells stalled in pointers, that is bad.
-        m_Events.Update(m_spellUpdateTimeBuffer);
-        _UpdateSpells(m_spellUpdateTimeBuffer);
 
-        CleanupDeletedAuras();
+    // WARNING! Order of execution here is important, do not change.
+    // Spells must be processed with event system BEFORE they go to _UpdateSpells.
+    // Or else we may have some SPELL_STATE_FINISHED spells stalled in pointers, that is bad.
+    m_Events.Update(update_diff);
+    _UpdateSpells(update_diff);
 
-        // update abilities available only for fraction of time
-        UpdateReactives(m_spellUpdateTimeBuffer);
+    CleanupDeletedAuras();
 
-        m_spellUpdateTimeBuffer = 0;
-    }
-
-    UpdatePendingProcs(update_diff);
+    // update abilities available only for fraction of time
+    UpdateReactives(update_diff);
 
     if (m_lastManaUseTimer)
     {
@@ -426,12 +415,10 @@ AutoAttackCheckResult Unit::CanAutoAttackTarget(Unit const* pVictim) const
 
 void Unit::DelayAutoAttacks()
 {
-    uint32 const attackDelay = std::max(sWorld.GetDelayUntilNextSpellBatchingInterval(), 100u);
-
     if (IsAttackReady(BASE_ATTACK))
-        SetAttackTimer(BASE_ATTACK, attackDelay);
+        SetAttackTimer(BASE_ATTACK, 100);
     if (HaveOffhandWeapon() && IsAttackReady(OFF_ATTACK))
-        SetAttackTimer(OFF_ATTACK, attackDelay);
+        SetAttackTimer(OFF_ATTACK, 100);
 }
 
 bool Unit::UpdateMeleeAttackingState()
@@ -738,13 +725,7 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
         RemoveSpellsCausingAura(SPELL_AURA_FEIGN_DEATH);
 
         if (pVictim->IsPlayer() && !pVictim->IsMounted() && !pVictim->IsStandingUp())
-        {
-            // if it's environmental damage there are no procs so we cant schedule standup
-            if (damagetype != SELF_DAMAGE && sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY))
-                static_cast<Player*>(pVictim)->ScheduleStandUp();
-            else
-                static_cast<Player*>(pVictim)->SetStandState(UNIT_STAND_STATE_STAND);
-        }
+            static_cast<Player*>(pVictim)->SetStandState(UNIT_STAND_STATE_STAND);
     }
 
     auto ShouldEnterCombat = [&]()
@@ -8732,8 +8713,6 @@ void Unit::AddToWorld()
 
     ScheduleAINotify(0);
 
-    if (sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY))
-        m_procsUpdateTimer = sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY) - (WorldTimer::getMSTime() % sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY));
     m_combatTimer = UNIT_COMBAT_CHECK_TIMER_MAX - (WorldTimer::getMSTime() % UNIT_COMBAT_CHECK_TIMER_MAX);
 }
 
@@ -9399,7 +9378,7 @@ void Unit::ProcSkillsAndReactives(bool isVictim, Unit* pTarget, uint32 procFlag,
     }
 }
 
-void Unit::ProcDamageAndSpellFor(bool isVictim, Unit* pTarget, ProcSystemArguments const& data, ProcTriggeredList& triggeredList, ProcessProcsAuraType processAurasType)
+void Unit::ProcDamageAndSpellFor(bool isVictim, Unit* pTarget, ProcSystemArguments const& data, ProcTriggeredList& triggeredList)
 {
     // Fill triggeredList list
     for (const auto& itr : GetSpellAuraHolderMap())
@@ -9412,36 +9391,9 @@ void Unit::ProcDamageAndSpellFor(bool isVictim, Unit* pTarget, ProcSystemArgumen
         if (itr.second->IsDeleted())
             continue;
 
-        // These spell auras should proc instantly (not delayed by batching).
-        // We have to call ProcDamageAndSpellFor twice because of them.
-        if (!isVictim)
-        {
-            switch (processAurasType)
-            {
-                case PROC_PROCESS_INSTANT:
-                {
-                    if (!itr.second->GetSpellProto()->HasAttribute(SPELL_ATTR_EX3_INSTANT_TARGET_PROCS))
-                        continue;
-                    break;
-                }
-                case PROC_PROCESS_DELAYED:
-                {
-                    if (itr.second->GetSpellProto()->HasAttribute(SPELL_ATTR_EX3_INSTANT_TARGET_PROCS))
-                        continue;
-                    break;
-                }
-            }
-        }
-
         // don't reroll chance for each target in this case
         if (itr.second->GetSpellProto()->HasAttribute(SPELL_ATTR_EX2_PROC_COOLDOWN_ON_FAILURE) &&
            !IsSpellReady(itr.second->GetSpellProto()))
-            continue;
-
-        // prevent delayed procs from removing auras applied after the proc happened
-        // fixes Frostbite being removed by the Frostbolt that applied it
-        // only deferred processing (Spell.ProcDelay) can meet an aura applied after the event
-        if (sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY) && itr.second->GetAuraApplyTime() >= data.procTime && (isVictim && pTarget->GetObjectGuid() == itr.second->GetCasterGuid() || !isVictim && GetObjectGuid() == itr.second->GetCasterGuid()))
             continue;
 
         // Aura that applies a modifier with charges. Gere? otherwise.
@@ -9866,7 +9818,6 @@ void Unit::SetStandState(uint8 state)
         auto packet = std::make_unique<WorldPackets::Misc::StandStateUpdate>();
         packet->standState = static_cast<uint8>(state);
         ((Player*)this)->GetSession()->SendPacket(std::move(packet));
-        ((Player*)this)->ClearScheduledStandUp();
     }
 }
 

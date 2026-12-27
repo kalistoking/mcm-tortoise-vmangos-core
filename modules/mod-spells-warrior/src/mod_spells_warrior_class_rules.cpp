@@ -20,9 +20,9 @@ void SpellTraits(McmHookSpellClassTraits& h)
     if (spell.SpellFamilyName != SPELLFAMILY_WARRIOR)
         return;
 
-    // Execute is never dodged or resisted and lands with the spell batch
+    // Execute is never dodged or resisted
     if (spell.IsFitToFamilyMask<CF_WARRIOR_EXECUTE>())
-        h.traits |= SPELL_CLASS_NEVER_AVOIDED | SPELL_CLASS_MUST_DELAY;
+        h.traits |= SPELL_CLASS_NEVER_AVOIDED;
 
     // Retaliation's counterattack is cast by the aura and still triggers procs
     if (spell.IsFitToFamilyMask<CF_WARRIOR_RETALIATION>())

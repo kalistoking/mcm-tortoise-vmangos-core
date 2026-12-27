@@ -3135,38 +3135,6 @@ namespace SpellInternal
             && !spellInfo->HasAttribute(SPELL_ATTR_PASSIVE) && !spellInfo->IsPositiveSpell();
     }
 
-    bool IsSpellWithDelayableEffects(SpellEntry const* spellInfo)
-    {
-        if (spellInfo->IsCCSpell())
-            return true;
-
-        if (spellInfo->Extra & SPELL_EXTRA_DELAYABLE_EFFECTS)
-            return true;
-
-        if (spellInfo->ClassTraits & SPELL_CLASS_MUST_DELAY)
-            return true;
-
-        if (spellInfo->IsChanneledSpell() || spellInfo->IsNextMeleeSwingSpell() || spellInfo->IsRangedSpell())
-            return false;
-
-        for (uint8 i = 0; i < MAX_EFFECT_INDEX; ++i)
-        {
-            if (spellInfo->Effect[i] && !spellInfo->IsDelayableEffect(i))
-                return false;
-        }
-
-        return true;
-    }
-
-    // These spells should be delayed even if delay is turned off to function properly.
-    bool MustDelayEffects(SpellEntry const* spellInfo)
-    {
-        if (spellInfo->HasEffect(SPELL_EFFECT_SPIRIT_HEAL))
-            return true;
-
-        return false;
-    }
-
     bool IsBinary(SpellEntry const* spellInfo)
     {
         bool isBinary = false;
@@ -3526,9 +3494,6 @@ void SpellMgr::AssignInternalSpellFlags()
             if (SpellInternal::IsReflectableSpell(pSpellEntry.get()))
                 pSpellEntry->Internal |= SPELL_INTERNAL_REFLECTABLE;
 
-            if (SpellInternal::IsSpellWithDelayableEffects(pSpellEntry.get()))
-                pSpellEntry->Internal |= SPELL_INTERNAL_DELAYABLE_EFFECTS;
-
             if (SpellInternal::IsBinary(pSpellEntry.get()))
                 pSpellEntry->Internal |= SPELL_INTERNAL_BINARY;
 
@@ -3540,9 +3505,6 @@ void SpellMgr::AssignInternalSpellFlags()
 
             if (SpellInternal::IsCCSpell(pSpellEntry.get()))
                 pSpellEntry->Internal |= SPELL_INTERNAL_CROWD_CONTROL;
-
-            if (SpellInternal::MustDelayEffects(pSpellEntry.get()))
-                pSpellEntry->Internal |= SPELL_INTERNAL_MUST_DELAY_EFFECTS;
 
             pSpellEntry->AllowedTargetMask = SpellInternal::GetAllowedTargetMask(pSpellEntry.get());
         }

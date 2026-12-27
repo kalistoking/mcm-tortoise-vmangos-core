@@ -267,33 +267,10 @@ SpellMissInfo SpellCaster::SpellHitResult(Unit* pVictim, SpellEntry const* pSpel
 ProcSystemArguments::ProcSystemArguments(Unit* pVictim_, uint32 procFlagsAttacker_, uint32 procFlagsVictim_, uint32 procExtra_, uint32 amount_, uint32 originalAmount_, WeaponAttackType attType_,
     SpellEntry const* procSpell_, Spell const* spell)
     : pVictim(pVictim_), procFlagsAttacker(procFlagsAttacker_), procFlagsVictim(procFlagsVictim_), procExtra(procExtra_), amount(amount_), originalAmount(originalAmount_),
-    attType(attType_), procSpell(procSpell_), isSpellTriggeredByAuraOrItem(spell && (spell->IsTriggeredByAura() || spell->IsTriggered() && spell->IsCastByItem())), procTime(sWorld.GetGameTime())
+    attType(attType_), procSpell(procSpell_), isSpellTriggeredByAuraOrItem(spell && (spell->IsTriggeredByAura() || spell->IsTriggered() && spell->IsCastByItem()))
 {
     if (spell)
         appliedSpellModifiers = spell->m_appliedMods;
-
-    if (pVictim_)
-        victimGuid = pVictim_->GetObjectGuid();
-}
-
-void SpellCaster::UpdatePendingProcs(uint32 diff)
-{
-    if (sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY) && IsInWorld())
-    {
-        if (m_procsUpdateTimer < diff)
-        {
-            m_procsUpdateTimer = sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY);
-            if (!m_pendingProcChecks.empty())
-            {
-                std::vector<ProcSystemArguments> procData = std::move(m_pendingProcChecks);
-                m_pendingProcChecks.clear();
-                for (auto& proc : procData)
-                    ProcDamageAndSpell_delayed(proc);
-            }
-        }
-        else
-            m_procsUpdateTimer -= diff;
-    }
 }
 
 void SpellCaster::ProcDamageAndSpell(ProcSystemArguments&& data)
@@ -311,50 +288,22 @@ void SpellCaster::ProcDamageAndSpell(ProcSystemArguments&& data)
             data.pVictim->ProcSkillsAndReactives(true, IsUnit() ? static_cast<Unit*>(this) : data.pVictim, data.procFlagsVictim, data.procExtra, data.attType, data.procSpell);
     }
 
-    // Always execute On Kill procs instantly. Fixes Improved Drain Soul talent.
-    if (!sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY) || (data.procFlagsAttacker & PROC_FLAG_KILL))
-        ProcDamageAndSpell_real(data, PROC_PROCESS_ALL);
-    else
-    {
-        ProcDamageAndSpell_real(data, PROC_PROCESS_INSTANT);
-        m_pendingProcChecks.emplace_back(std::move(data));
-    }
+    ProcDamageAndSpell_real(data);
 }
 
-void SpellCaster::ProcDamageAndSpell_delayed(ProcSystemArguments& data)
-{
-    if (data.pVictim)
-    {
-        data.pVictim = GetMap()->GetUnit(data.victimGuid);
-        if (!data.pVictim)
-            return;
-    }
-
-    ProcDamageAndSpell_real(data, PROC_PROCESS_DELAYED);
-}
-
-void SpellCaster::ProcDamageAndSpell_real(ProcSystemArguments& data, ProcessProcsAuraType processAurasType)
+void SpellCaster::ProcDamageAndSpell_real(ProcSystemArguments& data)
 {
     ProcTriggeredList procTriggered;
 
     // Not much to do if no flags are set.
     if (data.procFlagsAttacker)
         if (Unit* pUnit = ToUnit())
-            pUnit->ProcDamageAndSpellFor(false, data.pVictim, data, procTriggered, processAurasType);
+            pUnit->ProcDamageAndSpellFor(false, data.pVictim, data, procTriggered);
 
-    // There are no auras with the SPELL_ATTR_EX3_INSTANT_TARGET_PROCS for victims
-    if (processAurasType != PROC_PROCESS_INSTANT &&
     // Now go on with a victim's events'n'auras
     // Not much to do if no flags are set or there is no victim
-        data.pVictim && data.pVictim->IsAlive() && data.procFlagsVictim)
-    {
-        data.pVictim->ProcDamageAndSpellFor(true, IsUnit() ? static_cast<Unit*>(this) : data.pVictim, data, procTriggered, processAurasType);
-
-        // Standing up on damage taken must happen after proc checks.
-        if (Player* pVictimPlayer = data.pVictim->ToPlayer())
-            if (pVictimPlayer->IsStandUpScheduled())
-                pVictimPlayer->SetStandState(UNIT_STAND_STATE_STAND);
-    }
+    if (data.pVictim && data.pVictim->IsAlive() && data.procFlagsVictim)
+        data.pVictim->ProcDamageAndSpellFor(true, IsUnit() ? static_cast<Unit*>(this) : data.pVictim, data, procTriggered);
 
     if (Unit* pUnit = ToUnit())
         pUnit->HandleTriggers(data.pVictim, data.procExtra, data.amount, data.originalAmount, data.procSpell, procTriggered);

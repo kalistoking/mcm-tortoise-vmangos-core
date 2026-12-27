@@ -518,7 +518,6 @@ EXPORTS
     ?CanCastSpell@CreatureAI@@UEAA?AW4SpellCastResult@@PEAVUnit@@PEBVSpellEntry@@_N2@Z
     ?CanCompleteQuest@Player@@QEBA_NI@Z
     ?CanCompleteRepeatableQuest@Player@@QEBA_NPEBVQuest@@@Z
-    ?CanDelaySpellDueToBatching@Spell@@IEBA_NXZ
     ?CanDetectInvisibilityOf@Unit@@QEBA_NPEBV1@@Z
     ?CanDetectStealthOf@Unit@@QEBA_NPEBV1@MPEA_N@Z
     ?CanEquipItem@Player@@QEBA?AW4InventoryResult@@EAEAGPEBUItemPrototype@@PEBVItem@@_N3@Z
@@ -1296,7 +1295,6 @@ EXPORTS
     ?GetDefaultDamageRange@Creature@@QEBAXAEAM0@Z
     ?GetDefaultStateFlags@ReputationMgr@@AEBAIPEBUFactionEntry@@@Z
     ?GetDefenseSkillValue@SpellCaster@@QEBAIPEBV1@@Z
-    ?GetDelayUntilNextSpellBatchingInterval@World@@QEAAIXZ
     ?GetDeletedCharacterInfoList@ChatHandler@@IEAA_NAEAV?$list@UDeletedInfo@ChatHandler@@V?$allocator@UDeletedInfo@ChatHandler@@@std@@@std@@_NV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@3@@Z
     ?GetDestination@MotionMaster@@QEAA_NAEAM00@Z
     ?GetDialogStatus@ScriptMgr@@QEAAIPEAVPlayer@@PEAVCreature@@@Z
@@ -1627,7 +1625,6 @@ EXPORTS
     ?GetSpellAllowedInLocationError@SpellMgr@@QEAA?AW4SpellCastResult@@PEBVSpellEntry@@PEBVUnit@@PEBVPlayer@@@Z
     ?GetSpellAuraHolder@Unit@@QEBAPEAVSpellAuraHolder@@I@Z
     ?GetSpellAuraHolder@Unit@@QEBAPEAVSpellAuraHolder@@IVObjectGuid@@@Z
-    ?GetSpellBatchingEffectDelay@Spell@@IEBAIPEBVSpellCaster@@W4SpellEffectIndex@@@Z
     ?GetSpellCastRefusal@SpellMgr@@QEBA?AW4SpellCastResult@@PEBVSpellEntry@@PEBVUnit@@PEBVPlayer@@@Z
     ?GetSpellCritChance@Unit@@QEBAMPEBV1@PEBVSpellEntry@@W4SpellSchoolMask@@W4WeaponAttackType@@PEAVSpell@@@Z
     ?GetSpellCritFromIntellect@Unit@@QEBAMXZ
@@ -3981,9 +3978,8 @@ EXPORTS
     ?PrintPosError@ByteBufferException@@QEBAXXZ
     ?PrintStacktraceAndThrow@Errors@MaNGOS@@YAXPEBDH000@Z
     ?ProcDamageAndSpell@SpellCaster@@QEAAX$$QEAUProcSystemArguments@@@Z
-    ?ProcDamageAndSpellFor@Unit@@QEAAX_NPEAV1@AEBUProcSystemArguments@@AEAV?$vector@UProcTriggeredData@@V?$allocator@UProcTriggeredData@@@std@@@std@@W4ProcessProcsAuraType@@@Z
-    ?ProcDamageAndSpell_delayed@SpellCaster@@QEAAXAEAUProcSystemArguments@@@Z
-    ?ProcDamageAndSpell_real@SpellCaster@@QEAAXAEAUProcSystemArguments@@W4ProcessProcsAuraType@@@Z
+    ?ProcDamageAndSpellFor@Unit@@QEAAX_NPEAV1@AEBUProcSystemArguments@@AEAV?$vector@UProcTriggeredData@@V?$allocator@UProcTriggeredData@@@std@@@std@@@Z
+    ?ProcDamageAndSpell_real@SpellCaster@@QEAAXAEAUProcSystemArguments@@@Z
     ?ProcSkillsAndReactives@Unit@@QEAAX_NPEAV1@IIW4WeaponAttackType@@PEBVSpellEntry@@@Z
     ?ProcessAnticheatAction@WorldSession@@QEAAXPEBD0II@Z
     ?ProcessAsyncPackets@World@@AEAAXXZ
@@ -5277,7 +5273,6 @@ EXPORTS
     ?UpdateOldRidingSkillToNew@Player@@AEAAX_N@Z
     ?UpdateOriginalCasterPointer@Spell@@IEAAXXZ
     ?UpdateParryPercentage@Player@@QEAAXXZ
-    ?UpdatePendingProcs@SpellCaster@@QEAAXI@Z
     ?UpdatePeriodicTimer@Aura@@QEAAXH@Z
     ?UpdatePetAI@ScriptedPetAI@@UEAAXI@Z
     ?UpdatePlayerCache@ObjectMgr@@QEAAXPEAUPlayerCacheData@@IIIIAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@II@Z

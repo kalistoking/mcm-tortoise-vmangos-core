@@ -811,23 +811,6 @@ void Spell::CleanupTargetList()
     m_delayMoment = 0;
 }
 
-bool Spell::CanDelaySpellDueToBatching() const
-{
-    if (m_spellInfo->IsEffectDelayMandatory())
-        return true;
-
-    // As in Tortoise, besides missiles only crowd control aimed at a player lands late
-    return m_spellInfo->IsCCSpell() && m_targets.getUnitTarget() && m_targets.getUnitTarget()->IsPlayer();
-}
-
-uint32 Spell::GetSpellBatchingEffectDelay(SpellCaster const* /*pTarget*/, SpellEffectIndex /*effIndex*/) const
-{
-    if (m_spellInfo->IsEffectDelayMandatory())
-        return BATCHING_INTERVAL;
-
-    return sWorld.getConfig(CONFIG_UINT32_SPELLS_CCDELAY);
-}
-
 void Spell::AddUnitTarget(Unit* pTarget, SpellEffectIndex effIndex)
 {
     if (m_spellInfo->Effect[effIndex] == 0)
@@ -901,7 +884,7 @@ void Spell::AddUnitTarget(Unit* pTarget, SpellEffectIndex effIndex)
             m_delayMoment = targetInfo.timeDelay;
     }
     else if (m_delayed)
-        m_delayMoment = targetInfo.timeDelay = GetSpellBatchingEffectDelay(pTarget, effIndex);
+        m_delayMoment = targetInfo.timeDelay = sWorld.getConfig(CONFIG_UINT32_SPELLS_CCDELAY);
     else
         targetInfo.timeDelay = uint64(0);
 
@@ -1036,7 +1019,7 @@ void Spell::AddGOTarget(GameObject* pTarget, SpellEffectIndex effIndex)
             m_delayMoment = targetInfo.timeDelay;
     }
     else if (m_delayed)
-        m_delayMoment = targetInfo.timeDelay = GetSpellBatchingEffectDelay(pTarget, effIndex);
+        m_delayMoment = targetInfo.timeDelay = sWorld.getConfig(CONFIG_UINT32_SPELLS_CCDELAY);
     else
         targetInfo.timeDelay = uint64(0);
 
@@ -3341,7 +3324,9 @@ SpellCastResult Spell::prepare(SpellCastTargets targets, Aura* triggeredByAura, 
 SpellCastResult Spell::prepare(Aura* triggeredByAura, uint32 chance)
 {
     m_spellState = SPELL_STATE_PREPARING;
-    m_delayed = m_spellInfo->speed > 0.0f || CanDelaySpellDueToBatching();
+    // Besides missiles only crowd control aimed at a player lands late
+    m_delayed = m_spellInfo->speed > 0.0f
+        || (m_spellInfo->IsCCSpell() && m_targets.getUnitTarget() && m_targets.getUnitTarget()->IsPlayer());
 
     UpdateCastStartPosition();
 
@@ -3769,7 +3754,7 @@ void Spell::cast(bool skipCheck)
 
         // start combat at cast for delayed spells, only for explicit target
         if (m_casterUnit && m_casterUnit->IsCharmerOrOwnerPlayerOrPlayerItself() && // only player casters
-            GetDelayMoment() > 0 && m_spellInfo->speed > 0.0f && // delayed but not because of "batching"
+            GetDelayMoment() > 0 && m_spellInfo->speed > 0.0f && // a missile, not delayed crowd control
             !m_spellInfo->HasAttribute(SPELL_ATTR_EX_NO_THREAT) &&
             !m_spellInfo->HasAttribute(SPELL_ATTR_EX_THREAT_ONLY_ON_MISS) &&
             !m_spellInfo->HasAttribute(SPELL_ATTR_EX2_NO_INITIAL_THREAT)) // attribute checks

@@ -159,9 +159,6 @@ void GameObject::AddToWorld()
                     m_allowedLooters.insert(player->GetObjectGuid());
         }
     }
-
-    if (sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY))
-        m_procsUpdateTimer = sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY) - (WorldTimer::getMSTime() % sWorld.getConfig(CONFIG_UINT32_SPELL_PROC_DELAY));
 }
 
 void GameObject::AIM_Initialize()
@@ -358,8 +355,6 @@ void GameObject::Update(uint32 update_diff, uint32 /*p_time*/)
             m_currentSpells[i] = nullptr;                      // remove pointer
         }
     }
-
-    UpdatePendingProcs(update_diff);
 
     // UpdateAI
     if (m_AI)

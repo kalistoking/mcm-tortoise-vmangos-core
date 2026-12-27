@@ -247,8 +247,6 @@ struct SpellModifier;
 struct ProcSystemArguments
 {
     Unit* pVictim;
-    ObjectGuid victimGuid;
-
     uint32 procFlagsAttacker;
     uint32 procFlagsVictim;
     uint32 procExtra;
@@ -260,19 +258,9 @@ struct ProcSystemArguments
 
     std::list<SpellModifier*> appliedSpellModifiers; // don't dereference pointers
     bool isSpellTriggeredByAuraOrItem;
-    time_t procTime;
 
     explicit ProcSystemArguments(Unit* pVictim_, uint32 procFlagsAttacker_, uint32 procFlagsVictim_, uint32 procExtra_, uint32 amount_, uint32 originalAmount_, WeaponAttackType attType_ = BASE_ATTACK,
         SpellEntry const* procSpell_ = nullptr, Spell const* spell = nullptr);
-};
-
-// Needed because of SPELL_ATTR_EX3_INSTANT_TARGET_PROCS
-// We need to call ProcDamageAndSpell twice
-enum ProcessProcsAuraType
-{
-    PROC_PROCESS_INSTANT,
-    PROC_PROCESS_DELAYED,
-    PROC_PROCESS_ALL
 };
 
 // Intermediary absract class to hold all the common spell casting method between Units and GameObjects.
@@ -336,10 +324,8 @@ public:
     int32 MagicSpellHitChance(Unit const* pVictim, SpellEntry const* pSpellEntry, Spell* pSpell = nullptr);
     float GetSpellResistChance(Unit const* victim, uint32 schoolMask, bool innateResists) const;
     SpellMissInfo SpellHitResult(Unit* pVictim, SpellEntry const* pSpellEntry, SpellEffectIndex effIndex, bool canReflect = false, Spell* pSpell = nullptr, nonstd::optional<bool>* pIsCrit = nullptr, uint32* pMeleeHitInfo = nullptr);
-    void UpdatePendingProcs(uint32 diff);
     void ProcDamageAndSpell(ProcSystemArguments&& data);
-    void ProcDamageAndSpell_real(ProcSystemArguments& data, ProcessProcsAuraType processAurasType);
-    void ProcDamageAndSpell_delayed(ProcSystemArguments& data);
+    void ProcDamageAndSpell_real(ProcSystemArguments& data);
     void CalculateSpellDamage(SpellNonMeleeDamage* damageInfo, float damage, SpellEntry const* spellInfo, SpellEffectIndex effectIndex, WeaponAttackType attackType, Spell* spell, bool crit);
     float CalculateSpellEffectValue(Unit const* target, SpellEntry const* spellProto, SpellEffectIndex effect_index, int32 const* basePoints = nullptr, Spell* spell = nullptr) const;
     float SpellBonusWithCoeffs(SpellEntry const* spellProto, SpellEffectIndex effectIndex, float total, float benefit, DamageEffectType damagetype, bool donePart, SpellCaster const* pCaster, Spell* spell = nullptr) const;
@@ -406,8 +392,6 @@ protected:
 
     std::vector<ObjectGuid> m_spellDynObjects;
 
-    uint32 m_procsUpdateTimer = 0;
-    std::vector<ProcSystemArguments> m_pendingProcChecks;
     std::array<Spell*, CURRENT_MAX_SPELL> m_currentSpells{};
     uint32 m_castCounter = 0;                           // count casts chain of triggered spells for prevent infinity cast crashes
 private:

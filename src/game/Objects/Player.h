@@ -2068,7 +2068,6 @@ class Player final: public Unit
         bool hasIllusionsDisabled = false;
 
     private:
-        bool m_isStandUpScheduled;
         uint32 m_detectInvisibilityTimer;
         uint32 m_ExtraFlags;
         ObjectGuid m_curSelectionGuid;
@@ -2087,9 +2086,6 @@ class Player final: public Unit
         void SendDismountResult(UnitDismountResult result) const;
         void UpdateCorpseReclaimDelay();
     public:
-        void ScheduleStandUp() { m_isStandUpScheduled = true; }
-        bool IsStandUpScheduled() const { return m_isStandUpScheduled; }
-        void ClearScheduledStandUp() { m_isStandUpScheduled = false; }
         UnitMountResult Mount(uint32 mount, uint32 spellId = 0) override;
         UnitDismountResult Unmount(bool from_aura = false) override;
 

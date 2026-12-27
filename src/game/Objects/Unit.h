@@ -159,8 +159,6 @@ enum AttackPowerModIndex
 
 uint32 CreateProcExtendMask(SpellNonMeleeDamage* damageInfo, SpellMissInfo missCondition);
 
-#define UNIT_SPELL_UPDATE_TIME_BUFFER 60
-
 // According to data from sniffs, combat is checked every 3 batches of 400 ms.
 #define UNIT_COMBAT_CHECK_TIMER_MAX 1200u
 
@@ -645,7 +643,6 @@ class Unit : public SpellCaster
         AuraList* FindModAuraList(AuraType type);             // nullptr when a high type has no list yet
         uint32 m_lastManaUseSpellId;
         uint32 m_lastManaUseTimer;
-        uint32 m_spellUpdateTimeBuffer;
 
         void _UpdateSpells(uint32 time);
         void _UpdateAutoRepeatSpell();
@@ -866,7 +863,7 @@ class Unit : public SpellCaster
         bool IsSpellCrit(Unit const* pVictim, SpellEntry const* spellProto, SpellSchoolMask schoolMask, WeaponAttackType attackType = BASE_ATTACK, Spell* spell = nullptr) const final;
         bool IsEffectResist(SpellEntry const* spell, int eff) const; // SPELL_AURA_MOD_MECHANIC_RESISTANCE
 
-        void ProcDamageAndSpellFor(bool isVictim, Unit* pTarget, ProcSystemArguments const& data, ProcTriggeredList& triggeredList, ProcessProcsAuraType processAurasType);
+        void ProcDamageAndSpellFor(bool isVictim, Unit* pTarget, ProcSystemArguments const& data, ProcTriggeredList& triggeredList);
         void ProcSkillsAndReactives(bool isVictim, Unit* pTarget, uint32 procFlag, uint32 procExtra, WeaponAttackType attType, SpellEntry const* procSpell);
         void HandleTriggers(Unit* pVictim, uint32 procExtra, uint32 amount, uint32 originalAmount, SpellEntry const* procSpell, ProcTriggeredList const& procTriggered);
         void TriggerDamageShields(Unit* pVictim);

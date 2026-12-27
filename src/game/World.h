@@ -183,8 +183,6 @@ enum eConfigUInt32Values
     CONFIG_UINT32_ANTICRASH_OPTIONS,
     CONFIG_UINT32_MAX_POINTS_PER_MVT_PACKET,
     CONFIG_UINT32_DEBUFF_LIMIT,
-    CONFIG_UINT32_SPELL_EFFECT_DELAY,
-    CONFIG_UINT32_SPELL_PROC_DELAY,
     CONFIG_UINT32_SPELLS_CCDELAY,
     CONFIG_UINT32_PET_DEFAULT_LOYALTY,
     CONFIG_UINT32_MAP_OBJECTSUPDATE_THREADS,
@@ -954,8 +952,6 @@ class World
         void SetWorldUpdateTimer(WorldTimers timer, uint32 current);
         time_t GetWorldUpdateTimer(WorldTimers timer);
         time_t GetWorldUpdateTimerInterval(WorldTimers timer);
-
-        uint32 GetDelayUntilNextSpellBatchingInterval();
 
         Messager<World>& GetMessager() { return m_messager; }
 

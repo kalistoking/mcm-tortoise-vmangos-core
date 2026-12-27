@@ -1050,7 +1050,6 @@ enum SpellAttributesCustom
 enum SpellExtraFlags
 {
     SPELL_EXTRA_BINARY                      = 0x001,     // a magic spell resisted as a whole
-    SPELL_EXTRA_DELAYABLE_EFFECTS           = 0x002,     // effects are applied with the spell batch
     SPELL_EXTRA_ELEMENTAL_SHIELD            = 0x004,     // exclusive with the other elemental shields
     SPELL_EXTRA_DEATH_ONLY                  = 0x008,     // for the dead only
     SPELL_EXTRA_CAT_FORM_PASSIVE            = 0x010,     // a passive of the cat form without a Stances bit
@@ -1114,7 +1113,6 @@ enum SpellClassTraits : uint32
     SPELL_CLASS_CAN_TRIGGER_PROCS           = 0x00000001,   // triggers procs although cast by an aura
     SPELL_CLASS_TRAP_ACTIVATION             = 0x00000002,   // its cast raises PROC_FLAG_ON_TRAP_ACTIVATION
     SPELL_CLASS_NEVER_AVOIDED               = 0x00000004,   // a melee ability that always hits (unless SPELL_TRAIT_ROLLS_HIT)
-    SPELL_CLASS_MUST_DELAY                  = 0x00000008,   // its effects are applied with the spell batch
     SPELL_CLASS_NOT_CROWD_CONTROL           = 0x00000010,   // not treated as crowd control although it has a diminishing group
     SPELL_CLASS_KEEPS_STEALTH_ON_HIT        = 0x00000020,   // hitting its target does not remove the caster's stealth here
     SPELL_CLASS_NO_DONE_BONUS               = 0x00000040,   // its damage already holds the caster's bonuses
@@ -1150,12 +1148,10 @@ enum SpellAttributesInternal
     SPELL_INTERNAL_CHARM                    = 0x00400,
     SPELL_INTERNAL_REFLECTABLE              = 0x00800,
     SPELL_INTERNAL_CUSTOM                   = 0x01000,
-    SPELL_INTERNAL_DELAYABLE_EFFECTS        = 0x02000,
     SPELL_INTERNAL_BINARY                   = 0x04000,
     SPELL_INTERNAL_NON_PERIODIC_DISPEL      = 0x08000,
     SPELL_INTERNAL_PVE_HEARTBEAT            = 0x10000,
     SPELL_INTERNAL_CROWD_CONTROL            = 0x20000,
-    SPELL_INTERNAL_MUST_DELAY_EFFECTS       = 0x40000,
 };
 
 // Spell proc event related declarations

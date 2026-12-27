@@ -1129,8 +1129,6 @@ void World::LoadConfigSettings(bool reload)
     setConfigMinMax(CONFIG_UINT32_RELOCATION_VMAP_CHECK_TIMER, "Movement.RelocationVmapsCheckDelay", 0, 0, 2000);
 
 
-    setConfigMinMax(CONFIG_UINT32_SPELL_EFFECT_DELAY, "Spell.EffectDelay", 0, 0, 1000);
-    setConfigMinMax(CONFIG_UINT32_SPELL_PROC_DELAY, "Spell.ProcDelay", 0, 0, 1000);
     setConfig(CONFIG_UINT32_AUTO_PDUMP_MIN_CHAR_LEVEL, "AutoPDump.MinCharLevel", 30);
     setConfig(CONFIG_UINT32_AUTO_PDUMP_DELETE_AFTER_DAYS, "AutoPDump.DeleteAfterDays", 60);
     setConfig(CONFIG_UINT32_ITEM_RESTORE_LOG_QUALITY, "ItemRestoreLog.MinQuality", 3);
@@ -3560,12 +3558,4 @@ time_t World::GetWorldUpdateTimerInterval(WorldTimers timer)
         return 0;
 
     return m_timers[timer].GetInterval();
-}
-
-uint32 World::GetDelayUntilNextSpellBatchingInterval()
-{
-    if (!getConfig(CONFIG_UINT32_SPELL_EFFECT_DELAY))
-        return 0;
-
-    return (getConfig(CONFIG_UINT32_SPELL_EFFECT_DELAY) - (WorldTimer::getMSTime() % getConfig(CONFIG_UINT32_SPELL_EFFECT_DELAY)));
 }

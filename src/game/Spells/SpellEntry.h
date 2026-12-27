@@ -742,45 +742,6 @@ class SpellEntry
             }
         }
 
-        // Effects whose execution will be delayed if Spell.EffectDelay config setting is non-zero.
-        bool IsDelayableEffect(uint32 effecIdx) const
-        {
-            switch (Effect[effecIdx])
-            {
-                case SPELL_EFFECT_SCHOOL_DAMAGE:
-                case SPELL_EFFECT_HEALTH_LEECH:
-                case SPELL_EFFECT_HEAL:
-                case SPELL_EFFECT_WEAPON_DAMAGE_NOSCHOOL:
-                case SPELL_EFFECT_WEAPON_PERCENT_DAMAGE:
-                case SPELL_EFFECT_WEAPON_DAMAGE:
-                case SPELL_EFFECT_HEAL_MAX_HEALTH:
-                case SPELL_EFFECT_HEAL_MECHANICAL:
-                case SPELL_EFFECT_ATTACK_ME:
-                case SPELL_EFFECT_NORMALIZED_WEAPON_DMG:
-                case SPELL_EFFECT_SPIRIT_HEAL:
-                    return true;
-                case SPELL_EFFECT_APPLY_AURA:
-                {
-                    switch (EffectApplyAuraName[effecIdx])
-                    {
-                        case SPELL_AURA_MOD_CONFUSE:
-                        case SPELL_AURA_MOD_FEAR:
-                        case SPELL_AURA_MOD_TAUNT:
-                        case SPELL_AURA_MOD_STUN:
-                        case SPELL_AURA_MOD_PACIFY:
-                        case SPELL_AURA_MOD_ROOT:
-                        case SPELL_AURA_MOD_DECREASE_SPEED:
-                        case SPELL_AURA_SCHOOL_IMMUNITY:
-                        case SPELL_AURA_MOD_HEALING_PCT:
-                            return true;
-                    }
-                    break;
-                }
-            }
-
-            return false;
-        }
-
         bool IsPeriodicRegenerateEffect(SpellEffectIndex effecIdx) const
         {
             switch (AuraType(EffectApplyAuraName[effecIdx]))
@@ -818,16 +779,6 @@ class SpellEntry
         bool IsCustomSpell() const
         {
             return Internal & SPELL_INTERNAL_CUSTOM;
-        }
-
-        bool IsSpellWithDelayableEffects() const
-        {
-            return Internal & SPELL_INTERNAL_DELAYABLE_EFFECTS;
-        }
-
-        bool IsEffectDelayMandatory() const
-        {
-            return Internal & SPELL_INTERNAL_MUST_DELAY_EFFECTS;
         }
 
         bool IsNextMeleeSwingSpell() const

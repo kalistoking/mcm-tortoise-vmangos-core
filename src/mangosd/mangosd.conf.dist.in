@@ -1302,14 +1302,6 @@ PerformanceLog.SlowPacketBroadcast = 0
 #        Server autobroadcast interval set in miliseconds.
 #        Default: 1800000 = 30 min
 #
-#    Spell.EffectDelay
-#        Batching delay for the few spells that need their effects processed late. Tortoise has none.
-#        Default: 0
-#
-#    Spell.ProcDelay
-#        Delay in milliseconds before processing procs. Tortoise processes them at once.
-#        Default: 0
-#
 #    Spells.CCDelay
 #        Delay in milliseconds before crowd control lands on a player, and before a charge starts.
 #        Default: 200
@@ -1404,8 +1396,6 @@ PetDefaultLoyalty = 1
 PlayerCommands = 1
 Event.Announce = 0
 AutoBroadcast.Timer = 2400000
-Spell.EffectDelay = 0
-Spell.ProcDelay = 0
 BeepAtStart = 1
 ShowProgressBars = 0
 WaitAtStartupError = 5 # consider fixing your actual problem before changing this value!
