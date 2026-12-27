@@ -73,7 +73,7 @@ function Complete-Step {
 }
 
 # Counts of a complete extraction.
-$expectedCounts = @{ dbc = 158; maps = 2805; vmaps = 6940; mmaps = 2043 }
+$expectedCounts = @{ dbc = 158; maps = 2805; vmaps = 7126; mmaps = 2145 }
 
 function Test-Counts {
     param([string[]]$Names)

@@ -2706,13 +2706,13 @@ function Test-DataLayoutCounts {
     # extract_all.ps1 leaves work\<step>.running behind for a step that did not finish: right counts can hide a cut file
     if (@(Get-ChildItem -Path (Join-Path $Path "work\*.running") -File -ErrorAction SilentlyContinue).Count -gt 0) { return $false }
     return ((Get-FileCount -Path (Join-Path $Path "dbc")) -eq 158 -and (Get-FileCount -Path (Join-Path $Path "maps")) -eq 2805 -and
-            (Get-FileCount -Path (Join-Path $Path "vmaps")) -eq 6940 -and (Get-FileCount -Path (Join-Path $Path "mmaps")) -eq 2043)
+            (Get-FileCount -Path (Join-Path $Path "vmaps")) -eq 7126 -and (Get-FileCount -Path (Join-Path $Path "mmaps")) -eq 2145)
 }
 
 function Assert-DataLayoutComplete {
     param([string]$Path)
     if (-not (Test-DataLayoutCounts -Path $Path)) {
-        throw ("Client data in {0} is not complete (expected dbc=158 maps=2805 vmaps=6940 mmaps=2043 and no unfinished extraction step, work\*.running). Finish it with tools\extract_all.ps1 -SkipExisting." -f $Path)
+        throw ("Client data in {0} is not complete (expected dbc=158 maps=2805 vmaps=7126 mmaps=2145 and no unfinished extraction step, work\*.running). Finish it with tools\extract_all.ps1 -SkipExisting." -f $Path)
     }
 }
 
@@ -2740,11 +2740,11 @@ function Install-DataFromSource {
     $dst = $Context.DataDir
     Write-Sub ("data_source: {0} (mode {1}) -> data_dir {2}" -f $src, $Context.DataSourceMode, $dst)
     if (-not (Test-DataLayoutCounts -Path $src)) {
-        throw ("data_source is not a complete data set (expected dbc=158 maps=2805 vmaps=6940 mmaps=2043): {0}" -f $src)
+        throw ("data_source is not a complete data set (expected dbc=158 maps=2805 vmaps=7126 mmaps=2145): {0}" -f $src)
     }
     Assert-ClientDataVersion -Context $Context -Path $src
     if ((Test-Path -LiteralPath $dst) -and (Test-DataLayoutCounts -Path $dst)) {
-        Write-Ok "data_dir already has the expected counts (dbc=158 maps=2805 vmaps=6940 mmaps=2043); nothing to copy or link."
+        Write-Ok "data_dir already has the expected counts (dbc=158 maps=2805 vmaps=7126 mmaps=2145); nothing to copy or link."
         return
     }
     if ($Context.DataSourceMode -eq "link") {
@@ -2782,7 +2782,7 @@ function Install-DataFromSource {
     }
     $global:LASTEXITCODE = 0
     if (-not (Test-DataLayoutCounts -Path $dst)) {
-        throw ("The copy in {0} does not have the expected counts (dbc=158 maps=2805 vmaps=6940 mmaps=2043)." -f $dst)
+        throw ("The copy in {0} does not have the expected counts (dbc=158 maps=2805 vmaps=7126 mmaps=2145)." -f $dst)
     }
     Write-Ok ("Copied the data set into {0}." -f $dst)
 }
@@ -2816,9 +2816,9 @@ function Invoke-Extraction {
         return
     }
     Write-PipelineHeader -StepName "08a: Client Data Extraction"
-    $expected = [ordered]@{ dbc = 158; maps = 2805; vmaps = 6940; mmaps = 2043 }
+    $expected = [ordered]@{ dbc = 158; maps = 2805; vmaps = 7126; mmaps = 2145 }
     if (Test-DataLayoutCounts -Path $Context.DataDir) {
-        Write-Ok "Extraction output already has the expected counts (dbc=158 maps=2805 vmaps=6940 mmaps=2043); skipping extract_all.ps1."
+        Write-Ok "Extraction output already has the expected counts (dbc=158 maps=2805 vmaps=7126 mmaps=2145); skipping extract_all.ps1."
     } else {
         $extractorScript = Join-Path $Context.SourceDir "tools\extract_all.ps1"
         if (-not (Test-Path -LiteralPath $extractorScript -PathType Leaf)) {
@@ -4509,7 +4509,7 @@ function Show-ClientDataCheck {
         foreach ($name in @("dbc", "maps", "vmaps", "mmaps")) {
             [void]$parts.Add(("{0}={1}" -f $name, (Get-FileCount -Path (Join-Path $Context.DataDir $name))))
         }
-        Write-Sub ("existing data layout {0}: {1} (complete: dbc=158 maps=2805 vmaps=6940 mmaps=2043)" -f $Context.DataDir, ($parts -join " "))
+        Write-Sub ("existing data layout {0}: {1} (complete: dbc=158 maps=2805 vmaps=7126 mmaps=2145)" -f $Context.DataDir, ($parts -join " "))
     } else {
         Write-Sub ("existing data layout: none yet at {0}" -f $Context.DataDir)
     }

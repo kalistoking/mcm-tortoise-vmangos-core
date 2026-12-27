@@ -186,7 +186,7 @@ hb_run() {
 EX_PHASE=""; EX_T0=0; EX_N0=0
 probe_extract() {
     local phase total n pct dt dn eta
-    local -A totals=( [dbc]=158 [maps]=2805 [vmaps]=6940 [mmaps]=2043 )
+    local -A totals=( [dbc]=158 [maps]=2805 [vmaps]=7126 [mmaps]=2145 )
     for phase in dbc maps vmaps mmaps; do
         total="${totals[$phase]}"
         n="$(count_files "$CFG_DATA_DIR/$phase")"
@@ -2015,7 +2015,7 @@ data_counts_exact() {
     maps="$(count_files "$CFG_DATA_DIR/maps")"
     vmaps="$(count_files "$CFG_DATA_DIR/vmaps")"
     mmaps="$(count_files "$CFG_DATA_DIR/mmaps")"
-    if [[ "$dbc" == "158" && "$maps" == "2805" && "$vmaps" == "6940" && "$mmaps" == "2043" ]] && ! extraction_unfinished "$CFG_DATA_DIR"; then
+    if [[ "$dbc" == "158" && "$maps" == "2805" && "$vmaps" == "7126" && "$mmaps" == "2145" ]] && ! extraction_unfinished "$CFG_DATA_DIR"; then
         return 0
     fi
     return 1
@@ -2028,7 +2028,7 @@ extraction_unfinished() {
 
 assert_data_layout_complete() {
     data_counts_exact_at "$1" ||
-        die "Client data in $1 is not complete (expected dbc=158 maps=2805 vmaps=6940 mmaps=2043 and no unfinished extraction step, work/*.running). Finish it with tools/extract_all.ps1 -SkipExisting."
+        die "Client data in $1 is not complete (expected dbc=158 maps=2805 vmaps=7126 mmaps=2145 and no unfinished extraction step, work/*.running). Finish it with tools/extract_all.ps1 -SkipExisting."
 }
 
 # Removes ONLY the link itself (unlink of a symlink never follows it). Refuses anything that is not a symlink.
@@ -2053,18 +2053,18 @@ assert_client_data_version() {
 
 data_counts_exact_at() {
     local base="$1"
-    [[ "$(count_files "$base/dbc")" == "158" && "$(count_files "$base/maps")" == "2805" && "$(count_files "$base/vmaps")" == "6940" && "$(count_files "$base/mmaps")" == "2043" ]] && ! extraction_unfinished "$base"
+    [[ "$(count_files "$base/dbc")" == "158" && "$(count_files "$base/maps")" == "2805" && "$(count_files "$base/vmaps")" == "7126" && "$(count_files "$base/mmaps")" == "2145" ]] && ! extraction_unfinished "$base"
 }
 
 install_data_from_source() {
     local src="$CFG_DATA_SOURCE" dst="$CFG_DATA_DIR" entry name n=0 total
     sub "data_source: $src (mode $CFG_DATA_SOURCE_MODE) -> data_dir $dst"
     if ! data_counts_exact_at "$src"; then
-        die "data_source is not a complete data set (expected dbc=158 maps=2805 vmaps=6940 mmaps=2043): $src"
+        die "data_source is not a complete data set (expected dbc=158 maps=2805 vmaps=7126 mmaps=2145): $src"
     fi
     assert_client_data_version "$src"
     if [[ -e "$dst" ]] && data_counts_exact_at "$dst"; then
-        ok "data_dir already has the expected counts (dbc=158 maps=2805 vmaps=6940 mmaps=2043); nothing to copy or link."
+        ok "data_dir already has the expected counts (dbc=158 maps=2805 vmaps=7126 mmaps=2145); nothing to copy or link."
         return 0
     fi
     if [[ "$CFG_DATA_SOURCE_MODE" == "link" ]]; then
@@ -2094,7 +2094,7 @@ install_data_from_source() {
         cp -r -- "$entry" "$dst/" || die "Copy of $entry failed"
     done < <(find "$src" -mindepth 1 -maxdepth 1 ! -type l | sort)
     if ! data_counts_exact_at "$dst"; then
-        die "The copy in $dst does not have the expected counts (dbc=158 maps=2805 vmaps=6940 mmaps=2043)."
+        die "The copy in $dst does not have the expected counts (dbc=158 maps=2805 vmaps=7126 mmaps=2145)."
     fi
     ok "Copied the data set into $dst."
 }
@@ -2169,7 +2169,7 @@ run_extraction() {
     fi
     step_header "08a: Client Data Extraction"
     if data_counts_exact; then
-        note "Extraction already complete (dbc 158, maps 2805, vmaps 6940, mmaps 2043); skipping."
+        note "Extraction already complete (dbc 158, maps 2805, vmaps 7126, mmaps 2145); skipping."
     else
         local extractor_dir="$CFG_EXTRACT_EXTRACTOR_DIR"
         if [[ -z "$extractor_dir" ]]; then
@@ -4089,7 +4089,7 @@ show_client_data_check() {
         skip_line "Client archives not checked: extraction is off (extract.enabled=false or --no-extract), the extracted data is used as it is."
     fi
     if [[ -d "$CFG_DATA_DIR" ]]; then
-        sub "existing data layout $CFG_DATA_DIR: dbc=$(count_files "$CFG_DATA_DIR/dbc") maps=$(count_files "$CFG_DATA_DIR/maps") vmaps=$(count_files "$CFG_DATA_DIR/vmaps") mmaps=$(count_files "$CFG_DATA_DIR/mmaps") (complete: dbc=158 maps=2805 vmaps=6940 mmaps=2043)"
+        sub "existing data layout $CFG_DATA_DIR: dbc=$(count_files "$CFG_DATA_DIR/dbc") maps=$(count_files "$CFG_DATA_DIR/maps") vmaps=$(count_files "$CFG_DATA_DIR/vmaps") mmaps=$(count_files "$CFG_DATA_DIR/mmaps") (complete: dbc=158 maps=2805 vmaps=7126 mmaps=2145)"
     else
         sub "existing data layout: none yet at $CFG_DATA_DIR"
     fi
