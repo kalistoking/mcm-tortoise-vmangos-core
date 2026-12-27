@@ -651,7 +651,8 @@ REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`
 ('1138235','0','0','39','3091105','0','0','0','0','0','0','4','100','0','0','0','0','0','0','0','0','Bloodlord Mandokir - charge and fear');
 DELETE FROM `creature_ai_scripts` WHERE `id`='1138236';
 REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-('1138236','0','0','15','13736','0','0','0','0','0','0','12','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - Whirlwind');
+('1138236','0','0','15','13736','0','0','0','0','0','0','12','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - Whirlwind'),
+('1138236','0','1','115','1138237','3000','0','0','0','0','0','16','0','0','0','4','0','0','0','0','0','Bloodlord Mandokir - Mortal Strike not before 3 s from a Whirlwind (raise)');
 DELETE FROM `creature_ai_scripts` WHERE `id`='1138237';
 REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 ('1138237','0','0','15','16856','0','0','0','0','0','1','0','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - Mortal Strike');
