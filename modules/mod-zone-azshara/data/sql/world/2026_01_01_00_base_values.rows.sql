@@ -160,3 +160,56 @@ INSERT INTO `gossip_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`data
 (778302,0,0,7,3141,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Loramus Thalipedes - Loramus (3141) complete for the player');
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (15571) AND `ai_name`='';
 UPDATE `creature_template` SET `gossip_menu_id`=778300 WHERE `entry` IN (7783) AND `gossip_menu_id`=0;
+DELETE FROM `generic_scripts` WHERE `id` IN (9026802,9026803,9026804,9026805,9026806);
+INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(9026802,5,1,15,6924,2,0,0,0,0,0,4,0,0,0,0,0,0,0,0,1000,'Spitelash - Remove Polymorph 6924 on itself, triggered (the C++ "visual explosion": its spell go shows on a sheep too)'),
+(9026802,5,2,10,16479,12000,0,0,0,0,0,0,589824,9026806,-1,1,8,0,0,0,1000,'Spitelash - a Polymorph Clone within 8 yd, 12 s (1 of 2 always)'),
+(9026802,5,3,10,16479,12000,0,0,0,0,0,0,589824,9026806,-1,1,8,0,0,0,1000,'Spitelash - a Polymorph Clone within 8 yd, 12 s (2 of 2 always)'),
+(9026802,5,4,39,9026803,9026804,9026805,0,0,0,0,0,25,25,25,0,0,0,0,0,1000,'Spitelash - 0 to 3 more clones, 25% each (the C++ 2 + rand()%4 summons: 2, 3, 4 or 5)'),
+(9026802,5,5,18,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1000,'Spitelash - gone on its next update after the summons (the C++ ForcedDespawn on the next UpdateAI, 1 ms, not 0: 0 kills it before the 3rd-5th clones, queued after this step)'),
+(9026802,6,6,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Spitelash - phase 0 for its next life, after the despawn, no alive condition (EventAI keeps the phase over a respawn, the C++ Reset clears spellhit on respawn)'),
+(9026803,0,0,10,16479,12000,0,0,0,0,0,0,589824,9026806,-1,1,8,0,0,0,1000,'Spitelash - a Polymorph Clone (3 of 5)'),
+(9026804,0,0,10,16479,12000,0,0,0,0,0,0,589824,9026806,-1,1,8,0,0,0,1000,'Spitelash - a Polymorph Clone (3 of 5)'),
+(9026804,0,1,10,16479,12000,0,0,0,0,0,0,589824,9026806,-1,1,8,0,0,0,1000,'Spitelash - a Polymorph Clone (4 of 5)'),
+(9026805,0,0,10,16479,12000,0,0,0,0,0,0,589824,9026806,-1,1,8,0,0,0,1000,'Spitelash - a Polymorph Clone (3 of 5)'),
+(9026805,0,1,10,16479,12000,0,0,0,0,0,0,589824,9026806,-1,1,8,0,0,0,1000,'Spitelash - a Polymorph Clone (4 of 5)'),
+(9026805,0,2,10,16479,12000,0,0,0,0,0,0,589824,9026806,-1,1,8,0,0,0,1000,'Spitelash - a Polymorph Clone (5 of 5)'),
+(9026806,0,0,34,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Polymorph Clone - home where it stands (SetHomePosition at its position)'),
+(9026806,0,1,67,1,0,55,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Polymorph Clone - default movement random, wander 55 yd');
+DELETE FROM `creature_ai_scripts` WHERE `id` IN (9026120);
+INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(9026120,0,1,44,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Spitelash - phase 1 (the C++ spellhit flag)'),
+(9026120,0,2,39,9026802,0,0,0,0,0,0,0,100,0,0,0,0,0,0,0,0,'Spitelash - the tail in 5 s');
+DELETE FROM `creature_ai_events` WHERE `id` IN (9026120,9026121,9026122,9026123,9026124,9026125,9026126,9026127,9026128,9026129,9026130,9026131,9026132,9026133,9026134,9026135,9026136,9026137,9026138,9026139,9026140,9026141,9026142,9026143,9026144,9026145,9026146,9026147);
+INSERT INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
+(9026120,6190,9026802,8,2,100,1,118,-1,0,0,9026120,0,0,'Spitelash Warrior - hit by Polymorph Rank 1 (118) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026121,6190,9026802,8,2,100,1,12824,-1,0,0,9026120,0,0,'Spitelash Warrior - hit by Polymorph Rank 2 (12824) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026122,6190,9026802,8,2,100,1,12825,-1,0,0,9026120,0,0,'Spitelash Warrior - hit by Polymorph Rank 3 (12825) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026123,6190,9026802,8,2,100,1,12826,-1,0,0,9026120,0,0,'Spitelash Warrior - hit by Polymorph Rank 4 (12826) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026124,6193,9026802,8,2,100,1,118,-1,0,0,9026120,0,0,'Spitelash Screamer - hit by Polymorph Rank 1 (118) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026125,6193,9026802,8,2,100,1,12824,-1,0,0,9026120,0,0,'Spitelash Screamer - hit by Polymorph Rank 2 (12824) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026126,6193,9026802,8,2,100,1,12825,-1,0,0,9026120,0,0,'Spitelash Screamer - hit by Polymorph Rank 3 (12825) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026127,6193,9026802,8,2,100,1,12826,-1,0,0,9026120,0,0,'Spitelash Screamer - hit by Polymorph Rank 4 (12826) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026128,6194,9026802,8,2,100,1,118,-1,0,0,9026120,0,0,'Spitelash Serpent Guard - hit by Polymorph Rank 1 (118) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026129,6194,9026802,8,2,100,1,12824,-1,0,0,9026120,0,0,'Spitelash Serpent Guard - hit by Polymorph Rank 2 (12824) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026130,6194,9026802,8,2,100,1,12825,-1,0,0,9026120,0,0,'Spitelash Serpent Guard - hit by Polymorph Rank 3 (12825) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026131,6194,9026802,8,2,100,1,12826,-1,0,0,9026120,0,0,'Spitelash Serpent Guard - hit by Polymorph Rank 4 (12826) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026132,6195,9026802,8,2,100,1,118,-1,0,0,9026120,0,0,'Spitelash Siren - hit by Polymorph Rank 1 (118) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026133,6195,9026802,8,2,100,1,12824,-1,0,0,9026120,0,0,'Spitelash Siren - hit by Polymorph Rank 2 (12824) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026134,6195,9026802,8,2,100,1,12825,-1,0,0,9026120,0,0,'Spitelash Siren - hit by Polymorph Rank 3 (12825) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026135,6195,9026802,8,2,100,1,12826,-1,0,0,9026120,0,0,'Spitelash Siren - hit by Polymorph Rank 4 (12826) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026136,6196,9026802,8,2,100,1,118,-1,0,0,9026120,0,0,'Spitelash Myrmidon - hit by Polymorph Rank 1 (118) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026137,6196,9026802,8,2,100,1,12824,-1,0,0,9026120,0,0,'Spitelash Myrmidon - hit by Polymorph Rank 2 (12824) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026138,6196,9026802,8,2,100,1,12825,-1,0,0,9026120,0,0,'Spitelash Myrmidon - hit by Polymorph Rank 3 (12825) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026139,6196,9026802,8,2,100,1,12826,-1,0,0,9026120,0,0,'Spitelash Myrmidon - hit by Polymorph Rank 4 (12826) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026140,7885,9026802,8,2,100,1,118,-1,0,0,9026120,0,0,'Spitelash Battlemaster - hit by Polymorph Rank 1 (118) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026141,7885,9026802,8,2,100,1,12824,-1,0,0,9026120,0,0,'Spitelash Battlemaster - hit by Polymorph Rank 2 (12824) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026142,7885,9026802,8,2,100,1,12825,-1,0,0,9026120,0,0,'Spitelash Battlemaster - hit by Polymorph Rank 3 (12825) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026143,7885,9026802,8,2,100,1,12826,-1,0,0,9026120,0,0,'Spitelash Battlemaster - hit by Polymorph Rank 4 (12826) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026144,7886,9026802,8,2,100,1,118,-1,0,0,9026120,0,0,'Spitelash Enchantress - hit by Polymorph Rank 1 (118) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026145,7886,9026802,8,2,100,1,12824,-1,0,0,9026120,0,0,'Spitelash Enchantress - hit by Polymorph Rank 2 (12824) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026146,7886,9026802,8,2,100,1,12825,-1,0,0,9026120,0,0,'Spitelash Enchantress - hit by Polymorph Rank 3 (12825) from a player on quest 9364: sheep, tail in 5 s (phase 1)'),
+(9026147,7886,9026802,8,2,100,1,12826,-1,0,0,9026120,0,0,'Spitelash Enchantress - hit by Polymorph Rank 4 (12826) from a player on quest 9364: sheep, tail in 5 s (phase 1)');
+UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (6190,6193,6194,6195,6196,7885,7886) AND `ai_name`='';
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(9026802,9,9364,1,0,0,0);

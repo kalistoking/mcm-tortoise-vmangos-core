@@ -3555,3 +3555,5 @@ UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (4507,50513,
 UPDATE `creature_template` SET `gossip_menu_id`=5502901 WHERE `entry` IN (4507) AND `gossip_menu_id`=0;
 UPDATE `creature_template` SET `gossip_menu_id`=5502902 WHERE `entry` IN (50533) AND `gossip_menu_id`=0;
 UPDATE `quest_template` SET `StartScript`=50316 WHERE `entry` IN (50316) AND `StartScript`=0;
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(5502650,1038,5,2,12,0,0);

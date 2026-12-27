@@ -4468,3 +4468,8 @@ UPDATE `quest_template` SET `StartScript`=1640 WHERE `entry` IN (1640) AND `Star
 UPDATE `quest_template` SET `StartScript`=434 WHERE `entry` IN (434) AND `StartScript`=0;
 INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
 (230130,1025,1,0,0,0,0);
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(5501194,-2,5501124,5501125,0,0,1);
+DELETE FROM `gossip_menu_option` WHERE `menu_id`=1761 AND `id`=0;
+INSERT INTO `gossip_menu_option` (`menu_id`,`id`,`option_icon`,`option_text`,`option_broadcast_text`,`option_id`,`npc_option_npcflag`,`action_menu_id`,`action_poi_id`,`action_script_id`,`box_coded`,`box_money`,`box_text`,`box_broadcast_text`,`condition_id`) VALUES
+(1761,0,0,'GOSSIP_OPTION_QUESTGIVER',0,2,2,0,0,0,0,0,NULL,0,5501194);

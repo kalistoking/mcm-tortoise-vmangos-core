@@ -679,3 +679,13 @@ INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`val
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (10936,10937,10954,14489,14494,14495,16226,16232) AND `ai_name`='';
 UPDATE `creature_template` SET `gossip_menu_id`=5500701 WHERE `entry` IN (10936) AND `gossip_menu_id`=0;
 UPDATE `quest_template` SET `StartScript`=7622 WHERE `entry` IN (7622) AND `StartScript`=0;
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(5500770,1108,6,7,0,0,0),
+(5500771,1108,4,15,0,0,0),
+(5500772,1108,1,11,0,0,0);
+DELETE FROM `creature_ai_scripts` WHERE `id` IN (5500772);
+INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(5500772,0,0,158,1500,0,0,0,5500790,0,23,16,0,0,0,0,0,0,0,0,0,'Eris - the defender kept in combat for 1500 ms (eastern_plaguelands.cpp:566-568)');
+DELETE FROM `creature_ai_events` WHERE `id` IN (5500772);
+INSERT INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
+(5500772,14494,0,38,0,100,129,0,0,500,500,5500772,0,0,'Eris Havenfire - the defender kept in combat');

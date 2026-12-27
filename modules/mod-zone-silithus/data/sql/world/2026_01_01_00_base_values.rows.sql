@@ -1644,3 +1644,41 @@ UPDATE `creature_template` SET `gossip_menu_id`=5501810 WHERE `entry` IN (15612)
 UPDATE `quest_template` SET `CompleteScript`=8315 WHERE `entry` IN (8315) AND `CompleteScript`=0;
 UPDATE `quest_template` SET `CompleteScript`=8743 WHERE `entry` IN (8743) AND `CompleteScript`=0;
 UPDATE `quest_template` SET `StartScript`=8519 WHERE `entry` IN (8519) AND `StartScript`=0;
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(5501892,1044,2,0,0,0,0),
+(5501893,1044,2,0,0,0,1),
+(5501894,-1,329152,5501893,0,0,0),
+(5501895,-1,409407,5501892,0,0,0),
+(5501896,-1,5501854,531332,0,0,0),
+(5501897,-2,5500201,5501896,0,0,0),
+(5501952,1094,30055,0,1,0,0),
+(5501953,1094,30055,1,1,0,0),
+(5501954,1094,30055,2,1,0,0),
+(5501956,-1,5501449,5501892,0,0,0);
+DELETE FROM `creature_ai_scripts` WHERE `id` IN (5501934,5501960);
+INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(5501934,0,0,159,8,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Emissary Roman\'khan - mana regenerates in combat (silithus.cpp:1160)'),
+(5501960,0,0,188,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Emissary Roman\'khan - the player his spell hit joins the list (silithus.cpp:1179-1184)'),
+(5501960,0,1,115,5501493,1000,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,'Emissary Roman\'khan - the check in 1 s, unless one is already waiting (silithus.cpp:1187, 1242)');
+DELETE FROM `quest_relation_condition` WHERE `giver_type`=0 AND `giver_entry`=15612 AND `quest`=8732;
+INSERT INTO `quest_relation_condition` (`giver_type`,`giver_entry`,`quest`,`condition_id`) VALUES
+(0,15612,8732,5501897);
+DELETE FROM `creature_ai_events` WHERE `id` IN (5501934,5501960,5501961,5501962);
+INSERT INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
+(5501934,14862,0,4,0,100,0,0,0,0,0,5501934,0,0,'Emissary Roman\'khan - aggro: mana regeneration'),
+(5501960,14862,0,36,0,100,1,23772,1,0,0,5501960,0,0,'Emissary Roman\'khan - Wilt hits a player: he is listed (silithus.cpp:1168-1187)'),
+(5501961,14862,0,36,0,100,1,23773,1,0,0,5501960,0,0,'Emissary Roman\'khan - Suffering of Sanity hits a player: he is listed (silithus.cpp:1168-1187)'),
+(5501962,14862,0,36,0,100,1,23774,1,0,0,5501960,0,0,'Emissary Roman\'khan - System Shock hits a player: he is listed (silithus.cpp:1168-1187)');
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(5501955,1041,0,1,3,0,2);
+DELETE FROM `generic_scripts` WHERE `id` IN (5501963);
+INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(5501963,0,0,94,2,3,0,1,0,0,0,1,0,0,0,0,0,0,0,0,0,'Emissary Roman\'khan - 2 % of his mana back for the dead player (silithus.cpp:1257)'),
+(5501963,0,1,188,1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,'Emissary Roman\'khan - the dead player leaves the list (silithus.cpp:1259)');
+DELETE FROM `creature_ai_scripts` WHERE `id` IN (5501493);
+INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(5501493,0,0,68,5501963,7,0,0,0,0,8,0,121,0,0,0,0,0,0,0,0,'Emissary Roman\'khan - each listed player who is dead (silithus.cpp:1252): the child script gives 2 % mana and leaves the list');
+DELETE FROM `creature_ai_events` WHERE `id` IN (5501493,5501932);
+INSERT INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
+(5501493,14862,0,38,0,100,128,0,0,0,0,5501493,0,0,'Emissary Roman\'khan - the 1 s check of the players his spells hit: 2 % of his mana for each dead one'),
+(5501932,15449,5501955,30,0,100,0,0,0,0,0,5501932,0,0,'the abomination - the fight stops with health left: it disappears (npc_hivezora_abomination.cpp:55-63)');

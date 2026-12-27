@@ -2281,3 +2281,6 @@ INSERT INTO `gossip_menu` (`entry`,`text_id`,`script_id`,`condition_id`) VALUES
 (5500860,7041,0,0),
 (5503614,8526,0,5502350),
 (5503614,8527,0,0);
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(310315,1004,490,0,0,0,0),
+(5502650,1038,5,2,12,0,0);

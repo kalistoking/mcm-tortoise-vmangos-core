@@ -1498,3 +1498,5 @@ DELETE FROM `gossip_menu` WHERE `entry` IN (5503614);
 INSERT INTO `gossip_menu` (`entry`,`text_id`,`script_id`,`condition_id`) VALUES
 (5503614,8526,0,5502350),
 (5503614,8527,0,0);
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(310315,1004,490,0,0,0,0);

@@ -1869,3 +1869,12 @@ INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`val
 (469000,34,8,3,0,0,1),
 (531070,1071,3,2,0,0,2),
 (531082,1071,1,1,0,0,2);
+DELETE FROM `generic_scripts` WHERE `id` IN (4091900,4091901,4091902,4091903,4091904,4091905,4091906);
+INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(4091900,0,0,81,0,604800,0,0,43157,0,14,16,0,0,0,0,0,0,0,0,0,'Rune of Koro (Sulfuron) - its circle gone'),
+(4091901,0,0,81,0,604800,0,0,43158,0,14,16,0,0,0,0,0,0,0,0,0,'Rune of Zeth (Geddon) - its circle gone'),
+(4091902,0,0,81,0,604800,0,0,43159,0,14,16,0,0,0,0,0,0,0,0,0,'Rune of Mazj (Shazzrah) - its circle gone'),
+(4091903,0,0,81,0,604800,0,0,43160,0,14,16,0,0,0,0,0,0,0,0,0,'Rune of Theri (Golemagg) - its circle gone'),
+(4091904,0,0,81,0,604800,0,0,43165,0,14,16,0,0,0,0,0,0,0,0,0,'Rune of Blaz (Garr) - its circle gone'),
+(4091905,0,0,81,0,604800,0,0,43161,0,14,16,0,0,0,0,0,0,0,0,0,'Rune of Kress (Magmadar) - its circle gone'),
+(4091906,0,0,81,0,604800,0,0,43163,0,14,16,0,0,0,0,0,0,0,0,0,'Rune of Mohn (Gehennas) - its circle gone');

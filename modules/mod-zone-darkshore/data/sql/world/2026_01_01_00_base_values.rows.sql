@@ -616,3 +616,7 @@ UPDATE `quest_template` SET `StartScript`=5321 WHERE `entry` IN (5321) AND `Star
 UPDATE `quest_template` SET `StartScript`=945 WHERE `entry` IN (945) AND `StartScript`=0;
 UPDATE `quest_template` SET `StartScript`=994 WHERE `entry` IN (994) AND `StartScript`=0;
 UPDATE `quest_template` SET `StartScript`=995 WHERE `entry` IN (995) AND `StartScript`=0;
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(9420001,1062,0,0,0,0,7),
+(9420007,1016,11836,0,0,0,0),
+(9420014,-1,11000085,9420001,0,0,0);

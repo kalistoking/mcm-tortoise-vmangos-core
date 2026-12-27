@@ -739,3 +739,53 @@ UPDATE `quest_template` SET `StartScript`=5943 WHERE `entry` IN (5943) AND `Star
 UPDATE `quest_template` SET `StartScript`=6132 WHERE `entry` IN (6132) AND `StartScript`=0;
 INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
 (230130,1025,1,0,0,0,0);
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(5501026,1,18159,-1,0,0,0),
+(5501027,1071,0,551020,0,0,0),
+(5501028,1071,1,551037,2,0,0);
+DELETE FROM `generic_scripts` WHERE `id` IN (5501045,5501046,5501047,5501048,5501049,5501050);
+INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(5501045,0,0,31,0,0,0,0,177749,30,29,16,0,0,0,0,0,0,0,0,0,'Ghost Magnet - a spawned aura within 30 yd: nothing'),
+(5501045,0,1,76,177749,120,0,0,0,0,0,0,0,0,0,0,0,0,0,0.0010000000474974513,0,'Ghost Magnet - the aura for 120 s'),
+(5501045,0,2,114,0,551020,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Ghost Magnet - running'),
+(5501045,0,3,114,1,551030,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Ghost Magnet - no spectre summoned yet'),
+(5501045,0,4,113,5501046,5000,5000,0,0,0,0,4,0,0,0,0,0,0,0,0,0,'Ghost Magnet - the first spectre in 5 s'),
+(5501045,0,5,113,5501047,120000,120000,0,0,0,0,4,0,0,0,0,0,0,0,0,0,'Ghost Magnet - off in 120 s'),
+(5501046,0,0,10,11560,120000,0,0,0,0,0,16,1179648,5501048,-1,4,40,0,0,0,0,'Ghost Magnet - a spectre within 40 yd'),
+(5501046,0,1,114,1,1,1,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Ghost Magnet - one more summoned'),
+(5501046,0,2,113,5501046,3000,8000,0,0,0,0,16,0,0,0,0,0,0,0,0,5501028,'Ghost Magnet - the next spectre in 3-8 s'),
+(5501047,0,0,114,0,0,0,0,0,0,0,16,0,0,0,0,0,0,0,0,0,'Ghost Magnet - off'),
+(5501048,0,0,100,425000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Magrami Spectre - respawn delay 425000'),
+(5501048,0,1,34,3,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,'Magrami Spectre - home at the magnet\'s contact point'),
+(5501048,0,2,3,11,0,1,2,0,0,0,0,2,0,0,0,1,0,0,0,0,'Magrami Spectre - walk to the magnet\'s contact point (point 2)'),
+(5501049,0,0,115,5501048,5000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Magrami Spectre - the curse again in 5 s'),
+(5501050,20000,0,10,11560,120000,0,0,0,0,132,534,1179648,5501048,-1,4,40,0,0,0,5501027,'Ghost Magnet - a spectre for the dead one');
+DELETE FROM `creature_ai_scripts` WHERE `id` IN (5501043,5501044,5501045,5501046,5501047,5501048,5501049);
+INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(5501043,0,0,74,17327,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,'Magrami Spectre - the blue aura'),
+(5501044,0,0,74,17327,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,'Magrami Spectre - the blue aura again'),
+(5501045,0,0,74,18951,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,'Magrami Spectre - the green aura again'),
+(5501046,0,0,14,17327,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Magrami Spectre - no blue aura'),
+(5501046,0,1,74,18951,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,'Magrami Spectre - the green aura'),
+(5501046,0,2,22,16,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Magrami Spectre - hostile'),
+(5501046,0,3,44,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Magrami Spectre - green'),
+(5501047,0,0,14,17327,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Magrami Spectre - home while blue: no blue aura'),
+(5501047,0,1,74,18951,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,'Magrami Spectre - home while blue: the green aura'),
+(5501047,0,2,22,16,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Magrami Spectre - home while blue: hostile'),
+(5501047,0,3,44,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Magrami Spectre - home while blue: green'),
+(5501048,0,0,39,5501049,0,0,0,0,0,0,0,100,0,0,0,0,0,0,0,5501026,'Magrami Spectre - cursed victim: wait 5 s'),
+(5501048,0,1,15,18159,16416,0,0,0,0,0,8,0,0,0,0,0,0,0,0,0,'Magrami Spectre - Curse of the Fallen Magram'),
+(5501049,0,0,39,5501050,0,0,0,0,0,0,4,100,0,0,0,0,0,0,0,0,'Magrami Spectre - the replacement in 20 s');
+DELETE FROM `gameobject_use_generic_script` WHERE `entry`=177746 AND `script_id`=5501045;
+INSERT INTO `gameobject_use_generic_script` (`entry`,`script_id`,`condition_id`,`flags`,`comment`) VALUES
+(177746,5501045,230121,16,'Ghost Magnet - the waves on a world without the module');
+DELETE FROM `creature_ai_events` WHERE `id` IN (5501043,5501044,5501045,5501046,5501047,5501048,5501049);
+INSERT INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
+(5501043,11560,0,11,0,100,0,0,0,0,0,5501043,0,0,'Magrami Spectre - spawned: blue'),
+(5501044,11560,0,7,2,100,1024,0,0,0,0,5501044,0,0,'Magrami Spectre - evade while blue'),
+(5501045,11560,0,7,1,100,1024,0,0,0,0,5501045,0,0,'Magrami Spectre - evade while green'),
+(5501046,11560,0,29,2,100,1,9,2,0,0,5501046,0,0,'Magrami Spectre - at the magnet: green and hostile'),
+(5501047,11560,0,21,2,100,0,0,0,0,0,5501047,0,0,'Magrami Spectre - home while blue'),
+(5501048,11560,0,0,0,100,137,5000,9000,15000,21000,5501048,0,0,'Magrami Spectre - the curse'),
+(5501049,11560,0,6,0,100,0,0,0,0,0,5501049,0,0,'Magrami Spectre - died: a replacement while the magnet runs');
+UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (11560) AND `ai_name`='';

@@ -634,3 +634,9 @@ UPDATE `quest_template` SET `StartScript`=4261 WHERE `entry` IN (4261) AND `Star
 UPDATE `quest_template` SET `StartScript`=5203 WHERE `entry` IN (5203) AND `StartScript`=0;
 INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
 (230130,1025,1,0,0,0,0);
+DELETE FROM `creature_ai_scripts` WHERE `id` IN (5500474);
+INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+(5500474,0,0,28,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Arko\'narin - stand, the addon reload knelt her (ScriptedEscortAI.cpp:199-212, HomeMovementGenerator.cpp:96)');
+DELETE FROM `creature_ai_events` WHERE `id` IN (5500474);
+INSERT INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
+(5500474,11016,5500401,21,0,100,0,0,0,0,0,5500474,0,0,'Arko\'narin - back at the fight\'s start during the escort');

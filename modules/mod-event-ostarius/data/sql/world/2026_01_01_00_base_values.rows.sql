@@ -656,3 +656,7 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (5501148,0,1,4,147,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Tyrion''s Spybot - the npc flag the escort reset sets'),
 (5501148,0,2,34,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1000,'Tyrion''s Spybot - its home is its spawn again'),
 (5501148,0,3,18,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1000,'Tyrion''s Spybot - gone, back at its spawn at the respawn');
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(5501892,1044,2,0,0,0,0),
+(5502650,1038,5,2,12,0,0),
+(5502730,1041,50,2,3,0,2);
