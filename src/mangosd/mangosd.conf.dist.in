@@ -81,6 +81,8 @@ ConfVersion=2025040601
 #        into it and not switched off by <module>.Enable = 0 (with <module>.Cpp = 0: *.rows.sql, not *.cpp.sql).
 #        All module files of a database are applied again, in path order, when one of them or their set changed,
 #        or an update was just applied to that database. They are recorded in the `mcm_module_sql` table. The
+#        This overwrites your own edits of the world rows these files write; keep own changes in an own
+#        module that sorts last.
 #        bots module's SQL is left to the installer. If the folder does not exist, the server does not start.
 #        Default: "" (module SQL is left alone)
 #
