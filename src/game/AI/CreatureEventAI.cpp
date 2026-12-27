@@ -1243,7 +1243,7 @@ void CreatureEventAI::MoveInLineOfSight(Unit* pWho)
     if (!pWho)
         return;
 
-    if (m_creature->HasScriptEscort() && pWho->IsTargetableBy(m_creature) && pWho->IsInAccessablePlaceFor(m_creature) && AssistEscortPlayer(pWho))
+    if (m_creature->HasScriptEscort() && pWho->IsTargetable(true, m_creature->IsCharmerOrOwnerPlayerOrPlayerItself()) && pWho->IsInAccessablePlaceFor(m_creature) && AssistEscortPlayer(pWho))
         return;
 
     if (IsHeldAtControl())                                  // a charmed one aggroes no one by sight
