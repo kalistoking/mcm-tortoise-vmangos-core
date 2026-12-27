@@ -3154,7 +3154,8 @@ void ScriptMgr::LoadScriptWaypoints()
                 continue;
             }
 
-            if (!pCInfo->script_id)
+            // A creature on EventAI has its C++ escort replaced by rows; the waypoints wait for the C++.
+            if (!pCInfo->script_id && pCInfo->ai_name != "EventAI")
                 sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "DB table script_waypoint has waypoint for creature entry %u, but creature does not have script_name defined and then useless.", pTemp.uiCreatureEntry);
 
             m_mPointMoveMap[uiEntry].push_back(pTemp);

@@ -34,7 +34,7 @@ namespace mod_hardcore
         if (pQuest->GetQuestId() == QUEST_STAY_AWHILE_AND_LISTEN)
         {
             pQuestGiver->HandleEmote(EMOTE_ONESHOT_LAUGH);
-            pQuestGiver->MonsterSay("What would misery, frustration, and pain bring you? Fame? Glory?", LANG_UNIVERSAL, pPlayer);
+            pQuestGiver->MonsterSayToPlayer("What would misery, frustration, and pain bring you? Fame? Glory?", pPlayer);
             ChatHandler(pPlayer).SendSysMessage("If you complete this quest you will become mortal. In this mode you only have one life and can only trade and group up with other mortal players. Your bag, bank and mail items will be destroyed.");
         }
         return false;
@@ -45,7 +45,7 @@ namespace mod_hardcore
         if (pQuest->GetQuestId() == QUEST_STAY_AWHILE_AND_LISTEN)
         {
             pQuestGiver->HandleEmote(EMOTE_ONESHOT_TALK);
-            pQuestGiver->MonsterSay("You are aware this won't be easy, now go and stay safe on your journey.", LANG_UNIVERSAL, pPlayer);
+            pQuestGiver->MonsterSayToPlayer("You are aware this won't be easy, now go and stay safe on your journey.", pPlayer);
             return EnterMode(pPlayer);
         }
         return false;
