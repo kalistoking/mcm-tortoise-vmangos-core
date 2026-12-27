@@ -100,3 +100,9 @@ An approved departure. At the character list the server writes a backup of a cha
 entering the world in that time is refused. Here the backup starts at once, and an entry that comes before it is
 written waits and then goes on (`src/game/ServerTools.cpp`, `src/game/Handlers/CharacterHandler.cpp`,
 `WorldSession::StartHeldLogin`).
+
+## The knockback at C'Thun's stomach exit
+
+An approved departure. The knockback that waits above C'Thun's stomach (spell 26230) counts as a helpful spell, and such an
+area spell reaches only friends of its caster, so on Tortoise the players who leave the stomach are not thrown. Here a
+`spell_mod` row marks the spell as harmful and it throws them away from the exit.
