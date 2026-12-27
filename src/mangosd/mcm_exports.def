@@ -697,6 +697,7 @@ EXPORTS
     ?ClearRespawnTimes@MapPersistentState@@IEAAXXZ
     ?ClearTargetIcon@CreatureAI@@QEAAXXZ
     ?ClearTargetIcon@Group@@QEAAXVObjectGuid@@@Z
+    ?ClearTaxiFlightFlags@Player@@QEAAXXZ
     ?ClearTemporaryFaction@Creature@@QEAAXXZ
     ?ClearTemporaryWarWithFactions@Player@@QEAAXXZ
     ?ClearType@MotionMaster@@QEAAXW4MovementGeneratorType@@@Z
@@ -1929,6 +1930,7 @@ EXPORTS
     ?HandleCancelTradeOpcode@WorldSession@@QEAAXAEBVNullClientPacket@@@Z
     ?HandleCastBackCommand@ChatHandler@@IEAA_NPEAD@Z
     ?HandleCastCommand@ChatHandler@@IEAA_NPEAD@Z
+    ?HandleCastCustomCommand@ChatHandler@@IEAA_NPEAD@Z
     ?HandleCastDistCommand@ChatHandler@@IEAA_NPEAD@Z
     ?HandleCastSelfCommand@ChatHandler@@IEAA_NPEAD@Z
     ?HandleCastSpellOpcode@WorldSession@@QEAAXAEBVCastSpell@Spell@WorldPackets@@@Z
@@ -2678,6 +2680,7 @@ EXPORTS
     ?HandleReloadAreaTriggerTavernCommand@ChatHandler@@IEAA_NPEAD@Z
     ?HandleReloadAreaTriggerTeleportCommand@ChatHandler@@IEAA_NPEAD@Z
     ?HandleReloadAutoBroadcastCommand@ChatHandler@@IEAA_NPEAD@Z
+    ?HandleReloadBGPlayersCommand@ChatHandler@@IEAA_NPEAD@Z
     ?HandleReloadBattleEventCommand@ChatHandler@@IEAA_NPEAD@Z
     ?HandleReloadCharacterPetCommand@ChatHandler@@IEAA_NPEAD@Z
     ?HandleReloadCinematicWaypointsCommand@ChatHandler@@IEAA_NPEAD@Z
@@ -2776,6 +2779,7 @@ EXPORTS
     ?HandleReloadTrainerGreetingCommand@ChatHandler@@IEAA_NPEAD@Z
     ?HandleReloadVariablesCommand@ChatHandler@@IEAA_NPEAD@Z
     ?HandleRemoveByDamageChanceProc@Unit@@QEAA?AW4SpellAuraProcResult@@PEAV1@IIPEAVAura@@PEBVSpellEntry@@III@Z
+    ?HandleRemoveCorpsesCommand@ChatHandler@@IEAA_NPEAD@Z
     ?HandleRemoveFearByDamageChanceProc@Unit@@QEAA?AW4SpellAuraProcResult@@PEAV1@IIPEAVAura@@PEBVSpellEntry@@III@Z
     ?HandleRemoveRidingCommand@ChatHandler@@IEAA_NPEAD@Z
     ?HandleRepairItemOpcode@WorldSession@@QEAAXAEBVRepairItem@Npc@WorldPackets@@@Z
@@ -4086,6 +4090,7 @@ EXPORTS
     ?ReinitializeCreatureAIsOfEntries@Map@@QEAAIAEBV?$set@IU?$less@I@std@@V?$allocator@I@2@@std@@AEAI@Z
     ?RejectMovementPacketsFor@WorldSession@@QEAAXI@Z
     ?Reload@Config@@QEAA_NXZ
+    ?ReloadBGPlayerCounts@BattleGroundMgr@@QEAAXXZ
     ?Relocate@WorldObject@@QEAAXMMM@Z
     ?Relocate@WorldObject@@QEAAXMMMM@Z
     ?RelocateToLastClientPosition@Player@@QEAAXXZ
@@ -4363,6 +4368,7 @@ EXPORTS
     ?Say@Channel@@QEAAXVObjectGuid@@PEBDI_N@Z
     ?Say@Player@@QEBAXPEBDI@Z
     ?ScheduleAINotify@Unit@@QEAAXI@Z
+    ?ScheduleBonesCleanup@Map@@QEAAXXZ
     ?ScheduleCameraUpdate@Player@@QEAAXVObjectGuid@@@Z
     ?ScheduleEvent@EventMap@@QEAAXIAEBV?$duration@_JU?$ratio@$00$0DOI@@std@@@chrono@std@@0II@Z
     ?ScheduleEvent@EventMap@@QEAAXIIIE@Z
