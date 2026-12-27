@@ -44,6 +44,8 @@ enum ShamanSpells
     SPELL_SHAMAN_EARTH_SHIELD_R3          = 51526,
     SPELL_SHAMAN_CALL_OF_EARTH_R1         = 58238,
     SPELL_SHAMAN_CALL_OF_EARTH_R2         = 58239,
+    SPELL_SHAMAN_IMPROVED_WEAPON_TOTEMS_R1 = 29192,
+    SPELL_SHAMAN_IMPROVED_WEAPON_TOTEMS_R2 = 29193,
     SPELL_SHAMAN_CLEARCASTING             = 16246,
     SPELL_SHAMAN_IMPROVED_CLEARCASTING    = 46761,
     SPELL_SHAMAN_IMPROVED_CLEARCASTING_SET = 46762,
@@ -896,6 +898,56 @@ struct spell_shaman_stormstrike_windfury : public SpellScript
                     if (proc->IsFitToFamily<SPELLFAMILY_SHAMAN, CF_SHAMAN_WINDFURY_WEAPON>())
                         player->CastSpell(target, enchant->spellid[0], true, item);
         }
+    }
+};
+
+// Tortoise SpellEffects.cpp:4655 (EffectEnchantHeldItem): each pulse of a Windfury Totem hands the shaman's Improved Weapon Totems
+// to the other party members for 10 seconds. Tortoise lists the Flametongue Totem passives there as well, but those trigger a damage
+// spell, not a weapon enchant, so they never get there.
+struct spell_shaman_weapon_totem_effect : public SpellScript
+{
+    static void AddTemporaryAura(Unit* target, uint32 spellId)
+    {
+        if (SpellAuraHolder* holder = target->GetSpellAuraHolder(spellId))
+        {
+            // a permanent one is the target's own talent
+            if (!holder->IsPermanent())
+                holder->SetAuraDuration(10 * IN_MILLISECONDS);
+        }
+        else if (SpellAuraHolder* added = target->AddAura(spellId))
+        {
+            added->SetPassive(false);
+            added->SetPermanent(false);
+            added->SetAuraMaxDuration(10 * IN_MILLISECONDS);
+            added->SetAuraDuration(10 * IN_MILLISECONDS);
+        }
+    }
+
+    bool OnEffectExecute(Spell* spell, SpellEffectIndex effIdx) const override
+    {
+        if (spell->m_spellInfo->Effect[effIdx] != SPELL_EFFECT_ENCHANT_HELD_ITEM)
+            return true;
+
+        // only the pulse of the totem's own passive aura
+        if (!spell->m_triggeredByAuraSpell || !spell->m_casterUnit || !spell->m_casterUnit->IsCreature())
+            return true;
+
+        // the conditions of the enchant itself; a different enchant on the weapon does not matter
+        Player* player = ToPlayer(spell->GetUnitTarget());
+        Item* weapon = player ? player->GetItemByPos(INVENTORY_SLOT_BAG_0, EQUIPMENT_SLOT_MAINHAND) : nullptr;
+        if (!weapon || !weapon->IsEquipped() || weapon->IsRaidTradeable())
+            return true;
+
+        Unit* owner = spell->m_casterUnit->GetOwner();
+        if (!owner || owner == player)
+            return true;
+
+        if (owner->HasAura(SPELL_SHAMAN_IMPROVED_WEAPON_TOTEMS_R1))
+            AddTemporaryAura(player, SPELL_SHAMAN_IMPROVED_WEAPON_TOTEMS_R1);
+        else if (owner->HasAura(SPELL_SHAMAN_IMPROVED_WEAPON_TOTEMS_R2))
+            AddTemporaryAura(player, SPELL_SHAMAN_IMPROVED_WEAPON_TOTEMS_R2);
+
+        return true;
     }
 };
 
@@ -2022,6 +2074,7 @@ void Addmod_spells_shamanScripts()
     mod_spells_shaman::AddSC_mod_spells_shaman_charge_auras();
     mod_spells_shaman::AddSC_mod_spells_shaman_dummy_auras();
     RegisterSpellScript("spell_shaman_stormstrike_windfury", &GetSpellScript<spell_shaman_stormstrike_windfury>);
+    RegisterSpellScript("spell_shaman_weapon_totem_effect", &GetSpellScript<spell_shaman_weapon_totem_effect>);
     RegisterSpellScript("spell_shaman_thunderhead", &GetSpellScript<spell_shaman_thunderhead>);
     RegisterSpellScript("spell_shaman_rockbiter_proc", &GetSpellScript<spell_shaman_rockbiter_proc>);
     RegisterSpellScript("spell_shaman_flametongue_proc", &GetSpellScript<spell_shaman_flametongue_proc>);

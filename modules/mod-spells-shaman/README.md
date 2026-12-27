@@ -46,6 +46,7 @@ Tortoise are only API shims: `optional` instead of `std::optional`, and the cool
 | `spell_shaman_calming_river` | 47357 | spell_shaman.cpp:1651 | ported |
 | `spell_shaman_totemic_recall` | 45513 | spell_shaman.cpp:1666 | ported (core hook SpellScript::OnDestroyTotem, API minor 35) |
 | `spell_spirit_armor` | 45951-45953 | spell_shaman.cpp:1689 | ported |
+| `spell_shaman_weapon_totem_effect` | 8514,10607,10611 | SpellEffects.cpp:4655 | ported from the core effect (no Tortoise script name): Windfury Totem hands Improved Weapon Totems to the party for 10 s |
 
 34 script names: 33 ported (none partial since API minor 60), 1 replaces a core script (`spell_shaman_mana_tide`, which the
 core registers itself in `src/scripts/spells/spell_shaman.cpp`), none blocked. Blocked scripts are not
