@@ -532,6 +532,7 @@ class BattleGroundAV : public BattleGround
         // who wins without a general killed is unclear: a premature finish has no winner
         Team GetPrematureFinishWinner(Team /*byPlayerCount*/) const override { return TEAM_NONE; }
         uint32 GetInitialMaxPlayersPerTeam() const override;
+        int32 GetTopUpTeamDifference() const override { return 3; }
         void RewardGroupKill(Player* member, Unit* victim) override;
 
         BattleGroundAV();

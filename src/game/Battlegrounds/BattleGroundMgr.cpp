@@ -136,6 +136,18 @@ bool BattleGroundQueue::SelectionPool::KickGroup(uint32 size)
 // returns false when selection pool is full
 bool BattleGroundQueue::SelectionPool::AddGroup(GroupQueueInfo* ginfo, uint32 desiredCount, uint32 bgInstanceId)
 {
+    // a group with a member who cannot take the invitation now is passed over
+    for (auto const& member : ginfo->players)
+    {
+        Player* player = sObjectAccessor.FindPlayer(member.first);
+        if (!player)
+            continue;
+
+        if (player->InBattleGround() || player->IsTaxiFlying() ||
+            !player->GetSession()->IsConnected() || player->GetSession()->IsLogingOut())
+            return playerCount < desiredCount;
+    }
+
     //if group is larger than desired count - don't allow to add it to pool
     if (!ginfo->isInvitedToBgInstanceGuid &&
        (!ginfo->desiredInstanceId || ginfo->desiredInstanceId == bgInstanceId) &&
@@ -205,6 +217,7 @@ GroupQueueInfo* BattleGroundQueue::AddGroup(Player* leader, Group* grp, BattleGr
                     pl_info.online = true;
                     pl_info.lastOnlineTime = 0;
                     pl_info.groupInfo = ginfo;
+                    pl_info.countedAsInvited = false;
                     // add the pinfo to ginfo's list
                     ginfo->players[member->GetObjectGuid()] = &pl_info;
                     sLog.Out(LOG_BG, LOG_LVL_DETAIL, "%s:%u [%u:%s] tag BG=%u (groupLeader '%s')",
@@ -220,6 +233,7 @@ GroupQueueInfo* BattleGroundQueue::AddGroup(Player* leader, Group* grp, BattleGr
             pl_info.online           = true;
             pl_info.lastOnlineTime   = 0;
             pl_info.groupInfo        = ginfo;
+            pl_info.countedAsInvited = false;
             ginfo->players[leader->GetObjectGuid()]  = &pl_info;
             sLog.Out(LOG_BG, LOG_LVL_DETAIL, "%s:%u [%u:%s] tag BG=%u",
                      leader->GetName(),
@@ -350,13 +364,6 @@ void BattleGroundQueue::RemovePlayer(ObjectGuid guid, bool decreaseInvitedCount)
             }
         }
     }
-    //player can't be in queue without group, but just in case
-    if (bracketId == -1)
-    {
-        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "BattleGroundQueue: ERROR Cannot find groupinfo for %s", guid.GetString().c_str());
-        return;
-    }
-    sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "BattleGroundQueue: Removing %s, from bracketId %u", guid.GetString().c_str(), (uint32)bracketId);
 
     // ALL variables are correctly set
     // We can ignore leveling up in queue - it should not cause crash
@@ -369,7 +376,8 @@ void BattleGroundQueue::RemovePlayer(ObjectGuid guid, bool decreaseInvitedCount)
         group->players.erase(pitr);
 
     // if invited to bg, and should decrease invited count, then do it
-    if (decreaseInvitedCount && group->isInvitedToBgInstanceGuid)
+    // (a member passed over by the invitation was never counted)
+    if (decreaseInvitedCount && group->isInvitedToBgInstanceGuid && itr->second.countedAsInvited)
     {
         BattleGround* bg = sBattleGroundMgr.GetBattleGround(group->isInvitedToBgInstanceGuid, group->bgTypeId);
         if (bg)
@@ -378,6 +386,14 @@ void BattleGroundQueue::RemovePlayer(ObjectGuid guid, bool decreaseInvitedCount)
 
     // remove player queue info
     m_queuedPlayers.erase(itr);
+
+    //player can't be in queue without group, but just in case
+    if (bracketId == -1)
+    {
+        sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "BattleGroundQueue: ERROR Cannot find groupinfo for %s", guid.GetString().c_str());
+        return;
+    }
+    sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "BattleGroundQueue: Removing %s, from bracketId %u", guid.GetString().c_str(), (uint32)bracketId);
 
     // remove group queue info if needed
     if (group->players.empty())
@@ -427,14 +443,19 @@ bool BattleGroundQueue::InviteGroupToBG(GroupQueueInfo* ginfo, BattleGround* bg,
         // loop through the players
         for (GroupQueueInfoPlayers::iterator itr = ginfo->players.begin(); itr != ginfo->players.end(); ++itr)
         {
+            // get the player
+            Player* player = ObjectAccessor::FindPlayer(itr->first);
+            // if offline or logging out, skip him
+            if (!player || !player->GetSession()->IsConnected() || player->GetSession()->IsLogingOut())
+                continue;
+
+            // if already in battleground, skip him
+            if (player->InBattleGround())
+                continue;
+
             // set invited player counters
             bg->IncreaseInvitedCount(ginfo->groupTeam);
-
-            // get the player
-            Player* player = ObjectAccessor::FindPlayerNotInWorld(itr->first);
-            // if offline, skip him
-            if (!player)
-                continue;
+            itr->second->countedAsInvited = true;
 
             // invite the player
             PlayerInvitedToBgUpdateAverageWaitTime(ginfo, bracketId);
@@ -509,7 +530,7 @@ void BattleGroundQueue::FillPlayersToBg(BattleGround* bg, BattleGroundBracketId 
     // At first we need to compare free space in bg and our selection pool
     int32 diffAli   = allyFree   - int32(m_selectionPools[BG_TEAM_ALLIANCE].GetPlayerCount());
     int32 diffHorde = hordeFree - int32(m_selectionPools[BG_TEAM_HORDE].GetPlayerCount());
-    while (abs(diffAli - diffHorde) > 1 && (m_selectionPools[BG_TEAM_HORDE].GetPlayerCount() > 0 || m_selectionPools[BG_TEAM_ALLIANCE].GetPlayerCount() > 0))
+    while (abs(diffAli - diffHorde) > bg->GetTopUpTeamDifference() && (m_selectionPools[BG_TEAM_HORDE].GetPlayerCount() > 0 || m_selectionPools[BG_TEAM_ALLIANCE].GetPlayerCount() > 0))
     {
         //each cycle execution we need to kick at least 1 group
         if (diffAli < diffHorde)
@@ -629,15 +650,17 @@ bool BattleGroundQueue::CheckNormalMatch(BattleGroundBracketId bracketId, uint32
             && m_selectionPools[BG_TEAM_HORDE].GetPlayerCount() >= minPlayers && m_selectionPools[BG_TEAM_ALLIANCE].GetPlayerCount() >= minPlayers)
     {
         //we will try to invite more groups to team with less players indexed by j
-        ++(itrTeam[j]);                                         //this will not cause a crash, because for cycle above reached break;
+        // a pool filled by the premade check can be full without a group of the normal queue
+        if (itrTeam[j] != m_queuedGroups[bracketId][BG_QUEUE_NORMAL_ALLIANCE + j].end())
+            ++(itrTeam[j]);
         for (; itrTeam[j] != m_queuedGroups[bracketId][BG_QUEUE_NORMAL_ALLIANCE + j].end(); ++(itrTeam[j]))
         {
             if (!(*(itrTeam[j]))->isInvitedToBgInstanceGuid)
                 if (!m_selectionPools[j].AddGroup(*(itrTeam[j]), m_selectionPools[(j + 1) % BG_TEAMS_COUNT].GetPlayerCount(), 0))
                     break;
         }
-        // do not allow to start bg with more than 2 players more on 1 faction
-        if (abs((int32)(m_selectionPools[BG_TEAM_HORDE].GetPlayerCount() - m_selectionPools[BG_TEAM_ALLIANCE].GetPlayerCount())) > 2)
+        // do not allow to start bg with more than 1 player more on 1 faction
+        if (abs((int32)(m_selectionPools[BG_TEAM_HORDE].GetPlayerCount() - m_selectionPools[BG_TEAM_ALLIANCE].GetPlayerCount())) > 1)
             return false;
     }
     //allow 1v0 if debug bg
@@ -763,9 +786,6 @@ void BattleGroundQueue::CheckFreeSlots(BattleGroundTypeId bgTypeId, BattleGround
 
 bool BattleGroundQueue::CheckCreateNewBg(BattleGroundTypeId bgTypeId, BattleGroundBracketId bracketId)
 {
-    bool createdPremadeBg = false;
-    bool createdNormalBg = false;
-
     BattleGround* bgTemplate = sBattleGroundMgr.GetBattleGroundTemplate(bgTypeId);
     if (!bgTemplate)
     {
@@ -782,6 +802,8 @@ bool BattleGroundQueue::CheckCreateNewBg(BattleGroundTypeId bgTypeId, BattleGrou
         minPlayersPerTeam = 1;
     }
 
+    int normalMatchAttempts = 1;
+
     // a type may wait for a number of players in both queues, taken in random order
     if (bgTemplate->GetMinPlayersInQueue() && !sBattleGroundMgr.isTesting())
     {
@@ -790,10 +812,9 @@ bool BattleGroundQueue::CheckCreateNewBg(BattleGroundTypeId bgTypeId, BattleGrou
 
         for (uint32 i = 0; i < BG_TEAMS_COUNT; ++i)
         {
-            for (GroupsQueueType::const_iterator itr = m_queuedGroups[bracketId][BG_QUEUE_NORMAL_ALLIANCE + i].begin();
-                itr != m_queuedGroups[bracketId][BG_QUEUE_NORMAL_ALLIANCE + i].end(); ++itr)
+            for (GroupQueueInfo const* group : m_queuedGroups[bracketId][BG_QUEUE_NORMAL_ALLIANCE + i])
             {
-                if (!(*itr)->isInvitedToBgInstanceGuid)
+                if (!group->isInvitedToBgInstanceGuid)
                     playersInQueuePerTeam[i]++; // one per queued group: these types do not take premades
             }
         }
@@ -801,89 +822,81 @@ bool BattleGroundQueue::CheckCreateNewBg(BattleGroundTypeId bgTypeId, BattleGrou
         if (playersInQueuePerTeam[BG_TEAM_ALLIANCE] < minPlayersInQueue ||
             playersInQueuePerTeam[BG_TEAM_HORDE] < minPlayersInQueue)
         {
-            return false;
+            normalMatchAttempts = 0;
         }
-
-        // TODO:
-        // missing check for sWorld.getConfig(CONFIG_BOOL_BATTLEGROUND_RANDOMIZE) like at CheckFreeSlots()?
-        auto seed = std::chrono::system_clock::now().time_since_epoch().count();
-        std::shuffle(m_queuedGroups[bracketId][BG_QUEUE_NORMAL_ALLIANCE].begin(),
-            m_queuedGroups[bracketId][BG_QUEUE_NORMAL_ALLIANCE].end(),
-            std::default_random_engine(seed));
-        std::shuffle(m_queuedGroups[bracketId][BG_QUEUE_NORMAL_HORDE].begin(),
-            m_queuedGroups[bracketId][BG_QUEUE_NORMAL_HORDE].end(),
-            std::default_random_engine(seed));
-        sLog.Out(LOG_BG, LOG_LVL_DETAIL, "Battleground %u queue randomized (%zu alliance vs %zu horde)", uint32(bgTypeId),
-            m_queuedGroups[bracketId][BG_QUEUE_NORMAL_ALLIANCE].size(),
-            m_queuedGroups[bracketId][BG_QUEUE_NORMAL_HORDE].size());
+        else
+        {
+            // only the players at the front of the queue are taken in random order, the ones behind them keep their place
+            auto seed = std::chrono::system_clock::now().time_since_epoch().count();
+            for (uint32 i = 0; i < BG_TEAMS_COUNT; ++i)
+            {
+                GroupsQueueType& queue = m_queuedGroups[bracketId][BG_QUEUE_NORMAL_ALLIANCE + i];
+                std::shuffle(queue.begin(), queue.begin() + minPlayersInQueue, std::default_random_engine(seed));
+            }
+            sLog.Out(LOG_BG, LOG_LVL_DETAIL, "Battleground %u queue randomized (%zu alliance vs %zu horde)", uint32(bgTypeId),
+                m_queuedGroups[bracketId][BG_QUEUE_NORMAL_ALLIANCE].size(),
+                m_queuedGroups[bracketId][BG_QUEUE_NORMAL_HORDE].size());
+        }
     }
 
-    if (bgTemplate->GetInitialMaxPlayersPerTeam() && !sBattleGroundMgr.isTesting())
+    // a type may start with its own team size; it then may open two battlegrounds in one update
+    if (bgTemplate->GetInitialMaxPlayersPerTeam() && !sBattleGroundMgr.isTesting() && normalMatchAttempts)
     {
-        uint32 configuredMax = bgTemplate->GetInitialMaxPlayersPerTeam();
-        if (configuredMax > minPlayersPerTeam && configuredMax < maxPlayersPerTeam)
-            maxPlayersPerTeam = configuredMax;
+        maxPlayersPerTeam = std::max(bgTemplate->GetInitialMaxPlayersPerTeam(), minPlayersPerTeam);
+        normalMatchAttempts = 2;
     }
 
     uint32 qMinLevel = Player::GetMinLevelForBattleGroundBracketId(bracketId, bgTypeId);
     uint32 qMaxLevel = Player::GetMaxLevelForBattleGroundBracketId(bracketId, bgTypeId) - 1;
 
-    // Check for premade match
-    m_selectionPools[BG_TEAM_ALLIANCE].Init();
-    m_selectionPools[BG_TEAM_HORDE].Init();
+    auto clearSelectionPools = [this]()
+    {
+        m_selectionPools[BG_TEAM_ALLIANCE].Init();
+        m_selectionPools[BG_TEAM_HORDE].Init();
+    };
 
-    if (CheckPremadeMatch(bracketId, minPlayersPerTeam, maxPlayersPerTeam))
+    // creates the battleground of the groups in the selection pools
+    auto startBattleGround = [&]()
     {
         BattleGround* newBg = sBattleGroundMgr.CreateNewBattleGround(bgTypeId, bracketId);
         if (!newBg)
         {
-            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "[BattleGroundQueue::CheckCreateNewBg] failed to create premade battleground: %u", bgTypeId);
+            sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "[BattleGroundQueue::CheckCreateNewBg] Cannot create battleground: %u", bgTypeId);
             return false;
         }
 
         for (uint32 i = 0; i < BG_TEAMS_COUNT; ++i)
-        {
             for (const auto group : m_selectionPools[BG_TEAM_ALLIANCE + i].selectedGroups)
-            {
                 InviteGroupToBG(group, newBg, group->groupTeam);
-            }
-        }
 
         newBg->SetLevelRange(qMinLevel, qMaxLevel);
         newBg->StartBattleGround();
-        createdPremadeBg = true;
-    }
+        clearSelectionPools();
+        return true;
+    };
 
-    // Only try to create normal match if no premade was created
-    if (!createdPremadeBg)
+    bool created = false;
+    clearSelectionPools();
+
+    if (CheckPremadeMatch(bracketId, minPlayersPerTeam, maxPlayersPerTeam))
     {
-        m_selectionPools[BG_TEAM_ALLIANCE].Init();
-        m_selectionPools[BG_TEAM_HORDE].Init();
-
-        if (CheckNormalMatch(bracketId, minPlayersPerTeam, maxPlayersPerTeam))
-        {
-            BattleGround* newBg = sBattleGroundMgr.CreateNewBattleGround(bgTypeId, bracketId);
-            if (!newBg)
-            {
-                sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "[BattleGroundQueue::CheckCreateNewBg] Cannot create battleground: %u", bgTypeId);
-                return false;
-            }
-
-            for (uint32 i = 0; i < BG_TEAMS_COUNT; ++i)
-            {
-                for (const auto group : m_selectionPools[BG_TEAM_ALLIANCE + i].selectedGroups)
-                {
-                    InviteGroupToBG(group, newBg, group->groupTeam);
-                }
-            }
-
-            newBg->SetLevelRange(qMinLevel, qMaxLevel);
-            newBg->StartBattleGround();
-            createdNormalBg = true;
-        }
+        if (!startBattleGround())
+            return false;
+        created = true;
     }
 
-    return createdPremadeBg || createdNormalBg;
+    // A normal match is tried after a premade match too. Groups picked by a check that found no match stay in the pools:
+    // a premade group without an opposing premade group can meet a normal team.
+    for (int attempt = 0; attempt < normalMatchAttempts; ++attempt)
+    {
+        if (!CheckNormalMatch(bracketId, minPlayersPerTeam, maxPlayersPerTeam))
+            continue;
+        if (!startBattleGround())
+            return created;
+        created = true;
+    }
+
+    return created;
 }
 
 void BattleGroundQueue::Update(BattleGroundTypeId bgTypeId, BattleGroundBracketId bracketId)
@@ -900,13 +913,8 @@ void BattleGroundQueue::Update(BattleGroundTypeId bgTypeId, BattleGroundBracketI
 
     // When all running battlegrounds are full or if there are no running bgs,
     // check if we can create a new one
-    if (CheckCreateNewBg(bgTypeId, bracketId))
-    {
-        // Fix edge case:
-        // If there are still players left in the queue for the same bracket,
-        // check if they can join to the battleground which was just created
-        CheckFreeSlots(bgTypeId, bracketId);
-    }
+    // (players still left in the queue join the new one at the next update)
+    CheckCreateNewBg(bgTypeId, bracketId);
 }
 
 /*********************************************************/

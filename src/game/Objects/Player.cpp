@@ -74,6 +74,7 @@
 #include "Mail.h"
 #include "PlayerAI.h"
 #include "WaypointMovementGenerator.h"
+#include "MoveSpline.h"
 #include "GMTicketMgr.h"
 #include "MasterPlayer.h"
 #include "MovementPacketSender.h"
@@ -3264,10 +3265,10 @@ void Player::GiveLevel(uint32 level)
             {
                 BattleGroundQueue& bgQueue = sBattleGroundMgr.m_battleGroundQueues[bgQueueTypeId];
                 GroupQueueInfo ginfo;
-                if (!bgQueue.GetPlayerGroupInfoData(GetObjectGuid(), &ginfo))
-                    continue;
-
-                BattleGround* bg = sBattleGroundMgr.GetBattleGround(ginfo.isInvitedToBgInstanceGuid, bgTypeId);
+                BattleGround* bg = nullptr;
+                // the queue slot is freed even when the queue does not know the player
+                if (bgQueue.GetPlayerGroupInfoData(GetObjectGuid(), &ginfo))
+                    bg = sBattleGroundMgr.GetBattleGround(ginfo.isInvitedToBgInstanceGuid, bgTypeId);
                 if (!bg)
                     bg = sBattleGroundMgr.GetBattleGroundTemplate(bgTypeId);
 
@@ -18708,6 +18709,8 @@ bool Player::ActivateTaxiPathTo(std::vector<uint32> const& nodes, Creature const
     if (GetPet())
         RemovePet(PET_SAVE_REAGENTS);
 
+    m_taxi.m_taxiStartLocation = WorldLocation(GetMapId(), GetPositionX(), GetPositionY(), GetPositionZ(), GetOrientation());
+
     auto packet = std::make_unique<WorldPackets::Taxi::ActivateTaxiReply>();
     packet->replyCode = ERR_TAXIOK;
     GetSession()->SendPacket(std::move(packet));
@@ -18730,6 +18733,19 @@ bool Player::ActivateTaxiPathTo(uint32 taxi_path_id, uint32 spellid /*= 0*/, boo
     nodes[1] = entry->to;
 
     return ActivateTaxiPathTo(nodes, nullptr, spellid, nocheck);
+}
+
+void Player::CleanupFlagsOnTaxiPathFinished()
+{
+    // Reset fall information to prevent fall dmg at arrive
+    SetFallInformation(0);
+
+    // remove flag to prevent send object build movement packets for flight state and crash (movement generator already not at top of stack)
+    ClearUnitState(UNIT_STATE_TAXI_FLIGHT);
+    RemoveUnitMovementFlag(MOVEFLAG_FLYING);
+
+    Unmount();
+    RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_REMOVE_CLIENT_CONTROL | UNIT_FLAG_TAXI_FLIGHT);
 }
 
 void Player::ContinueTaxiFlight()
@@ -19297,13 +19313,13 @@ void Player::SetBattleGroundEntryPoint(uint32 mapId, float x, float y, float z, 
 void Player::SetBattleGroundEntryPoint(Player const* leader /*= nullptr*/, bool queuedAtBGPortal /*= false*/)
 {
     // Already in BG ? Then we already have a teleport back point
-    if (InBattleGround())
+    if (InBattleGround() && !(FindMap() && !FindMap()->IsBattleGround()))
         return;
     // chat command use case, or non-group join
     if (!leader || !leader->IsInWorld() || leader->IsTaxiFlying() || leader->GetMap()->IsDungeon() || leader->GetMap()->IsBattleGround())
         leader = this;
 
-    if (leader->IsInWorld() && !leader->IsTaxiFlying())
+    if (leader->IsInWorld())
     {
         // If leader queued at a BG portal, use that portal's exit coordinates as the entry point
         // coords were already defined in HandleAreaTriggerOpcode, so just re-use them
@@ -19313,10 +19329,39 @@ void Player::SetBattleGroundEntryPoint(Player const* leader /*= nullptr*/, bool 
             m_bgData.m_needSave = true;
             return;
         }
-        // If map is dungeon find linked graveyard
+
+        // In flight: keep the point set when queueing, else take the start of the flight, else its end
+        if (IsTaxiFlying())
+        {
+            if (!m_bgData.joinPos.IsEmpty() && m_bgData.joinPos.mapId == GetMapId())
+                return;
+
+            if (!m_taxi.m_taxiStartLocation.IsEmpty())
+            {
+                m_bgData.joinPos = m_taxi.m_taxiStartLocation;
+                m_bgData.m_needSave = true;
+                return;
+            }
+
+            if (!movespline->Finalized())
+            {
+                G3D::Vector3 const dest = movespline->FinalDestination();
+                m_bgData.joinPos = WorldLocation(GetMapId(), dest.x, dest.y, dest.z, 0.0f);
+                m_bgData.m_needSave = true;
+                return;
+            }
+        }
+
+        // If map is dungeon take its entrance, else find linked graveyard
         if (leader->GetMap()->IsDungeon())
         {
-            if (WorldSafeLocsEntry const* entry = sObjectMgr.GetClosestGraveYard(leader->GetPositionX(), leader->GetPositionY(), leader->GetPositionZ(), leader->GetMapId(), leader->GetTeam()))
+            if (AreaTriggerTeleport const* at = sObjectMgr.GetGoBackTrigger(leader->GetMapId()))
+            {
+                m_bgData.joinPos = at->destination;
+                m_bgData.m_needSave = true;
+                return;
+            }
+            else if (WorldSafeLocsEntry const* entry = sObjectMgr.GetClosestGraveYard(leader->GetPositionX(), leader->GetPositionY(), leader->GetPositionZ(), leader->GetMapId(), leader->GetTeam()))
             {
                 m_bgData.joinPos = WorldLocation(entry->map_id, entry->x, entry->y, entry->z, sObjectMgr.GetWorldSafeLocFacing(entry->ID));
                 m_bgData.m_needSave = true;

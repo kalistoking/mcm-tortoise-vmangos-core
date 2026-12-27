@@ -442,11 +442,29 @@ void WorldSession::HandleBattleFieldPortOpcode(WorldPackets::Battleground::Battl
                 _player->ResurrectPlayer(1.0f);
                 _player->SpawnCorpseBones();
             }
+
+            // the player returns to where he accepted the invitation
+            _player->SetBattleGroundEntryPoint();
+
             // stop taxi flight at port
             if (_player->IsTaxiFlying())
             {
                 _player->GetMotionMaster()->MovementExpired();
                 _player->m_taxi.ClearTaxiDestinations();
+
+                // make sure nothing is moving player
+                if (_player->GetMotionMaster()->GetCurrentMovementGeneratorType() != IDLE_MOTION_TYPE)
+                    _player->GetMotionMaster()->Initialize();
+
+                // verify that flight movement is properly ended
+                if (_player->HasUnitState(UNIT_STATE_TAXI_FLIGHT) ||
+                    _player->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_TAXI_FLIGHT) ||
+                    _player->HasUnitMovementFlag(MOVEFLAG_FLYING) ||
+                    _player->GetMountID())
+                {
+                    _player->CleanupFlagsOnTaxiPathFinished();
+                    _player->SendHeartBeat();
+                }
             }
 
             _player->GetSession()->SendPacket(sBattleGroundMgr.BuildBattleGroundStatusPacket(bg, queueSlot, STATUS_IN_PROGRESS, 0, bg->GetStartTime()));

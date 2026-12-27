@@ -259,6 +259,8 @@ class BattleGround
         virtual Team GetPrematureFinishWinner(Team byPlayerCount) const { return byPlayerCount; }
         // 0 = the queue starts as soon as the teams are full enough
         virtual uint32 GetMinPlayersInQueue() const { return 0; }
+        // how many players the teams may differ by when a running battleground is filled up from the queue
+        virtual int32 GetTopUpTeamDifference() const { return 0; }
         // 0 = max_players_per_team of the template
         virtual uint32 GetInitialMaxPlayersPerTeam() const { return 0; }
         // is this the item-creating mark spell of this type
