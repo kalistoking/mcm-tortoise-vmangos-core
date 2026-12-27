@@ -19,7 +19,7 @@ Addon requests (`SendAddonMessage(prefix, text, "GUILD")`):
   and one the asker neither sees nor is grouped with, gets no answer: the client takes that for none.
 
 At login the client's own addons `Turtle_General` and `Turtle_GroupUI` get the public key in `mod-client-commands.AddonKey`
-(`MCM_HOOK_ADDON_KEY`), as TortoiseWoW sends it. The shipped value is empty: no key is sent.
+(`MCM_HOOK_ADDON_KEY`), as TortoiseWoW sends it. The shipped value is that key; an empty value sends none.
 
 `TW_TIME` and `TW_UI` are not in the TortoiseWoW server source; their form comes from the Lua of the 1.18.1 client.
 The threat list (`TWT_UDTSv4`) is `mod-threat-meter`. No SQL.

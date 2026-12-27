@@ -127,5 +127,3 @@ Progression.h
 __pycache__/
 *.pyc
 
-# a private value, never in this repository
-modules/mod-client-commands/conf/mod-client-commands-key.conf*
