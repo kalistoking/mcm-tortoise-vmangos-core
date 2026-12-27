@@ -916,6 +916,7 @@ EXPORTS
     ?DoUseDoorOrButton@ScriptedInstance@@QEAAX_KI_N@Z
     ?DoorClose@BattleGround@@QEAAXVObjectGuid@@@Z
     ?DoorOpen@BattleGround@@QEAAXVObjectGuid@@@Z
+    ?DropEvadedFromThreatList@Creature@@QEAAXXZ
     ?DropModCharge@Player@@QEAAXPEAUSpellModifier@@PEAVSpell@@@Z
     ?DuelComplete@Player@@QEAAXW4DuelCompleteType@@@Z
     ?DurabilityLoss@Player@@QEAAXPEAVItem@@N@Z
@@ -3149,6 +3150,7 @@ EXPORTS
     ?IsAtInteractDistance@GameObject@@QEBA_NAEBUPosition@@M@Z
     ?IsAtInteractDistance@GameObject@@QEBA_NPEBVPlayer@@I@Z
     ?IsAtStay@CharmInfo@@QEAA_NXZ
+    ?IsAttackAllowedByReaction@WorldObject@@QEBA_NPEBVUnit@@@Z
     ?IsAttackReady@Unit@@QEBA_NW4WeaponAttackType@@@Z
     ?IsAttackSpeedOverridenShapeShift@Unit@@QEBA_NXZ
     ?IsAttackingPlayerOrFriendly@GuardAI@@AEBA_NPEBVUnit@@@Z
@@ -3182,6 +3184,7 @@ EXPORTS
     ?IsFitToSpellRequirements@Item@@QEBA_NPEBVSpellEntry@@@Z
     ?IsFitToSpellRequirements@Item@@SA_NPEBVSpellEntry@@III@Z
     ?IsFollowing@CharmInfo@@QEAA_NXZ
+    ?IsFollowingScriptEscort@Creature@@QEBA_NXZ
     ?IsFriendlyTo@DynamicObject@@UEBA_NPEBVWorldObject@@@Z
     ?IsFriendlyTo@GameObject@@UEBA_NPEBVWorldObject@@@Z
     ?IsFriendlyTo@Unit@@UEBA_NPEBVWorldObject@@@Z
@@ -3307,6 +3310,7 @@ EXPORTS
     ?IsUsingIdleOrDefaultMovement@MotionMaster@@QEBA_NXZ
     ?IsValidAttackTarget@WorldObject@@QEBA_NPEBVUnit@@_N@Z
     ?IsValidCharterName@ObjectMgr@@SA_NAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@Z
+    ?IsValidCombatTarget@WorldObject@@QEBA_NPEBVUnit@@_N@Z
     ?IsValidHelpfulTarget@WorldObject@@QEBA_NPEBVUnit@@_N@Z
     ?IsValidMAP@MapManager@@SA_NI@Z
     ?IsValidPos@Player@@QEBA_NEE_N@Z
