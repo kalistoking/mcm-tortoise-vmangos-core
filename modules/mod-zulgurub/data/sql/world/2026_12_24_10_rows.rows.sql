@@ -143,7 +143,7 @@ REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
 ('1138234','11382','0','0','1','100','1','250','250','250','250','1138234','0','0','Bloodlord Mandokir - the Watch: every 250 ms, did the player move or act?');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1138235','11382','16000001','0','0','100','1','15000','15000','30000','35000','1138235','0','0','Bloodlord Mandokir - Charge and fear, first at 15 s, then every 30-35 s');
+('1138235','11382','16000001','0','0','100','1','15000','15000','5000','10000','1138235','0','0','Bloodlord Mandokir - Charge and fear, first at 15 s, then 30-35 s after a Charge, 5-10 s when nobody stands 8-40 yd');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
 ('1138236','11382','16000001','0','0','100','9','20000','20000','18000','18000','1138236','0','0','Bloodlord Mandokir - Whirlwind');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
@@ -1419,6 +1419,13 @@ REPLACE INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`da
 ('3091102','0','3','15','24314','0','0','0','0','0','131','16','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - Threatening Gaze'),
 ('3091102','0','2','0','4','0','0','0','0','0','131','16','309412','0','0','0','0','0','0','0','0','Bloodlord Mandokir - his whisper to the watched player'),
 ('3091102','0','1','0','1','0','0','0','0','0','131','16','309411','0','0','0','0','0','0','0','0','Bloodlord Mandokir - "$N! I\'m watching you!"');
+DELETE FROM `generic_scripts` WHERE `id`='3091105';
+REPLACE INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+('3091105','0','0','107','0','0','0','0','40','1029','136','24','0','0','0','0','0','0','0','0','10309649','Bloodlord Mandokir - the farthest threat-list player 8-40 yd off remembered (nobody: the next try in 5-10 s)'),
+('3091105','0','1','115','1138235','1','0','0','0','0','0','16','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - a refused Charge is tried again at once'),
+('3091105','0','2','15','24408','0','0','0','0','0','131','24','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - Charge'),
+('3091105','0','3','115','1138235','30000','0','35000','0','0','0','16','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - charged: next Charge in 30-35 s'),
+('3091105','1','4','15','19134','0','0','0','0','0','131','16','0','0','0','0','0','0','0','0','35017','Bloodlord Mandokir - Frightening Shout, if the charge ended within 4 yd');
 DELETE FROM `generic_scripts` WHERE `id`='3091110';
 REPLACE INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 ('3091110','0','2','114','0','1','0','0','0','0','0','18','0','0','0','0','0','0','0','0','0','Jinxed Hoodoo Pile - used: the pile is spent'),
