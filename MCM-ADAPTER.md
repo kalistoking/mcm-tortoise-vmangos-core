@@ -102,6 +102,8 @@ Loot distance (minor 94): `MCM_HOOK_LOOT_DISTANCE` (228) lets a module set how f
 
 Guild rank removal (minor 95): `MCM_HOOK_GUILD_DEL_RANK` (229) fires in `Guild::DelRank` before the lowest rank leaves the list, so a module that stores ranks (`mod-guild-bank`: the minimum rank of a tab) can move them up.
 
+Single seams for modules (minor 96): `MCM_HOOK_PLAYER_PLAYED_TIME` (230) fires after /played was answered; `MCM_HOOK_ADDON_KEY` (231) gives the public key of a custom addon (network thread); `MCM_HOOK_ADDON_MESSAGE` (232) sees every addon message with its chat type before the core delivers it and may keep it (any chat thread); `MCM_HOOK_VENDOR_FIRST_ITEM` (233) puts one row before a vendor's goods; `MCM_HOOK_VENDOR_BUY` (234) refuses a sale; `MCM_HOOK_MOUNT_DISPLAY` (235) changes the display of a mount before the core checks it; `MCM_HOOK_CREATURE_HEALTH` (236) changes the health a creature gets from its level; `MCM_HOOK_SHOWN_ITEM_ENTRY` (237) changes the item others see in a slot and wins over `McmRegisterVisibleItemEntry`. Without a module nothing changes.
+
 Entrances and pet skill (minor 96): `MCM_HOOK_AREATRIGGER_TELEPORT` (240) fires for every area trigger teleport before the ghost, level and condition checks, for game masters too; `refuse` 1 ends it (`mod-content-phase`). `MCM_HOOK_PET_WEAPON_SKILL` (241) gives the weapon skill of a pet with an owner, `skill` in and out; defense has no hook (`mod-spells-hunter`: Bestial Precision). Without a module nothing changes.
 
 ## Extension registries

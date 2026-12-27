@@ -1,0 +1,7 @@
+[ModuleConf]
+
+# mod-client-commands.AddonKey
+#     The public key of the client's own addons Turtle_General and Turtle_GroupUI: 256 bytes as 512 hexadecimal digits.
+#     Empty: both addons are answered like any other addon and no key is sent.
+#     Default: "" (empty)
+mod-client-commands.AddonKey = ""

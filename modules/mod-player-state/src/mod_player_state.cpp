@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Per-character variables and saved talent specs (character_variables, character_spell_dual_spec), and the free respec
-// the variable FreeTalentResets grants. The API other modules use is mod_player_state_api.h.
+// the variable FreeTalentResets grants, and the counters under /played. The API other modules use is mod_player_state_api.h.
 #include "mod_player_state_api.h"
+#include "Chat.h"
 #include "Config/Config.h"
+#include "Mcm/McmExtensions.h"
 #include <set>
 
 namespace mod_player_state
@@ -59,6 +61,16 @@ namespace mod_player_state
         }
     };
 
+    // MCM_HOOK_PLAYER_PLAYED_TIME: the line Tortoise writes under /played.
+    static void SendPlayedCounters(Player* player)
+    {
+        uint32 quests = 0;
+        for (auto const& itr : player->GetQuestStatusMap())
+            if (itr.second.uState != QUEST_DELETED && itr.second.m_rewarded)
+                ++quests;
+        ChatHandler(player->GetSession()).PSendSysMessage("Death counter: %u | Quests completed: %u", player->GetTotalDeaths(), quests);
+    }
+
     // MCM_HOOK_PLAYER_RESPEC_COST: while the character has a free respec, the reset is free.
     class PlayerStateWorld : public WorldScript
     {
@@ -67,6 +79,11 @@ namespace mod_player_state
 
         bool OnMcmHook(uint32 id, McmHookArgs const* args) override
         {
+            if (id == MCM_HOOK_PLAYER_PLAYED_TIME && args && args->size >= sizeof(McmHookUnit))
+            {
+                SendPlayedCounters(static_cast<Player*>(static_cast<McmHookUnit const*>(args)->unit));
+                return false;
+            }
             if (id != MCM_HOOK_PLAYER_RESPEC_COST || !args || args->size < sizeof(McmHookPlayerRespecCost))
                 return false;
             auto const* hook = static_cast<McmHookPlayerRespecCost const*>(args);
@@ -84,6 +101,7 @@ void Addmod_player_stateScripts()
         return;
     }
     mod_player_state::CreateTables();
+    McmWantHook(MCM_HOOK_PLAYER_PLAYED_TIME);
     new mod_player_state::PlayerStatePlayer();
     new mod_player_state::PlayerStateWorld();
     sLog.outString("[mod-player-state] character variables, saved talent specs and the free respec registered");

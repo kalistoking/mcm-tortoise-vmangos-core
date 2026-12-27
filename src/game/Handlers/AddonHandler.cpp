@@ -29,6 +29,7 @@
 #include "Log.h"
 #include "Policies/SingletonImp.h"
 #include "zlib.h"
+#include "Mcm/McmHookCall.h"
 
 INSTANTIATE_SINGLETON_1(AddonHandler);
 
@@ -211,9 +212,30 @@ bool AddonHandler::BuildAddonPacket(WorldPacket* sourcePacket, WorldPacket* targ
                 *targetPacket << uint8(0); // UrlProvided
             }
             else // if addon is custom
-                *targetPacket << uint8(ADDON_STATUS_VISIBLE)
-                              << uint8(0)  // InfoProvided
-                              << uint8(0); // UrlProvided
+            {
+                void const* moduleKey = nullptr;
+                if (McmHookWanted(MCM_HOOK_ADDON_KEY))
+                {
+                    McmHookAddonKey hook;
+                    McmHookInit(hook, MCM_HOOK_ADDON_KEY);
+                    hook.name = addonName.c_str();
+                    McmFireHook(hook);
+                    moduleKey = hook.key;
+                }
+
+                // an addon with a key is one of the server's own: the client does not list it among the player's
+                *targetPacket << uint8(moduleKey ? ADDON_STATUS_HIDDEN : ADDON_STATUS_VISIBLE);
+                if (moduleKey)
+                {
+                    *targetPacket << uint8(1);  // InfoProvided
+                    *targetPacket << uint8(1);  // KeyProvided
+                    targetPacket->append(static_cast<uint8 const*>(moduleKey), sizeof(tdata)); // KeyData
+                    *targetPacket << uint32(0); // Revision
+                }
+                else
+                    *targetPacket << uint8(0);  // InfoProvided
+                *targetPacket << uint8(0); // UrlProvided
+            }
         }
 #endif
     }

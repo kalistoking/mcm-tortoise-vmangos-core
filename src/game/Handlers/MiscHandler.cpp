@@ -974,6 +974,8 @@ void WorldSession::HandlePlayedTime(NullClientPacket const& /*packet*/)
     packet->totalPlayedTime = _player->GetTotalPlayedTime();
     packet->levelPlayedTime = _player->GetLevelPlayedTime();
     SendPacket(std::move(packet));
+
+    McmUnitEvent(MCM_HOOK_PLAYER_PLAYED_TIME, _player);
 }
 
 void WorldSession::HandleInspectOpcode(WorldPackets::Misc::Inspect const& packet)

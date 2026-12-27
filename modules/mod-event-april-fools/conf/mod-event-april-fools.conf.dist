@@ -1,0 +1,7 @@
+[ModuleConf]
+
+# mod-event-april-fools.Enable
+#     Register April Fools' Day. It does nothing until the saved variable 42000 (world database,
+#     table `variables`) is set to something other than 0, as on Tortoise WoW.
+#     Default: 1
+mod-event-april-fools.Enable = 1

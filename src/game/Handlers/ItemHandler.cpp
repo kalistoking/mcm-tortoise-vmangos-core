@@ -34,6 +34,7 @@
 #include "Chat.h"
 #include "Conditions.h"
 #include "Anticheat.h"
+#include "Mcm/McmHookCall.h"
 
 void WorldSession::HandleSplitItemOpcode(WorldPackets::Item::SplitItem const& packet)
 {
@@ -745,6 +746,26 @@ void WorldSession::SendListInventory(ObjectGuid vendorguid, uint8 menu_type)
 
     size_t count_pos = data.wpos();
     data << uint8(count);
+
+    if (McmHookWanted(MCM_HOOK_VENDOR_FIRST_ITEM))
+    {
+        McmHookVendorFirstItem hook;
+        McmHookInit(hook, MCM_HOOK_VENDOR_FIRST_ITEM);
+        hook.player = _player;
+        hook.creature = pCreature;
+        McmFireHook(hook);
+        if (ItemPrototype const* pProto = hook.item ? sObjectMgr.GetItemPrototype(hook.item) : nullptr)
+        {
+            ++count;
+            data << uint32(count);
+            data << uint32(hook.item);
+            data << uint32(pProto->DisplayInfoID);
+            data << uint32(0xFFFFFFFF);
+            data << uint32(hook.price);
+            data << uint32(hook.durability);
+            data << uint32(hook.buy_count);
+        }
+    }
 
     float discountMod = _player->GetReputationPriceDiscount(pCreature);
 

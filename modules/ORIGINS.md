@@ -38,6 +38,7 @@ Origin classes:
 - `mod-discord` — MCM: written for this core; optional Discord alerts and GM commands (Tortoise has them in its core).
 - `mod-dynamic-visibility` — MCM: written for this core to provide a Tortoise WoW feature.
 - `mod-emerald-sanctum` — Tortoise WoW, copied.
+- `mod-event-april-fools` — Tortoise WoW, ported. The seven `World::IsAprilFools()` places of its core.
 - `mod-event-bloody-coins` — Tortoise WoW, copied.
 - `mod-event-dark-reaver` — Tortoise WoW, copied.
 - `mod-event-dragons-of-nightmare` — Tortoise WoW, copied.
@@ -62,6 +63,7 @@ Origin classes:
 - `mod-gilneas-city` — Tortoise WoW, copied.
 - `mod-gm-ticket-template` — MCM: written for this core to provide a Tortoise WoW feature.
 - `mod-gnomeregan` — Tortoise WoW, copied.
+- `mod-group-finder` — Tortoise WoW, copied. The group finder of the TW_LFG addon protocol (`src/game/LFT`).
 - `mod-guild-bank` — Tortoise WoW, copied. The guild bank of the TW_GUILDBANK addon protocol.
 - `mod-hardcore` — MCM: hardcore mode entry; the script is based on the Tortoise WoW `npc_mysterious_stranger`, the spawns on Tortoise `sql/tools/restore_deprecated_npcs.sql`.
 - `mod-client-commands` — MCM: written for this core to provide a Tortoise WoW feature.

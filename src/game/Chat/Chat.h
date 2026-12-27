@@ -280,6 +280,7 @@ class ChatHandler
         bool HandleReloadSpellDisabledCommand(char *args);
         // AutoBroadCast
         bool HandleReloadAutoBroadcastCommand(char *args);
+        bool HandleReloadBGPlayersCommand(char* args);
         // SpellMods
         bool HandleReloadSpellModsCommand(char *args);
         // MapLootDisabled
@@ -402,6 +403,7 @@ class ChatHandler
         bool HandleBanListIPCommand(char* args);
 
         bool HandleCastCommand(char* args);
+        bool HandleCastCustomCommand(char* args);
         bool HandleCastBackCommand(char* args);
         bool HandleCastDistCommand(char* args);
         bool HandleCastSelfCommand(char* args);
@@ -874,6 +876,7 @@ class ChatHandler
         bool HandleSendMassMoneyCommand(char* args);
 
         bool HandleServerCorpsesCommand(char* args);
+        bool HandleRemoveCorpsesCommand(char* args);
         bool HandleServerExitCommand(char* args);
         bool HandleServerIdleRestartCommand(char* args);
         bool HandleServerIdleShutDownCommand(char* args);

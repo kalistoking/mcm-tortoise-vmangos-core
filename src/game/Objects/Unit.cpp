@@ -6129,6 +6129,17 @@ float Unit::GetPPMProcChance(uint32 WeaponSpeed, float PPM) const
 
 UnitMountResult Unit::Mount(uint32 mount, uint32 spellId)
 {
+    if (McmHookWanted(MCM_HOOK_MOUNT_DISPLAY))
+    {
+        McmHookMountDisplay hook;
+        McmHookInit(hook, MCM_HOOK_MOUNT_DISPLAY);
+        hook.unit = this;
+        hook.display = mount;
+        hook.spell = spellId;
+        McmFireHook(hook);
+        mount = hook.display;
+    }
+
     if (!mount || !sCreatureDisplayInfoStore.LookupEntry(mount))
     {
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "Attempt by %s to mount invalid display id %u.", this->GetName(), mount);

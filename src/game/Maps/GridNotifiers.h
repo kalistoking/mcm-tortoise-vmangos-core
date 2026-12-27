@@ -316,6 +316,24 @@ namespace MaNGOS
         template<class NOT_INTERESTED> void Visit(GridRefManager<NOT_INTERESTED>&) {}
     };
 
+    template<class Check>
+    struct CorpseListSearcher
+    {
+        std::list<Corpse*>& i_objects;
+        Check& i_check;
+
+        CorpseListSearcher(std::list<Corpse*>& objects, Check& check) : i_objects(objects), i_check(check) {}
+
+        void Visit(CorpseMapType& m)
+        {
+            for (auto& itr : m)
+                if (i_check(itr.getSource()))
+                    i_objects.push_back(itr.getSource());
+        }
+
+        template<class NOT_INTERESTED> void Visit(GridRefManager<NOT_INTERESTED>&) {}
+    };
+
     // Unit searchers
 
     // First accepted by Check Unit if any

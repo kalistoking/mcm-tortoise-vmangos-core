@@ -184,10 +184,71 @@ enum McmHookId : std::uint32_t
     MCM_HOOK_ACCOUNT_RATING =               227,     // the account analyser rated a login (McmHookAccountRating)
     MCM_HOOK_LOOT_DISTANCE =                228,     // how far from a creature its loot and kill rewards reach (McmHookLootDistance)
     MCM_HOOK_GUILD_DEL_RANK =               229,     // Guild::DelRank removes the lowest rank (McmHookGuildDelRank)
-    // 230-239 are left to another branch
+    MCM_HOOK_PLAYER_PLAYED_TIME =           230,     // /played was answered (McmHookUnit)
+    MCM_HOOK_ADDON_KEY =                    231,     // the client lists an addon at login: the public key sent back (McmHookAddonKey)
+    MCM_HOOK_ADDON_MESSAGE =                232,     // an addon message, whatever its chat type (McmHookAddonMessage)
+    MCM_HOOK_VENDOR_FIRST_ITEM =            233,     // a vendor's goods are listed: one row put before them (McmHookVendorFirstItem)
+    MCM_HOOK_VENDOR_BUY =                   234,     // a player buys from a vendor: refused 1 = no sale (McmHookVendorBuy)
+    MCM_HOOK_MOUNT_DISPLAY =                235,     // a unit is about to mount: the display it gets (McmHookMountDisplay)
+    MCM_HOOK_CREATURE_HEALTH =              236,     // a creature's health is computed from its level (McmHookCreatureHealth)
+    MCM_HOOK_SHOWN_ITEM_ENTRY =             237,     // the entry others see in an equipment slot (McmHookShownItemEntry)
     MCM_HOOK_AREATRIGGER_TELEPORT =         240,     // area trigger teleport found: refuse 1 = nothing more happens (McmHookAreaTriggerTeleport)
     MCM_HOOK_PET_WEAPON_SKILL =             241,     // weapon skill of a pet that has an owner (McmHookPetWeaponSkill)
     MCM_HOOK_COUNT
+};
+
+// Runs on the network thread, while the client logs in. The key must stay valid after the call.
+struct McmHookAddonKey : McmHookArgs
+{
+    char const* name;               // the addon, as the client wrote it (never one of Blizzard's)
+    void const* key;                // out: its 256-byte public key, nullptr = none is sent
+};
+
+// Any thread that handles chat may fire it, before the core looks at the chat type.
+struct McmHookAddonMessage : McmHookArgs
+{
+    void* player;                   // Player*, the sender
+    std::uint32_t type;             // ChatMsg
+    char const* message;            // prefix, tab, text; lives for the call only
+    std::uint32_t handled;          // out: 1 = the message goes to nobody else
+};
+
+struct McmHookVendorFirstItem : McmHookArgs
+{
+    void* player;                   // Player*
+    void* creature;                 // Creature*, the vendor
+    std::uint32_t item;             // out: item entry, 0 = no extra row
+    std::uint32_t price;            // out, in copper
+    std::uint32_t durability;       // out
+    std::uint32_t buy_count;        // out
+};
+
+struct McmHookVendorBuy : McmHookArgs
+{
+    void* player;                   // Player*
+    void* creature;                 // Creature*, the vendor
+    std::uint32_t item;             // item entry
+    std::uint32_t refused;          // out: 1 = no sale; the module has told the player why
+};
+
+struct McmHookMountDisplay : McmHookArgs
+{
+    void* unit;                     // Unit*
+    std::uint32_t display;          // in/out: creature display id, checked by the core afterwards
+    std::uint32_t spell;            // the mount spell, 0 = a taxi or a command
+};
+
+struct McmHookCreatureHealth : McmHookArgs
+{
+    void* creature;                 // Creature*
+    std::uint32_t health;           // in/out: the maximum health
+    std::uint32_t base_health;      // in/out: the health before stamina and auras (UNIT_FIELD_BASE_HEALTH)
+};
+
+struct McmHookShownItemEntry : McmHookArgs
+{
+    void const* item;               // Item const*
+    std::uint32_t entry;            // in: the item's entry; out: another one wins over a transmogrification
 };
 
 struct McmHookGuildDelRank : McmHookArgs

@@ -41,6 +41,10 @@
 #include "SpellModMgr.h"
 #include "MapManager.h"
 #include "CreatureGroups.h"
+#include "Corpse.h"
+#include "CellImpl.h"
+#include "GridNotifiers.h"
+#include "GridNotifiersImpl.h"
 
 bool ChatHandler::HandleAnnounceCommand(char* args)
 {
@@ -394,6 +398,30 @@ bool ChatHandler::HandleServerPLimitCommand(char *args)
 // Triggering corpses expire check in world
 bool ChatHandler::HandleServerCorpsesCommand(char* /*args*/)
 {
+    sObjectAccessor.RemoveOldCorpses();
+    return true;
+}
+
+// Remove the corpses and bones around the player
+bool ChatHandler::HandleRemoveCorpsesCommand(char* args)
+{
+    float dist;
+    if (!ExtractFloat(&args, dist))
+        return false;
+
+    Player* player = m_session->GetPlayer();
+
+    std::list<Corpse*> corpses;
+    auto check = [player, dist](Corpse* corpse) { return player->IsWithinDistInMap(corpse, dist); };
+    MaNGOS::CorpseListSearcher<decltype(check)> searcher(corpses, check);
+    Cell::VisitWorldObjects(player, searcher, dist);
+    Cell::VisitGridObjects(player, searcher, dist);
+
+    for (Corpse* corpse : corpses)
+        corpse->MarkExpired();
+
+    // the bones go with the map's next update, the corpses now
+    player->GetMap()->ScheduleBonesCleanup();
     sObjectAccessor.RemoveOldCorpses();
     return true;
 }
@@ -1934,6 +1962,13 @@ bool ChatHandler::HandleReloadAutoBroadcastCommand(char *args)
 {
     sAutoBroadCastMgr.Load();
     SendSysMessage("DB table `autobroadcast` reloaded.");
+    return true;
+}
+
+bool ChatHandler::HandleReloadBGPlayersCommand(char* /*args*/)
+{
+    sBattleGroundMgr.ReloadBGPlayerCounts();
+    SendSysMessage("Player counts reloaded.");
     return true;
 }
 

@@ -275,6 +275,19 @@ void WorldSession::HandleChatMessageOpcode(WorldPackets::Chat::ChatMessage const
                 return;
     }
 
+    // A module may answer an addon message itself, whatever its chat type and whether or not anybody would receive it
+    if (packet.lang == LANG_ADDON && _player && !packet.message.empty() && McmHookWanted(MCM_HOOK_ADDON_MESSAGE))
+    {
+        McmHookAddonMessage hook;
+        McmHookInit(hook, MCM_HOOK_ADDON_MESSAGE);
+        hook.player = _player;
+        hook.type = packet.type;
+        hook.message = packet.message.c_str();
+        McmFireHook(hook);
+        if (hook.handled)
+            return;
+    }
+
     // Message handling
     switch (packet.type)
     {

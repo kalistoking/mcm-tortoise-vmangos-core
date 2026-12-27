@@ -18,5 +18,8 @@ Addon requests (`SendAddonMessage(prefix, text, "GUILD")`):
   `TargetFrame.lua`). The bits follow `Turtle_AvailableChallenges` of the client's `Globals.lua`. A player without a challenge,
   and one the asker neither sees nor is grouped with, gets no answer: the client takes that for none.
 
+At login the client's own addons `Turtle_General` and `Turtle_GroupUI` get the public key in `mod-client-commands.AddonKey`
+(`MCM_HOOK_ADDON_KEY`), as TortoiseWoW sends it. The shipped value is empty: no key is sent.
+
 `TW_TIME` and `TW_UI` are not in the TortoiseWoW server source; their form comes from the Lua of the 1.18.1 client.
-The threat list (`TWT_UDTSv4`) is `mod-threat-meter`. No SQL and no configuration.
+The threat list (`TWT_UDTSv4`) is `mod-threat-meter`. No SQL.

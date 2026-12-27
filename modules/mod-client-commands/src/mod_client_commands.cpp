@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The chat commands and addon requests of the TortoiseWoW 1.18.1 client: .queststatuses, .radio, .account email, .guild leader,
-// TW_CHAT_MSG_WHISPER, TW_TIME and TW_UI. The commands and the whisper follow the TortoiseWoW server; TW_TIME and TW_UI follow
+// TW_CHAT_MSG_WHISPER, TW_TIME and TW_UI, and the key of the client's own addons. The commands and the whisper follow the TortoiseWoW server; TW_TIME and TW_UI follow
 // what the client's own Lua sends and reads. See README.md.
 #include "scriptPCH.h"
 #include "ScriptObjects.h"
@@ -10,7 +10,12 @@
 #include "GuildMgr.h"
 #include "World.h"
 #include "WorldSession.h"
+#include "Mcm/McmExtensions.h"
+#include "Mcm/McmHooks.h"
 #include "../../mod-challenge-modes/src/mod_challenge_modes_api.h"
+#include "Config/Config.h"
+
+#include <array>
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
@@ -272,6 +277,42 @@ namespace
         }
     };
 
+    std::array<uint8, 256> g_addonKey;
+
+    // mod-client-commands.AddonKey, 512 hexadecimal digits. False: no key is sent.
+    bool LoadAddonKey()
+    {
+        std::string const text = sConfig.GetStringDefault("mod-client-commands.AddonKey", "");
+        if (text.empty())
+            return false;
+        if (text.size() != g_addonKey.size() * 2 || text.find_first_not_of("0123456789abcdefABCDEF") != std::string::npos)
+        {
+            sLog.outError("[mod-client-commands] mod-client-commands.AddonKey is not 512 hexadecimal digits -- no key is sent");
+            return false;
+        }
+        for (size_t i = 0; i < g_addonKey.size(); ++i)
+            g_addonKey[i] = uint8(std::stoul(text.substr(i * 2, 2), nullptr, 16));
+        return true;
+    }
+
+    // The client loads Turtle_General and Turtle_GroupUI as its own only when the login answer brings their public key.
+    // Runs on the network thread.
+    class ModClientCommandsWorld : public WorldScript
+    {
+    public:
+        ModClientCommandsWorld() : WorldScript("mod-client-commands_world") {}
+
+        bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+        {
+            if (id != MCM_HOOK_ADDON_KEY || !args || args->size < sizeof(McmHookAddonKey))
+                return false;
+            auto* hook = static_cast<McmHookAddonKey*>(const_cast<McmHookArgs*>(args));
+            if (!strcmp(hook->name, "Turtle_General") || !strcmp(hook->name, "Turtle_GroupUI"))
+                hook->key = g_addonKey.data();
+            return false;
+        }
+    };
+
     ChatCommand Row(char const* name, uint8 sec, bool (*fn)(ChatHandler*, char*), char const* help)
     {
         ChatCommand c(name, sec, false, nullptr, help, nullptr);
@@ -312,4 +353,9 @@ void Addmod_client_commandsScripts()
 {
     new ModClientCommandsPlayer();
     new ModClientCommandsCommands();
+    if (LoadAddonKey())
+    {
+        McmWantHook(MCM_HOOK_ADDON_KEY);
+        new ModClientCommandsWorld();
+    }
 }
