@@ -21,6 +21,7 @@
 #include "BIH.h"
 #include "VMapDefinitions.h"
 
+#include <algorithm>
 #include <set>
 #include <iomanip>
 #include <sstream>
@@ -99,9 +100,15 @@ namespace VMAP
                     Vector3 offset(533.33333f * 32, 533.33333f * 32, 0.f);
                     entry->second.iBound = entry->second.iBound + offset;
                 }
+
+                if (!(entry->second.flags & MOD_M2) && !extendBoundToGeometry(entry->second))
+                    break;
+
                 mapSpawns.push_back(&(entry->second));
                 spawnedModelFiles.insert(entry->second.name);
             }
+
+            addReachedTiles(map_iter->first, *map_iter->second);
 
             printf("Creating map tree...\n");
             BIH pTree;
@@ -250,13 +257,95 @@ namespace VMAP
         return success;
     }
 
-    bool TileAssembler::calculateTransformedBound(ModelSpawn& spawn)
+    void TileAssembler::mergeTransformedVertices(ModelSpawn const& spawn, std::vector<Vector3> const& vertices, AABox& bound, bool& boundEmpty)
     {
-        std::string modelFilename = iSrcDir + "/" + spawn.name;
         ModelPosition modelPosition;
         modelPosition.iDir = spawn.iRot;
         modelPosition.iScale = spawn.iScale;
         modelPosition.init();
+
+        for (Vector3 const& vertex : vertices)
+        {
+            Vector3 v = modelPosition.transform(vertex);
+            if (boundEmpty)
+                bound = AABox(v, v), boundEmpty = false;
+            else
+                bound.merge(v);
+        }
+    }
+
+    bool TileAssembler::extendBoundToGeometry(ModelSpawn& spawn)
+    {
+        auto known = buildingVertices.find(spawn.name);
+        if (known == buildingVertices.end())
+        {
+            WorldModel_Raw raw_model;
+            if (!raw_model.Read((iSrcDir + "/" + spawn.name).c_str()))
+                return false;
+
+            known = buildingVertices.emplace(spawn.name, std::vector<Vector3>()).first;
+            for (GroupModel_Raw const& group : raw_model.groupsArray)
+                known->second.insert(known->second.end(), group.vertexArray.begin(), group.vertexArray.end());
+        }
+
+        AABox geometryBound;
+        bool boundEmpty = true;
+        mergeTransformedVertices(spawn, known->second, geometryBound, boundEmpty);
+        if (boundEmpty)
+            return true;
+
+        geometryBound = geometryBound + spawn.iPos;
+
+        // Less than this is rounding in the placement data.
+        float const tolerance = 0.1f;
+        Vector3 const below = spawn.iBound.low() - geometryBound.low();
+        Vector3 const above = geometryBound.high() - spawn.iBound.high();
+        float const outside = std::max({ below.x, below.y, below.z, above.x, above.y, above.z });
+        if (outside > tolerance)
+            printf("Building %s at %.1f %.1f %.1f reaches %.1f yards out of its bound\n", spawn.name.c_str(), spawn.iPos.x, spawn.iPos.y, spawn.iPos.z, outside);
+
+        spawn.iBound.merge(geometryBound);
+        return true;
+    }
+
+    void TileAssembler::addReachedTiles(uint32 mapId, MapSpawns& spawns)
+    {
+        float const tileSize = 533.33333f;
+        std::set<std::pair<uint32, uint32>> listed(spawns.TileEntries.begin(), spawns.TileEntries.end());
+        uint32 addedBuildings = 0;
+        uint32 addedDoodads = 0;
+
+        for (auto const& entry : spawns.UniqueEntries)
+        {
+            ModelSpawn const& spawn = entry.second;
+            if (spawn.flags & MOD_WORLDSPAWN) // on all tiles of the map
+                continue;
+
+            // the x axis of the tile numbers is the y axis of the models
+            int32 const minX = std::max(int32(spawn.iBound.low().y / tileSize), 0);
+            int32 const maxX = std::min(int32(spawn.iBound.high().y / tileSize), 63);
+            int32 const minY = std::max(int32(spawn.iBound.low().x / tileSize), 0);
+            int32 const maxY = std::min(int32(spawn.iBound.high().x / tileSize), 63);
+            for (int32 x = minX; x <= maxX; ++x)
+            {
+                for (int32 y = minY; y <= maxY; ++y)
+                {
+                    std::pair<uint32, uint32> const tileEntry(StaticMapTree::packTileID(x, y), spawn.ID);
+                    if (!listed.insert(tileEntry).second)
+                        continue;
+
+                    spawns.TileEntries.insert(tileEntry);
+                    ++(spawn.flags & MOD_M2 ? addedDoodads : addedBuildings);
+                }
+            }
+        }
+
+        printf("Map %u: added %u buildings and %u doodads to tiles they reach without being listed\n", mapId, addedBuildings, addedDoodads);
+    }
+
+    bool TileAssembler::calculateTransformedBound(ModelSpawn& spawn)
+    {
+        std::string modelFilename = iSrcDir + "/" + spawn.name;
 
         WorldModel_Raw raw_model;
         if (!raw_model.Read(modelFilename.c_str()))
@@ -278,15 +367,7 @@ namespace VMAP
                 continue;
             }
 
-            uint32 nvectors = vertices.size();
-            for (uint32 i = 0; i < nvectors; ++i)
-            {
-                Vector3 v = modelPosition.transform(vertices[i]);
-                if (boundEmpty)
-                    modelBound = AABox(v, v), boundEmpty = false;
-                else
-                    modelBound.merge(v);
-            }
+            mergeTransformedVertices(spawn, vertices, modelBound, boundEmpty);
         }
         spawn.iBound = modelBound + spawn.iPos;
         spawn.flags |= MOD_HAS_BOUND;

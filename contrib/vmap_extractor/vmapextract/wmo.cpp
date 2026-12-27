@@ -23,6 +23,9 @@
 #include <cstdlib>
 #include <cassert>
 #include <map>
+#include <algorithm>
+#include <cmath>
+#include <cstring>
 #include <fstream>
 #include "adtfile.h"
 #undef min
@@ -179,7 +182,8 @@ WMORoot::~WMORoot()
 }
 
 WMOGroup::WMOGroup(std::string& filename) : filename(filename),
-    MOPY(0), MOVI(0), MoviEx(0), MOVT(0), MOBA(0), MobaEx(0), hlq(0), LiquEx(0), LiquBytes(0)
+    liquidType(WMO_GROUP_NO_LIQUID), LiquEx_size(0),
+    MOPY(0), MOVI(0), MoviEx(0), MOVT(0), MOBA(0), MobaEx(0), hlq(0), LiquEx(0), LiquBytes(0), liquflags(0)
 {
 }
 
@@ -204,8 +208,6 @@ bool WMOGroup::open()
         }
         fourcc[4] = 0;
         size_t nextpos = f.getPos() + size;
-        LiquEx_size = 0;
-        liquflags = 0;
 
         if (!strcmp(fourcc, "MOGP")) //header
         {
@@ -281,7 +283,42 @@ bool WMOGroup::open()
         f.seek(nextpos);
     }
     f.close();
+
+    // An indoor group with a liquid type but no liquid surface is flooded to the ceiling in the client.
+    if (!LiquEx && liquidType != WMO_GROUP_NO_LIQUID && (mogpFlags & WMO_GROUP_INTERIOR))
+        FloodWithLiquid();
+
     return true;
+}
+
+void WMOGroup::FloodWithLiquid()
+{
+    float const tileSize = TILESIZE / 128.0f;
+    float const minX = std::min(bbcorn1[0], bbcorn2[0]);
+    float const minY = std::min(bbcorn1[1], bbcorn2[1]);
+
+    hlq = new WMOLiquidHeader;
+    hlq->xtiles = std::max(1, int32(std::ceil(std::fabs(bbcorn2[0] - bbcorn1[0]) / tileSize)));
+    hlq->ytiles = std::max(1, int32(std::ceil(std::fabs(bbcorn2[1] - bbcorn1[1]) / tileSize)));
+    hlq->xverts = hlq->xtiles + 1;
+    hlq->yverts = hlq->ytiles + 1;
+    hlq->pos_x = minX;
+    hlq->pos_y = minY;
+    // exactly the top of the group: the mmap generator tells flooded groups by it
+    hlq->pos_z = std::max(bbcorn1[2], bbcorn2[2]);
+    hlq->type = 0;
+
+    int const verts = hlq->xverts * hlq->yverts;
+    LiquEx = new WMOLiquidVert[verts];
+    for (int i = 0; i < verts; ++i)
+        LiquEx[i] = { 0, 0, hlq->pos_z };
+    LiquEx_size = sizeof(WMOLiquidVert) * verts;
+
+    int const tiles = hlq->xtiles * hlq->ytiles;
+    LiquBytes = new char[tiles];
+    memset(LiquBytes, liquidType & 0x3, tiles);
+
+    liquflags |= 1;
 }
 
 int WMOGroup::ConvertToVMAPGroupWmo(FILE* output, WMORoot* rootWMO, bool pPreciseVectorData)
@@ -605,7 +642,9 @@ WMOInstance::WMOInstance(MPQFile& f, const char* WmoInstName, uint32 mapID, uint
     m_wmo.Bounds.min = fixCoords(m_wmo.Bounds.min);
     m_wmo.Bounds.max = fixCoords(m_wmo.Bounds.max);
 
-    uint32 uniqueId = GenerateUniqueObjectId(m_wmo.UniqueId, 0);
+    // the doodads of the building are told apart by the server id as well
+    m_wmo.UniqueId = GetServerObjectId(mapID, m_wmo.UniqueId, 0, WmoInstName, m_wmo.Position);
+    uint32 uniqueId = m_wmo.UniqueId;
 
     float scale = 1.0f;
     uint32 flags = MOD_HAS_BOUND;

@@ -95,6 +95,9 @@ namespace VMAP
             std::string iSrcDir;
             MapData mapData;
             std::set<std::string> spawnedModelFiles;
+            std::map<std::string, std::vector<G3D::Vector3>> buildingVertices;
+
+            static void mergeTransformedVertices(ModelSpawn const& spawn, std::vector<G3D::Vector3> const& vertices, G3D::AABox& bound, bool& boundEmpty);
 
         public:
             TileAssembler(std::string const& pSrcDirName, std::string const& pDestDirName);
@@ -103,6 +106,10 @@ namespace VMAP
             bool convertWorld2();
             bool readMapSpawns();
             bool calculateTransformedBound(ModelSpawn& spawn);
+            // The bound in the placement data does not always enclose the building.
+            bool extendBoundToGeometry(ModelSpawn& spawn);
+            // The client lists a building for some of the tiles it reaches only.
+            void addReachedTiles(uint32 mapId, MapSpawns& spawns);
 
             void exportGameobjectModels();
             bool convertRawFile(std::string const& pModelFilename);
