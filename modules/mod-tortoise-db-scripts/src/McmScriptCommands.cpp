@@ -2151,6 +2151,14 @@ bool Map::ScriptCommand_SetMapEventData(const TwScriptInfo& script, WorldObject*
     return false;
 }
 
+// One receiver of SEND_MAP_EVENT. The core's ScriptedEvent::SendEventTo* hand no invoker on, so the command delivers the event itself.
+static void SendMapEventTo(WorldObject* receiver, uint32 eventId, uint32 data, WorldObject* invoker)
+{
+    if (Creature* creature = ToCreature(receiver))
+        if (creature->AI())
+            creature->AI()->OnScriptEventHappened(eventId, data, invoker);
+}
+
 // SCRIPT_COMMAND_SEND_MAP_EVENT (66)
 bool Map::ScriptCommand_SendMapEvent(const TwScriptInfo& script, WorldObject* source, WorldObject* target)
 {
@@ -2166,24 +2174,19 @@ bool Map::ScriptCommand_SendMapEvent(const TwScriptInfo& script, WorldObject* so
     // (e.g. the myrmidons join at Herod's victim). Without it the receivers see none.
     WorldObject* const invoker = (script.raw.data[4] & SF_GENERAL_FORWARD_TARGET) ? target : nullptr;
 
-    switch (script.sendMapEvent.targets)
+    uint32 const eventId = pEvent->m_uiEventId;
+    uint32 const data = script.sendMapEvent.data;
+    uint32 const targets = script.sendMapEvent.targets;
+
+    if (targets == SO_SENDMAPEVENT_MAIN_TARGETS_ONLY || targets == SO_SENDMAPEVENT_ALL_TARGETS)
     {
-        case SO_SENDMAPEVENT_MAIN_TARGETS_ONLY:
-        {
-            pEvent->SendEventToMainTargets(script.sendMapEvent.data);
-            break;
-        }
-        case SO_SENDMAPEVENT_EXTRA_TARGETS_ONLY:
-        {
-            pEvent->SendEventToAdditionalTargets(script.sendMapEvent.data);
-            break;
-        }
-        case SO_SENDMAPEVENT_ALL_TARGETS:
-        {
-            pEvent->SendEventToAllTargets(script.sendMapEvent.data);
-            break;
-        }
+        SendMapEventTo(pEvent->GetSourceObject(), eventId, data, invoker);
+        SendMapEventTo(pEvent->GetTargetObject(), eventId, data, invoker);
     }
+
+    if (targets == SO_SENDMAPEVENT_EXTRA_TARGETS_ONLY || targets == SO_SENDMAPEVENT_ALL_TARGETS)
+        for (auto const& extra : pEvent->m_vTargets)
+            SendMapEventTo(GetWorldObject(extra.target), eventId, data, invoker);
 
     return false;
 }
