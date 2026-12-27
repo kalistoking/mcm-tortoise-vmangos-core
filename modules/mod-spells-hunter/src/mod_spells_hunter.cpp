@@ -1222,6 +1222,28 @@ public:
     }
 };
 
+class HunterBestialPrecision : public WorldScript
+{
+public:
+    HunterBestialPrecision() : WorldScript("mod-spells-hunter_HunterBestialPrecision") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args || id != MCM_HOOK_PET_WEAPON_SKILL || args->size < sizeof(McmHookPetWeaponSkill))
+            return false;
+        auto* h = static_cast<McmHookPetWeaponSkill*>(const_cast<McmHookArgs*>(args));
+        Unit const* owner = static_cast<Unit const*>(h->owner);
+        // Bestial Precision: weapon skill of the pet, highest rank only
+        if (owner->HasAura(51555))
+            h->skill += 10;
+        else if (owner->HasAura(51554))
+            h->skill += 5;
+        else
+            return false;
+        return true;
+    }
+};
+
 class HunterPlanningAhead : public WorldScript
 {
 public:
@@ -1417,6 +1439,8 @@ void Addmod_spells_hunterScripts()
     new HunterPlanningAhead();
     McmWantHook(MCM_HOOK_MELEE_ATTACK_POWER);
     new HunterLightningReflexes();
+    McmWantHook(MCM_HOOK_PET_WEAPON_SKILL);
+    new HunterBestialPrecision();
     McmWantHook(MCM_HOOK_WORLD_BOSS_IMMUNE);
     new HunterWorldBossImmunity();
     new mod_spells_hunter::HunterPetOverspentTraining();

@@ -18,6 +18,7 @@
 #include "SpellCaster.h"
 #include "DynamicObject.h"
 #include "GameObject.h"
+#include "Pet.h"
 #include "Totem.h"
 #include "CreatureAI.h"
 #include "Chat.h"
@@ -153,7 +154,27 @@ uint32 SpellCaster::GetWeaponSkillValue(WeaponAttackType attType, SpellCaster co
         return pPlayer->GetSkillValue(skill);
     }
 
-    return GetUnitMeleeSkill(target);
+    uint32 const skill = GetUnitMeleeSkill(target);
+
+    // a module may change the skill of a pet (MCM_HOOK_PET_WEAPON_SKILL, Mcm/McmHooks.h)
+    if (McmHookWanted(MCM_HOOK_PET_WEAPON_SKILL))
+    {
+        if (Pet const* pPet = ToPet())
+        {
+            if (Unit const* pOwner = pPet->GetOwner())
+            {
+                McmHookPetWeaponSkill hook;
+                McmHookInit(hook, MCM_HOOK_PET_WEAPON_SKILL);
+                hook.pet = pPet;
+                hook.owner = pOwner;
+                hook.skill = skill;
+                McmFireHook(hook);
+                return hook.skill;
+            }
+        }
+    }
+
+    return skill;
 }
 
 uint32 SpellCaster::GetDefenseSkillValue(SpellCaster const* target) const

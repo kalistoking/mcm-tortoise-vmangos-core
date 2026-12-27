@@ -184,6 +184,9 @@ enum McmHookId : std::uint32_t
     MCM_HOOK_ACCOUNT_RATING =               227,     // the account analyser rated a login (McmHookAccountRating)
     MCM_HOOK_LOOT_DISTANCE =                228,     // how far from a creature its loot and kill rewards reach (McmHookLootDistance)
     MCM_HOOK_GUILD_DEL_RANK =               229,     // Guild::DelRank removes the lowest rank (McmHookGuildDelRank)
+    // 230-239 are left to another branch
+    MCM_HOOK_AREATRIGGER_TELEPORT =         240,     // area trigger teleport found: refuse 1 = nothing more happens (McmHookAreaTriggerTeleport)
+    MCM_HOOK_PET_WEAPON_SKILL =             241,     // weapon skill of a pet that has an owner (McmHookPetWeaponSkill)
     MCM_HOOK_COUNT
 };
 
@@ -191,6 +194,21 @@ struct McmHookGuildDelRank : McmHookArgs
 {
     void* guild;                    // Guild*, the rank is still in its list
     std::uint32_t rank;             // the rank that goes: the lowest one
+};
+
+struct McmHookAreaTriggerTeleport : McmHookArgs
+{
+    void* player;                   // Player*, alive or a ghost, a game master too
+    std::uint32_t trigger;          // the area trigger's id
+    std::uint32_t target_map;
+    std::uint32_t refuse;           // out: 1 = no teleport; the module tells the player why
+};
+
+struct McmHookPetWeaponSkill : McmHookArgs
+{
+    void const* pet;                // Pet const*
+    void const* owner;              // Unit const*
+    std::uint32_t skill;            // in/out: the core's value
 };
 
 struct McmHookShapeshiftAura : McmHookArgs

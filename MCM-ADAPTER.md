@@ -102,6 +102,8 @@ Loot distance (minor 94): `MCM_HOOK_LOOT_DISTANCE` (228) lets a module set how f
 
 Guild rank removal (minor 95): `MCM_HOOK_GUILD_DEL_RANK` (229) fires in `Guild::DelRank` before the lowest rank leaves the list, so a module that stores ranks (`mod-guild-bank`: the minimum rank of a tab) can move them up.
 
+Entrances and pet skill (minor 96): `MCM_HOOK_AREATRIGGER_TELEPORT` (240) fires for every area trigger teleport before the ghost, level and condition checks, for game masters too; `refuse` 1 ends it (`mod-content-phase`). `MCM_HOOK_PET_WEAPON_SKILL` (241) gives the weapon skill of a pet with an owner, `skill` in and out; defense has no hook (`mod-spells-hunter`: Bestial Precision). Without a module nothing changes.
+
 ## Extension registries
 Script commands and conditions use ids from 1000 up (`McmRegisterScriptCommand`, `McmRegisterCondition`, `McmRegisterScriptLoader`). Command id 9999 is reserved: the core marks a script row it disabled at load with it (`SCRIPT_COMMAND_DISABLED`), so `McmRegisterScriptCommand(9999, ...)` is refused with a log line. A duplicate id is refused, the first registration stands. The registries are sealed after the first world start hook; later registrations are refused with a log line.
 
