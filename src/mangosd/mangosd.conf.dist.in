@@ -74,7 +74,15 @@ ConfVersion=2025040601
 #        applied ones are recorded in the `migrations` table. A relative path is relative to the
 #        working directory.
 #        If the folder does not exist, the server does not start.
-#        Default: "" (the updater is off)
+#        Default: "" (no update files)
+#
+#    Database.AutoUpdate.ModulesPath
+#        The modules folder of the source tree. After the updates, mangosd applies data/sql of the modules built
+#        into it and not switched off by <module>.Enable = 0 (with <module>.Cpp = 0: *.rows.sql, not *.cpp.sql).
+#        All module files of a database are applied again, in path order, when one of them or their set changed,
+#        or an update was just applied to that database. They are recorded in the `mcm_module_sql` table. The
+#        bots module's SQL is left to the installer. If the folder does not exist, the server does not start.
+#        Default: "" (module SQL is left alone)
 #
 #    WorldServerPort
 #        Port on which the server will listen
@@ -112,6 +120,7 @@ Database.AliveCheckInterval = 600
 Database.RequireTls = 0
 Database.AutoUpdate.Enabled = 1
 Database.AutoUpdate.Path = ""
+Database.AutoUpdate.ModulesPath = ""
 WorldServerPort = 8085
 BindIP = "0.0.0.0"
 

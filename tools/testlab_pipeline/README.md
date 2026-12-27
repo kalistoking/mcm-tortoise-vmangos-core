@@ -329,9 +329,10 @@ Windows installer flow:
 
 ## Upgrading an install
 
-The database updates of the database repository (`sql/database_updates`) are applied by mangosd when it starts. The SQL
-of the modules (`modules/*/data/sql`) is not: only the installer applies it. An upgrade that moves content into modules
-therefore removes rows in the database updates that only the module SQL brings back. After updating the checkouts:
+When mangosd starts it applies the database updates of the database repository (`sql/database_updates`), then the SQL of
+the modules (`modules/*/data/sql`) if any of it changed or an update went in (`Database.AutoUpdate.*` in `mangosd.conf`).
+It does not run the core migrations or clear the script names of modules that are not built; the installer does. After
+updating the checkouts:
 
 1. Stop the world server and realmd.
 2. Run the installer again with the same config and `-UpdateDb` (Linux: `--update-db`):

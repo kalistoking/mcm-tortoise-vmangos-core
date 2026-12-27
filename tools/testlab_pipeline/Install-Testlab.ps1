@@ -3728,6 +3728,10 @@ function Invoke-BotsSql {
         Write-StepSkipped -StepName "11: Importing bot module SQL data" -Reason "bots is off"
         return
     }
+    if ($Context.NoDb) {
+        Write-StepSkipped -StepName "11: Importing bot module SQL data" -Reason "-NoDb"
+        return
+    }
     # The bots' data SQL is applied once, to a new install: what has run is recorded nowhere and many files fail or
     # undo later ones when they run again.
     if ($Context.UpdateDb) {
@@ -4053,6 +4057,10 @@ function Invoke-ServerLayout {
     $mangosdLines = @(Set-ConfigLines -Lines $mangosdLines -Key "LogsDir" -Value ('"' + $serverLogs + '"'))
     # mangosd applies the database repo's pending updates when it starts (Database.AutoUpdate.*).
     $mangosdLines = @(Set-ConfigLines -Lines $mangosdLines -Key "Database.AutoUpdate.Path" -Value ('"' + (Join-Path $Context.DbRepoDir "sql\database_updates") + '"'))
+    # ... and the SQL of the modules when it changed (none with database.world.module_sql=false).
+    $moduleSqlPath = ""
+    if ($Context.ModuleSql) { $moduleSqlPath = Join-Path $Context.SourceDir "modules" }
+    $mangosdLines = @(Set-ConfigLines -Lines $mangosdLines -Key "Database.AutoUpdate.ModulesPath" -Value ('"' + $moduleSqlPath + '"'))
     $mangosdLines = @(Set-ConfigLines -Lines $mangosdLines -Key "LoginDatabase.Info" -Value $loginInfo)
     $mangosdLines = @(Set-ConfigLines -Lines $mangosdLines -Key "WorldDatabase.Info" -Value $worldInfo)
     $mangosdLines = @(Set-ConfigLines -Lines $mangosdLines -Key "CharacterDatabase.Info" -Value $charInfo)

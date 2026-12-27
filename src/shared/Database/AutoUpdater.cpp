@@ -54,6 +54,8 @@ namespace
         AutoUpdater::Target const* target;
         std::map<std::string, UpdateFile> files;        // by id, in the order of application
         std::vector<std::string> pending;
+        std::map<std::string, UpdateFile> moduleFiles;  // by "module/folder/name", in the order of application
+        bool moduleRecordsStale = false;
         std::shared_ptr<MySQLConnection> session;       // holds the named lock
     };
 
@@ -106,6 +108,59 @@ namespace
         file.accepted = { file.sha256, Sha256(crlf), Sha256(file.text) };
     }
 
+    bool ReadUpdateFile(UpdateFile& file)
+    {
+        std::ifstream stream(file.path, std::ios::binary);
+        if (!stream)
+            return Fail(file.path + ": cannot open the file");
+
+        file.text.assign(std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>());
+        if (stream.bad())
+            return Fail(file.path + ": cannot read the file");
+
+        HashUpdateFile(file);
+        return true;
+    }
+
+    bool EndsWith(std::string const& text, std::string const& end)
+    {
+        return text.size() >= end.size() && text.compare(text.size() - end.size(), end.size(), end) == 0;
+    }
+
+    // The module SQL of one database, as an install with the present module settings applies it.
+    bool ReadModuleFiles(std::string const& root, std::vector<std::string> const& modules, Folder& folder)
+    {
+        for (std::string const& module : modules)
+        {
+            // The bots' data SQL is not repeatable: the installers run it once, on a new install.
+            if (module == "TortoiseBots" || !sConfig.GetBoolDefault((module + ".Enable").c_str(), true))
+                continue;
+
+            bool const cpp = sConfig.GetBoolDefault((module + ".Cpp").c_str(), true);
+            for (char const* kind : folder.target->moduleFolders)
+            {
+                std::string const path = root + "/" + module + "/data/sql/" + kind;
+                if (!IsFolder(path))
+                    continue;
+
+                for (std::string const& name : IO::Filesystem::GetAllFilesInFolder(path, IO::Filesystem::OutputFilePath::JustFileName))
+                {
+                    // *.cpp.sql binds names of the module's C++; *.rows.sql is what stands in for it.
+                    if (!EndsWith(name, ".sql") || EndsWith(name, cpp ? ".rows.sql" : ".cpp.sql"))
+                        continue;
+
+                    UpdateFile& file = folder.moduleFiles[module + "/" + kind + "/" + name];
+                    file.name = name;
+                    file.path = path + "/" + name;
+                    if (!ReadUpdateFile(file))
+                        return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
     // Lists and reads every file of a folder.
     bool ReadFolder(std::string const& path, Folder& folder)
     {
@@ -123,16 +178,8 @@ namespace
             UpdateFile& file = folder.files[entry.first];
             file.name = entry.second;
             file.path = path + "/" + entry.second;
-
-            std::ifstream stream(file.path, std::ios::binary);
-            if (!stream)
-                return Fail(file.path + ": cannot open the file");
-
-            file.text.assign(std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>());
-            if (stream.bad())
-                return Fail(file.path + ": cannot read the file");
-
-            HashUpdateFile(file);
+            if (!ReadUpdateFile(file))
+                return false;
         }
 
         return true;
@@ -247,22 +294,50 @@ namespace
                     entry.second.path.c_str(), database.c_str());
         }
 
+        std::string const modules = Table(session, "mcm_module_sql");
+        Rows recorded;
+        if (!session.ExecuteScriptStatement("CREATE TABLE IF NOT EXISTS " + modules + " ("
+                "`folder` varchar(16) NOT NULL, `path` varchar(255) NOT NULL, `sha256` char(64) NOT NULL, "
+                "PRIMARY KEY (`folder`, `path`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4", error) ||
+            !session.ExecuteScriptStatement("SELECT `path`, `sha256` FROM " + modules + " WHERE `folder` = '" +
+                folder.target->folder + "'", error, &recorded))
+            return Fail(database + ": cannot read the applied module SQL: " + error);
+
+        folder.moduleRecordsStale = !folder.pending.empty() || recorded.size() != folder.moduleFiles.size();
+        for (auto const& row : recorded)
+        {
+            auto const file = folder.moduleFiles.find(row[0]);
+            if (file == folder.moduleFiles.end() ||
+                std::find(file->second.accepted.begin(), file->second.accepted.end(), row[1]) == file->second.accepted.end())
+                folder.moduleRecordsStale = true;
+        }
+
+        return true;
+    }
+
+    bool SplitFile(UpdateFile& file)
+    {
+        std::string error;
+        if (!SplitSqlScript(file.text, file.statements, error))
+            return Fail(file.path + ": " + error);
+
+        for (SqlScriptStatement const& statement : file.statements)
+            if (char const* refused = RefusedSqlStatement(statement.sql))
+                return Fail(file.path + ", line " + std::to_string(statement.line) + ": " + refused + " is not allowed in an update file.");
+
         return true;
     }
 
     bool Split(Folder& folder)
     {
         for (std::string const& id : folder.pending)
-        {
-            UpdateFile& file = folder.files[id];
-            std::string error;
-            if (!SplitSqlScript(file.text, file.statements, error))
-                return Fail(file.path + ": " + error);
+            if (!SplitFile(folder.files[id]))
+                return false;
 
-            for (SqlScriptStatement const& statement : file.statements)
-                if (char const* refused = RefusedSqlStatement(statement.sql))
-                    return Fail(file.path + ", line " + std::to_string(statement.line) + ": " + refused + " is not allowed in an update file.");
-        }
+        if (folder.moduleRecordsStale)
+            for (auto& entry : folder.moduleFiles)
+                if (!SplitFile(entry.second))
+                    return false;
 
         return true;
     }
@@ -321,14 +396,75 @@ namespace
         return Fail("database " + database + ", file " + file.path + ", " + failure + "." + HowToClear(session, id));
     }
 
-    bool Run(std::string const& root, std::vector<AutoUpdater::Target> const& targets)
+    bool ForgetModuleSql(Folder& folder)
+    {
+        MySQLConnection& session = *folder.session;
+        std::string error;
+        if (!session.ExecuteScriptStatement("DELETE FROM " + Table(session, "mcm_module_sql") + " WHERE `folder` = '" +
+                folder.target->folder + "'", error))
+            return Fail(session.DatabaseName() + ": cannot write the record of the module SQL: " + error);
+
+        return true;
+    }
+
+    // Module files are written to be run again, so a failed one needs no clearing: nothing is recorded until all
+    // of them are in, and the next start applies them all.
+    bool ApplyModuleSql(Folder& folder)
+    {
+        MySQLConnection& session = *folder.session;
+        std::string const& database = session.DatabaseName();
+        sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Database auto-update [%s]: applying %u module SQL files...",
+            folder.target->folder, uint32(folder.moduleFiles.size()));
+
+        for (auto const& entry : folder.moduleFiles)
+        {
+            UpdateFile const& file = entry.second;
+            std::unique_ptr<MySQLConnection> connection = Connect(*folder.target);
+            if (!connection)
+                return Fail(file.path + ": cannot connect to the database");
+
+            std::string error, failure;
+            if (!connection->ExecuteScriptStatement("START TRANSACTION", error))
+                failure = error;
+
+            for (SqlScriptStatement const& statement : file.statements)
+                if (failure.empty() && !connection->ExecuteScriptStatement(statement.sql, error))
+                    failure = Describe(statement, error);
+
+            if (failure.empty() && !connection->ExecuteScriptStatement("COMMIT", error))
+                failure = "cannot commit: " + error;
+
+            if (!failure.empty())
+            {
+                connection->ExecuteScriptStatement("ROLLBACK", error);
+                return Fail("database " + database + ", module SQL " + file.path + ", " + failure +
+                    ". The module SQL is applied again at the next start.");
+            }
+        }
+
+        for (auto const& entry : folder.moduleFiles)
+        {
+            std::string error;
+            if (!session.ExecuteScriptStatement("INSERT INTO " + Table(session, "mcm_module_sql") + " (`folder`, `path`, `sha256`) VALUES ('" +
+                    folder.target->folder + "', " + Quote(session, entry.first) + ", '" + entry.second.sha256 + "')", error))
+                return Fail(database + ": cannot write the record of the module SQL: " + error);
+        }
+
+        return true;
+    }
+
+    bool Run(std::string const& root, std::string const& moduleRoot, std::vector<std::string> const& modules,
+        std::vector<AutoUpdater::Target> const& targets)
     {
         // Everything which can be checked is checked before anything is applied: first the files...
         std::vector<Folder> folders(targets.size());
         for (std::size_t i = 0; i < targets.size(); ++i)
         {
             folders[i].target = &targets[i];
-            if (!ReadFolder(root + "/" + targets[i].folder, folders[i]))
+            if (!root.empty() && !ReadFolder(root + "/" + targets[i].folder, folders[i]))
+                return false;
+
+            if (!moduleRoot.empty() && !ReadModuleFiles(moduleRoot, modules, folders[i]))
                 return false;
         }
 
@@ -368,6 +504,12 @@ namespace
             if (!Split(folder))
                 return false;
 
+        // Before the first update goes in: a start which stops half way must not leave module SQL marked as applied
+        // over rows an update has removed.
+        for (Folder& folder : folders)
+            if (folder.moduleRecordsStale && !ForgetModuleSql(folder))
+                return false;
+
         for (Folder& folder : folders)
         {
             for (std::string const& id : folder.pending)
@@ -382,24 +524,34 @@ namespace
                 folder.target->folder, uint32(folder.pending.size()), uint32(folder.files.size() - folder.pending.size()));
         }
 
+        // After all updates, as the installers do: module rows go in over the updated databases.
+        for (Folder& folder : folders)
+            if (folder.moduleRecordsStale && !folder.moduleFiles.empty() && !ApplyModuleSql(folder))
+                return false;
+
         return true;    // the sessions close here, which releases the locks
     }
 }
 
-bool AutoUpdater::ApplyPendingUpdates(std::vector<Target> const& targets)
+bool AutoUpdater::ApplyPendingUpdates(std::vector<Target> const& targets, std::vector<std::string> const& modules)
 {
     std::string root = sConfig.GetStringDefault("Database.AutoUpdate.Path", "");
-    if (!sConfig.GetBoolDefault("Database.AutoUpdate.Enabled", true) || root.empty())
+    std::string moduleRoot = sConfig.GetStringDefault("Database.AutoUpdate.ModulesPath", "");
+    if (!sConfig.GetBoolDefault("Database.AutoUpdate.Enabled", true) || (root.empty() && moduleRoot.empty()))
     {
-        sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Database auto-update is off (Database.AutoUpdate.Enabled = 0 or no Database.AutoUpdate.Path).");
+        sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Database auto-update is off (Database.AutoUpdate.Enabled = 0 or no path).");
         return true;
     }
 
-    while (root.size() > 1 && (root.back() == '/' || root.back() == '\\') && root[root.size() - 2] != ':')
-        root.pop_back();
+    for (std::string* path : { &root, &moduleRoot })
+        while (path->size() > 1 && (path->back() == '/' || path->back() == '\\') && (*path)[path->size() - 2] != ':')
+            path->pop_back();
 
-    if (!IsFolder(root))
+    if (!root.empty() && !IsFolder(root))
         return Fail("the folder \"" + root + "\" (Database.AutoUpdate.Path) does not exist.");
 
-    return Run(root, targets);
+    if (!moduleRoot.empty() && !IsFolder(moduleRoot))
+        return Fail("the folder \"" + moduleRoot + "\" (Database.AutoUpdate.ModulesPath) does not exist.");
+
+    return Run(root, moduleRoot, modules, targets);
 }

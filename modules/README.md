@@ -95,8 +95,9 @@ modules/mod-example/data/sql/character/
 modules/mod-example/data/sql/world/
 ```
 
-The installer applies them (`tools/testlab_pipeline`); mangosd's updater does not. Write them so that running them again
-is harmless: an upgrade applies them again (`-UpdateDb`, see that folder's README, "Upgrading an install").
+The installer applies them (`tools/testlab_pipeline`), and so does mangosd when it starts
+(`Database.AutoUpdate.ModulesPath`, see `mangosd.conf.dist`). Write them so that running them again is harmless: all of a
+database's module files are applied again after any of them changed or an update went into that database.
 
 Module-owned localized strings should use:
 

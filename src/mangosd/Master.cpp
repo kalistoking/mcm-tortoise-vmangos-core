@@ -38,6 +38,10 @@
 #include "Config/Config.h"
 #include "Database/DatabaseEnv.h"
 #include "Database/AutoUpdater.h"
+
+#ifndef MCM_ENABLED_MODULES
+#define MCM_ENABLED_MODULES ""      // the modules built into this server, comma separated (CMakeLists.txt)
+#endif
 #include "CliRunnable.h"
 #include "remote/RemoteAccess/RASocket.h"
 #include "remote/soap/MaNGOSsoap.h"
@@ -510,10 +514,11 @@ bool Master::_StartDB()
         !StartDB("Login", LoginDatabase) ||
         !StartDB("Logs", LogsDatabase) ||
         !AutoUpdater::ApplyPendingUpdates({
-            { "world", &WorldDatabase, sConfig.GetStringDefault("WorldDatabase.Info", "") },
-            { "character", &CharacterDatabase, sConfig.GetStringDefault("CharacterDatabase.Info", "") },
-            { "auth", &LoginDatabase, sConfig.GetStringDefault("LoginDatabase.Info", "") },
-            { "logs", &LogsDatabase, sConfig.GetStringDefault("LogsDatabase.Info", "") } }) ||
+            { "world", &WorldDatabase, sConfig.GetStringDefault("WorldDatabase.Info", ""), { "world" } },
+            { "character", &CharacterDatabase, sConfig.GetStringDefault("CharacterDatabase.Info", ""), { "character", "characters" } },
+            { "auth", &LoginDatabase, sConfig.GetStringDefault("LoginDatabase.Info", ""), { "auth" } },
+            { "logs", &LogsDatabase, sConfig.GetStringDefault("LogsDatabase.Info", ""), {} } },
+            StrSplit(MCM_ENABLED_MODULES, ",")) ||
         !WorldDatabase.CheckRequiredMigrations(MIGRATIONS_WORLD) ||
         !CharacterDatabase.CheckRequiredMigrations(MIGRATIONS_CHARACTERS) ||
         !LoginDatabase.CheckRequiredMigrations(MIGRATIONS_LOGON) ||

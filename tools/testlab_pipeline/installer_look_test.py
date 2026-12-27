@@ -689,7 +689,15 @@ class SelectionAwareGates(unittest.TestCase):
         for name in ("Install-Testlab.ps1", "setup-testlab.sh"):
             text = read(name)
             self.assertIn("Database.AutoUpdate.Path", text, name)
+            self.assertIn("Database.AutoUpdate.ModulesPath", text, name)
             self.assertIn("database_updates", text, name)
+
+    def test_no_db_skips_the_bots_sql(self):
+        for name, start, skip in (("Install-Testlab.ps1", "function Invoke-BotsSql {", "if ($Context.NoDb) {"),
+                                  ("setup-testlab.sh", "invoke_bots_sql() {", 'if [[ "$NO_DB" == "1" ]]; then')):
+            body = read(name).split(start, 1)[1]
+            self.assertIn(skip, body.split("11: Importing bot module SQL data\" -Reason \"-UpdateDb" if name.endswith("ps1")
+                                           else 'step_header "11: Importing bot module SQL data"', 1)[0], name)
 
 
 if __name__ == "__main__":
