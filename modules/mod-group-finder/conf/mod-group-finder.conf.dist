@@ -1,0 +1,3 @@
+[worldserver]
+# mod-group-finder: the group finder over the TW_LFG addon bus.
+mod-group-finder.Enable = 1

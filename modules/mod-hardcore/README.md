@@ -49,7 +49,7 @@ relations of 81030 come with the world copy; no row of them is changed.
 
 ## Not ported
 
-- LFT: this core has no LFT; the older LFG queue already keeps hardcore and mortal players apart.
+- LFT: `mod-group-finder` keeps hardcore and mortal players apart itself, as the older LFG queue does.
 - Guild bank restrictions: this core has no guild bank.
 - The GM `.title` command.
 

@@ -55,3 +55,5 @@ mod-lab	lab_commands.cpp	reference-side name of mod-lab.cpp (same content split 
 mod-miscellaneous	mcm_compat.h	module-layer compatibility shim of this core
 mod-blackwing-lair	blackwing_lair_test_scale.h	lab-only scaled-constant header left out (GAP)
 mod-temple-of-ahnqiraj	ahnqiraj_test_scale.h	lab-only scaled-constant header left out (GAP)
+mod-event-april-fools	*	module has no counterpart in the reference: the event lives in its core
+mod-group-finder	*	module has no counterpart in the reference: the group finder lives in its core (src/game/LFT)
