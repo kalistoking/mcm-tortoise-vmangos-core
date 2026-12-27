@@ -462,7 +462,7 @@ void WorldSession::HandleBattleFieldPortOpcode(WorldPackets::Battleground::Battl
                     _player->HasUnitMovementFlag(MOVEFLAG_FLYING) ||
                     _player->GetMountID())
                 {
-                    _player->CleanupFlagsOnTaxiPathFinished();
+                    _player->ClearTaxiFlightFlags();
                     _player->SendHeartBeat();
                 }
             }

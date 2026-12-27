@@ -350,7 +350,7 @@ void FlightPathMovementGenerator::Initialize(Player &player)
 
 void FlightPathMovementGenerator::Finalize(Player & player)
 {
-    player.CleanupFlagsOnTaxiPathFinished();
+    player.ClearTaxiFlightFlags();
     player.TaxiStepFinished(!MovementInProgress());
 
     if (player.GetTaxi().empty())

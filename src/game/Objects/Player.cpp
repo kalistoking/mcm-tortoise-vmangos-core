@@ -18745,7 +18745,7 @@ bool Player::ActivateTaxiPathTo(uint32 taxi_path_id, uint32 spellid /*= 0*/, boo
     return ActivateTaxiPathTo(nodes, nullptr, spellid, nocheck);
 }
 
-void Player::CleanupFlagsOnTaxiPathFinished()
+void Player::ClearTaxiFlightFlags()
 {
     // Reset fall information to prevent fall dmg at arrive
     SetFallInformation(0);
