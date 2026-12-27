@@ -57,7 +57,11 @@ void ServerTools::Initialize()
 
 void ServerTools::Stop()
 {
-    m_stop = true;
+    {
+        std::lock_guard<std::mutex> guard(m_dumpLock);
+        m_stop = true;
+    }
+    m_dumpWake.notify_all();
     if (m_dumpThread.joinable())
         m_dumpThread.join();
 }
@@ -223,6 +227,7 @@ void ServerTools::ScheduleDumpAtCharEnum(uint32 guid, uint32 level)
 
     m_dumpPending.insert(guid);
     m_dumpLocked.insert(guid);
+    m_dumpWake.notify_one();
 }
 
 bool ServerTools::IsCharacterLocked(uint32 guid)
@@ -234,17 +239,15 @@ bool ServerTools::IsCharacterLocked(uint32 guid)
 void ServerTools::DumpWorker()
 {
     CharacterDatabase.ThreadStart();
-    uint32 ticks = 0;
     while (!m_stop)
     {
-        std::this_thread::sleep_for(std::chrono::milliseconds(200));
-        if (++ticks < 25)                                   // work every 5 seconds, stop within 200 ms
-            continue;
-        ticks = 0;
-
+        // Woken as soon as a dump is asked for: the character cannot be entered until it is written.
         std::set<uint32> pending;
         {
-            std::lock_guard<std::mutex> guard(m_dumpLock);
+            std::unique_lock<std::mutex> guard(m_dumpLock);
+            m_dumpWake.wait(guard, [this] { return m_stop || !m_dumpPending.empty(); });
+            if (m_stop)
+                break;
             pending.swap(m_dumpPending);
         }
 

@@ -92,3 +92,11 @@ Point, where walking on grass can start the breath timer. Here the other flags a
 A few indoor rooms have a liquid type but no water surface in the client files: the client floods them up to the
 ceiling. On Tortoise they are dry on the server. Here they are filled with water
 (`contrib/vmap_extractor/vmapextract/wmo.cpp`). The pathfinding data leaves this water out.
+
+## Entering the world while the character is being backed up
+
+An approved departure. At the character list the server writes a backup of a character above
+`AutoPDump.MinCharLevel`, at most once a week. On Tortoise the character stays locked for up to about five seconds and
+entering the world in that time is refused. Here the backup starts at once, and an entry that comes before it is
+written waits and then goes on (`src/game/ServerTools.cpp`, `src/game/Handlers/CharacterHandler.cpp`,
+`WorldSession::StartHeldLogin`).

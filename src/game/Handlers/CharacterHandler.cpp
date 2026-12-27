@@ -318,12 +318,19 @@ void WorldSession::HandleCharDeleteOpcode(WorldPackets::Character::CharDelete co
 void WorldSession::HandlePlayerLoginOpcode(WorldPackets::Character::PlayerLogin const& packet)
 {
     if ((!sWorld.getConfig(CONFIG_BOOL_WORLD_AVAILABLE) && GetSecurity() == SEC_PLAYER) ||
-        PlayerLoading() || GetPlayer() != nullptr || !packet.guid.IsPlayer() ||
-        sServerTools.IsCharacterLocked(packet.guid.GetCounter()))   // being dumped
+        PlayerLoading() || GetPlayer() != nullptr || !packet.guid.IsPlayer())
     {
         auto loginFailedPacket = std::make_unique<WorldPackets::Character::CharacterLoginFailed>();
         loginFailedPacket->result = 1;
         SendPacket(std::move(loginFailedPacket));
+        return;
+    }
+
+    // Being dumped: enter once the dump is written (StartHeldLogin).
+    if (sServerTools.IsCharacterLocked(packet.guid.GetCounter()))
+    {
+        m_heldLogin = packet.guid;
+        m_playerLoading = true;
         return;
     }
 
@@ -340,6 +347,23 @@ void WorldSession::HandlePlayerLoginOpcode(WorldPackets::Character::PlayerLogin 
     }
     m_playerLoading = true;
     CharacterDatabase.DelayQueryHolderUnsafe(&chrHandler, &CharacterHandler::HandlePlayerLoginCallback, holder);
+}
+
+void WorldSession::StartHeldLogin()
+{
+    if (m_heldLogin.IsEmpty() || sServerTools.IsCharacterLocked(m_heldLogin.GetCounter()))
+        return;
+
+    ObjectGuid const guid = m_heldLogin;
+    m_heldLogin.Clear();
+    m_playerLoading = false;
+    LoginPlayer(guid);
+    if (!m_playerLoading)                                   // the character queries could not be prepared
+    {
+        auto loginFailedPacket = std::make_unique<WorldPackets::Character::CharacterLoginFailed>();
+        loginFailedPacket->result = 1;
+        SendPacket(std::move(loginFailedPacket));
+    }
 }
 
 void WorldSession::LoginPlayer(ObjectGuid loginPlayerGuid)
