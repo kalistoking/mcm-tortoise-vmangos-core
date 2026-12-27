@@ -65,6 +65,7 @@ public:
         m_TaxiDestinations.clear();
         m_taxiPath.clear();
         m_discount = 1.0f;
+        m_taxiStartLocation = WorldLocation();
     }
     void AddTaxiDestination(uint32 dest) { m_TaxiDestinations.push_back(dest); }
     void SetDiscount(float discount) { m_discount = discount; }
@@ -86,6 +87,9 @@ public:
     bool empty() const { return m_TaxiDestinations.empty(); }
 
     friend std::ostringstream& operator<< (std::ostringstream& ss, PlayerTaxi const& taxi);
+
+    // where the player stood when the flight began; empty for a flight resumed at login
+    WorldLocation m_taxiStartLocation;
 private:
     float m_discount;
     TaxiMask m_taximask;

@@ -51,6 +51,7 @@ struct PlayerQueueInfo                                      // stores informatio
     bool    online;
     uint32  lastOnlineTime;                                 // for tracking and removing offline players from queue after 5 minutes
     GroupQueueInfo* groupInfo;                              // pointer to the associated groupqueueinfo
+    bool    countedAsInvited = false;                       // is part of the invited count of the battleground
 };
 
 typedef std::map<ObjectGuid, PlayerQueueInfo*> GroupQueueInfoPlayers;
