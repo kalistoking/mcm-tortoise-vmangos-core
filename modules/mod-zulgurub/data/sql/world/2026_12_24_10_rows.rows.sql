@@ -1,8 +1,15 @@
 -- Rows of this module: what stands in for its C++ where the module's C++ switch is off (the installer applies
 -- *.rows.sql only there). Idempotent.
+-- 309966: Mandokir's victim under 50 %, within 5 yd in combat reach (309965) and in sight, what the C++ checks before it casts Mortal
+-- Strike. A strike the spell itself then refuses counts as cast, as in the C++: the next try is 15 s later.
+-- 309967: Mandokir does not watch a player and no cast of his is held. A cast sets object data 1 and the timer 1138211, which clears it:
+-- 3 s after Whirlwind, 1 s after Charge and Decapitate, 0.5 s after Frightening Shout and Mortal Strike.
 REPLACE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
 (16000000,34,13,29,2,0,0),
-(16000001,-1,329152,329152,0,0,0);
+(16000001,-1,329152,329152,0,0,0),
+(309965,1038,5,2,20,0,0),
+(309966,-1,70043,309965,189002,229561,0),
+(309967,-1,329152,229561,0,0,0);
 UPDATE `conditions` SET `value4`='469181' WHERE `condition_entry`='309681';
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
 ('309101','Ssserenity..at lassst!','Ssserenity..at lassst!','1','0','0','0','0','0','0','0','0');
@@ -135,19 +142,21 @@ REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
 ('1138210','11382','0','5','0','33','1','0','0','1','0','1138210','0','0','Bloodlord Mandokir - a player killed, 1 in 3: "GRATS!" as Jin\'do');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
+('1138211','11382','0','0','0','100','128','0','0','0','0','1138211','0','0','Bloodlord Mandokir - his casts are free again: at the pull, then when a cast\'s hold is over');
+REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
 ('1138231','11382','0','4','0','100','0','0','0','0','0','1138231','0','0','Bloodlord Mandokir - aggro: the 19 Chained Spirits');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
 ('1138232','11382','0','7','0','100','0','0','0','0','0','1138232','0','0','Bloodlord Mandokir - evading: his Chained Spirits gone');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1138233','11382','16000001','0','0','100','1','33000','33000','20000','20000','1138233','0','0','Bloodlord Mandokir - the Watch, first at 33 s, then every 20 s, not while he watches');
+('1138233','11382','309967','0','0','100','133','33000','33000','20000','20000','1138233','0','0','Bloodlord Mandokir - the Watch, first at 33 s, then every 20 s, not while he watches');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
 ('1138234','11382','0','0','1','100','1','250','250','250','250','1138234','0','0','Bloodlord Mandokir - the Watch: every 250 ms, did the player move or act?');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1138235','11382','16000001','0','0','100','1','15000','15000','5000','10000','1138235','0','0','Bloodlord Mandokir - Charge and fear, first at 15 s, then 30-35 s after a Charge, 5-10 s when nobody stands 8-40 yd');
+('1138235','11382','309967','0','0','100','133','15000','15000','5000','10000','1138235','0','0','Bloodlord Mandokir - Charge and fear, first at 15 s, then 30-35 s after a Charge, 5-10 s when nobody stands 8-40 yd');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1138236','11382','16000001','0','0','100','9','20000','20000','18000','18000','1138236','0','0','Bloodlord Mandokir - Whirlwind');
+('1138236','11382','309967','0','0','100','141','20000','20000','18000','18000','1138236','0','0','Bloodlord Mandokir - Whirlwind');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1138237','11382','70043','0','0','100','9','1000','1000','15000','15000','1138237','0','0','Bloodlord Mandokir - Mortal Strike on a victim under 50 %');
+('1138237','11382','309966','0','0','100','133','1000','1000','15000','15000','1138237','0','0','Bloodlord Mandokir - Mortal Strike on a victim under 50 %');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
 ('1138238','11382','309634','10','0','100','1','1','40','1000','1000','1138238','0','0','Bloodlord Mandokir - unlocked, a player in sight within 40 yd: attacked');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
@@ -630,6 +639,9 @@ REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`
 DELETE FROM `creature_ai_scripts` WHERE `id`='1138210';
 REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 ('1138210','0','0','0','0','0','11380','0','0','0','0','0','309306','0','0','0','0','0','0','0','0','Jin\'do the Hexxer - "GRATS!", a zone yell as Jin\'do');
+DELETE FROM `creature_ai_scripts` WHERE `id`='1138211';
+REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+('1138211','0','0','114','1','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - his casts are free (object data 1 = 0)');
 DELETE FROM `creature_ai_scripts` WHERE `id`='1138231';
 REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 ('1138231','0','0','39','3091100','0','0','0','0','0','0','4','100','0','0','0','0','0','0','0','0','Bloodlord Mandokir - the spirits');
@@ -647,10 +659,14 @@ REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`
 ('1138235','0','0','39','3091105','0','0','0','0','0','0','4','100','0','0','0','0','0','0','0','0','Bloodlord Mandokir - charge and fear');
 DELETE FROM `creature_ai_scripts` WHERE `id`='1138236';
 REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-('1138236','0','0','15','13736','0','0','0','0','0','0','12','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - Whirlwind');
+('1138236','0','0','15','13736','0','0','0','0','0','0','12','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - Whirlwind'),
+('1138236','0','1','114','1','1','0','0','0','0','0','16','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - Whirlwind: his other casts held (object data 1 = 1)'),
+('1138236','0','2','115','1138211','3000','0','0','0','0','0','16','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - Whirlwind: held for 3 s');
 DELETE FROM `creature_ai_scripts` WHERE `id`='1138237';
 REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-('1138237','0','0','15','16856','0','0','0','0','0','1','8','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - Mortal Strike');
+('1138237','0','0','15','16856','0','0','0','0','0','1','0','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - Mortal Strike'),
+('1138237','0','1','114','1','1','0','0','0','0','0','16','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - Mortal Strike: his other casts held (object data 1 = 1)'),
+('1138237','0','2','115','1138211','500','0','0','0','0','0','16','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - Mortal Strike: held for 0.5 s');
 DELETE FROM `creature_ai_scripts` WHERE `id`='1138238';
 REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 ('1138238','0','0','26','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - on the player in sight');
@@ -1419,6 +1435,10 @@ REPLACE INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`da
 ('3091102','0','3','15','24314','0','0','0','0','0','131','16','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - Threatening Gaze'),
 ('3091102','0','2','0','4','0','0','0','0','0','131','16','309412','0','0','0','0','0','0','0','0','Bloodlord Mandokir - his whisper to the watched player'),
 ('3091102','0','1','0','1','0','0','0','0','0','131','16','309411','0','0','0','0','0','0','0','0','Bloodlord Mandokir - "$N! I\'m watching you!"');
+DELETE FROM `generic_scripts` WHERE `id`='3091104' AND `command` IN (114,115);
+REPLACE INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+('3091104','0','5','114','1','1','0','0','0','0','0','17','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - Decapitate: his other casts held (object data 1 = 1)'),
+('3091104','0','6','115','1138211','1000','0','0','0','0','0','17','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - Decapitate: held for 1 s');
 INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES (309964,1038,4,2,12,0,0);
 DELETE FROM `generic_scripts` WHERE `id`='3091105';
 REPLACE INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
@@ -1426,54 +1446,106 @@ REPLACE INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`da
 ('3091105','0','1','115','1138235','1','0','0','0','0','0','16','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - a refused Charge is tried again at once'),
 ('3091105','0','2','15','24408','0','0','0','1','0','131','24','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - Charge'),
 ('3091105','0','3','115','1138235','30000','0','35000','0','0','0','16','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - charged: next Charge in 30-35 s'),
+('3091105','0','4','114','1','1','0','0','0','0','0','16','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - Charge: his other casts held (object data 1 = 1)'),
+('3091105','0','5','115','1138211','1000','0','0','0','0','0','16','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - Charge: held for 1 s'),
+('3091105','100','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','100','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','100','4','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 1 of 25)'),
 ('3091105','100','5','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','200','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','200','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','200','6','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 2 of 25)'),
 ('3091105','200','7','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','300','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','300','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','300','8','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 3 of 25)'),
 ('3091105','300','9','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','400','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','400','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','400','10','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 4 of 25)'),
 ('3091105','400','11','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','500','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','500','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','500','12','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 5 of 25)'),
 ('3091105','500','13','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','600','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','600','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','600','14','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 6 of 25)'),
 ('3091105','600','15','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','700','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','700','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','700','16','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 7 of 25)'),
 ('3091105','700','17','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','800','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','800','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','800','18','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 8 of 25)'),
 ('3091105','800','19','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','900','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','900','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','900','20','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 9 of 25)'),
 ('3091105','900','21','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','1000','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','1000','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','1000','22','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 10 of 25)'),
 ('3091105','1000','23','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','1100','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','1100','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','1100','24','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 11 of 25)'),
 ('3091105','1100','25','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','1200','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','1200','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','1200','26','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 12 of 25)'),
 ('3091105','1200','27','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','1300','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','1300','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','1300','28','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 13 of 25)'),
 ('3091105','1300','29','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','1400','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','1400','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','1400','30','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 14 of 25)'),
 ('3091105','1400','31','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','1500','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','1500','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','1500','32','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 15 of 25)'),
 ('3091105','1500','33','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','1600','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','1600','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','1600','34','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 16 of 25)'),
 ('3091105','1600','35','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','1700','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','1700','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','1700','36','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 17 of 25)'),
 ('3091105','1700','37','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','1800','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','1800','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','1800','38','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 18 of 25)'),
 ('3091105','1800','39','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','1900','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','1900','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','1900','40','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 19 of 25)'),
 ('3091105','1900','41','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','2000','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','2000','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','2000','42','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 20 of 25)'),
 ('3091105','2000','43','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','2100','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','2100','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','2100','44','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 21 of 25)'),
 ('3091105','2100','45','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','2200','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','2200','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','2200','46','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 22 of 25)'),
 ('3091105','2200','47','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','2300','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','2300','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','2300','48','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 23 of 25)'),
 ('3091105','2300','49','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','2400','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','2400','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','2400','50','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 24 of 25)'),
 ('3091105','2400','51','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
+('3091105','2500','1','114','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: his other casts held (object data 1 = 1)'),
+('3091105','2500','2','115','1138211','500','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout: held for 0.5 s'),
 ('3091105','2500','52','15','19134','0','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - Frightening Shout, if the charged player is within 4 yd (try 25 of 25)'),
 ('3091105','2500','53','107','1','1','0','0','1','0','131','528','0','0','0','0','0','0','0','0','309964','Bloodlord Mandokir - the charged player within 4 yd: no more tries'),
 ('3091105','2600','54','107','1','1','0','0','0','0','0','528','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - the charged player forgotten');
