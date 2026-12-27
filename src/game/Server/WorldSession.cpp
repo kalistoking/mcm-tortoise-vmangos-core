@@ -787,6 +787,13 @@ void WorldSession::LogoutPlayer(bool Save)
             queue->SuspendPlayer(playerGuid);
         });
 
+        // a character whose instance is no longer valid logs out at home
+        if (!_player->m_instanceValid && !_player->IsGameMaster())
+        {
+            _player->TeleportToHomebind();
+            sMapMgr.ExecuteSingleDelayedTeleport(_player);
+        }
+
         // FG: finish pending transfers after starting the logout
         // this should fix players being able to logout and login back with full hp at death position
         while (_player->IsBeingTeleportedFar())
@@ -852,7 +859,8 @@ void WorldSession::LogoutPlayer(bool Save)
         bool removedFromMap = false;
         if (Map* map = _player->FindMap())
         {
-            if (map->IsNonRaidDungeon() && !_player->GetBoundInstanceSaveForSelfOrGroup(map->GetId()))
+            // a grouped player leaves the dungeon too, bound or not
+            if (map->IsNonRaidDungeon() && (_player->GetGroup() || !_player->GetBoundInstanceSaveForSelfOrGroup(map->GetId())))
             {
                 AreaTriggerTeleport const* at = sObjectMgr.GetGoBackTrigger(map->GetId());
                 if (at)
@@ -874,6 +882,10 @@ void WorldSession::LogoutPlayer(bool Save)
 
         // If the player is in a group (or invited), remove him. If the group if then only 1 person, disband the group.
         _player->UninviteFromGroup();
+
+        // logging out normally (not being kicked or disconnected) leaves a party, not a raid
+        if (_player->GetGroup() && !_player->GetGroup()->isRaidGroup() && HasNetworkTransport())
+            _player->RemoveFromGroup();
 
         // Send update to group
         if (Group* group = _player->GetGroup())

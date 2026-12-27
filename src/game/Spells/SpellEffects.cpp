@@ -1771,7 +1771,7 @@ void Spell::EffectSummonGuardian(SpellEffectIndex effIdx)
     else if (m_CastItem)
     {
         ItemPrototype const* proto = m_CastItem->GetProto();
-        if (proto && proto->RequiredSkill == SKILL_ENGINEERING && proto->InventoryType == INVTYPE_TRINKET)
+        if (proto && proto->RequiredSkill == SKILL_ENGINEERING)
         {
             uint16 engiLevel = ((Player*)m_casterUnit)->GetSkillValue(SKILL_ENGINEERING);
             if (engiLevel)

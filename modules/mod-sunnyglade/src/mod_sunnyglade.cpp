@@ -716,7 +716,6 @@ namespace mod_sunnyglade
 
                 BattleGround::HandleKillPlayer(player, killer);
 
-                // The core passes no killer when a creature kills the player.
                 if (!killer)
                     return;
 

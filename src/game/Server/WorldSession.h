@@ -161,6 +161,7 @@ enum AntifloodOpcodeExecutionSpeed
 enum AccountFlags
 {
     ACCOUNT_FLAG_MUTED_FROM_PUBLIC_CHANNELS     = 0x1,
+    ACCOUNT_FLAG_MUTED_PAUSING                  = 0x2,  // m_muteTime is milliseconds left, spent only in the world
     ACCOUNT_FLAG_SHOW_SUSPICIOUS                = 0x40, // game master gets the suspicious activity reports
     ACCOUNT_FLAG_PASSWORD_CHANGE_REWARD         = 0x100, // the next password change mails PasswordChangeRewardItem
 };
@@ -317,6 +318,13 @@ class WorldSession
 
         // Account mute time
         time_t m_muteTime;
+        time_t MuteSecondsLeft() const
+        {
+            if (GetAccountFlags() & ACCOUNT_FLAG_MUTED_PAUSING)
+                return (m_muteTime + 999) / 1000;           // the last part of a second is still muted
+            time_t const now = time(nullptr);
+            return m_muteTime > now ? m_muteTime - now : 0;
+        }
         time_t m_lastPubChannelMsgTime;
 
         // Locales
@@ -362,6 +370,7 @@ class WorldSession
         void SetReceivedAHListRequest(bool v) { m_ah_list_recvd = v; }
         bool ReceivedAHListRequest() const { return m_ah_list_recvd; }
         bool m_ah_list_recvd;
+        time_t m_lastMailOpenTime = 0;                      // when the mail list was last asked for
 
         bool Update(PacketFilter& updater);
         void QueuePacket(std::unique_ptr<ClientPacket const> packet);

@@ -24,6 +24,10 @@ void SpellTraits(McmHookSpellClassTraits& h)
     if (spell.IsFitToFamilyMask<CF_WARRIOR_EXECUTE>())
         h.traits |= SPELL_CLASS_NEVER_AVOIDED | SPELL_CLASS_MUST_DELAY;
 
+    // Retaliation's counterattack is cast by the aura and still triggers procs
+    if (spell.IsFitToFamilyMask<CF_WARRIOR_RETALIATION>())
+        h.traits |= SPELL_CLASS_CAN_TRIGGER_PROCS;
+
     if (spell.SpellFamilyFlags & uint64(0x00008000010000))
     {
         // one shout per warrior

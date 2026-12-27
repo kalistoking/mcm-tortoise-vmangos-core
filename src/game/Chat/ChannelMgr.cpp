@@ -123,6 +123,12 @@ void ChannelMgr::CreateDefaultChannels()
     GetJoinChannel("BotsDetector")->SetSecurityLevel(SEC_GAMEMASTER);
     GetJoinChannel("ChatSpam")->SetSecurityLevel(SEC_MODERATOR);
     GetJoinChannel("LowLevelBots")->SetSecurityLevel(SEC_GAMEMASTER);
+    GetJoinChannel("Global")->SetSecurityLevel(SEC_MODERATOR);
+    if (sWorld.IsPvPRealm())
+    {
+        GetJoinChannel("WorldH")->SetSecurityLevel(SEC_MODERATOR);
+        GetJoinChannel("WorldA")->SetSecurityLevel(SEC_MODERATOR);
+    }
 
     for (const auto& channel : channels)
         channel.second->SetAnnounce(false);

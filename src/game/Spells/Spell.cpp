@@ -1751,16 +1751,16 @@ void Spell::DoSpellHitOnUnit(Unit* unit, uint32 effectMask)
     m_diminishGroup = m_spellInfo->GetDiminishingReturnsGroup(m_triggeredByAuraSpell);
     m_diminishLevel = unit->GetDiminishing(m_diminishGroup);
 
+    // Increase Diminishing on unit, current informations for actually casts will use values above
+    if ((GetDiminishingReturnsGroupType(m_diminishGroup) == DRTYPE_PLAYER && unit->IsPlayer()) ||
+        GetDiminishingReturnsGroupType(m_diminishGroup) == DRTYPE_ALL)
+        unit->IncrDiminishing(m_diminishGroup);
+
     // Apply additional spell effects to target
     CastPreCastSpells(unit);
 
     if (m_spellInfo->IsSpellAppliesAura(effectMask))
     {
-        // Increase Diminishing on unit, current informations for actually casts will use values above
-        if ((GetDiminishingReturnsGroupType(m_diminishGroup) == DRTYPE_PLAYER && unit->IsPlayer()) ||
-            GetDiminishingReturnsGroupType(m_diminishGroup) == DRTYPE_ALL)
-            unit->IncrDiminishing(m_diminishGroup);
-
         m_spellAuraHolder = CreateSpellAuraHolder(m_spellInfo, unit, pRealUnitCaster ? pRealUnitCaster : unit, m_caster, m_CastItem);
         m_spellAuraHolder->SetAddedBySpell(true);
         m_spellAuraHolder->SetTriggered(IsTriggered());
@@ -2982,19 +2982,23 @@ void Spell::SetTargetMap(SpellEffectIndex effIndex, uint32 targetMode, UnitList&
                 }
 
                 Position pos;
-                m_caster->GetNearPoint(m_caster, pos.x, pos.y, pos.z, 0.0f, radius, angle);
-                // in a cave the point's height can be that of the ground above it
-                if (m_caster->GetDistance(pos.x, pos.y, pos.z) > radius * 2 && !m_caster->IsWithinLOS(pos.x, pos.y, pos.z, false))
+                if (m_spellInfo->Effect[effIndex] == SPELL_EFFECT_LEAP)
                 {
-                    m_caster->GetPosition(pos.x, pos.y, pos.z);
-                    m_caster->GetNearPoint2D(pos.x, pos.y, radius, angle);
+                    // Creature blinks use these targets. Follow the navmesh from the caster, so that he never lands
+                    // on a spot he cannot walk away from. Without such a point he stays where he is.
+                    m_caster->GetNearPoint(m_caster, pos.x, pos.y, pos.z, 0.0f, radius, angle);
+                    // in a cave the point's height can be that of the ground above it
+                    if (m_caster->GetDistance(pos.x, pos.y, pos.z) > radius * 2 && !m_caster->IsWithinLOS(pos.x, pos.y, pos.z, false))
+                    {
+                        m_caster->GetPosition(pos.x, pos.y, pos.z);
+                        m_caster->GetNearPoint2D(pos.x, pos.y, radius, angle);
+                    }
+                    if (!m_caster->GetMap()->GetWalkHitPosition(m_caster->GetTransport(), m_caster->GetPositionX(), m_caster->GetPositionY(), m_caster->GetPositionZ(), pos.x, pos.y, pos.z, NAV_GROUND | NAV_WATER, 1.0f, false) ||
+                        std::abs(m_caster->GetPositionZ() - pos.z) > radius)
+                        m_caster->GetPosition(pos.x, pos.y, pos.z);
                 }
-                // Creature blinks use these targets. Follow the navmesh from the caster, so that he never lands on a
-                // spot he cannot walk away from. Without such a point he stays where he is.
-                if (m_spellInfo->Effect[effIndex] == SPELL_EFFECT_LEAP &&
-                    (!m_caster->GetMap()->GetWalkHitPosition(m_caster->GetTransport(), m_caster->GetPositionX(), m_caster->GetPositionY(), m_caster->GetPositionZ(), pos.x, pos.y, pos.z, NAV_GROUND | NAV_WATER, 1.0f, false) ||
-                     std::abs(m_caster->GetPositionZ() - pos.z) > radius))
-                    m_caster->GetPosition(pos.x, pos.y, pos.z);
+                else
+                    m_caster->GetFirstCollisionPosition(pos, radius, angle);
                 m_targets.setDestination(pos.x, pos.y, pos.z);
             }
 
@@ -3220,6 +3224,18 @@ void Spell::SetTargetMap(SpellEffectIndex effIndex, uint32 targetMode, UnitList&
                 {
                     m_targets.setDestination(dest.x, dest.y, dest.z);
                     break;
+                }
+            }
+            // Falling blink case
+            else if (m_casterUnit && m_casterUnit->HasUnitMovementFlag(MOVEFLAG_FALLINGFAR))
+            {
+                // optimization: instead of calling Map::GetHeight use static height we already have from checking water level
+                // calling it with DEFAULT_WATER_SEARCH cause thats what GetHeightStatic gets called with above in GetWaterLevel
+                float groundWithVmap = std::max(ground, m_casterUnit->GetMap()->GetDynamicTreeHeight(src.x, src.y, src.z, DEFAULT_WATER_SEARCH));
+                if (groundWithVmap > INVALID_HEIGHT && std::abs(groundWithVmap - src.z) <= 40.0f)
+                {
+                    src.z = groundWithVmap;
+                    dest.z = groundWithVmap;
                 }
             }
 
@@ -8446,6 +8462,11 @@ bool Spell::ShouldExecuteCastInstantly() const
 
     // Client started spells are executed instantly so that SpellStopCasting macros can chain multiple instant spells.
     // The container check will exclude melee, auto repeat and channeled spells.
+    // An item with a script is cast on the next update instead: the item script runs right after prepare() and needs
+    // the item, which an instant cast of a consumable would destroy first.
+    if (m_CastItem && m_CastItem->GetProto()->ScriptId)
+        return false;
+
     return m_isClientStarted && GetCurrentContainer() == CURRENT_GENERIC_SPELL;
 }
 

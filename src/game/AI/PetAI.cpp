@@ -42,10 +42,8 @@ int PetAI::Permissible(Creature const* creature)
     return PERMIT_BASE_NO;
 }
 
-PetAI::PetAI(Creature* c) : CreatureAI(c), m_updateAlliesTimer(0)
+PetAI::PetAI(Creature* c) : CreatureAI(c)
 {
-    UpdateAllies();
-
     CreatureTrait const* trait = sObjectMgr.GetCreatureTrait(c->GetEntry());
     m_bMeleeAttack = !(trait && trait->petNoMelee);
 
@@ -156,12 +154,6 @@ void PetAI::UpdateAI(uint32 const diff)
 
     // part of it must run during eyes of the Beast to update melee hits
     bool playerControlled = m_creature->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_POSSESSED);
-
-    if (m_updateAlliesTimer <= diff)
-        // UpdateAllies self set update timer
-        UpdateAllies();
-    else
-        m_updateAlliesTimer -= diff;
 
     // First checking if we have some taunt on us
     Unit* tauntTarget = !playerControlled ? m_creature->GetTauntTarget() : nullptr;
@@ -292,32 +284,41 @@ void PetAI::UpdateAI(uint32 const diff)
                 }
 
                 // No enemy, check friendly
+                // the pet itself, its owner, then the owner's subgroup, each member followed by their pet
                 if (!spellUsed)
                 {
-                    for (const auto& guid : m_AllySet)
+                    if (Player* player = owner ? owner->ToPlayer() : nullptr)
                     {
-                        Unit* ally = m_creature->GetMap()->GetUnit(guid);
+                        std::vector<Unit*> allies{ m_creature, player };
 
-                        //only buff targets that are in combat, unless the spell can only be cast while out of combat
-                        if (!ally)
-                            continue;
-
-                        if (spell->CanAutoCast(ally))
+                        if (Group* group = player->GetGroup())
                         {
-                            targetSpellStore.emplace_back(ally, spell);
-                            spellUsed = true;
-                            break;
+                            for (GroupReference* itr = group->GetFirstMember(); itr != nullptr; itr = itr->next())
+                            {
+                                Player* member = itr->getSource();
+                                if (member && member != player && member->IsInMap(m_creature) && group->SameSubGroup(player, member))
+                                    allies.push_back(member);
+                            }
                         }
 
-                        // the pets of the other group members are candidates too
-                        if (owner && owner->IsPlayer() && ally != owner && ally != m_creature)
+                        for (Unit* ally : allies)
                         {
-                            Unit* pAllyPet = ally->GetPet();
-                            if (pAllyPet && spell->CanAutoCast(pAllyPet))
+                            if (spell->CanAutoCast(ally))
                             {
-                                targetSpellStore.emplace_back(pAllyPet, spell);
+                                targetSpellStore.emplace_back(ally, spell);
                                 spellUsed = true;
                                 break;
+                            }
+
+                            if (ally != player)
+                            {
+                                Unit* pAllyPet = ally->GetPet();
+                                if (pAllyPet && spell->CanAutoCast(pAllyPet))
+                                {
+                                    targetSpellStore.emplace_back(pAllyPet, spell);
+                                    spellUsed = true;
+                                    break;
+                                }
                             }
                         }
                     }
@@ -381,48 +382,6 @@ void PetAI::UpdateAI(uint32 const diff)
     // Update speed as needed to prevent dropping too far behind and despawning
     m_creature->UpdateSpeed(MOVE_RUN, false);
     m_creature->UpdateSpeed(MOVE_WALK, false);
-}
-
-void PetAI::UpdateAllies()
-{
-    Unit* owner = m_creature->GetCharmerOrOwner();
-    Group* group = nullptr;
-
-    m_updateAlliesTimer = 10 * IN_MILLISECONDS;              //update friendly targets every 10 seconds, lesser checks increase performance
-
-    if (!owner)
-        return;
-    else if (owner->GetTypeId() == TYPEID_PLAYER)
-        group = ((Player*)owner)->GetGroup();
-
-    //only pet and owner/not in group->ok
-    if (m_AllySet.size() == 2 && !group)
-        return;
-
-    //owner is in group; group members filled in already (no raid -> subgroupcount = whole count)
-    if (group && !group->isRaidGroup() && m_AllySet.size() == (group->GetMembersCount() + 1))
-        return;
-
-    // Cache potential friendly targets here. Charmed owner/group members are
-    // filtered later by spell target validation before the pet actually casts.
-    m_AllySet.clear();
-    m_AllySet.insert(m_creature->GetObjectGuid());
-    m_AllySet.insert(owner->GetObjectGuid()); // The pet owner must always be included.
-
-    if (group)
-    {
-        for (GroupReference* itr = group->GetFirstMember(); itr != nullptr; itr = itr->next())
-        {
-            Player* target = itr->getSource();
-            if (!target || !group->SameSubGroup((Player*)owner, target))
-                continue;
-
-            if (target->GetObjectGuid() == owner->GetObjectGuid())
-                continue;
-
-            m_AllySet.insert(target->GetObjectGuid());
-        }
-    }
 }
 
 void PetAI::KilledUnit(Unit* victim)

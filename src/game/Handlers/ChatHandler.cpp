@@ -234,11 +234,9 @@ void WorldSession::HandleChatMessageOpcode(WorldPackets::Chat::ChatMessage const
         {
             if (packet.type != CHAT_MSG_WHISPER) // whisper checked later
             {
-                auto currTime = time(nullptr);
-
-                if (m_muteTime > currTime) // Muted
+                if (time_t const muteLeft = MuteSecondsLeft()) // Muted
                 {
-                    std::string timeStr = secsToTimeString(m_muteTime - currTime);
+                    std::string timeStr = secsToTimeString(muteLeft);
                     SendNotification(GetMangosString(LANG_WAIT_BEFORE_SPEAKING), timeStr.c_str());
                     return;
                 }
@@ -250,6 +248,22 @@ void WorldSession::HandleChatMessageOpcode(WorldPackets::Chat::ChatMessage const
             // process message
             if (!SanitizeChatMessageAndProcessCommand(const_cast<std::string&>(packet.message), const_cast<uint32&>(packet.lang), const_cast<uint32&>(packet.type))) // <-- includes `CheckChatMessageValidity`
                 return;
+
+            // roleplay addons send their data as ordinary chat: hand it on as addon data, but only where addon data is
+            // allowed, so that nobody says, yells or whispers past the chat log and the spam filter with it
+            // a tag counts only when no letter stands before it: "STR:" in ordinary text is not one
+            auto const hasTag = [&packet](char const* tag)
+            {
+                for (size_t pos = packet.message.find(tag); pos != std::string::npos; pos = packet.message.find(tag, pos + 1))
+                {
+                    char const before = pos ? packet.message[pos - 1] : ' ';
+                    if (!((before >= 'A' && before <= 'Z') || (before >= 'a' && before <= 'z')))
+                        return true;
+                }
+                return false;
+            };
+            if (IsLanguageAllowedForChatType(LANG_ADDON, packet.type) && (hasTag("MR:") || hasTag("TR:")))
+                const_cast<uint32&>(packet.lang) = LANG_ADDON;
 
             if (onlyAsCommand)
             {
@@ -349,9 +363,27 @@ void WorldSession::HandleChatMessageOpcode(WorldPackets::Chat::ChatMessage const
                         }
                     }
 
+                    // on a PvP realm the staff channels WorldH and WorldA speak into one faction's World channel;
+                    // the sender must be staff and on the channel, as the text is said there without further checks
+                    if (sWorld.IsPvPRealm() && packet.lang != LANG_ADDON && GetSecurity() >= SEC_MODERATOR && chn->IsMember(playerPointer->GetObjectGuid()))
+                    {
+                        if (chn == cMgr->GetChannel("WorldH", playerPointer, false))
+                            channelMgr(HORDE)->GetJoinChannel("World")->Say(playerPointer->GetObjectGuid(), packet.message.c_str(), LANG_UNIVERSAL, true);
+                        if (chn == cMgr->GetChannel("WorldA", playerPointer, false))
+                            channelMgr(ALLIANCE)->GetJoinChannel("World")->Say(playerPointer->GetObjectGuid(), packet.message.c_str(), LANG_UNIVERSAL, true);
+                    }
+
                     AntispamInterface* filter = packet.lang != LANG_ADDON ? sAnticheatMgr->GetAntispam() : nullptr;
                     if (!filter || filter->processMessage(packet.message, packet.lang, packet.type, playerPointer, packet.whisperTargetOrChannel))
+                    {
                         chn->Say(playerPointer->GetObjectGuid(), packet.message.c_str(), packet.lang);
+
+                        // the staff channel Global shows the World channels of both factions, coloured by faction
+                        if (packet.lang != LANG_ADDON && chn->IsMember(playerPointer->GetObjectGuid()) &&
+                            chn == cMgr->GetChannel("World", playerPointer, false))
+                            ChannelMgr::AnnounceBothFactionsChannel("Global", playerPointer->GetObjectGuid(),
+                                (std::string(playerPointer->GetTeam() == HORDE ? "|cffff0000" : "|cff2773ff") + packet.message + "|r").c_str());
+                    }
                     SetLastPubChanMsgTime(time(nullptr));
 
                     if (packet.lang != LANG_ADDON && chn->HasFlag(Channel::ChannelFlags::CHANNEL_FLAG_GENERAL))
@@ -469,11 +501,9 @@ void WorldSession::HandleChatMessageOpcode(WorldPackets::Chat::ChatMessage const
             // Can only whisper GMs while muted.
             if (pSecurity == SEC_PLAYER)
             {
-                auto currTime = time(nullptr);
-
-                if (m_muteTime > currTime) // Muted
+                if (time_t const muteLeft = MuteSecondsLeft()) // Muted
                 {
-                    std::string timeStr = secsToTimeString(m_muteTime - currTime);
+                    std::string timeStr = secsToTimeString(muteLeft);
                     SendNotification(GetMangosString(LANG_WAIT_BEFORE_SPEAKING), timeStr.c_str());
                     return;
                 }
@@ -782,12 +812,13 @@ void WorldSession::HandleChatMessageOpcode(WorldPackets::Chat::ChatMessage const
 
 void WorldSession::HandleEmoteOpcode(WorldPackets::Misc::Emote const& packet)
 {
-    if (!GetPlayer()->IsAlive()  || GetPlayer()->IsCharmed() || GetPlayer()->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NO_EMOTE_ANIM))
+    if (!GetPlayer()->IsAlive()  || GetPlayer()->IsCharmed() || GetPlayer()->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NO_EMOTE_ANIM) ||
+        GetPlayer()->HasUnitState(UNIT_STATE_FEIGN_DEATH))
         return;
 
     if (!GetPlayer()->CanSpeak())
     {
-        std::string timeStr = secsToTimeString(m_muteTime - time(nullptr));
+        std::string timeStr = secsToTimeString(MuteSecondsLeft());
         SendNotification(GetMangosString(LANG_WAIT_BEFORE_SPEAKING), timeStr.c_str());
         return;
     }
@@ -801,8 +832,6 @@ void WorldSession::HandleEmoteOpcode(WorldPackets::Misc::Emote const& packet)
         script->OnEmote(GetPlayer(), packet.emote);
     });
 
-    GetPlayer()->InterruptSpellsWithChannelFlags(AURA_INTERRUPT_ANIM_CANCELS);
-    GetPlayer()->RemoveAurasWithInterruptFlags(AURA_INTERRUPT_ANIM_CANCELS);
     GetPlayer()->HandleEmoteCommand(packet.emote);
 }
 
@@ -845,7 +874,7 @@ void WorldSession::HandleTextEmoteOpcode(WorldPackets::Misc::TextEmote const& pa
 
     if (!GetPlayer()->CanSpeak())
     {
-        std::string timeStr = secsToTimeString(m_muteTime - time(nullptr));
+        std::string timeStr = secsToTimeString(MuteSecondsLeft());
         SendNotification(GetMangosString(LANG_WAIT_BEFORE_SPEAKING), timeStr.c_str());
         return;
     }
@@ -868,8 +897,6 @@ void WorldSession::HandleTextEmoteOpcode(WorldPackets::Misc::TextEmote const& pa
             break;
         default:
         {
-            GetPlayer()->InterruptSpellsWithChannelFlags(AURA_INTERRUPT_ANIM_CANCELS);
-            GetPlayer()->RemoveAurasWithInterruptFlags(AURA_INTERRUPT_ANIM_CANCELS);
             GetPlayer()->HandleEmote(em->textid);
             break;
         }

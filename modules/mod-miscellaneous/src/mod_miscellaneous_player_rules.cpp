@@ -263,6 +263,40 @@ private:
     }
 };
 
+// Which transform displays may mount: some keep their look, others are taken off first (they have no mount animation).
+class MiscellaneousMountForms : public WorldScript
+{
+public:
+    MiscellaneousMountForms() : WorldScript("mod_miscellaneous_mount_forms") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args || id != MCM_HOOK_UNIT_MOUNT_FORM || args->size < sizeof(McmHookUnitMountForm))
+            return false;
+
+        auto* hook = static_cast<McmHookUnitMountForm*>(const_cast<McmHookArgs*>(args));
+        Unit* unit = static_cast<Unit*>(hook->unit);
+        switch (unit->GetDisplayId())
+        {
+            case 278:   case 1643:  case 3293:  case 4212:  case 4213:  case 4214:  case 4215:  case 4232:
+            case 4233:  case 4234:  case 4245:  case 4313:  case 4494:  case 4729:  case 4730:  case 6630:
+            case 6779:  case 7102:  case 7170:  case 7175:  case 7185:  case 7209:  case 7809:  case 7874:
+            case 8847:  case 9553:  case 9752:  case 10008: case 10381: case 10651: case 10744: case 11675:
+            case 11689: case 15094: case 15095: case 15096: case 15097: case 15458: case 18251:
+                break;
+            case 150:   case 522:   case 523:   case 524:   case 876:   case 2176:  case 4629:  case 6631:
+            case 6746:  case 7922:  case 8053:  case 8782:  case 9591:  case 10728: case 10750: case 10923:
+            case 10924: case 10925: case 10926: case 10994: case 12030: case 14368: case 16259:
+                unit->DeMorph();
+                break;
+            default:
+                return false;
+        }
+        hook->allow = 1;
+        return true;
+    }
+};
+
 class MiscellaneousPlayerRules : public PlayerScript
 {
 public:
@@ -354,6 +388,8 @@ void AddSC_miscellaneous_player_rules()
     McmWantHook(MCM_HOOK_PLAYER_GRACE_EVENT);
     new MiscellaneousBoardingPets();
     new MiscellaneousJollyHollyDrink();
+    McmWantHook(MCM_HOOK_UNIT_MOUNT_FORM);
+    new MiscellaneousMountForms();
 
 }
 }

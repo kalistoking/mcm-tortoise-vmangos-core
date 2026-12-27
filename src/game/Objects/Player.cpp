@@ -1206,6 +1206,19 @@ void Player::Update(uint32 update_diff, uint32 p_time)
     if (now > m_lastTick)
         UpdateItemDuration(uint32(now - m_lastTick));
 
+    // a pausing mute runs out only while the character is in the world
+    if (GetSession()->GetAccountFlags() & ACCOUNT_FLAG_MUTED_PAUSING)
+    {
+        if (GetSession()->m_muteTime <= time_t(update_diff))
+        {
+            GetSession()->m_muteTime = 0;
+            GetSession()->SetAccountFlags(GetSession()->GetAccountFlags() & ~ACCOUNT_FLAG_MUTED_PAUSING);
+            LoginDatabase.PExecute("UPDATE `account` SET `mutetime` = '0', `flags` = `flags` & ~%u WHERE `id` = '%u'", uint32(ACCOUNT_FLAG_MUTED_PAUSING), GetSession()->GetAccountId());
+        }
+        else
+            GetSession()->m_muteTime -= update_diff;
+    }
+
     if (m_cameraUpdateTimer)
     {
         if (m_cameraUpdateTimer <= update_diff)
@@ -7696,6 +7709,7 @@ void Player::CastItemUseSpell(Item* item, SpellCastTargets const& targets)
 
     // use triggered flag only for items with many spell casts and for not first cast
     int count = 0;
+    bool used = false;                                      // a spell passed its cast checks
 
     // item spells casted at use
     for (const auto& spellData : proto->Spells)
@@ -7724,13 +7738,15 @@ void Player::CastItemUseSpell(Item* item, SpellCastTargets const& targets)
         Spell* spell = new Spell(this, spellInfo, (count > 0));
         spell->SetClientStarted(true);
         spell->SetCastItem(item);
-        spell->prepare(targets);
+        if (spell->prepare(targets) == SPELL_CAST_OK)
+            used = true;
 
         ++count;
     }
 
-    // an instant cast may have consumed the item inside prepare(): the hook only gets an item that still exists
-    if (count > 0)
+    // a refused use runs no item script. An instant cast may have consumed the item inside prepare(): the hook only
+    // gets an item that still exists
+    if (used)
     {
         if (Item* liveItem = FindItemForUseHook(this, itemGuid))
             sScriptMgr.OnItemUseSpell(this, liveItem, targets);
@@ -17189,6 +17205,9 @@ void Player::SaveToDB(bool online, bool force)
 
     bool const saved = CharacterDatabase.CommitTransaction();
 
+    if (GetSession()->GetAccountFlags() & ACCOUNT_FLAG_MUTED_PAUSING)
+        LoginDatabase.PExecute("UPDATE `account` SET `mutetime` = " UI64FMTD " WHERE `id` = '%u'", uint64(GetSession()->m_muteTime), GetSession()->GetAccountId());
+
     // check if stats should only be saved on logout
     // save stats can be out of transaction
     if (m_session->IsLogingOut() || !sWorld.getConfig(CONFIG_BOOL_STATS_SAVE_ONLY_ON_LOGOUT))
@@ -17658,6 +17677,8 @@ void Player::_SaveStats()
 
 bool Player::CanSpeak() const
 {
+    if (GetSession()->GetAccountFlags() & ACCOUNT_FLAG_MUTED_PAUSING)
+        return GetSession()->m_muteTime == 0;
     return  GetSession()->m_muteTime <= time(nullptr);
 }
 

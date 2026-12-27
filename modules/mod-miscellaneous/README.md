@@ -48,6 +48,11 @@ credits the dance (70011). Alcohol a creature puts on the player (Booze Spit) is
 A player who boards a ship or a zeppelin loses the pet (as if dismissed, its reagents come back) and the companion pet:
 `mod_miscellaneous_player_rules.cpp` on `MCM_HOOK_PLAYER_GRACE_EVENT`, stage 1. Elevators and the tram are not included.
 
+## Mounting while transformed
+
+`mod_miscellaneous_player_rules.cpp` answers `MCM_HOOK_UNIT_MOUNT_FORM` with Tortoise's two display lists: one set of
+transform displays may mount as they are, the other is demorphed first and then mounts. Other displays follow the core.
+
 ## Pet bar commands and raid invites
 
 `mod_miscellaneous_player_rules.cpp` reads `CMSG_PET_ACTION` before the core: in a dungeon or raid the attack command does

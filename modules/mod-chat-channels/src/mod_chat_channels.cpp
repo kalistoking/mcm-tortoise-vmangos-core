@@ -95,8 +95,23 @@ namespace
             auto* h = static_cast<McmHookCustomChannel*>(const_cast<McmHookArgs*>(args));
             std::string const name = h->name;
             bool const world = name == "World";
-            // the second is "China" in Chinese, as UTF-8
-            if (!world && name != "China" && name != "\xE4\xB8\xAD\xE5\x9B\xBD")
+            // a public channel with no join and leave notices, open at every level
+            if (name == "English")
+            {
+                h->flags = ::Channel::CHANNEL_FLAG_GENERAL;
+                h->announce = 0;
+                return true;
+            }
+            // national channels: no notices, level restricted, and not treated as custom channels
+            if (name == "Ru" || name == "Welt" || name == "China")
+            {
+                h->flags = 0x100;
+                h->announce = 0;
+                h->level_restricted = 1;
+                return true;
+            }
+            // the last is "China" in Chinese, as UTF-8
+            if (!world && name != "\xE4\xB8\xAD\xE5\x9B\xBD")
                 return true;
             if (world)
                 h->flags = ::Channel::CHANNEL_FLAG_GENERAL;

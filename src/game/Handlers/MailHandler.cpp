@@ -257,6 +257,14 @@ void WorldSession::HandleSendMail(WorldPackets::Mail::SendMail const& packet)
         }
     }
 
+    // against addon scams: no money with a one-letter subject and no text, or right after the mail list was opened
+    if (req->money && ((req->subject.size() == 1 && req->body.empty()) || m_lastMailOpenTime + 1 >= sWorld.GetGameTime()))
+    {
+        SendMailResult(0, MAIL_SEND, MAIL_ERR_NOT_ENOUGH_MONEY);
+        ChatHandler(this).SendSysMessage("Sending mail prevented. You might be a victim of a scam addon. Please use a different mail subject!");
+        return;
+    }
+
     req->receiverPtr = sObjectMgr.GetPlayer(req->receiver);
 
     // release ownership now cause we need to pass it to the query callback
@@ -803,6 +811,8 @@ void WorldSession::HandleGetMailList(WorldPackets::Mail::GetMailList const& pack
 
     MasterPlayer* pl = GetMasterPlayer();
     ASSERT(pl);
+
+    m_lastMailOpenTime = time(nullptr);
 
     constexpr uint32 averageSizePerMail =
         sizeof(uint32) /*Message Id*/ +

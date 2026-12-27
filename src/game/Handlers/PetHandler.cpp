@@ -488,7 +488,7 @@ void WorldSession::HandlePetSpellAutocastOpcode(WorldPackets::Pet::PetSpellAutoc
     }
 
     // do not add not learned spells / passive spells
-    if (!pet->HasSpell(packet.spellId) || !Spells::IsAutocastable(packet.spellId))
+    if (!pet->HasSpell(packet.spellId) || Spells::IsPassiveSpell(packet.spellId))
         return;
 
     CharmInfo* charmInfo = pet->GetCharmInfo();

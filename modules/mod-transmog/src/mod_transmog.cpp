@@ -8,6 +8,7 @@
 #include "Mcm/McmExtensions.h"
 #include "Mcm/McmHooks.h"
 #include "Chat.h"
+#include "Language.h"
 #include <cstdlib>
 #include <cstring>
 #include <memory>
@@ -21,6 +22,7 @@
 namespace
 {
     uint32 const FASHION_COIN = 51217;
+    uint32 const NPC_FLAG_TRANSMOG = 0x10000000;                   // Tortoise UNIT_NPC_FLAG_TRANSMOG (the fashionistas)
 
     struct Applied { uint32 owner; uint32 source; };
     std::unordered_map<uint32, Applied> g_applied;                 // item guid low -> appearance
@@ -55,22 +57,23 @@ namespace
         return 0;
     }
 
-    bool Transmoggable(ItemPrototype const* p)
+    bool TransmogType(uint32 type)
     {
-        switch (p->InventoryType)
+        switch (type)
         {
             case INVTYPE_HEAD: case INVTYPE_SHOULDERS: case INVTYPE_BODY: case INVTYPE_CHEST: case INVTYPE_WAIST: case INVTYPE_LEGS:
             case INVTYPE_FEET: case INVTYPE_WRISTS: case INVTYPE_HANDS: case INVTYPE_CLOAK: case INVTYPE_ROBE: case INVTYPE_TABARD:
-            case INVTYPE_SHIELD: case INVTYPE_HOLDABLE:
-                if (p->Class == ITEM_CLASS_WEAPON)
-                    return false;
+            case INVTYPE_SHIELD: case INVTYPE_HOLDABLE: case INVTYPE_WEAPON: case INVTYPE_2HWEAPON: case INVTYPE_WEAPONMAINHAND:
+            case INVTYPE_WEAPONOFFHAND: case INVTYPE_RANGED: case INVTYPE_RANGEDRIGHT: case INVTYPE_THROWN:
                 return true;
-            default:
-                break;
         }
-        if (p->Class != ITEM_CLASS_WEAPON)
-            return false;
-        switch (p->SubClass)
+        return false;
+    }
+
+    // Tortoise checks the subclass number for armor too; every armor subclass it can wear passes
+    bool TransmogSubClass(uint32 sub)
+    {
+        switch (sub)
         {
             case ITEM_SUBCLASS_WEAPON_AXE: case ITEM_SUBCLASS_WEAPON_AXE2: case ITEM_SUBCLASS_WEAPON_BOW: case ITEM_SUBCLASS_WEAPON_GUN:
             case ITEM_SUBCLASS_WEAPON_MACE: case ITEM_SUBCLASS_WEAPON_MACE2: case ITEM_SUBCLASS_WEAPON_POLEARM: case ITEM_SUBCLASS_WEAPON_SWORD:
@@ -79,6 +82,11 @@ namespace
                 return true;
         }
         return false;
+    }
+
+    bool Transmoggable(ItemPrototype const* p)
+    {
+        return TransmogType(p->InventoryType) && TransmogSubClass(p->SubClass);
     }
 
     bool ChestOrRobe(uint32 t) { return t == INVTYPE_CHEST || t == INVTYPE_ROBE; }
@@ -200,14 +208,15 @@ namespace
             g_applied[dest->GetGUIDLow()] = { p->GetGUIDLow(), sourceEntry };
             CharacterDatabase.PExecute("REPLACE INTO `mod_transmog_item` (`item_guid`, `owner_guid`, `source_item`) VALUES (%u, %u, %u)",
                 dest->GetGUIDLow(), p->GetGUIDLow(), sourceEntry);
-            if (!dest->IsSoulBound())
-                dest->SetBinding(true);
         }
         else
         {
             g_applied.erase(dest->GetGUIDLow());
             CharacterDatabase.PExecute("DELETE FROM `mod_transmog_item` WHERE `item_guid` = %u", dest->GetGUIDLow());
         }
+        // Tortoise binds on apply and on reset
+        if (!dest->IsSoulBound())
+            dest->SetBinding(true);
         Refresh(p, slot);
         dest->SetState(ITEM_CHANGED, p);
         return 0;
@@ -229,6 +238,66 @@ namespace
         return s;
     }
 
+    // the number the addon shows next to the collected ones: every appearance the game has for this class and slot
+    // (Tortoise ObjectMgr::FillPossibleTransmogs and GetPossibleTransmogs)
+    uint32 PossibleTransmogs(uint8 playerClass, ItemPrototype const* dest)
+    {
+        static std::map<uint32, std::set<uint32>> displays;   // class, subclass, inventory type -> display ids
+        auto key = [](uint32 itemClass, uint32 sub, uint32 type) { return (itemClass << 16) | (sub << 8) | type; };
+        if (displays.empty())
+            for (auto const& itr : sObjectMgr.GetItemPrototypeMap())
+            {
+                ItemPrototype const* p = &itr.second;
+                if ((p->Name1 && strstr(p->Name1, "Monster - ")) || !TransmogType(p->InventoryType) || !TransmogSubClass(p->SubClass))
+                    continue;
+                displays[key(p->Class, p->SubClass, p->InventoryType)].insert(p->DisplayInfoID);
+            }
+        auto size = [&](uint32 sub, uint32 type) -> uint32
+        {
+            auto itr = displays.find(key(dest->Class, sub, type));
+            return itr == displays.end() ? 0 : uint32(itr->second.size());
+        };
+        uint32 const type = dest->InventoryType;
+        uint32 const sub = dest->SubClass;
+        uint32 n = 0;
+        if (dest->Class == ITEM_CLASS_ARMOR)
+        {
+            if (type == INVTYPE_BODY || type == INVTYPE_TABARD)
+                return size(ITEM_SUBCLASS_ARMOR_MISC, type);
+            if (sub == ITEM_SUBCLASS_ARMOR_SHIELD)
+                return (playerClass == CLASS_SHAMAN || playerClass == CLASS_PALADIN || playerClass == CLASS_WARRIOR) ? size(sub, type) : 0;
+            uint32 heaviest = 0;
+            switch (playerClass)
+            {
+                case CLASS_PRIEST: case CLASS_WARLOCK: case CLASS_MAGE: heaviest = ITEM_SUBCLASS_ARMOR_CLOTH; break;
+                case CLASS_DRUID: case CLASS_ROGUE: heaviest = ITEM_SUBCLASS_ARMOR_LEATHER; break;
+                case CLASS_HUNTER: case CLASS_SHAMAN: heaviest = ITEM_SUBCLASS_ARMOR_MAIL; break;
+                case CLASS_WARRIOR: case CLASS_PALADIN: heaviest = ITEM_SUBCLASS_ARMOR_PLATE; break;
+            }
+            for (uint32 armor = ITEM_SUBCLASS_ARMOR_CLOTH; armor <= heaviest; ++armor)
+                n += ChestOrRobe(type) ? size(armor, INVTYPE_ROBE) + size(armor, INVTYPE_CHEST) : size(armor, type);
+            return n;
+        }
+        if (dest->Class != ITEM_CLASS_WEAPON)
+            return 0;
+        auto anyHand = [&](uint32 s) { return size(s, INVTYPE_WEAPON) + size(s, INVTYPE_WEAPONMAINHAND) + size(s, INVTYPE_WEAPONOFFHAND); };
+        if (OneHand(sub) && (type == INVTYPE_WEAPON || type == INVTYPE_WEAPONMAINHAND || type == INVTYPE_WEAPONOFFHAND))
+            n += anyHand(ITEM_SUBCLASS_WEAPON_AXE) + anyHand(ITEM_SUBCLASS_WEAPON_MACE) + anyHand(ITEM_SUBCLASS_WEAPON_SWORD);
+        if (type == INVTYPE_2HWEAPON && TwoHand(sub))
+            n += size(ITEM_SUBCLASS_WEAPON_AXE2, type) + size(ITEM_SUBCLASS_WEAPON_MACE2, type) + size(ITEM_SUBCLASS_WEAPON_SWORD2, type);
+        if (sub == ITEM_SUBCLASS_WEAPON_FIST && (type == INVTYPE_WEAPON || type == INVTYPE_WEAPONMAINHAND))
+            n += size(sub, INVTYPE_WEAPON) + size(sub, INVTYPE_WEAPONMAINHAND);
+        if (sub == ITEM_SUBCLASS_WEAPON_FIST && type == INVTYPE_WEAPONOFFHAND)
+            n += size(sub, type);
+        if (sub == ITEM_SUBCLASS_WEAPON_DAGGER && (type == INVTYPE_WEAPON || type == INVTYPE_WEAPONMAINHAND || type == INVTYPE_WEAPONOFFHAND))
+            n += anyHand(sub);
+        if (sub == ITEM_SUBCLASS_WEAPON_STAFF || sub == ITEM_SUBCLASS_WEAPON_POLEARM || sub == ITEM_SUBCLASS_WEAPON_WAND ||
+            sub == ITEM_SUBCLASS_WEAPON_BOW || sub == ITEM_SUBCLASS_WEAPON_GUN || sub == ITEM_SUBCLASS_WEAPON_CROSSBOW ||
+            sub == ITEM_SUBCLASS_WEAPON_MISC)
+            n += size(sub, type);
+        return n;
+    }
+
     void SendAvailable(Player* p, uint8 clientSlot, uint32 destEntry)
     {
         ItemPrototype const* dest = sObjectMgr.GetItemPrototype(destEntry);
@@ -241,7 +310,7 @@ namespace
         for (uint32 id : g_collection[p->GetGUIDLow()])
             if (ValidFor(sObjectMgr.GetItemPrototype(id), dest))
                 list.push_back(id);
-        uint32 const total = uint32(list.size());
+        uint32 const total = PossibleTransmogs(p->GetClass(), dest);
         if (list.empty())
             list.push_back(0);
         std::string head = "AvailableTransmogs:" + std::to_string(clientSlot) + ":" + std::to_string(total) + ":";
@@ -327,6 +396,9 @@ namespace
         {
             if (!from || !from->GetSession() || !strstr(msg.c_str(), "TW_TRANSMOG"))
                 return false;
+            // only at a transmogrifier; without one the message is swallowed, as in Tortoise
+            if (!from->FindNearestInteractableNpcWithFlag(NPC_FLAG_TRANSMOG))
+                return true;
             if (strstr(msg.c_str(), "DoTransmog:"))
             {
                 auto f = Fields(msg, "DoTransmog:");
@@ -366,6 +438,17 @@ namespace
 
         bool OnMcmHook(uint32 id, McmHookArgs const* args) override
         {
+            if (id == MCM_HOOK_CHAR_DELETE && args->size >= sizeof(McmHookCharDelete))
+            {
+                // only a character that is really gone, whatever deleted it; a hidden one can be restored
+                McmHookCharDelete const* h = static_cast<McmHookCharDelete const*>(args);
+                if (h->final_delete || h->force_final)
+                {
+                    CharacterDatabase.PExecute("DELETE FROM `character_transmogs` WHERE `guid` = %u", h->guid_low);
+                    CharacterDatabase.PExecute("DELETE FROM `mod_transmog_item` WHERE `owner_guid` = %u", h->guid_low);
+                }
+                return false;
+            }
             if (id == MCM_HOOK_PLAYER_REMOVE_TRANSMOGS_TO_ITEM && args->size >= sizeof(McmHookPlayerRemoveTransmogs))
             {
                 // an item was refunded: its appearance leaves the collection and every item that shows it goes back to its own look
@@ -398,6 +481,40 @@ namespace
         return true;
     }
 
+    // .tmogdelete <itemId> [character]: takes one learned appearance out of the collection (without a name the selected player, or the game master with nothing selected)
+    bool HandleDeleteAppearance(ChatHandler* handler, char* args)
+    {
+        char* idText = args ? strtok(args, " ") : nullptr;
+        uint32 const itemId = idText ? uint32(strtoul(idText, nullptr, 10)) : 0;
+        if (!itemId)
+            return false;
+        Player* target = nullptr;
+        ObjectGuid guid;
+        if (char* name = strtok(nullptr, " "))
+        {
+            std::string playerName = name;
+            if (!normalizePlayerName(playerName))
+                return false;
+            guid = sObjectMgr.GetPlayerGuidByName(playerName);
+            target = ObjectAccessor::FindPlayer(guid);
+        }
+        else if (Player* me = handler->GetSession() ? handler->GetSession()->GetPlayer() : nullptr)
+        {
+            target = me->GetSelectionGuid() ? ObjectAccessor::FindPlayer(me->GetSelectionGuid()) : me;
+            guid = target ? target->GetObjectGuid() : ObjectGuid();
+        }
+        if (!guid)
+        {
+            handler->SendSysMessage(LANG_PLAYER_NOT_FOUND);
+            return true;
+        }
+        if (target)
+            g_collection[target->GetGUIDLow()].erase(itemId);
+        CharacterDatabase.PExecute("DELETE FROM `character_transmogs` WHERE `guid` = %u AND `itemId` = %u", guid.GetCounter(), itemId);
+        handler->PSendSysMessage("Deleted item %u from player's collection.", itemId);
+        return true;
+    }
+
     ChatCommand Row(char const* name, uint8 sec, bool console, bool (*fn)(ChatHandler*, char*), char const* help)
     {
         ChatCommand c(name, sec, console, nullptr, help, nullptr);
@@ -415,7 +532,8 @@ namespace
         {
             static ChatCommand sub[] = { Row("clear", SEC_GAMEMASTER, false, &HandleClear, "Syntax: .transmog clear"), End() };
             static ChatCommand top[] = { ChatCommand("transmog", SEC_GAMEMASTER, false, nullptr, "", sub), End() };
-            return { top[0] };
+            static ChatCommand forget[] = { Row("tmogdelete", SEC_DEVELOPER, false, &HandleDeleteAppearance, "Syntax: .tmogdelete $itemId [$character]"), End() };
+            return { top[0], forget[0] };
         }
     };
 }

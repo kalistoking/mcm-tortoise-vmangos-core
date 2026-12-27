@@ -592,17 +592,19 @@ void WorldSession::HandleGroupAssistantLeaderOpcode(WorldPackets::Group::GroupAs
         return;
 
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_11_2
-    Player* player = sObjectMgr.GetPlayer(packet.guid);
+    ObjectGuid const guid = packet.guid;
 #else
-    Player* player = sObjectMgr.GetPlayer(packet.name.c_str());
+    ObjectGuid const guid = sObjectMgr.GetPlayerGuidByName(packet.name);
 #endif
 
     /** error handling **/
-    if (!player || player == GetPlayer() || !group->IsLeader(GetPlayer()->GetObjectGuid()) || player->GetGroup() != group)
+    // an offline member can be promoted and demoted too
+    if (!group->IsLeader(GetPlayer()->GetObjectGuid()))
         return;
+    /********************/
 
     // everything is fine, do it
-    group->SetAssistant(player->GetObjectGuid(), (packet.flag != 0));
+    group->SetAssistant(guid, (packet.flag != 0));
 }
 
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_10_2
@@ -675,7 +677,7 @@ void WorldSession::BuildPartyMemberStatsPacket(Player* player, WorldPacket* data
         *data << uint16(player->GetLevel());
 
     if (mask & GROUP_UPDATE_FLAG_ZONE)
-        *data << uint16(player->GetCachedAreaId());
+        *data << uint16(player->GetCachedZoneId());
 
     if (mask & GROUP_UPDATE_FLAG_POSITION)
         *data << int16(player->GetPositionX()) << int16(player->GetPositionY());

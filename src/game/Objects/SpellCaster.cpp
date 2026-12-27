@@ -212,7 +212,9 @@ SpellMissInfo SpellCaster::SpellHitResult(Unit* pVictim, SpellEntry const* pSpel
     // World of Warcraft Client Patch 1.7.0 (2005-09-13)
     // - Effects that make players immune to physical will no longer be immune
     //   to the "Recently Bandaged" effect from First Aid.
-    if (pVictim->IsImmuneToSpell(pSpellEntry, pVictim == this))
+    // A spell that ignores immunities is not stopped here by a mechanic or creature immunity either.
+    if (!pSpellEntry->HasAttribute(SPELL_ATTR_NO_IMMUNITIES) &&
+        pVictim->IsImmuneToSpell(pSpellEntry, pVictim == this))
         return SPELL_MISS_IMMUNE;
 
     if (pVictim == this)
@@ -2872,7 +2874,13 @@ void SpellCaster::LockOutSpells(SpellSchoolMask schoolMask, uint32 duration)
     for (uint32 i = 0; i < MAX_SPELL_SCHOOL; ++i)
     {
         if (schoolMask & (1 << i))
-            m_lockoutMap.emplace(SpellSchools(i), std::chrono::milliseconds(duration) + sWorld.GetCurrentClockTime());
+        {
+            // a second interrupt of a locked school extends the lock, never shortens it
+            TimePoint const expireTime = std::chrono::milliseconds(duration) + sWorld.GetCurrentClockTime();
+            TimePoint& lockedUntil = m_lockoutMap[SpellSchools(i)];
+            if (lockedUntil < expireTime)
+                lockedUntil = expireTime;
+        }
     }
 }
 

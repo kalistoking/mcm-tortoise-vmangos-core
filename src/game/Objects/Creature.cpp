@@ -2603,7 +2603,7 @@ void Creature::ForcedDespawn(uint32 msTimeToDespawn /*= 0*/, uint32 secsTimeToRe
 
 bool Creature::IsImmuneToSpell(SpellEntry const* spellInfo, bool castOnSelf) const
 {
-    if (!spellInfo || spellInfo->HasAttribute(SPELL_ATTR_NO_IMMUNITIES) || spellInfo->IsIgnoringCasterAndTargetRestrictions())
+    if (!spellInfo)
         return false;
 
     if (!castOnSelf)
@@ -2634,9 +2634,6 @@ bool Creature::IsImmuneToSpell(SpellEntry const* spellInfo, bool castOnSelf) con
 
 bool Creature::IsImmuneToDamage(SpellSchoolMask meleeSchoolMask, SpellEntry const* spellInfo) const
 {
-    if (spellInfo && (spellInfo->HasAttribute(SPELL_ATTR_NO_IMMUNITIES) || spellInfo->IsIgnoringCasterAndTargetRestrictions()))
-        return false;
-
     if (GetCreatureInfo()->school_immune_mask & meleeSchoolMask)
         return true;
 
@@ -2645,9 +2642,6 @@ bool Creature::IsImmuneToDamage(SpellSchoolMask meleeSchoolMask, SpellEntry cons
 
 bool Creature::IsImmuneToSpellEffect(SpellEntry const* spellInfo, SpellEffectIndex index, bool castOnSelf) const
 {
-    if (spellInfo->IsIgnoringCasterAndTargetRestrictions())
-        return false;
-
     if (!castOnSelf && spellInfo->EffectMechanic[index] && GetCreatureInfo()->mechanic_immune_mask & (1 << (spellInfo->EffectMechanic[index] - 1)))
         return true;
 
@@ -3515,9 +3509,6 @@ bool Creature::HasSpell(uint32 spellId) const
 
 void Creature::LockOutSpells(SpellSchoolMask schoolMask, uint32 duration)
 {
-    if (GetCreatureInfo()->mechanic_immune_mask & (1 << (MECHANIC_SILENCE - 1)))
-        return;
-
     // the pet bar shows the locked school as cooling down
     if (IsPet())
     {

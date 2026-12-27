@@ -1277,7 +1277,7 @@ PerformanceLog.SlowPacketBroadcast = 0
 #    Mail.ReturnedMail.PerTick
 #        Max amount of mail deleted or returned each tick from mails that has expired.
 #        More mails increase server load but can prevent a bottleneck where expired mails aren't handled until server restart. Normal tick length: 30 minutes.
-#        Default: 5
+#        Default: 300
 #
 #    PetUnsummonAtMount
 #        Permanent pet will be unsummoned at player mount
@@ -1398,7 +1398,7 @@ MaxGroupXPDistance = 74
 MailDeliveryDelay = 3600
 Mails.COD.ForceTag.MaxLevel = 61
 MassMailer.SendPerTick = 10
-Mail.ReturnedMail.PerTick = 5
+Mail.ReturnedMail.PerTick = 300
 PetUnsummonAtMount = 0
 PetDefaultLoyalty = 1
 PlayerCommands = 1

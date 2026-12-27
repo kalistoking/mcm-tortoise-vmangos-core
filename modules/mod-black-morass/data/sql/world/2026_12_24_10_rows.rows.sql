@@ -905,3 +905,4 @@ REPLACE INTO `gossip_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 ('6513001','0','0','0','0','0','0','0','0','0','0','0','6513127','0','0','0','0','0','0','0','0','Neto the Time Weaver - "Good luck with the challenges ahead." (trt B250)'),
 ('6513001','0','1','6','269','0','0','0','0','0','0','2','0','0','0','0','-1557.800048828125','7102.2998046875','23.860000610351562','3.1700000762939453','0','The player - to the Black Morass (269) (trt B250)');
 UPDATE `creature_template` SET `ai_name` = 'EventAI' WHERE `ai_name` = '' AND `entry` IN (50088, 65117, 65118, 65119, 65130);
+UPDATE `creature_template` SET `gossip_menu_id` = 65130 WHERE `entry` = 65130 AND `gossip_menu_id` = 0;

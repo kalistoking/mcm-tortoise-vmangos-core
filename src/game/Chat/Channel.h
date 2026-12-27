@@ -161,6 +161,7 @@ class Channel
 
         Channel(std::string const& name);
         std::string const& GetName() const { return m_name; }
+        bool IsMember(ObjectGuid guid) const { return IsOn(guid); }
         uint32 GetChannelId() const { return m_channelId; }
         bool IsConstant() const { return m_channelId != 0; }
         bool IsAnnounce() const { return m_announce; }

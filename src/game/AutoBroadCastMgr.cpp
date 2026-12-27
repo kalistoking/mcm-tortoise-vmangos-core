@@ -11,7 +11,7 @@ INSTANTIATE_SINGLETON_1(AutoBroadCastMgr);
 
 AutoBroadCastMgr::AutoBroadCastMgr()
 {
-    _constInterval = sWorld.getConfig(CONFIG_UINT32_AUTOBROADCAST_INTERVAL);
+    _constInterval = 0;
     _current = 0;
 }
 
@@ -23,6 +23,9 @@ AutoBroadCastMgr::~AutoBroadCastMgr()
 void AutoBroadCastMgr::Load()
 {
     entries.clear();
+
+    // Read here, so that .reload autobroadcast takes a changed AutoBroadcast.Timer
+    _constInterval = sWorld.getConfig(CONFIG_UINT32_AUTOBROADCAST_INTERVAL);
     std::unique_ptr<QueryResult> result(WorldDatabase.Query("SELECT `string_id` FROM `autobroadcast`"));
 
     if (!result)

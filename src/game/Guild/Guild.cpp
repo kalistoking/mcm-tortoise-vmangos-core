@@ -848,12 +848,8 @@ void Guild::Disband()
 
 inline uint8 GetGuildRosterFlagsForPlayer(Player const* pPlayer)
 {
-    uint8 flags = GRF_ONLINE;
-    if (pPlayer->IsAFK())
-        flags |= GRF_AFK;
-    if (pPlayer->IsDND())
-        flags |= GRF_DND;
-    return flags;
+    // TortoiseWoW sends the online flag only
+    return GRF_ONLINE;
 }
 
 inline int32 GetGuildRosterMemberSerializedSize(WorldPackets::Guild::GuildRosterMember const& member)
@@ -897,6 +893,10 @@ void Guild::SendGuildRoster(WorldSession* session /*= nullptr*/) const
 
     bool canViewOfficerNote = session && HasRankRight(session->GetPlayer()->GetRank(), GR_RIGHT_VIEWOFFNOTE);
 
+    std::vector<WorldPackets::Guild::GuildRosterMember> allMembers;
+    allMembers.reserve(members.size());
+    int32 totalSize = 0;
+
     for (const auto& itr : members)
     {
         WorldPackets::Guild::GuildRosterMember member;
@@ -924,6 +924,24 @@ void Guild::SendGuildRoster(WorldSession* session /*= nullptr*/) const
         member.publicNote = itr.second.Pnote;
         member.officerNote = canViewOfficerNote ? itr.second.OFFnote : "";
 
+        totalSize += GetGuildRosterMemberSerializedSize(member);
+        allMembers.push_back(std::move(member));
+    }
+
+    // TortoiseWoW: a roster too big for one packet keeps the online members first, the highest ranks first
+    if (totalSize > spaceLeft)
+    {
+        std::stable_sort(allMembers.begin(), allMembers.end(),
+            [](WorldPackets::Guild::GuildRosterMember const& a, WorldPackets::Guild::GuildRosterMember const& b)
+            {
+                if (!a.presenceFlags != !b.presenceFlags)
+                    return a.presenceFlags != 0;
+                return a.rankId < b.rankId;
+            });
+    }
+
+    for (auto& member : allMembers)
+    {
         int32 spaceNeeded = GetGuildRosterMemberSerializedSize(member);
         if (spaceLeft < spaceNeeded)
             break;

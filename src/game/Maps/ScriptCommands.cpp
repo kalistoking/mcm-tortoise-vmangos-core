@@ -1036,8 +1036,14 @@ bool Map::ScriptCommand_ModifyThreat(ScriptInfo const& script, WorldObject* sour
     if (script.modThreat.target == SO_MODIFYTHREAT_ALL_ATTACKERS)
     {
         ThreatList const& threatList = pSource->GetThreatManager().getThreatList();
-        for (auto const& itr : threatList)
-            if (Unit* Temp = itr->getTarget())
+        // below -100 percent the reference is deleted from this very list: take the guids first
+        std::vector<ObjectGuid> attackers;
+        attackers.reserve(threatList.size());
+        for (HostileReference const* ref : threatList)
+            attackers.push_back(ref->getUnitGuid());
+
+        for (ObjectGuid const& guid : attackers)
+            if (Unit* Temp = pSource->GetMap()->GetUnit(guid))
                 pSource->GetThreatManager().modifyThreatPercent(Temp, script.x);
     }
     else

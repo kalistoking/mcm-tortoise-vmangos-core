@@ -25,7 +25,7 @@ void MasterPlayer::UpdateSpeakTime()
         {
             // prevent overwrite mute time, if message send just before mutes set, for example.
             time_t new_mute = current + sWorld.getConfig(CONFIG_UINT32_CHATFLOOD_MUTE_TIME);
-            if (GetSession()->m_muteTime < new_mute)
+            if (GetSession()->m_muteTime < new_mute && !(GetSession()->GetAccountFlags() & ACCOUNT_FLAG_MUTED_PAUSING))
                 GetSession()->m_muteTime = new_mute;
 
             m_speakCount = 0;

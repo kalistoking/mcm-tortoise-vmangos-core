@@ -17,7 +17,9 @@
 #include <cstring>
 #include <ctime>
 
+#include <algorithm>
 #include <cstdio>
+#include <iterator>
 #include <map>
 #include <string>
 #include <vector>
@@ -64,6 +66,10 @@ namespace
             e.displayId = f[4].GetUInt32(); e.price = f[5].GetUInt32();
             uint32 regionLocked = f[6].GetUInt32();
             e.x = f[7].GetFloat(); e.y = f[8].GetFloat(); e.z = f[9].GetFloat(); e.rotation = f[10].GetFloat();
+            // Tortoise does not sell the race change tokens on a PvP realm
+            static uint32 const raceChange[] = { 50603, 50604, 50605, 50606, 50607, 50608, 50609, 50610, 50612, 50613 };
+            if (sWorld.IsPvPRealm() && std::find(std::begin(raceChange), std::end(raceChange), e.item) != std::end(raceChange))
+                continue;
             // an item locked to another region is a normal filter of the data, not a data error
             if (regionLocked && regionLocked != g_region)
             {
@@ -180,13 +186,13 @@ namespace
         }
         LoginDatabase.PExecute("INSERT INTO `shop_logs` (`time`, `guid`, `account`, `item`, `price`, `refunded`, `realm_id`) VALUES (UNIX_TIMESTAMP(), %u, %u, %u, %u, 0, %u)",
             player->GetGUIDLow(), account, itemId, price, uint32(sConfig.GetIntDefault("RealmID", 1)));
-        Item* item = player->StoreNewItem(dest, itemId, true);
+        Item* item = player->StoreNewItem(dest, itemId, true, Item::GenerateItemRandomPropertyId(itemId));
         if (!item)
         {
             Send(player, "BuyResult:dberrorcantprocess");
             return;
         }
-        player->SendNewItem(item, 1, true, false);
+        player->SendNewItem(item, 1, false, true);
         Send(player, "BuyResult:ok");
         Send(player, "Balance:" + std::to_string(Coins(account)));
     }
@@ -342,7 +348,16 @@ namespace
             if (!from || !from->GetSession() || !strstr(msg.c_str(), "TW_SHOP"))
                 return false;
             if (strstr(msg.c_str(), "Balance"))
-                Send(from, "Balance:" + std::to_string(Coins(from->GetSession()->GetAccountId())));
+            {
+                // Tortoise ShopMgr::GetBalance: the account gets its row on the first query, and a negative balance kicks
+                uint32 const account = from->GetSession()->GetAccountId();
+                LoginDatabase.DirectPExecute("INSERT IGNORE INTO `shop_coins` (`id`, `coins`) VALUES (%u, 0)", account);
+                int64 const coins = Coins(account);
+                if (coins < 0)
+                    from->GetSession()->KickPlayer();
+                else
+                    Send(from, "Balance:" + std::to_string(coins));
+            }
             else if (strstr(msg.c_str(), "Categories"))
             {
                 std::string out = "Categories:";

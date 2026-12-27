@@ -14,7 +14,7 @@ void AddSC_battleground();
 
 namespace
 {
-    // No flag or banner while any school immunity is up, not only a total one.
+    // No flag or banner while any school immunity is up, not only a total one, nor as a Spirit of Redemption.
     class ModBgCommonImmunityFlag : public WorldScript
     {
     public:
@@ -27,7 +27,8 @@ namespace
 
             auto* hook = static_cast<McmHookBgObject*>(const_cast<McmHookArgs*>(args));
             Player* player = static_cast<Player*>(hook->player);
-            if (!player->HasAuraType(SPELL_AURA_SCHOOL_IMMUNITY))
+            bool const spiritOfRedemption = player->GetClass() == CLASS_PRIEST && player->HasAura(27827);
+            if (!spiritOfRedemption && !player->HasAuraType(SPELL_AURA_SCHOOL_IMMUNITY))
                 return false;
 
             hook->refuse = 1;

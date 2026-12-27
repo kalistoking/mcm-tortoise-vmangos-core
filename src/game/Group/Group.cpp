@@ -54,11 +54,11 @@ GroupMemberStatus GetGroupMemberStatus(Player const* member = nullptr)
         flags |= MEMBER_STATUS_ONLINE;
         if (member->IsPvP())
             flags |= MEMBER_STATUS_PVP;
-        // a released member keeps the corpse death state, but it is a ghost, not dead
+        // a released member is both dead and a ghost
+        if (member->IsDead())
+            flags |= MEMBER_STATUS_DEAD;
         if (member->HasFlag(PLAYER_FLAGS, PLAYER_FLAGS_GHOST))
             flags |= MEMBER_STATUS_GHOST;
-        else if (member->IsDead())
-            flags |= MEMBER_STATUS_DEAD;
         if (member->IsFFAPvP())
             flags |= MEMBER_STATUS_PVP_FFA;
         if (member->IsAFK())

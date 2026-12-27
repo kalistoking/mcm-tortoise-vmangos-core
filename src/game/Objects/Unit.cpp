@@ -1426,16 +1426,16 @@ void Unit::Kill(Unit* pVictim, SpellEntry const* spellProto, bool durabilityLoss
     }
 
     // battleground things (do this at the end, so the death state flag will be properly set to handle in the bg->handlekill)
-    if (pPlayerVictim && pPlayerVictim->InBattleGround())
+    // a kill counts only for a player behind it: a death by a creature is not scored
+    if (pPlayerTap && pPlayerTap->InBattleGround())
     {
-        if (BattleGround* bg = pPlayerVictim->GetBattleGround())
-            bg->HandleKillPlayer(pPlayerVictim, pPlayerTap);
-    }
-    else if (pCreatureVictim)
-    {
-        if (pPlayerTap)
-            if (BattleGround* bg = pPlayerTap->GetBattleGround())
+        if (BattleGround* bg = pPlayerTap->GetBattleGround())
+        {
+            if (pPlayerVictim)
+                bg->HandleKillPlayer(pPlayerVictim, pPlayerTap);
+            else if (pCreatureVictim)
                 bg->HandleKillUnit(pCreatureVictim, pPlayerTap);
+        }
     }
 
     pVictim->InterruptSpellsCastedOnMe(false, true);
@@ -3067,9 +3067,23 @@ namespace Movement
 
 bool Unit::ExtrapolateMovement(MovementInfo const& mi, uint32 diffMs, float &x, float &y, float &z, float &outOrientation) const
 {
-    // Not currently handled cases. A unit moved by the server (spline) is not predicted.
-    if ((mi.moveFlags & (MOVEFLAG_PITCH_UP | MOVEFLAG_PITCH_DOWN | MOVEFLAG_FALLINGFAR | MOVEFLAG_ONTRANSPORT)) ||
-        !movespline->Finalized() || (mi.ctime == 0) || !IsMovedByPlayer())
+    // Currently moved by server.
+    if (!movespline->Finalized())
+    {
+        std::unique_lock<std::mutex> guard(asyncMovesplineLock, std::try_to_lock);
+        if (!guard.owns_lock())
+            return false;
+
+        auto loc = movespline->ComputePositionAfterTime(diffMs);
+        x = loc.x;
+        y = loc.y;
+        z = loc.z;
+        outOrientation = loc.orientation;
+        return true;
+    }
+
+    // Not currently handled cases.
+    if ((mi.moveFlags & (MOVEFLAG_PITCH_UP | MOVEFLAG_PITCH_DOWN | MOVEFLAG_FALLINGFAR | MOVEFLAG_ONTRANSPORT)) || (mi.ctime == 0) || !IsMovedByPlayer())
         return false;
 
     x = mi.pos.x;
@@ -4161,6 +4175,13 @@ void Unit::RemoveAura(Aura* Aur, AuraRemoveMode mode)
             case SPELL_AURA_MOD_POSSESS:
             case SPELL_AURA_MOD_POSSESS_PET:
                 Aur->ApplyModifier(false, true);
+                break;
+            // a charmed player who logs out: the charmer still lets go of the charm
+            case SPELL_AURA_MOD_CHARM:
+            case SPELL_AURA_AOE_CHARM:
+                if (Unit* charmer = Aur->GetCaster())
+                    if (charmer->GetCharmGuid() == GetObjectGuid())
+                        charmer->SetCharm(nullptr);
                 break;
             default:
                 break;
@@ -5704,7 +5725,7 @@ int32 Unit::SpellBaseHealingBonusTaken(SpellSchoolMask schoolMask) const
 
 bool Unit::IsImmuneToDamage(SpellSchoolMask shoolMask, SpellEntry const* spellInfo) const
 {
-    if (spellInfo && (spellInfo->HasAttribute(SPELL_ATTR_NO_IMMUNITIES) || spellInfo->IsIgnoringCasterAndTargetRestrictions()))
+    if (spellInfo && (spellInfo->HasAttribute(SPELL_ATTR_NO_IMMUNITIES)))
         return false;
 
     // If m_immuneToDamage type contain magic, IMMUNE damage.
@@ -5741,7 +5762,7 @@ bool Unit::IsImmuneToDamage(SpellSchoolMask shoolMask, SpellEntry const* spellIn
 
 bool Unit::IsImmuneToSpell(SpellEntry const* spellInfo, bool /*castOnSelf*/) const
 {
-    if (!spellInfo || spellInfo->HasAttribute(SPELL_ATTR_NO_IMMUNITIES) || spellInfo->IsIgnoringCasterAndTargetRestrictions())
+    if (!spellInfo)
         return false;
 
     // Venomhide Ravasaur (6508) is immune to being poisoned by others, but has passive poison aura 14108.
@@ -5766,7 +5787,8 @@ bool Unit::IsImmuneToSpell(SpellEntry const* spellInfo, bool /*castOnSelf*/) con
         }
     }
 
-    if (!spellInfo->HasAttribute(SPELL_ATTR_EX_IMMUNITY_PURGES_EFFECT) // can remove immune (by dispell or immune it)
+    if (!spellInfo->HasAttribute(SPELL_ATTR_NO_IMMUNITIES)          // ignore invulnerability
+     && !spellInfo->HasAttribute(SPELL_ATTR_EX_IMMUNITY_PURGES_EFFECT) // can remove immune (by dispell or immune it)
      && !spellInfo->HasAttribute(SPELL_ATTR_EX2_NO_SCHOOL_IMMUNITIES))
     {
         SpellImmuneList const& schoolList = m_spellImmune[IMMUNITY_SCHOOL];
@@ -5843,9 +5865,6 @@ bool Unit::IsImmuneToSpell(SpellEntry const* spellInfo, bool /*castOnSelf*/) con
 
 bool Unit::IsImmuneToSpellEffect(SpellEntry const* spellInfo, SpellEffectIndex index, bool /*castOnSelf*/) const
 {
-    if (spellInfo->IsIgnoringCasterAndTargetRestrictions())
-        return false;
-
     //If m_immuneToEffect type contain this effect type, IMMUNE effect.
     uint32 effect = spellInfo->Effect[index];
     SpellImmuneList const& effectList = m_spellImmune[IMMUNITY_EFFECT];
@@ -5930,8 +5949,7 @@ bool Unit::IsImmuneToSpellEffect(SpellEntry const* spellInfo, SpellEffectIndex i
 bool Unit::IsImmuneToSchool(SpellEntry const* spellInfo, uint8 effectMask) const
 {
     if (!spellInfo->HasAttribute(SPELL_ATTR_EX_IMMUNITY_PURGES_EFFECT)            // can remove immune (by dispell or immune it)
-     && !spellInfo->HasAttribute(SPELL_ATTR_EX2_NO_SCHOOL_IMMUNITIES)
-     && !spellInfo->IsIgnoringCasterAndTargetRestrictions())
+     && !spellInfo->HasAttribute(SPELL_ATTR_EX2_NO_SCHOOL_IMMUNITIES))
     {
         SpellImmuneList const& schoolList = m_spellImmune[IMMUNITY_SCHOOL];
         for (auto itr : schoolList)
@@ -6202,6 +6220,17 @@ bool Unit::IsAttackSpeedOverridenShapeShift() const
 
 bool Unit::IsInDisallowedMountForm() const
 {
+    // a module may allow the current look, and may change it first (MCM_HOOK_UNIT_MOUNT_FORM, Mcm/McmHooks.h)
+    if (McmHookWanted(MCM_HOOK_UNIT_MOUNT_FORM))
+    {
+        McmHookUnitMountForm hook;
+        McmHookInit(hook, MCM_HOOK_UNIT_MOUNT_FORM);
+        hook.unit = const_cast<Unit*>(this);
+        McmFireHook(hook);
+        if (hook.allow)
+            return false;
+    }
+
     ShapeshiftForm form = GetShapeshiftForm();
     if (form != FORM_NONE && form != FORM_BATTLESTANCE && form != FORM_BERSERKERSTANCE && form != FORM_DEFENSIVESTANCE && form != FORM_SHADOW && form != FORM_STEALTH)
         return true;
@@ -7742,9 +7771,7 @@ void Unit::SetDeathState(DeathState s)
         }
 
         RemoveAllAurasOnDeath();
-        // Only unsummon totems for non-creature units (creature-owned totems should persist)
-        if (GetTypeId() != TYPEID_UNIT)
-            UnsummonAllTotems();
+        UnsummonAllTotems();
 
         m_motionMaster.Clear(false, true);
         m_motionMaster.MoveIdle();
@@ -9675,6 +9702,8 @@ void Unit::ModConfuseSpell(bool apply, ObjectGuid casterGuid, uint32 spellId, Mo
 
     if (apply)
     {
+        CastStop(GetObjectGuid() == casterGuid ? spellId : 0);
+
         if (casterGuid != GetObjectGuid())
             InterruptNonMeleeSpells(false);
 
@@ -10091,7 +10120,7 @@ Unit* Unit::SelectRandomFriendlyTarget(Unit const* except /*= nullptr*/, float r
     // remove not LoS targets
     for (std::list<Unit*>::iterator tIter = targets.begin(); tIter != targets.end();)
     {
-        if (!IsWithinLOSInMap(*tIter) || (inCombat && !(*tIter)->IsInCombat()) || (*tIter)->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_NOT_SELECTABLE))
+        if (!IsWithinLOSInMap(*tIter) || (inCombat && !(*tIter)->IsInCombat()))
             tIter = targets.erase(tIter);
         else
             ++tIter;
@@ -10122,7 +10151,10 @@ Unit* Unit::FindLowestHpHostileUnit(float fRange, uint32 uiMinHPDiff, bool bPerc
 
 void Unit::CastStop(uint32 except_spellid)
 {
-    InterruptNonMeleeSpells(false, 0);
+    for (uint32 i = CURRENT_FIRST_NON_MELEE_SPELL; i < CURRENT_MAX_SPELL; ++i)
+        if (Spell* spell = GetCurrentSpell(CurrentSpellTypes(i)))
+            if (spell->getState() == SPELL_STATE_PREPARING && spell->GetCastedTime())
+                InterruptSpell(CurrentSpellTypes(i), false);
 }
 
 void Unit::ApplyCastTimePercentMod(float val, bool apply)

@@ -685,7 +685,7 @@ void WorldSession::HandleAreaTriggerOpcode(WorldPackets::Misc::AreaTrigger const
         if ((pPlayer->GetLevel() < bg->GetMinLevel() || pPlayer->GetLevel() > bg->GetMaxLevel()) ||
             (pPlayer->GetTeam() != pBgEntrance->team))
         {
-            SendAreaTriggerMessage("You must be in the %s and at least %u%s level to enter.", pBgEntrance->team == ALLIANCE ? "Alliance" : "Horde", bg->GetMinLevel(), bg->GetMinLevel() % 2 ? "st" : "th");
+            SendAreaTriggerMessage("You must be in the %s and at least %u%s level to enter.", pPlayer->GetTeam() == ALLIANCE ? "Alliance" : "Horde", bg->GetMinLevel(), bg->GetMinLevel() % 2 ? "st" : "th");
             return;
         }
 
@@ -696,9 +696,10 @@ void WorldSession::HandleAreaTriggerOpcode(WorldPackets::Misc::AreaTrigger const
 
     if (pPlayer->InBattleGround())
     {
+        // inside a battleground a trigger never falls through to its teleport
         if (BattleGround* bg = pPlayer->GetBattleGround())
-            if (bg->HandleAreaTrigger(pPlayer, packet.triggerId))
-                return;
+            bg->HandleAreaTrigger(pPlayer, packet.triggerId);
+        return;
     }
 
     if (ZoneScript* pZoneScript = pPlayer->GetZoneScript())
@@ -980,9 +981,6 @@ void WorldSession::HandlePlayedTime(NullClientPacket const& /*packet*/)
 
 void WorldSession::HandleInspectOpcode(WorldPackets::Misc::Inspect const& packet)
 {
-    if (_player->IsDead() || _player->IsCharmed())
-        return;
-
     _player->SetSelectionGuid(packet.guid);
 
     Player* pTarget = sObjectMgr.GetPlayer(packet.guid);

@@ -1253,10 +1253,15 @@ bool ChatHandler::HandleMuteCommand(char* args)
 
     time_t mutetime = time(nullptr) + notspeaktime * MINUTE;
 
-    if (target)
-        target->GetSession()->m_muteTime = mutetime;
+    // this mute replaces a pausing one: with the flag kept, the time of the end would count as milliseconds left.
+    // The session is looked up by account, it may be at the character selection
+    if (WorldSession* session = target ? target->GetSession() : sWorld.FindSession(account_id))
+    {
+        session->m_muteTime = mutetime;
+        session->SetAccountFlags(session->GetAccountFlags() & ~ACCOUNT_FLAG_MUTED_PAUSING);
+    }
 
-    LoginDatabase.PExecute("UPDATE `account` SET `mutetime` = " UI64FMTD " WHERE `id` = '%u'", uint64(mutetime), account_id);
+    LoginDatabase.PExecute("UPDATE `account` SET `mutetime` = " UI64FMTD ", `flags` = `flags` & ~%u WHERE `id` = '%u'", uint64(mutetime), uint32(ACCOUNT_FLAG_MUTED_PAUSING), account_id);
 
     if (target)
     {
@@ -1280,6 +1285,73 @@ bool ChatHandler::HandleMuteCommand(char* args)
     ASSERT(playerData);
     std::stringstream reason;
     reason << playerData->sName << " muted " << notspeaktime << " minutes";
+    if (!givenReason.empty())
+        reason << " for \"" << givenReason << "\"";
+    sWorld.WarnAccount(playerData->uiAccount, authorName, reason.str(), "WARNING");
+    return true;
+}
+
+// a mute that counts down only while the player is in the world
+bool ChatHandler::HandlePausingMuteCommand(char* args)
+{
+    char* nameStr = ExtractOptNotLastArg(&args);
+
+    Player* target;
+    ObjectGuid target_guid;
+    std::string target_name;
+    if (!ExtractPlayerTarget(&nameStr, &target, &target_guid, &target_name))
+        return false;
+
+    uint32 notspeaktime;
+    if (!ExtractUInt32(&args, notspeaktime))
+        return false;
+
+    std::string givenReason;
+    if (char* givenReasonC = ExtractQuotedOrLiteralArg(&args))
+        givenReason = givenReasonC;
+
+    uint32 account_id = target ? target->GetSession()->GetAccountId() : sObjectMgr.GetPlayerAccountIdByGUID(target_guid);
+
+    // find only player from same account if any
+    if (!target)
+    {
+        if (WorldSession* session = sWorld.FindSession(account_id))
+            target = session->GetPlayer();
+    }
+
+    // must have strong lesser security level
+    if (HasLowerSecurity(target, target_guid, true))
+        return false;
+
+    // milliseconds left, not the time of the end
+    time_t const mutetime = time_t(notspeaktime) * MINUTE * IN_MILLISECONDS;
+
+    LoginDatabase.PExecute("UPDATE `account` SET `mutetime` = " UI64FMTD ", `flags` = `flags` | %u WHERE `id` = '%u'", uint64(mutetime), uint32(ACCOUNT_FLAG_MUTED_PAUSING), account_id);
+
+    // the session is looked up by account, it may be at the character selection
+    if (WorldSession* session = target ? target->GetSession() : sWorld.FindSession(account_id))
+    {
+        session->m_muteTime = mutetime;
+        session->SetAccountFlags(session->GetAccountFlags() | ACCOUNT_FLAG_MUTED_PAUSING);
+    }
+
+    if (target)
+    {
+        // the visual of an earlier .mute shows a time that no longer applies
+        target->RemoveAurasDueToSpell(SPELL_PLAYER_MUTED_VISUAL);
+        ChatHandler(target).PSendSysMessage(LANG_YOUR_CHAT_DISABLED, notspeaktime);
+    }
+
+    std::string nameLink = playerLink(target_name);
+
+    PSendSysMessage(LANG_YOU_DISABLE_CHAT, nameLink.c_str(), notspeaktime);
+
+    // Add warning to the account
+    std::string authorName = m_session ? m_session->GetPlayerName() : "Console";
+    PlayerCacheData const* playerData = sObjectMgr.GetPlayerDataByGUID(target_guid);
+    ASSERT(playerData);
+    std::stringstream reason;
+    reason << playerData->sName << " muted " << notspeaktime << " minutes (sticky)";
     if (!givenReason.empty())
         reason << " for \"" << givenReason << "\"";
     sWorld.WarnAccount(playerData->uiAccount, authorName, reason.str(), "WARNING");
@@ -1316,11 +1388,14 @@ bool ChatHandler::HandleUnmuteCommand(char* args)
             SetSentErrorMessage(true);
             return false;
         }
-
-        target->GetSession()->m_muteTime = 0;
     }
 
-    LoginDatabase.PExecute("UPDATE `account` SET `mutetime` = '0' WHERE `id` = '%u'", account_id);
+    LoginDatabase.PExecute("UPDATE `account` SET `mutetime` = '0', `flags` = `flags` & ~%u WHERE `id` = '%u'", uint32(ACCOUNT_FLAG_MUTED_PAUSING), account_id);
+    if (WorldSession* session = target ? target->GetSession() : sWorld.FindSession(account_id))
+    {
+        session->m_muteTime = 0;
+        session->SetAccountFlags(session->GetAccountFlags() & ~ACCOUNT_FLAG_MUTED_PAUSING);
+    }
 
     if (target)
     {

@@ -175,7 +175,7 @@ void PlayerControlledAI::UpdateTarget(Unit* victim)
     if ((victim->IsCharmed() && victim->GetCharmerGuid() == me->GetCharmerGuid()) || me->IsFeared() || me->IsPolymorphed())
     {
         me->AttackStop();
-        me->InterruptNonMeleeSpells(false);
+        me->CastStop();
         return;
     }
 

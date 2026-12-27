@@ -39,7 +39,7 @@ public:
             case 14297:
             case 26546:
             case 26555:
-                h->min_distance = 25.0f;
+                h->min_distance = 20.0f;
                 break;
         }
         return true;

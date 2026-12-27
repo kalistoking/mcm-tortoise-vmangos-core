@@ -783,10 +783,9 @@ void AuctionHouseObject::BuildListAuctionItems(WorldPacket& data, Player* player
             if (query.quality != 0xffffffff && proto->Quality < query.quality)
                 continue;
 
-            if (query.levelmin != 0x00 && proto->RequiredLevel < query.levelmin)
-                continue;
-
-            if (query.levelmax != 0x00 && proto->RequiredLevel > query.levelmax)
+            // the maximum level counts only with a minimum level entered, as in Tortoise
+            if (query.levelmin != 0x00 && (proto->RequiredLevel < query.levelmin ||
+                    (query.levelmax != 0x00 && proto->RequiredLevel > query.levelmax)))
                 continue;
 
             if (query.usable != 0x00 && player->CanUseItem(item) != EQUIP_ERR_OK)

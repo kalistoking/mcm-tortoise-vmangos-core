@@ -24,6 +24,7 @@
 #include "WorldPacket.h"
 #include "WorldSession.h"
 #include "World.h"
+#include "Database/DatabaseEnv.h"
 #include "ObjectMgr.h"
 #include "Log.h"
 #include "Opcodes.h"
@@ -289,6 +290,10 @@ void WorldSession::HandlePetitionSignOpcode(WorldPackets::Petition::PetitionSign
             owner->GetSession()->SendGuildCommandResult(GUILD_INVITE_S, _player->GetName(), ERR_ALREADY_INVITED_TO_GUILD_S);
         return;
     }
+
+    // a character has one signature at a time: signing takes back the earlier one
+    CharacterDatabase.PExecute("DELETE FROM `petition_sign` WHERE `player_guid` = '%u'", _player->GetGUIDLow());
+    sGuildMgr.DeletePetitionSignaturesByPlayer(_player->GetObjectGuid());
 
     if (petition->AddNewSignature(_player))
     {

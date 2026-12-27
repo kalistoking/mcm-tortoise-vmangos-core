@@ -527,7 +527,6 @@ class BattleGroundAV : public BattleGround
             }
         }
         bool AllowsGroupJoin() const override { return false; }
-        bool UsesPrematureFinish() const override { return false; }
         uint32 GetMinPlayersInQueue() const override;
         // who wins without a general killed is unclear: a premature finish has no winner
         Team GetPrematureFinishWinner(Team /*byPlayerCount*/) const override { return TEAM_NONE; }

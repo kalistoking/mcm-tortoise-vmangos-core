@@ -197,6 +197,7 @@ enum McmHookId : std::uint32_t
     MCM_HOOK_PLAYER_CRAFTED_ITEM =          242,     // a spell created an item in a player's bags: a module may sign it (McmHookPlayerCraftedItem)
     MCM_HOOK_CAN_ENCHANT =                  243,     // a permanent enchant is about to apply: refuse 1 = it does not (McmHookCanEnchant)
     MCM_HOOK_PLAYER_WEAPON_SKILL_GAIN =     244,     // points a player's weapon skill-up gives (McmHookPlayerWeaponSkillGain)
+    MCM_HOOK_UNIT_MOUNT_FORM =              245,     // a unit is asked whether its look lets it mount (McmHookUnitMountForm)
     MCM_HOOK_PET_BAR_CAST =                 250,     // the owner pressed a spell of the pet bar: a module may cast it its own way (McmHookPetBarCast)
     MCM_HOOK_COUNT
 };
@@ -267,6 +268,12 @@ struct McmHookAreaTriggerTeleport : McmHookArgs
     std::uint32_t trigger;          // the area trigger's id
     std::uint32_t target_map;
     std::uint32_t refuse;           // out: 1 = no teleport; the module tells the player why
+};
+
+struct McmHookUnitMountForm : McmHookArgs
+{
+    void* unit;                     // Unit*; a module may change its look (DeMorph)
+    std::uint32_t allow;            // out: 1 = neither its form nor its display stops it from mounting
 };
 
 struct McmHookPetWeaponSkill : McmHookArgs
