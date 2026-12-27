@@ -111,3 +111,9 @@ area spell reaches only friends of its caster, so on Tortoise the players who le
 
 An approved departure. Both area spells (29328, 19593) count as helpful, so on Tortoise they miss the players. Here
 `spell_script_target` rows name their targets: Wing Buffet takes players, the egg explosion takes players and Buru.
+
+## Soul Revival from a dying Necrotic Shard
+
+An approved departure. When a Necrotic Shard of the Scourge Invasion dies it casts Soul Revival (28681), 10% more damage for
+the players around it. The spell counts as helpful, so on Tortoise it misses the players. Here a `spell_script_target` row
+names players as its targets.
