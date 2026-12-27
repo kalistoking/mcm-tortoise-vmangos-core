@@ -20,7 +20,6 @@ namespace McmTw
 
     struct ObjectState
     {
-        std::array<int32, SCRIPT_DATA_SLOTS> scriptData{};
         uint32 hold = 0;                // creature hold state (rows-layer copy; the core does not read it)
         uint32 healthMark = 0;
         bool healthMarkPercent = false;
@@ -31,12 +30,9 @@ namespace McmTw
     template<class T> ObjectState& State(T* o) { return McmObjectData<ObjectState>(static_cast<WorldObject*>(o), "tw.state"); }
     template<class T> ObjectState const* StateIfAny(T const* o) { return static_cast<ObjectState const*>(McmObjectDataFind(static_cast<WorldObject const*>(o), "tw.state")); }
 
-    template<class T> int32 GetScriptData(T const* o, uint32 index)
-    {
-        ObjectState const* s = StateIfAny(o);
-        return (s && index < SCRIPT_DATA_SLOTS) ? s->scriptData[index] : 0;
-    }
-    template<class T> void SetScriptData(T* o, uint32 index, int32 value) { if (index < SCRIPT_DATA_SLOTS) State(o).scriptData[index] = value; }
+    // The core keeps the object data (WorldObject::SetScriptData), so rows and C++ scripts read and write the same values
+    template<class T> int32 GetScriptData(T const* o, uint32 index) { return o->GetScriptData(index); }
+    template<class T> void SetScriptData(T* o, uint32 index, int32 value) { o->SetScriptData(index, value); }
     template<class T> uint32 GetHealthMark(T const* c) { ObjectState const* s = StateIfAny(c); return s ? s->healthMark : 0; }
     template<class T> bool IsHealthMarkPercent(T const* c) { ObjectState const* s = StateIfAny(c); return s && s->healthMarkPercent; }
     template<class T> void SetHealthMark(T* c, uint32 mark, bool percent = false) { ObjectState& s = State(c); s.healthMark = mark; s.healthMarkPercent = percent; }
