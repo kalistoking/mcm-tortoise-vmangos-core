@@ -3,5 +3,5 @@
 # mod-client-commands.AddonKey
 #     The public key of the client's own addons Turtle_General and Turtle_GroupUI: 256 bytes as 512 hexadecimal digits.
 #     Empty: both addons are answered like any other addon and no key is sent.
-#     Default: "" (empty)
-mod-client-commands.AddonKey = ""
+#     Default: the key the Tortoise server sends
+mod-client-commands.AddonKey = "f178325077493492799e767e1c9134b6dc1cff3083a5427c943a9a101e8518852e39dc03369bd31334b3bb1d82af3be83f4406413a51805a44fd14743e93b668fd2b6f4c26756af2dad16ba710d734f179e32965f7b9c64a3b2702aa215660f75512167d3d8d518eee1dfa81bbae53f3900de34f081c3e15699062500c586bbb33a86be8a92ff5f9ae1ada30abc9cb087109284066b8f6c50f59625ef8323c4dbced8f3ae44b147ae95d8e23fb410daa914c9bb6aa006eb97531480a0ea2cbfd79249105b225b346ab1fa324ce775cf4cb5598b92c0290b0d4754562dbaed400a63fb3dc77a5610fc7f0976fbc0ac53ac8394dc154d221e214717346a51397ab"
