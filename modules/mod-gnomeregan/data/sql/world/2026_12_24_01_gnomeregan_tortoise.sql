@@ -90,7 +90,7 @@ UPDATE `creature_addon` SET `auras` = '10348' WHERE `guid` IN (30207, 30388);
 UPDATE `creature_addon` SET `auras` = '13864' WHERE `guid` IN (30232, 30234, 30236, 30323);
 UPDATE `broadcast_text` SET `emote_id1` = '0' WHERE `entry` IN (4134, 4206);
 -- Of those, nothing starts these: Tortoise has no such rows.
-DELETE FROM `generic_scripts` WHERE `id` IN (621201, 780001, 785001, 785004, 791501, 799801, 799802, 799803, 799804, 799805, 799807);
+DELETE FROM `generic_scripts` WHERE `id` IN (621201, 780001, 785001, 785004, 791501, 799801, 799802, 799803, 799804, 799805, 799806, 799807);
 
 END IF;
 END??
