@@ -10512,10 +10512,12 @@ void ObjectMgr::LoadGossipMenu(std::set<uint32>& gossipScriptSet)
                 if (m_GossipMenusMap.find(cInfo->gossip_menu_id) == m_GossipMenusMap.end())
                     sLog.Out(LOG_DBERROR, LOG_LVL_ERROR, "Creature (Entry: %u) has gossip_menu_id = %u for nonexistent menu", cInfo->entry, cInfo->gossip_menu_id);
 
-    for (auto const& itr : GetGameObjectInfoMap())
-        if (uint32 menuid = itr.second->GetGossipMenuId())
-            if (m_GossipMenusMap.find(menuid) == m_GossipMenusMap.end())
-                sLog.Out(LOG_DBERROR, LOG_LVL_ERROR, "Gameobject (Entry: %u) has gossip_menu_id = %u for nonexistent menu", itr.second->id, menuid);
+    // a gameobject may name a menu without rows on purpose: a questgiver then shows the greeting with its quest list
+    if (!sLog.HasLogFilter(LOG_FILTER_DB_STRICTED_CHECK))   // check only in strict mode
+        for (auto const& itr : GetGameObjectInfoMap())
+            if (uint32 menuid = itr.second->GetGossipMenuId())
+                if (m_GossipMenusMap.find(menuid) == m_GossipMenusMap.end())
+                    sLog.Out(LOG_DBERROR, LOG_LVL_ERROR, "Gameobject (Entry: %u) has gossip_menu_id = %u for nonexistent menu", itr.second->id, menuid);
 }
 
 void ObjectMgr::LoadGossipMenuItems(std::set<uint32>& gossipScriptSet)
