@@ -55,15 +55,16 @@ namespace
         Player* player = handler->GetSession() ? handler->GetSession()->GetPlayer() : nullptr;
         if (!player)
             return false;
+        // as TortoiseWoW: explore flags are counted, not areas; the next one is the highest flag still missing
         uint32 left = 0;
-        AreaEntry const* last = nullptr;
-        for (uint32 id : g_areas)
+        uint32 lastFlag = 0;
+        for (uint32 flag = 0; flag < PLAYER_EXPLORED_ZONES_SIZE * 32; ++flag)
         {
-            AreaEntry const* area = sAreaStorage.LookupEntry<AreaEntry>(id);
-            if (area && !Explored(player, area))
+            uint32 const bit = 1u << (flag % 32);
+            if ((g_mask[flag / 32] & bit) && !(player->GetUInt32Value(PLAYER_EXPLORED_ZONES_1 + flag / 32) & bit))
             {
                 ++left;
-                last = area;
+                lastFlag = flag;
             }
         }
         if (!left)
@@ -72,8 +73,18 @@ namespace
             return true;
         }
         handler->PSendSysMessage("You have %u areas left to explore.", left);
-        AreaEntry const* zone = last->ZoneId ? sAreaStorage.LookupEntry<AreaEntry>(last->ZoneId) : nullptr;
-        handler->PSendSysMessage("Next: %s (%s)", last->Name ? last->Name : "?", zone && zone->Name ? zone->Name : "?");
+        for (auto itr = sAreaStorage.begin<AreaEntry>(); itr != sAreaStorage.end<AreaEntry>(); ++itr)
+        {
+            AreaEntry const* area = *itr;
+            if (area->ExploreFlag != lastFlag)
+                continue;
+            AreaEntry const* zone = area->ZoneId ? sAreaStorage.LookupEntry<AreaEntry>(area->ZoneId) : nullptr;
+            if (zone)
+                handler->PSendSysMessage("Next: %s (%s)", area->Name, zone->Name);
+            else
+                handler->PSendSysMessage("Next: %s", area->Name);
+            break;
+        }
         return true;
     }
 

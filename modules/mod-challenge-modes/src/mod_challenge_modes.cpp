@@ -4,8 +4,7 @@
 // the XP loss of a Slow & Steady death), War mode PvP (MCM_HOOK_PLAYER_PVP_STATE) and the equip rules of Craftmaster and
 // Vagrant's Endeavor (MCM_HOOK_PLAYER_CAN_EQUIP). Hardcore is mod-hardcore's status: bit 0 of the mask calls
 // mod_hardcore::SetupHardcoreMode and HasChallenge(CHALLENGE_HARDCORE) is mod_hardcore::IsHardcore().
-// Not here (open): the double weapon skill of exhaustion, the Lunatic level override of dungeon entrances, the
-// battleground ban.
+// The double weapon skill of Exhaustion is MCM_HOOK_PLAYER_WEAPON_SKILL_GAIN.
 #include "mod_challenge_modes_api.h"
 #include "../../mod-player-state/src/mod_player_state_api.h"
 #include "../../mod-titles/src/mod_titles_api.h"
@@ -298,6 +297,43 @@ namespace mod_challenge_modes
                         hook->state = 1;
                     return true;
                 }
+                case MCM_HOOK_PLAYER_WEAPON_SKILL_GAIN:
+                {
+                    if (args->size < sizeof(McmHookPlayerWeaponSkillGain))
+                        return false;
+                    auto* hook = const_cast<McmHookPlayerWeaponSkillGain*>(static_cast<McmHookPlayerWeaponSkillGain const*>(args));
+                    // Exhaustion: every weapon skill-up gives twice the points
+                    if (HasChallenge(static_cast<Player const*>(hook->player), CHALLENGE_EXHAUSTION_MODE))
+                        hook->gain *= 2;
+                    return true;
+                }
+                case MCM_HOOK_PLAYER_CRAFTED_ITEM:
+                {
+                    if (args->size < sizeof(McmHookPlayerCraftedItem))
+                        return false;
+                    auto const* hook = static_cast<McmHookPlayerCraftedItem const*>(args);
+                    Player* player = static_cast<Player*>(hook->player);
+                    Item* item = static_cast<Item*>(hook->item);
+                    if (HasChallenge(player, CHALLENGE_CRAFTMASTER) && item->GetProto()->InventoryType != INVTYPE_NON_EQUIP &&
+                        player->GetLevel() < sWorld.getConfig(CONFIG_UINT32_MAX_PLAYER_LEVEL))
+                        item->SetGuidValue(ITEM_FIELD_CREATOR, player->GetObjectGuid());
+                    return true;
+                }
+                case MCM_HOOK_CAN_ENCHANT:
+                {
+                    if (args->size < sizeof(McmHookCanEnchant))
+                        return false;
+                    auto* hook = const_cast<McmHookCanEnchant*>(static_cast<McmHookCanEnchant const*>(args));
+                    Player* owner = static_cast<Player*>(hook->owner);
+                    Item const* item = static_cast<Item const*>(hook->item);
+                    if (HasChallenge(owner, CHALLENGE_VAGRANT_MODE) && item->IsEquipped() &&
+                        owner->GetLevel() < sWorld.getConfig(CONFIG_UINT32_MAX_PLAYER_LEVEL))
+                    {
+                        static_cast<Player*>(hook->caster)->GetSession()->SendNotification("You cannot enchant items that are currently equipped while participating in a Vagrant's Endeavor challenge.");
+                        hook->refuse = 1;
+                    }
+                    return true;
+                }
                 case MCM_HOOK_PLAYER_CAN_EQUIP:
                 {
                     if (args->size < sizeof(McmHookPlayerCanEquip))
@@ -383,6 +419,9 @@ void Addmod_challenge_modesScripts()
     McmWantHook(MCM_HOOK_PLAYER_EXPLORE_XP);
     McmWantHook(MCM_HOOK_PLAYER_REST);
     McmWantHook(MCM_HOOK_UNIT_KILLED);
+    McmWantHook(MCM_HOOK_PLAYER_CRAFTED_ITEM);
+    McmWantHook(MCM_HOOK_CAN_ENCHANT);
+    McmWantHook(MCM_HOOK_PLAYER_WEAPON_SKILL_GAIN);
     new mod_challenge_modes::ChallengePlayer();
     new mod_challenge_modes::ChallengeWorld();
     McmWantHook(MCM_HOOK_AREATRIGGER_LEVEL);

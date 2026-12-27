@@ -480,18 +480,33 @@ void LFGQueue::RemoveGroupFromQueue(uint32 groupId, GroupLeaveMethod leaveMethod
     }
 }
 
+// A queued player who logs out keeps the place until the next login asks for it
+void LFGQueue::SuspendPlayer(ObjectGuid playerGuid)
+{
+    auto itr = m_queuedPlayers.find(playerGuid);
+    if (itr == m_queuedPlayers.end())
+        return;
+
+    m_offlinePlayers[playerGuid] = itr->second;
+    m_queuedPlayers.erase(itr);
+}
+
 void LFGQueue::RestoreOfflinePlayer(ObjectGuid playerGuid)
 {
     auto itr = m_offlinePlayers.find(playerGuid);
 
     if (itr != m_offlinePlayers.end())
     {
+        uint32 const areaId = itr->second.areaId;
         m_queuedPlayers[playerGuid] = itr->second;
         m_offlinePlayers.erase(itr);
-        sWorld.GetMessager().AddMessage([playerGuid, areaId = itr->second.areaId](World* world)
+        sWorld.GetMessager().AddMessage([playerGuid, areaId](World* world)
         {
             if (Player* player = sObjectMgr.GetPlayer(playerGuid))
+            {
+                player->SetLFGAreaId(areaId);
                 player->GetSession()->SendMeetingstoneSetqueue(areaId, MEETINGSTONE_STATUS_JOINED_QUEUE);
+            }
         });
     }
     else

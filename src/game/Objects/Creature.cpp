@@ -1434,18 +1434,7 @@ float Creature::GetFleeingSpeed() const
 
 float Creature::GetBaseWalkSpeedRate() const
 {
-    if (GetMountID())
-    {
-        if (CreatureDisplayInfoAddon const* displayAddon = sCreatureDisplayInfoAddonStorage.LookupEntry<CreatureDisplayInfoAddon>(GetMountID()))
-            return displayAddon->speed_walk;
-    }
-
-    if (GetDisplayId() != GetNativeDisplayId())
-    {
-        if (CreatureDisplayInfoAddon const* displayAddon = sCreatureDisplayInfoAddonStorage.LookupEntry<CreatureDisplayInfoAddon>(GetDisplayId()))
-            return displayAddon->speed_walk;
-    }
-
+    // As in Tortoise: a mount or another model does not change the speed of a creature.
     if (GetCreatureInfo()->speed_walk)
         return GetCreatureInfo()->speed_walk;
 
@@ -1457,18 +1446,7 @@ float Creature::GetBaseWalkSpeedRate() const
 
 float Creature::GetBaseRunSpeedRate() const
 {
-    if (GetMountID())
-    {
-        if (CreatureDisplayInfoAddon const* displayAddon = sCreatureDisplayInfoAddonStorage.LookupEntry<CreatureDisplayInfoAddon>(GetMountID()))
-            return displayAddon->speed_run;
-    }
-
-    if (GetDisplayId() != GetNativeDisplayId())
-    {
-        if (CreatureDisplayInfoAddon const* displayAddon = sCreatureDisplayInfoAddonStorage.LookupEntry<CreatureDisplayInfoAddon>(GetDisplayId()))
-            return displayAddon->speed_run;
-    }
-
+    // As in Tortoise: a mount or another model does not change the speed of a creature.
     if (GetCreatureInfo()->speed_run)
         return GetCreatureInfo()->speed_run;
 

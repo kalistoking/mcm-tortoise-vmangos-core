@@ -8,12 +8,17 @@ Chat commands, as TortoiseWoW has them:
 - `.copy <name>` (player, takes an Appearance Change Token 80699): the face of the named character of the same race.
 - `.guildname "<name>"` (guild master, takes a Guild Name Change Token 80499): renames the guild.
 - `.petname` (hunter, takes a Pet Name Change Token 80555): the current pet can be renamed again.
+- `.server info` (player): no core revision and no queue numbers, and the server's date and time (staff get the time, then the
+  core's lines).
 - `.radio 1|2` (player): plays music 60401 or 60423.
 - `.account email <old> <new> <new>` (player): changes the e-mail of the own account.
 - `.guild leader [name]` (developer): makes the named or selected member the leader of their guild.
 
 Addon requests (`SendAddonMessage(prefix, text, "GUILD")`):
 
+- `TW_BUFF`: the auras of the selected creature, as TortoiseWoW lists them:
+  `TW_BUFF:<icon>|<stacks>|<dispel>|<name>|<ms left>|<tooltip>|<spell>#...`. Icons come from `SpellIcon.dbc` of the DataDir,
+  tooltips from `spell_template.auraDescription`; both are read at startup.
 - `TW_CHAT_MSG_WHISPER<Name>`: hands the text to that player, as TortoiseWoW does. Errors come back as
   `SyntaxError:WrongDestination` and `Error:CantFindPlayer:<Name>`.
 - `TW_TIME`: the server's clock as `HH:MM` (the client's `GameTime.lua`).

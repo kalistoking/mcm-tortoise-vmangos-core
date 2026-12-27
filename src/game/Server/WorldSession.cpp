@@ -784,7 +784,7 @@ void WorldSession::LogoutPlayer(bool Save)
         if (_player->IsInLFG())
             sWorld.GetLFGQueue().GetMessager().AddMessage([playerGuid = _player->GetObjectGuid()](LFGQueue* queue)
         {
-            queue->RemovePlayerFromQueue(playerGuid, PLAYER_SYSTEM_LEAVE);
+            queue->SuspendPlayer(playerGuid);
         });
 
         // FG: finish pending transfers after starting the logout

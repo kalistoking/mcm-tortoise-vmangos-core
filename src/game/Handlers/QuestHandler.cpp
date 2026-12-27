@@ -279,8 +279,7 @@ void WorldSession::HandleQuestgiverChooseRewardOpcode(WorldPackets::Quest::Quest
 
             // Send next quest
             if (Quest const* nextquest = _player->GetNextQuest(guid, pQuest))
-                if (_player->CanTakeQuest(nextquest, false))
-                    _player->PlayerTalkClass->SendQuestGiverQuestDetails(nextquest, guid, true);
+                _player->PlayerTalkClass->SendQuestGiverQuestDetails(nextquest, guid, true);
         }
         else
         {
@@ -335,7 +334,8 @@ void WorldSession::HandleQuestLogSwapQuest(WorldPackets::Quest::QuestLogSwapQues
 
 void WorldSession::HandleQuestLogRemoveQuest(WorldPackets::Quest::QuestLogRemoveQuest const& packet)
 {
-    _player->RemoveQuestAtSlot(packet.slot);
+    // abandoning keeps the collected quest objective items
+    _player->RemoveQuestAtSlot(packet.slot, true);
 }
 
 void WorldSession::HandleQuestConfirmAccept(WorldPackets::Quest::QuestConfirmAccept const& packet)
@@ -427,7 +427,7 @@ void WorldSession::HandlePushQuestToParty(WorldPackets::Quest::PushQuestToParty 
 
                 _player->SendPushToPartyResponse(pPlayer, QUEST_PARTY_MSG_SHARING_QUEST);
 
-                if (!_player->IsWithinDist(pPlayer, QUEST_SHARE_DISTANCE, true, SizeFactor::None))
+                if (_player->GetDistance(pPlayer) > 10.0f)
                 {
                     _player->SendPushToPartyResponse(pPlayer, QUEST_PARTY_MSG_TOO_FAR);
                     continue;
@@ -565,8 +565,8 @@ uint32 WorldSession::GetDialogStatus(Player* pPlayer, Object* questgiver, uint32
 
         QuestStatus status = pPlayer->GetQuestStatus(quest_id);
 
-        // A failed quest is offered again. For all other cases the mark is handled either at some place else, or with involved-relations already
-        if ((status == QUEST_STATUS_NONE || status == QUEST_STATUS_FAILED) && pPlayer->CanSeeStartQuest(pQuest))
+        // For all other cases the mark is handled either at some place else, or with involved-relations already
+        if (status == QUEST_STATUS_NONE && pPlayer->CanSeeStartQuest(pQuest))
         {
             if (pPlayer->SatisfyQuestLevel(pQuest, false))
             {

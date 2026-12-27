@@ -94,7 +94,6 @@ void WorldSession::HandleGuildInviteOpcode(WorldPackets::Guild::GuildInvite cons
     // OK result but not send invite
     if (player->GetSocial()->HasIgnore(GetPlayer()->GetObjectGuid()))
     {
-        SendGuildCommandResult(GUILD_INVITE_S, packet.invitedName, ERR_GUILD_IGNORING_YOU_S);
         return;
     }
 
@@ -455,6 +454,13 @@ void WorldSession::HandleGuildLeaderOpcode(WorldPackets::Guild::GuildLeader cons
     if (!slot)
     {
         SendGuildCommandResult(GUILD_INVITE_S, packet.playerName, ERR_GUILD_PLAYER_NOT_IN_GUILD_S);
+        return;
+    }
+
+    // naming himself would leave the guild without a guild master rank
+    if (oldSlot == slot)
+    {
+        SendGuildCommandResult(GUILD_INVITE_S, packet.playerName, ERR_ALREADY_IN_GUILD_S);
         return;
     }
 

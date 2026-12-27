@@ -402,7 +402,9 @@ void WorldSession::HandleGossipSelectOptionOpcode(WorldPackets::Npc::GossipSelec
             return;
         }
 
-        if (!pCreature->HasExtraFlag(CREATURE_FLAG_EXTRA_NO_MOVEMENT_PAUSE))
+        // a creature that follows someone keeps following while it is talked to
+        if (!pCreature->HasExtraFlag(CREATURE_FLAG_EXTRA_NO_MOVEMENT_PAUSE) &&
+            !(pCreature->GetCharmInfo() && pCreature->GetCharmInfo()->IsFollowing()))
             pCreature->PauseOutOfCombatMovement();
 
         if (!sScriptMgr.OnGossipSelect(_player, pCreature, sender, action, code))
@@ -576,7 +578,7 @@ void WorldSession::SendStablePet(ObjectGuid guid)
                 data << uint32(it->level);              // level
                 data << it->name;                       // name
                 data << uint32(it->loyalty);            // loyalty
-                data << uint8(it->slot + 1);            // slot
+                data << uint8(0x02);                    // any stable slot (1 is the current pet)
                 ++num;
             }
 

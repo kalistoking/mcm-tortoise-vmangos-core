@@ -194,6 +194,10 @@ enum McmHookId : std::uint32_t
     MCM_HOOK_SHOWN_ITEM_ENTRY =             237,     // the entry others see in an equipment slot (McmHookShownItemEntry)
     MCM_HOOK_AREATRIGGER_TELEPORT =         240,     // area trigger teleport found: refuse 1 = nothing more happens (McmHookAreaTriggerTeleport)
     MCM_HOOK_PET_WEAPON_SKILL =             241,     // weapon skill of a pet that has an owner (McmHookPetWeaponSkill)
+    MCM_HOOK_PLAYER_CRAFTED_ITEM =          242,     // a spell created an item in a player's bags: a module may sign it (McmHookPlayerCraftedItem)
+    MCM_HOOK_CAN_ENCHANT =                  243,     // a permanent enchant is about to apply: refuse 1 = it does not (McmHookCanEnchant)
+    MCM_HOOK_PLAYER_WEAPON_SKILL_GAIN =     244,     // points a player's weapon skill-up gives (McmHookPlayerWeaponSkillGain)
+    MCM_HOOK_PET_BAR_CAST =                 250,     // the owner pressed a spell of the pet bar: a module may cast it its own way (McmHookPetBarCast)
     MCM_HOOK_COUNT
 };
 
@@ -962,6 +966,15 @@ struct McmHookPetPassives : McmHookArgs
     void* owner;                    // Player*
 };
 
+struct McmHookPetBarCast : McmHookArgs
+{
+    void* player;                   // Player*: the pet's owner or charmer
+    void* pet;                      // Unit*: the pet or charmed creature, which knows the spell
+    void const* spell;              // SpellEntry const*
+    void* target;                   // Unit*: the player's selection, nullptr = none
+    std::uint32_t handled;          // out: 1 = the module dealt with the press
+};
+
 struct McmHookChargeConsumeChance : McmHookArgs
 {
     void* player;                   // Player*
@@ -1359,6 +1372,26 @@ struct McmHookLootDistance : McmHookArgs
 {
     void const* creature;           // Creature const*, the source of the loot or kill reward
     float distance;                 // in/out: the core's distance
+};
+
+struct McmHookPlayerCraftedItem : McmHookArgs
+{
+    void* player;                   // Player*, the owner of the new item
+    void* item;                     // Item*
+};
+
+struct McmHookCanEnchant : McmHookArgs
+{
+    void* caster;                   // Player*
+    void* owner;                    // Player* who holds the item
+    void const* item;               // Item const*
+    std::uint32_t refuse;           // in: 0; out: 1 = no enchant
+};
+
+struct McmHookPlayerWeaponSkillGain : McmHookArgs
+{
+    void const* player;             // Player const*
+    std::uint32_t gain;             // in/out: the configured weapon skill gain
 };
 
 #endif

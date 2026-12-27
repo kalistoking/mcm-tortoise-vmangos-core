@@ -534,34 +534,8 @@ void GameObject::Update(uint32 update_diff, uint32 /*p_time*/)
                     }
                     else                                    // environmental trap
                     {
-                        // make sure AoE effect traps only activate with player in range
-                        // it's possible we should use raw distance in all cases but who knows
-                        SizeFactor sizeFactor = SizeFactor::BoundingRadius;
-                        if (pTrapSpell && pTrapSpell->rangeIndex == SPELL_RANGE_IDX_SELF_ONLY)
-                        {
-                            float maxRadius = 0.0f;
-                            for (uint32 i = 0; i < MAX_EFFECT_INDEX; ++i)
-                            {
-                                if (pTrapSpell->EffectImplicitTargetA[i] == TARGET_ENUM_UNITS_ENEMY_AOE_AT_SRC_LOC  ||
-                                    pTrapSpell->EffectImplicitTargetB[i] == TARGET_ENUM_UNITS_ENEMY_AOE_AT_SRC_LOC  ||
-                                    pTrapSpell->EffectImplicitTargetA[i] == TARGET_ENUM_UNITS_FRIEND_AOE_AT_SRC_LOC ||
-                                    pTrapSpell->EffectImplicitTargetB[i] == TARGET_ENUM_UNITS_FRIEND_AOE_AT_SRC_LOC)
-                                {
-                                    float spellRadius = Spells::GetSpellRadius(sSpellRadiusStore.LookupEntry(pTrapSpell->EffectRadiusIndex[i]));
-                                    if (spellRadius > maxRadius)
-                                        maxRadius = spellRadius;
-
-                                    sizeFactor = SizeFactor::None;
-                                }
-                            }
-
-                            if (maxRadius > 0.0f && maxRadius < radius)
-                                radius = maxRadius;
-                        }
-
-                        // affect only players
                         Player* player = nullptr;
-                        MaNGOS::AnyPlayerInObjectRangeCheck p_check(this, radius, true, sizeFactor);
+                        MaNGOS::AnyPlayerInObjectRangeCheck p_check(this, radius);
                         MaNGOS::PlayerSearcher<MaNGOS::AnyPlayerInObjectRangeCheck>  checker(player, p_check);
                         Cell::VisitWorldObjects(this, checker, radius);
                         ok = player;

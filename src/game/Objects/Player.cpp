@@ -1228,7 +1228,10 @@ void Player::Update(uint32 update_diff, uint32 p_time)
             {
                 uint32 questId  = *iter;
                 ++iter;                                     // current iter will be removed in FailQuest
-                FailQuest(questId);
+                // an explore or event quest already completed outlives its timer
+                Quest const* const timedQuest = sObjectMgr.GetQuestTemplate(questId);
+                if (!(timedQuest && timedQuest->HasSpecialFlag(QUEST_SPECIAL_FLAG_EXPLORATION_OR_EVENT) && q_status.m_status == QUEST_STATUS_COMPLETE))
+                    FailQuest(questId);
             }
             else
             {
@@ -5321,6 +5324,9 @@ void Player::RepopAtGraveyard()
         //   character's spirit comes into the world facing toward the Spirit Healer.
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_7_1
         float orientation = sObjectMgr.GetWorldSafeLocFacing(pClosestGrave->ID);
+        // a graveyard without a facing keeps the player's own
+        if (!orientation)
+            orientation = GetOrientation();
 #else
         float orientation = GetOrientation();
 #endif
@@ -5718,6 +5724,16 @@ void Player::UpdateCombatSkills(Unit const* pVictim, WeaponAttackType attType, b
         else // Weapon
         {
             uint32 weapon_skill_gain = sWorld.getConfig(CONFIG_UINT32_SKILL_GAIN_WEAPON);
+            // MCM: a module may change the gain (MCM_HOOK_PLAYER_WEAPON_SKILL_GAIN, Mcm/McmHooks.h)
+            if (McmHookWanted(MCM_HOOK_PLAYER_WEAPON_SKILL_GAIN))
+            {
+                McmHookPlayerWeaponSkillGain args;
+                McmHookInit(args, MCM_HOOK_PLAYER_WEAPON_SKILL_GAIN);
+                args.player = this;
+                args.gain = weapon_skill_gain;
+                McmFireHook(args);
+                weapon_skill_gain = args.gain;
+            }
             Item* tmpitem = GetWeaponForAttack(attType, true, true);
 
             switch (attType)
@@ -12923,7 +12939,7 @@ void Player::PrepareQuestMenu(ObjectGuid guid, uint32 exceptQuestId)
 
         if (pQuest->IsAutoComplete() && CanTakeQuest(pQuest, false))
             qm.AddMenuItem(questId, DIALOG_STATUS_REWARD_REP);
-        else if ((status == QUEST_STATUS_NONE || status == QUEST_STATUS_FAILED) && CanTakeQuest(pQuest, false))
+        else if (status == QUEST_STATUS_NONE && CanTakeQuest(pQuest, false))
             qm.AddMenuItem(questId, DIALOG_STATUS_AVAILABLE);
     }
 }
@@ -13189,7 +13205,8 @@ bool Player::CanCompleteQuest(uint32 questId) const
     if (qInfo->HasSpecialFlag(QUEST_SPECIAL_FLAG_EXPLORATION_OR_EVENT) && !q_status.m_explored)
         return false;
 
-    if (qInfo->HasSpecialFlag(QUEST_SPECIAL_FLAG_TIMED) && q_status.m_timer == 0)
+    if (qInfo->HasSpecialFlag(QUEST_SPECIAL_FLAG_TIMED) && q_status.m_timer == 0 &&
+            !(qInfo->HasSpecialFlag(QUEST_SPECIAL_FLAG_EXPLORATION_OR_EVENT) && q_status.m_status == QUEST_STATUS_COMPLETE))
         return false;
 
     if (qInfo->GetRewOrReqMoney() < 0)
@@ -13561,7 +13578,7 @@ void Player::CompleteQuest(uint32 questId)
             // The client reads the complete state of a quest log slot as the event or area objective
             // of the quests flagged with one; the other objectives it counts itself.
             uint16 log_slot = FindQuestSlot(questId);
-            if (log_slot < MAX_QUEST_LOG_SIZE && qInfo->HasQuestFlag(QuestFlags(QUEST_FLAGS_PARTY_ACCEPT | QUEST_FLAGS_EXPLORATION)))
+            if (log_slot < MAX_QUEST_LOG_SIZE)
                 SetQuestSlotState(log_slot, QUEST_STATE_COMPLETE);
 
             ScriptRegistry<PlayerScript>::ForEachEnabledHook(PLAYERHOOK_ON_PLAYER_COMPLETE_QUEST, [&](PlayerScript* script)
@@ -13600,6 +13617,11 @@ void Player::RemoveQuest(uint32 questId)
 
 void Player::RemoveQuestAtSlot(uint32 slot)
 {
+    RemoveQuestAtSlot(slot, false);
+}
+
+void Player::RemoveQuestAtSlot(uint32 slot, bool keepObjectiveItems)
+{
     if (slot < MAX_QUEST_LOG_SIZE)
     {
         if (uint32 quest = GetQuestSlotQuestId(slot))
@@ -13616,7 +13638,7 @@ void Player::RemoveQuestAtSlot(uint32 slot)
                 // Destroying items on abandoning quest was added in 1.12.1.
                 // https://www.engadget.com/2006-10-10-quest-items-disappear-when-abandoning-quests.html
 #if SUPPORTED_CLIENT_BUILD >= CLIENT_BUILD_1_12_1
-                for (int i = 0; i < QUEST_ITEM_OBJECTIVES_COUNT; i++)
+                for (int i = 0; !keepObjectiveItems && i < QUEST_ITEM_OBJECTIVES_COUNT; i++)
                 {
                     if (uint32 itemId = pQuest->ReqItemId[i])
                         if (ItemPrototype const* pItem = sObjectMgr.GetItemPrototype(itemId))
@@ -13871,7 +13893,7 @@ bool Player::SatisfyQuestSkill(Quest const* qInfo, bool msg) const
         return true;
 
     // check skill value
-    if (GetSkillValue(skill) < qInfo->GetRequiredSkillValue())
+    if (GetSkillValueBase(skill) < qInfo->GetRequiredSkillValue())
     {
         if (msg)
             SendCanTakeQuestResponse(INVALIDREASON_DONT_HAVE_REQ);
@@ -14113,8 +14135,7 @@ bool Player::SatisfyQuestStatus(Quest const* qInfo, bool msg) const
 {
     QuestStatusMap::const_iterator itr = mQuestStatus.find(qInfo->GetQuestId());
 
-    // a failed quest can be taken again from its quest giver
-    if (itr != mQuestStatus.end() && itr->second.m_status != QUEST_STATUS_NONE && itr->second.m_status != QUEST_STATUS_FAILED)
+    if (itr != mQuestStatus.end() && itr->second.m_status != QUEST_STATUS_NONE)
     {
         if (msg)
             SendCanTakeQuestResponse(INVALIDREASON_QUEST_ALREADY_ON);
@@ -14433,8 +14454,7 @@ void Player::AreaExploredOrEventHappens(uint32 questId)
         {
             QuestStatusData& q_status = mQuestStatus[questId];
 
-            // a failed quest does not progress any more
-            if (!q_status.m_explored && q_status.m_status != QUEST_STATUS_FAILED)
+            if (!q_status.m_explored)
             {
                 SetQuestSlotState(log_slot, QUEST_STATE_COMPLETE);
                 SendQuestCompleteEvent(questId);
@@ -16405,7 +16425,7 @@ void Player::_LoadQuestStatus(std::unique_ptr<QueryResult> result)
                     if (questStatusData.m_explored)
                         SetQuestSlotState(slot, QUEST_STATE_COMPLETE);
 
-                    if (questStatusData.m_status == QUEST_STATUS_COMPLETE && pQuest->HasQuestFlag(QuestFlags(QUEST_FLAGS_PARTY_ACCEPT | QUEST_FLAGS_EXPLORATION)))
+                    if (questStatusData.m_status == QUEST_STATUS_COMPLETE)
                         SetQuestSlotState(slot, QUEST_STATE_COMPLETE);
 
                     if (questStatusData.m_status == QUEST_STATUS_FAILED)
@@ -16493,6 +16513,15 @@ void Player::_LoadBoundInstances(std::unique_ptr<QueryResult> result)
             if (!mapEntry || !mapEntry->IsDungeon())
             {
                 sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "_LoadBoundInstances: player %s(%d) has bind to nonexistent or not dungeon map %d", GetName(), GetGUIDLow(), mapId);
+                CharacterDatabase.PExecute("DELETE FROM `character_instance` WHERE `guid` = '%u' AND `instance` = '%u'", GetGUIDLow(), instanceId);
+                continue;
+            }
+
+            // a solo save does not survive a login inside a group
+            if (!perm && group)
+            {
+                sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "_LoadBoundInstances: %s is in group (Id: %d) but has a non-permanent character bind to map %d,%d",
+                    GetGuidStr().c_str(), group->GetId(), mapId, instanceId);
                 CharacterDatabase.PExecute("DELETE FROM `character_instance` WHERE `guid` = '%u' AND `instance` = '%u'", GetGUIDLow(), instanceId);
                 continue;
             }
@@ -19993,7 +20022,28 @@ void Player::ApplyEquipCooldown(Item const* pItem)
         if (!spellentry)
             continue;
 
-        AddCooldown(spellentry, nullptr, false, 30 * IN_MILLISECONDS);
+        // Equipping never shortens a running cooldown and starts no category cooldown; one that already runs is kept
+        TimePoint const now = sWorld.GetCurrentClockTime();
+        uint32 category = 0;
+        uint32 categoryLeft = 0;
+        auto const running = m_cooldownMap.FindBySpellId(spellentry->Id);
+        if (running != m_cooldownMap.end())
+        {
+            TimePoint spellEnd, categoryEnd;
+            if (!running->second->GetSpellCDExpireTime(spellEnd) || !running->second->GetCatCDExpireTime(categoryEnd))
+                continue;                                   // permanent
+
+            if (spellEnd >= now + std::chrono::seconds(30))
+                continue;
+
+            if (running->second->GetCategory() && categoryEnd > now)
+            {
+                category = running->second->GetCategory();
+                categoryLeft = uint32(std::chrono::duration_cast<std::chrono::milliseconds>(categoryEnd - now).count());
+            }
+        }
+
+        m_cooldownMap.AddCooldown(now, spellentry, 30 * IN_MILLISECONDS, category, categoryLeft, pItem->GetEntry());
 
         auto itemCooldownPacket = std::make_unique<WorldPackets::Item::ItemCooldown>();
         itemCooldownPacket->itemGuid = pItem->GetObjectGuid();
@@ -21803,7 +21853,10 @@ bool Player::TeleportToHomebind(uint32 options, bool hearthCooldown)
             m_homebindAreaId = 0;
         }
     }
-    return TeleportTo(m_homebind, (options | TELE_TO_FORCE_MAP_CHANGE));
+    // the player arrives facing as before
+    WorldLocation destination = m_homebind;
+    destination.o = GetOrientation();
+    return TeleportTo(destination, (options | TELE_TO_FORCE_MAP_CHANGE));
 }
 
 Unit* Player::GetSelectedUnit() const
@@ -22904,12 +22957,13 @@ void Player::AddCooldown(SpellEntry const* spellEntry, ItemPrototype const* item
         {
             if (Spell.SpellId == spellEntry->Id)
             {
-                if (Spell.SpellCategory)
+                // Tortoise: an item with either cooldown set supplies all three values, else the spell does
+                if (Spell.SpellCooldown >= 0 || Spell.SpellCategoryCooldown >= 0)
+                {
                     spellCategory = Spell.SpellCategory;
-                if (Spell.SpellCooldown >= 0)
-                    recTime = Spell.SpellCooldown;
-                if (Spell.SpellCategoryCooldown >= 0)
-                    categoryRecTime = Spell.SpellCategoryCooldown;
+                    recTime = std::max<int32>(Spell.SpellCooldown, 0);
+                    categoryRecTime = std::max<int32>(Spell.SpellCategoryCooldown, 0);
+                }
                 itemId = itemProto->ItemId;
                 break;
             }

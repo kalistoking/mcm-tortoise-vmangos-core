@@ -2612,9 +2612,9 @@ bool Unit::RollSpellBlockChanceOutcome(SpellCaster const* pCaster, WeaponAttackT
 float Unit::RollMagicResistanceMultiplierOutcomeAgainst(float resistanceChance, SpellSchoolMask schoolMask, DamageEffectType damagetype, SpellEntry const* spellProto) const
 {
     // Magic vulnerability instead of magic resistance:
-    bool negative = resistanceChance < 0.0f;
-    if (negative)
-        resistanceChance = -resistanceChance;
+    // Vulnerability is a fixed damage bonus, it is not rolled like a partial resist.
+    if (resistanceChance < 0.0f)
+        return resistanceChance;
 
     resistanceChance *= 100.0f;
 
@@ -2670,7 +2670,7 @@ float Unit::RollMagicResistanceMultiplierOutcomeAgainst(float resistanceChance, 
     else if (ran < resist100 + resist75 + resist50 + resist25)
         resistCnt = 0.25f;
 
-    return (negative ? -resistCnt : resistCnt);
+    return resistCnt;
 }
 
 bool Unit::IsEffectResist(SpellEntry const* spell, int eff) const
@@ -3067,23 +3067,9 @@ namespace Movement
 
 bool Unit::ExtrapolateMovement(MovementInfo const& mi, uint32 diffMs, float &x, float &y, float &z, float &outOrientation) const
 {
-    // Currently moved by server.
-    if (!movespline->Finalized())
-    {
-        std::unique_lock<std::mutex> guard(asyncMovesplineLock, std::try_to_lock);
-        if (!guard.owns_lock())
-            return false;
-
-        auto loc = movespline->ComputePositionAfterTime(diffMs);
-        x = loc.x;
-        y = loc.y;
-        z = loc.z;
-        outOrientation = loc.orientation;
-        return true;
-    }
-
-    // Not currently handled cases.
-    if ((mi.moveFlags & (MOVEFLAG_PITCH_UP | MOVEFLAG_PITCH_DOWN | MOVEFLAG_FALLINGFAR | MOVEFLAG_ONTRANSPORT)) || (mi.ctime == 0) || !IsMovedByPlayer())
+    // Not currently handled cases. A unit moved by the server (spline) is not predicted.
+    if ((mi.moveFlags & (MOVEFLAG_PITCH_UP | MOVEFLAG_PITCH_DOWN | MOVEFLAG_FALLINGFAR | MOVEFLAG_ONTRANSPORT)) ||
+        !movespline->Finalized() || (mi.ctime == 0) || !IsMovedByPlayer())
         return false;
 
     x = mi.pos.x;
@@ -3381,6 +3367,9 @@ bool Unit::AddSpellAuraHolder(SpellAuraHolder* holder)
                 // Aura can stack on self -> Stack it;
                 if (aurSpellInfo->StackAmount)
                 {
+                    // a stack shared between casters belongs to the latest one: the update needs a caster in the
+                    // world (Will of Shahram after the previous pet is gone)
+                    foundHolder->SetCasterGuid(holder->GetCasterGuid());
                     // can be created with >1 stack by some spell mods
                     foundHolder->ModStackAmount(holder->GetStackAmount());
                     delete holder;
@@ -9465,7 +9454,7 @@ void Unit::ProcDamageAndSpellFor(bool isVictim, Unit* pTarget, ProcSystemArgumen
             if (result == SPELL_PROC_TRIGGER_ROLL_FAILED &&
                 itr.second->GetSpellProto()->HasAttribute(SPELL_ATTR_EX2_PROC_COOLDOWN_ON_FAILURE) &&
                 spellProcEvent && spellProcEvent->cooldown)
-                AddCooldown(itr.second->GetSpellProto(), nullptr, false, spellProcEvent->cooldown);
+                AddCooldown(itr.second->GetSpellProto(), nullptr, false, spellProcEvent->cooldown * IN_MILLISECONDS);
 
             continue;
         }

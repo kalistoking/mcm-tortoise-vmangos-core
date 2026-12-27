@@ -812,7 +812,10 @@ SpellMissInfo SpellCaster::MeleeSpellHitResult(Unit const* pVictim, SpellEntry c
             if (Player* modOwner = pUnit->GetSpellModOwner())
                 modOwner->ApplySpellMod(pSpellEntry->Id, SPELLMOD_RESIST_MISS_CHANCE, hitChance, pSpell);
 
-            hitChance += pUnit->GetWeaponBasedAuraModifier(attType, SPELL_AURA_MOD_HIT_CHANCE);
+            // The weapon requirement of a hit aura is not checked.
+            for (auto const& aura : pUnit->GetAurasByType(SPELL_AURA_MOD_HIT_CHANCE))
+                if (attType == RANGED_ATTACK || !(aura->GetSpellProto()->Traits & SPELL_TRAIT_RANGED_HIT_AURA))
+                    hitChance += aura->GetModifier()->m_amount;
 
             if (pUnit->IsPet())
             {

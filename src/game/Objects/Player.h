@@ -1152,7 +1152,8 @@ class Player final: public Unit
         void FullQuestComplete(uint32 questId); // Equivalent to .quest complete
         void CompleteQuest(uint32 questId);
         void RemoveQuest(uint32 questId);
-        void RemoveQuestAtSlot(uint32 slot);
+        void RemoveQuestAtSlot(uint32 slot);    // exported to modules, keep this signature
+        void RemoveQuestAtSlot(uint32 slot, bool keepObjectiveItems);
         void IncompleteQuest(uint32 questId);
         void RewardQuest(Quest const* pQuest, uint32 reward, WorldObject* questGiver, bool announce = true);
         void FailQuest(uint32 questId);

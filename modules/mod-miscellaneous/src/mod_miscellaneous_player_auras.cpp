@@ -27,14 +27,13 @@ public:
 
     void OnAuraRemove(Unit* unit, Aura* aura) override
     {
+        // a fall is measured from where any slow fall ended (spell, item or elixir)
+        if (aura->GetModifier()->m_auraname == SPELL_AURA_FEATHER_FALL)
+            if (Player* player = unit->ToPlayer())
+                player->SetFallInformation(0);
+
         switch (aura->GetId())
         {
-            case 130:   // Slow Fall
-            case 1706:  // Levitate
-                // a fall is measured from where the slow fall ended
-                if (Player* player = unit->ToPlayer())
-                    player->SetFallInformation(0);
-                break;
             case 44030: // Draconic Eruption Rune: its silence ends in the eruption
                 if (unit->IsInWorld() && unit->IsAlive())
                     unit->CastSpell(unit, 44029, true);

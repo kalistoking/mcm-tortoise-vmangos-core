@@ -1240,7 +1240,10 @@ void Group::CountTheRoll(Rolls::iterator& rollI)
                 }
             }
             else
+            {
+                item->is_blocked = false;
                 item->lootOwner = maxguid;
+            }
         }
     }
     else if (roll->totalGreed > 0)
@@ -1295,7 +1298,11 @@ void Group::CountTheRoll(Rolls::iterator& rollI)
                 }
             }
             else
-                roll->getLoot()->items[roll->itemSlot].lootOwner = maxguid;
+            {
+                LootItem& item = roll->getLoot()->items[roll->itemSlot];
+                item.is_blocked = false;
+                item.lootOwner = maxguid;
+            }
         }
     }
     else

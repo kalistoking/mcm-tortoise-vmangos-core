@@ -28,6 +28,7 @@
 #include "Opcodes.h"
 #include "Spell.h"
 #include "CreatureAI.h"
+#include "Mcm/McmHookCall.h"
 #include "Pet.h"
 #include "Group.h"
 #include "Utilities/Random.h"
@@ -127,6 +128,20 @@ void WorldSession::HandlePetAction(WorldPackets::Pet::PetAction const& packet)
             {
                 pCharmedUnit->SendPetCastFail(spellid, SPELL_FAILED_NOT_KNOWN);
                 return;
+            }
+
+            // a module may cast the spell of this pet bar its own way
+            if (McmHookWanted(MCM_HOOK_PET_BAR_CAST))
+            {
+                McmHookPetBarCast hook;
+                McmHookInit(hook, MCM_HOOK_PET_BAR_CAST);
+                hook.player = _player;
+                hook.pet = pCharmedUnit;
+                hook.spell = spellInfo;
+                hook.target = pUnitTarget;
+                McmFireHook(hook);
+                if (hook.handled)
+                    return;
             }
 
             bool const explicitlySelectedTarget = Spells::IsExplicitlySelectedUnitTarget(spellInfo->EffectImplicitTargetA[0]);

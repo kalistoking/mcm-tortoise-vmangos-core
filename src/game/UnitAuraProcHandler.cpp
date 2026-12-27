@@ -434,7 +434,7 @@ SpellAuraProcResult Unit::TriggerProccedSpell(Unit* target, int32* basepoints, S
     if (!target || (target != this && !target->IsAlive()))
         return SPELL_AURA_PROC_FAILED;
 
-    if (!IsSpellReady(spellInfo))
+    if (cooldown && !IsSpellReady(spellInfo))
         return SPELL_AURA_PROC_FAILED;
 
     if (basepoints && (basepoints[EFFECT_INDEX_0] || basepoints[EFFECT_INDEX_1] || basepoints[EFFECT_INDEX_2]))
@@ -446,8 +446,9 @@ SpellAuraProcResult Unit::TriggerProccedSpell(Unit* target, int32* basepoints, S
     else
         CastSpell(target, spellInfo, true, castItem, triggeredByAura, originalCaster, nullptr, triggeredByParent);
 
+    // spell_proc_event.Cooldown is in seconds
     if (cooldown)
-        AddCooldown(spellInfo, nullptr, false, cooldown);
+        AddCooldown(spellInfo, nullptr, false, cooldown * IN_MILLISECONDS);
 
     return SPELL_AURA_PROC_OK;
 }

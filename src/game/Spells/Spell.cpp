@@ -2982,23 +2982,19 @@ void Spell::SetTargetMap(SpellEffectIndex effIndex, uint32 targetMode, UnitList&
                 }
 
                 Position pos;
-                if (m_spellInfo->Effect[effIndex] == SPELL_EFFECT_LEAP)
+                m_caster->GetNearPoint(m_caster, pos.x, pos.y, pos.z, 0.0f, radius, angle);
+                // in a cave the point's height can be that of the ground above it
+                if (m_caster->GetDistance(pos.x, pos.y, pos.z) > radius * 2 && !m_caster->IsWithinLOS(pos.x, pos.y, pos.z, false))
                 {
-                    // Creature blinks use these targets. Follow the navmesh from the caster, so that he never lands
-                    // on a spot he cannot walk away from. Without such a point he stays where he is.
-                    m_caster->GetNearPoint(m_caster, pos.x, pos.y, pos.z, 0.0f, radius, angle);
-                    // in a cave the point's height can be that of the ground above it
-                    if (m_caster->GetDistance(pos.x, pos.y, pos.z) > radius * 2 && !m_caster->IsWithinLOS(pos.x, pos.y, pos.z, false))
-                    {
-                        m_caster->GetPosition(pos.x, pos.y, pos.z);
-                        m_caster->GetNearPoint2D(pos.x, pos.y, radius, angle);
-                    }
-                    if (!m_caster->GetMap()->GetWalkHitPosition(m_caster->GetTransport(), m_caster->GetPositionX(), m_caster->GetPositionY(), m_caster->GetPositionZ(), pos.x, pos.y, pos.z, NAV_GROUND | NAV_WATER, 1.0f, false) ||
-                        std::abs(m_caster->GetPositionZ() - pos.z) > radius)
-                        m_caster->GetPosition(pos.x, pos.y, pos.z);
+                    m_caster->GetPosition(pos.x, pos.y, pos.z);
+                    m_caster->GetNearPoint2D(pos.x, pos.y, radius, angle);
                 }
-                else
-                    m_caster->GetFirstCollisionPosition(pos, radius, angle);
+                // Creature blinks use these targets. Follow the navmesh from the caster, so that he never lands on a
+                // spot he cannot walk away from. Without such a point he stays where he is.
+                if (m_spellInfo->Effect[effIndex] == SPELL_EFFECT_LEAP &&
+                    (!m_caster->GetMap()->GetWalkHitPosition(m_caster->GetTransport(), m_caster->GetPositionX(), m_caster->GetPositionY(), m_caster->GetPositionZ(), pos.x, pos.y, pos.z, NAV_GROUND | NAV_WATER, 1.0f, false) ||
+                     std::abs(m_caster->GetPositionZ() - pos.z) > radius))
+                    m_caster->GetPosition(pos.x, pos.y, pos.z);
                 m_targets.setDestination(pos.x, pos.y, pos.z);
             }
 
@@ -3224,18 +3220,6 @@ void Spell::SetTargetMap(SpellEffectIndex effIndex, uint32 targetMode, UnitList&
                 {
                     m_targets.setDestination(dest.x, dest.y, dest.z);
                     break;
-                }
-            }
-            // Falling blink case
-            else if (m_casterUnit && m_casterUnit->HasUnitMovementFlag(MOVEFLAG_FALLINGFAR))
-            {
-                // optimization: instead of calling Map::GetHeight use static height we already have from checking water level
-                // calling it with DEFAULT_WATER_SEARCH cause thats what GetHeightStatic gets called with above in GetWaterLevel
-                float groundWithVmap = std::max(ground, m_casterUnit->GetMap()->GetDynamicTreeHeight(src.x, src.y, src.z, DEFAULT_WATER_SEARCH));
-                if (groundWithVmap > INVALID_HEIGHT && std::abs(groundWithVmap - src.z) <= 40.0f)
-                {
-                    src.z = groundWithVmap;
-                    dest.z = groundWithVmap;
                 }
             }
 
@@ -5079,8 +5063,15 @@ void Spell::TakePower()
     }
 
     if (Player* pPlayer = m_casterUnit->ToPlayer())
+    {
         if (pPlayer->HasCheatOption(PLAYER_CHEAT_NO_POWER))
             return;
+
+        // Casts cost nothing while a battleground is still waiting to start.
+        if (BattleGround* bg = pPlayer->GetBattleGround())
+            if (bg->GetStatus() == STATUS_WAIT_JOIN)
+                return;
+    }
 
     // health as power used
     if (m_spellInfo->powerType == POWER_HEALTH)
@@ -8351,18 +8342,6 @@ void Spell::OnSpellLaunch()
 {
     if (!m_casterUnit || !m_casterUnit->IsInWorld())
         return;
-
-    if (GameObject* go = m_targets.getGOTarget())
-    {
-        for (auto const& effect : m_spellInfo->Effect)
-        {
-            if (effect == SPELL_EFFECT_OPEN_LOCK || effect == SPELL_EFFECT_OPEN_LOCK_ITEM)
-            {
-                go->DoAggroWhenOpening(m_casterUnit);
-                break;
-            }
-        }
-    }
 
     unitTarget = m_targets.getUnitTarget();
 

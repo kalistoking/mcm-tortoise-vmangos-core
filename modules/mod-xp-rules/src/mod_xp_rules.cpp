@@ -254,18 +254,15 @@ namespace mod_xp_rules
         if (!player || !player->IsInWorld())
             return false;
         std::string arg = args ? args : "";
-        while (!arg.empty() && arg.back() == ' ')
-            arg.pop_back();
-        while (!arg.empty() && arg.front() == ' ')
-            arg.erase(0, 1);
-        for (char& c : arg)
-            c = char(tolower(c));
-        if (arg != "on" && arg != "off")
+        // as TortoiseWoW reads it: the first word, `on`/`ON`/`off`/`OFF`; anything else only shows the state
+        arg.erase(0, arg.find_first_not_of(' '));
+        arg = arg.substr(0, arg.find(' '));
+        if (arg != "on" && arg != "ON" && arg != "off" && arg != "OFF")
         {
             handler->PSendSysMessage("XP gain is %s", XpGainOff(player) ? "OFF" : "ON");
             return true;
         }
-        bool const on = arg == "on";
+        bool const on = arg == "on" || arg == "ON";
         SetPlayerVariable(player, PlayerVariables::XpGainOff, on ? "0" : "1");
         handler->PSendSysMessage("XP gain is now %s", on ? "ON" : "OFF");
         return true;

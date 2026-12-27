@@ -347,8 +347,8 @@ namespace mod_hardcore
 
         void OnLogin(Player* player) override
         {
-            // safe for a moment after login
-            if (IsHc(player))
+            // safe for a moment after a login shortly after the server start
+            if (IsHc(player) && sWorld.GetUptime() < 15 * MINUTE)
                 SetImmunity(player, 20);
         }
     };

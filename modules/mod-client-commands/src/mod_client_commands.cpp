@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The chat commands and addon requests of the TortoiseWoW 1.18.1 client: .queststatuses, .radio, .account email, .guild leader,
-// .copy, .guildname and .petname (the shop's tokens), TW_CHAT_MSG_WHISPER, TW_TIME and TW_UI, and the key of the client's own addons. The commands and the whisper follow the TortoiseWoW server; TW_TIME and TW_UI follow
+// .copy, .guildname and .petname (the shop's tokens), TW_BUFF, TW_CHAT_MSG_WHISPER, TW_TIME and TW_UI, and the key of the client's own addons. The commands and the whisper follow the TortoiseWoW server; TW_TIME and TW_UI follow
 // what the client's own Lua sends and reads. See README.md.
 #include "scriptPCH.h"
 #include "ScriptObjects.h"
@@ -14,16 +14,24 @@
 #include "Mcm/McmHooks.h"
 #include "Pet.h"
 #include "Player.h"
+#include "SpellAuras.h"
+#include "SpellMgr.h"
+#include "Database/DatabaseEnv.h"
 #include "../../mod-challenge-modes/src/mod_challenge_modes_api.h"
 #include "Config/Config.h"
+#include "Language.h"
 
 #include <array>
 #include <cctype>
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <cwctype>
+#include <fstream>
 #include <memory>
 #include <string>
+#include <unordered_map>
+#include <vector>
 
 namespace
 {
@@ -268,7 +276,13 @@ namespace
         std::string name = args;
         if (!normalizePlayerName(name))
             return false;
-        if (name == player->GetName())
+        // TortoiseWoW refuses every name that is a part of the own name
+        std::wstring part;
+        if (!Utf8toWStr(name, part))
+            return false;
+        for (wchar_t& chr : part)
+            chr = wchar_t(std::towlower(chr));
+        if (Utf8FitTo(player->GetName(), part))
             return Fail(handler, "You must specify a name of a character different than yourself!");
         if (player->IsInCombat() || player->InBattleGround() || player->HasSpellCooldown(20939) ||
                 player->GetDeathState() == CORPSE || player->IsBeingTeleported())
@@ -388,6 +402,99 @@ namespace
         });
     }
 
+    // ---- TW_BUFF: the auras of the selected creature ----
+
+    // Neither the icon names nor the aura tooltips are kept by the core. Filled at startup, only read afterwards.
+    std::unordered_map<uint32, std::string> g_spellIcons;      // SpellIcon.dbc id -> texture
+    std::unordered_map<uint32, std::string> g_auraTooltips;    // spell -> spell_template.auraDescription
+
+    void LoadSpellIcons()
+    {
+        std::string const path = sWorld.GetDataPath() + "dbc/SpellIcon.dbc";
+        std::ifstream file(path, std::ios::binary);
+        char magic[4] = {};
+        uint32 header[4] = {};      // records, fields, record size, string block size
+        file.read(magic, sizeof(magic));
+        file.read(reinterpret_cast<char*>(header), sizeof(header));
+        if (!file || memcmp(magic, "WDBC", 4) != 0 || header[1] != 2 || header[2] != 8)
+        {
+            sLog.outError("[mod-client-commands] %s is missing or not a SpellIcon.dbc -- TW_BUFF sends no icons", path.c_str());
+            return;
+        }
+
+        std::vector<uint32> records(size_t(header[0]) * 2);             // id, offset of the texture
+        std::vector<char> strings(size_t(header[3]) + 1, '\0');
+        file.read(reinterpret_cast<char*>(records.data()), records.size() * sizeof(uint32));
+        file.read(strings.data(), header[3]);
+        if (!file)
+        {
+            sLog.outError("[mod-client-commands] %s is cut short -- TW_BUFF sends no icons", path.c_str());
+            return;
+        }
+
+        for (size_t i = 0; i < records.size(); i += 2)
+            if (records[i + 1] < header[3])
+                g_spellIcons[records[i]] = &strings[records[i + 1]];
+    }
+
+    void LoadAuraTooltips()
+    {
+        std::unique_ptr<QueryResult> result(WorldDatabase.PQuery("SELECT `entry`, `auraDescription` FROM `spell_template` t1 "
+            "WHERE `build`=(SELECT max(`build`) FROM `spell_template` t2 WHERE t1.`entry`=t2.`entry` && `build` <= %u) "
+            "AND `auraDescription` <> ''", SUPPORTED_CLIENT_BUILD));
+        if (!result)
+            return;
+
+        do
+        {
+            Field* fields = result->Fetch();
+            g_auraTooltips[fields[0].GetUInt32()] = fields[1].GetCppString();
+        } while (result->NextRow());
+    }
+
+    // As TortoiseWoW's Creature::GetDebuffs: "TW_BUFF:icon|stacks|dispel|name|duration|tooltip|spell#...". Without an aura
+    // TortoiseWoW sends "TW_BUFF:TW_BUFF:", and so does this.
+    std::string DescribeAuras(Creature const* creature)
+    {
+        std::string list;
+        for (auto const& entry : creature->GetSpellAuraHolderMap())
+        {
+            SpellAuraHolder const* holder = entry.second;
+            SpellEntry const* spell = sSpellMgr.GetSpellEntry(holder->GetId());
+            if (!spell)
+                continue;
+
+            auto const icon = g_spellIcons.find(spell->SpellIconID);
+            auto const tooltip = g_auraTooltips.find(holder->GetId());
+            list += (icon != g_spellIcons.end() ? icon->second : std::string()) +
+                "|" + std::to_string(holder->GetStackAmount()) +
+                "|" + std::to_string(spell->Dispel) +
+                "|" + spell->SpellName[sWorld.GetDefaultDbcLocale()].c_str() +
+                "|" + std::to_string(holder->GetAuraDuration()) +
+                "|" + (tooltip != g_auraTooltips.end() ? tooltip->second : std::string()) +
+                "|" + std::to_string(holder->GetId()) +
+                "#";
+        }
+
+        if (list.empty())
+            list = "TW_BUFF:0";
+        list.pop_back();
+        return "TW_BUFF:" + list;
+    }
+
+    void RequestAuras(Player* asker)
+    {
+        // chat is handled beside the map updates; a creature's auras are read on the world thread
+        sWorld.GetMessager().AddMessage([askerGuid = asker->GetObjectGuid()](World* /*world*/)
+        {
+            Player* player = sObjectMgr.GetPlayer(askerGuid);
+            if (!player || !player->IsInWorld())
+                return;
+            if (Creature const* target = player->GetSelectedCreature())
+                SendAddon(player, "TW_BUFF", DescribeAuras(target));
+        });
+    }
+
     bool StartsWith(std::string const& text, char const* start)
     {
         return text.compare(0, strlen(start), start) == 0;
@@ -408,6 +515,11 @@ namespace
                 WhisperAddon(from, msg);
                 return true;
             }
+            if (StartsWith(msg, "TW_BUFF"))
+            {
+                RequestAuras(from);
+                return true;
+            }
             if (StartsWith(msg, "TW_TIME\t"))
             {
                 SendServerTime(from);
@@ -420,6 +532,39 @@ namespace
                 return true;
             }
             return false;
+        }
+    };
+
+    // TortoiseWoW's `.server info`: a player sees no core revision and no queue numbers, everyone sees the server's time.
+    class ModClientCommandsServerInfo : public AllCommandScript
+    {
+    public:
+        ModClientCommandsServerInfo() : AllCommandScript("mod-client-commands_server_info") {}
+
+        bool CanExecuteCommand(ChatHandler* handler, char const* command, char const* args) override
+        {
+            if (strcmp(command, "server") || !args || strcmp(args, "info"))
+                return true;
+
+            bool const player = handler->GetSession() && handler->GetSession()->GetSecurity() == SEC_PLAYER;
+            if (player)
+            {
+                handler->PSendSysMessage("Players online: %i. Max online: %i.",
+                    int32(sWorld.GetActiveSessionCount()), int32(sWorld.GetMaxActiveSessionCount()));
+                handler->PSendSysMessage(LANG_UPTIME, secsToTimeString(sWorld.GetUptime()).c_str());
+            }
+
+            time_t const now = sWorld.GetGameTime();
+            tm local = {};
+#ifdef _WIN32
+            localtime_s(&local, &now);
+#else
+            localtime_r(&now, &local);
+#endif
+            char text[32];
+            std::strftime(text, sizeof(text), "%a, %d.%m.%Y %H:%M:%S", &local);
+            handler->PSendSysMessage("Server Time: %s", text);
+            return !player;     // staff: the core's lines follow
         }
     };
 
@@ -447,6 +592,12 @@ namespace
     {
     public:
         ModClientCommandsWorld() : WorldScript("mod-client-commands_world") {}
+
+        void OnStartup() override
+        {
+            LoadSpellIcons();
+            LoadAuraTooltips();
+        }
 
         bool OnMcmHook(uint32 id, McmHookArgs const* args) override
         {
@@ -502,6 +653,7 @@ void Addmod_client_commandsScripts()
 {
     new ModClientCommandsPlayer();
     new ModClientCommandsCommands();
+    new ModClientCommandsServerInfo();
     if (LoadAddonKey())
     {
         McmWantHook(MCM_HOOK_ADDON_KEY);

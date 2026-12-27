@@ -824,6 +824,16 @@ void Spell::DoCreateItem(SpellEffectIndex effIdx, uint32 itemtype)
         if (pItem->GetProto()->HasSignature())
             pItem->SetGuidValue(ITEM_FIELD_CREATOR, player->GetObjectGuid());
 
+        // MCM: a module may sign the item (MCM_HOOK_PLAYER_CRAFTED_ITEM, Mcm/McmHooks.h)
+        if (McmHookWanted(MCM_HOOK_PLAYER_CRAFTED_ITEM))
+        {
+            McmHookPlayerCraftedItem args;
+            McmHookInit(args, MCM_HOOK_PLAYER_CRAFTED_ITEM);
+            args.player = player;
+            args.item = pItem;
+            McmFireHook(args);
+        }
+
         // send info to the client
         if (pItem)
             player->SendNewItem(pItem, numToAdd, true, bgType == 0);
@@ -1969,6 +1979,20 @@ void Spell::EffectEnchantItemPerm(SpellEffectIndex effIdx)
     Player* pItemOwner = itemTarget->GetOwner();
     if (!pItemOwner)
         return;
+
+    // MCM: a module may refuse the enchant (MCM_HOOK_CAN_ENCHANT, Mcm/McmHooks.h)
+    if (McmHookWanted(MCM_HOOK_CAN_ENCHANT))
+    {
+        McmHookCanEnchant args;
+        McmHookInit(args, MCM_HOOK_CAN_ENCHANT);
+        args.caster = pCaster;
+        args.owner = pItemOwner;
+        args.item = itemTarget;
+        args.refuse = 0;
+        McmFireHook(args);
+        if (args.refuse)
+            return;
+    }
 
     if (!sWorld.getConfig(CONFIG_BOOL_GM_ALLOW_TRADES) && pCaster->GetSession()->GetSecurity() > SEC_PLAYER)
         return;
