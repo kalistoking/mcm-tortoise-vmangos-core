@@ -106,3 +106,8 @@ written waits and then goes on (`src/game/ServerTools.cpp`, `src/game/Handlers/C
 An approved departure. The knockback that waits above C'Thun's stomach (spell 26230) counts as a helpful spell, and such an
 area spell reaches only friends of its caster, so on Tortoise the players who leave the stomach are not thrown. Here a
 `spell_mod` row marks the spell as harmful and it throws them away from the exit.
+
+## Sapphiron's Wing Buffet and the Buru egg
+
+An approved departure. Both area spells (29328, 19593) count as helpful, so on Tortoise they miss the players. Here
+`spell_script_target` rows name their targets: Wing Buffet takes players, the egg explosion takes players and Buru.
