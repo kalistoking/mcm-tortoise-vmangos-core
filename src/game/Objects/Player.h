@@ -551,13 +551,13 @@ enum BuyBackSlots                                           // 12 slots after 1.
 #endif
 };
 
-enum KeyRingSlots                                           // 32 slots (only 16 are visible/accessible in UI)
+enum KeyRingSlots                                           // 32 slots
 {
     KEYRING_SLOT_START          = 81,
-    KEYRING_SLOT_END            = 97
+    KEYRING_SLOT_END            = KEYRING_SLOT_START + 32
 };
 
-#define MAX_KEYRING_SLOTS 32
+#define MAX_KEYRING_SLOTS (KEYRING_SLOT_END - KEYRING_SLOT_START)
 
 struct ItemPosCount
 {
@@ -1018,14 +1018,8 @@ class Player final: public Unit
 #endif
 
 #if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_10_2
-        uint32 GetMaxKeyringSize() const
-        {
-            uint32 level = GetLevel();
-            if (level > 60) return 16;
-            if (level >= 50) return 12;
-            if (level >= 40) return 8;
-            return 4;
-        }
+        // the whole keyring at every level, as in Tortoise
+        uint32 GetMaxKeyringSize() const { return MAX_KEYRING_SLOTS; }
 #else
         uint32 GetMaxKeyringSize() const { return 0; }
 #endif
