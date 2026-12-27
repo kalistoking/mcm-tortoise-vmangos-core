@@ -52,3 +52,4 @@ name	src/game/AI/CreatureAISelector.cpp	2	d9c243ea4fa1	engine AI type names of t
 name	src/game/AI/CreatureEventAI.cpp	1	97cd2f355235	engine AI type names of the core's own generic AIs
 name	src/game/AI/GuardEventAI.cpp	1	4d291bcf9f68	engine AI type names of the core's own generic AIs
 name	src/game/AI/PetEventAI.cpp	1	89c4160824e5	engine AI type names of the core's own generic AIs
+name	src/game/ScriptMgr.cpp	1	5a09d6552589	engine AI type name: the useless-waypoint warning leaves out creatures on EventAI
