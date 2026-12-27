@@ -8,6 +8,13 @@ On Tortoise an escort NPC that ended an escort dead can be sent towards the plac
 unloads, and it then runs there from its spawn point after respawning, so a player does not find the quest giver.
 Here a dead escort NPC is not sent anywhere (`src/game/AI/ScriptedEscortAI.cpp`).
 
+## Follower NPC stuck on a creature that gave up the fight
+
+On Tortoise an NPC that follows a player can keep a creature that evaded and went home on its threat list. It then
+starts and stops attacking it without end, does not move and is lost. Here a following NPC drops such a creature from
+its threat list and returns to the player, with its C++ script (`src/game/AI/ScriptedFollowerAI.cpp`) and with its rows
+(`src/game/AI/CreatureEventAI.cpp`).
+
 ## Standing up in the same moment as a cast
 
 On Tortoise a spell cast sent together with standing up can fail with "not standing". Here both are handled in the

@@ -250,6 +250,10 @@ class Creature : public Unit
         }
 
         bool IsInEvadeMode() const;
+        // takes the creatures that gave up the fight off the threat list, for a creature that follows a player
+        void DropEvadedFromThreatList();
+        // a script escort that follows, also while a chase is on top of the follow
+        bool IsFollowingScriptEscort() const;
 
         bool AIM_Initialize();
         void SetAI(CreatureAI * ai) { m_AI = ai; }
@@ -715,7 +719,7 @@ class Creature : public Unit
                 ClearCreatureState(CSTATE_ESCORTABLE);
         }
         bool IsEscortable() const { return HasCreatureState(CSTATE_ESCORTABLE); }
-        bool CanAssistPlayers() const { return HasFactionTemplateFlag(FACTION_TEMPLATE_FLAG_ASSIST_PLAYERS) || HasExtraFlag(CREATURE_FLAG_EXTRA_CAN_ASSIST); }
+        bool CanAssistPlayers() const { return HasExtraFlag(CREATURE_FLAG_EXTRA_CAN_ASSIST); }
         bool CanSummonGuards() const { return HasStaticFlag(CREATURE_STATIC_FLAG_CALLS_GUARDS); }
         uint32 GetOriginalEntry() const { return m_originalEntry; }
 

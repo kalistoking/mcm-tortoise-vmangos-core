@@ -197,6 +197,10 @@ void FollowerAI::EnterEvadeMode()
 
 void FollowerAI::UpdateAI(uint32 const uiDiff)
 {
+    // do not go back to a creature that has given up the fight, follow the leader
+    if (HasFollowState(STATE_FOLLOW_INPROGRESS))
+        m_creature->DropEvadedFromThreatList();
+
     if (HasFollowState(STATE_FOLLOW_INPROGRESS) && !m_creature->GetVictim())
     {
         if (m_uiUpdateFollowTimer < uiDiff)

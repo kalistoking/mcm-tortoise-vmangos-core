@@ -1616,6 +1616,10 @@ void CreatureEventAI::UpdateAI(uint32 const diff)
     }
     else
     {
+        // do not go back to a creature that has given up the fight, follow the player (as FollowerAI)
+        if (m_creature->IsFollowingScriptEscort())
+            m_creature->DropEvadedFromThreatList();
+
         // a member of a threat pool attacks the top of the pool's table and skips its own pick; with no pool victim it falls back to SelectHostileTarget (its evade too)
         bool const pooled = m_threatPool && m_creature->IsAlive() && m_creature->IsInCombat() && DoThreatPool(diff);
 
