@@ -1389,6 +1389,53 @@ bool ChatHandler::HandleCastSelfCommand(char* args)
     return true;
 }
 
+// Cast a spell on the selected unit with other base points
+bool ChatHandler::HandleCastCustomCommand(char* args)
+{
+    if (!*args)
+        return false;
+
+    Unit* target = GetSelectedUnit();
+
+    if (!target)
+    {
+        SendSysMessage(LANG_SELECT_CHAR_OR_CREATURE);
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    // below an administrator only on oneself
+    if (m_session->GetSecurity() < SEC_ADMINISTRATOR)
+        target = m_session->GetPlayer();
+
+    // number or [name] Shift-click form |color|Hspell:spell_id|h[name]|h|r or Htalent form
+    uint32 spell = ExtractSpellIdFromLink(&args);
+    if (!spell)
+        return false;
+
+    SpellEntry const* spellInfo = sSpellMgr.GetSpellEntry(spell);
+    if (!spellInfo)
+        return false;
+
+    if (!SpellMgr::IsSpellValid(spellInfo, m_session->GetPlayer()))
+    {
+        PSendSysMessage(LANG_COMMAND_SPELL_BROKEN, spell);
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    int32 bp0, bp1, bp2;
+    if (!ExtractOptInt32(&args, bp0, -1) || !ExtractOptInt32(&args, bp1, -1) || !ExtractOptInt32(&args, bp2, -1))
+    {
+        SendSysMessage("Bad syntax.");
+        SetSentErrorMessage(true);
+        return false;
+    }
+
+    m_session->GetPlayer()->CastCustomSpell(target, spell, bp0 == -1 ? nullptr : &bp0, bp1 == -1 ? nullptr : &bp1, bp2 == -1 ? nullptr : &bp2, true);
+    return true;
+}
+
 bool ChatHandler::HandleModifyStrengthCommand(char *args)
 {
     if (!*args)

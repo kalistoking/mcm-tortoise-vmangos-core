@@ -4476,6 +4476,12 @@ void Map::RemoveOldBones(uint32 const diff)
     }
 }
 
+void Map::ScheduleBonesCleanup()
+{
+    // the interval counts as passed: RemoveOldBones works at the next update
+    m_bonesCleanupTimer = sWorld.GetWorldUpdateTimerInterval(WUPDATE_CORPSES);
+}
+
 GameObject* Map::SummonGameObject(uint32 entry, float x, float y, float z, float ang, float rotation0, float rotation1, float rotation2, float rotation3, uint32 respawnTime, uint32 worldMask)
 {
     GameObjectInfo const* goinfo = sObjectMgr.GetGameObjectTemplate(entry);

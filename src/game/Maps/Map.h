@@ -708,6 +708,9 @@ class Map : public GridRefManager<NGridType>
 
         void RemoveCorpses(bool unload = false);
         void RemoveOldBones(uint32 const diff);
+    public:
+        void ScheduleBonesCleanup();                        // RemoveOldBones works at the next update
+    private:
 
         template <typename Which>
         uint32 ReinitializeCreatureAIsWhere(Which which);

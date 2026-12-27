@@ -258,6 +258,7 @@ class BattleGroundMgr
         }
 
         void CreateInitialBattleGrounds();
+        void ReloadBGPlayerCounts();
         void DeleteAllBattleGrounds();
 
         void SendToBattleGround(Player* player, uint32 instanceId, BattleGroundTypeId bgTypeId);

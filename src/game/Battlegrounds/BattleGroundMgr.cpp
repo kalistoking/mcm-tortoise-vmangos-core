@@ -1297,6 +1297,34 @@ uint32 BattleGroundMgr::CreateBattleGround(BattleGroundTypeId bgTypeId, uint32 m
     return bgTypeId;
 }
 
+// The team sizes of `battleground_template` for every battleground there is, running or not.
+void BattleGroundMgr::ReloadBGPlayerCounts()
+{
+    std::unique_ptr<QueryResult> result(WorldDatabase.PQuery("SELECT `id`, `min_players_per_team`, `max_players_per_team` FROM `battleground_template` t1 WHERE `patch`=(SELECT max(`patch`) FROM `battleground_template` t2 WHERE t1.`id`=t2.`id` && `patch` <= %u)", sWorld.GetContentPatch()));
+    if (!result)
+        return;
+
+    std::unordered_map<uint32, std::pair<uint32, uint32>> playerCounts;
+    do
+    {
+        Field* fields = result->Fetch();
+        playerCounts[fields[0].GetUInt32()] = { fields[1].GetUInt32(), fields[2].GetUInt32() };
+    } while (result->NextRow());
+
+    for (auto& bgSet : m_battleGrounds)
+    {
+        for (auto& bg : bgSet)
+        {
+            auto const counts = playerCounts.find(bg.second->GetTypeID());
+            if (counts == playerCounts.end())
+                continue;
+
+            bg.second->SetMinPlayersPerTeam(counts->second.first);
+            bg.second->SetMaxPlayersPerTeam(counts->second.second);
+        }
+    }
+}
+
 void BattleGroundMgr::CreateInitialBattleGrounds()
 {
     uint32 count = 0;

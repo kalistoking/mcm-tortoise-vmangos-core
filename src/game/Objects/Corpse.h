@@ -92,6 +92,7 @@ class Corpse : public WorldObject
         GridReference<Corpse>& GetGridRef() { return m_gridRef; }
 
         bool IsExpired(time_t t) const;
+        void MarkExpired() { m_time = 0; }                  // the next corpse or bones cleanup takes it
         void SetFactionTemplate(FactionTemplateEntry const* entry) { m_faction = entry; }
         FactionTemplateEntry const* GetFactionTemplate() const { return m_faction; }
         uint32 GetFactionTemplateId() const final;
