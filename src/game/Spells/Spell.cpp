@@ -5355,9 +5355,6 @@ SpellCastResult Spell::CheckCast(bool strict)
     {
         if (m_triggeredByAuraSpell || m_spellInfo->Attributes & SPELL_ATTR_COOLDOWN_ON_EVENT)
             return SPELL_FAILED_DONT_REPORT;
-        // only SPELL_FAILED_NOT_READY lets the client release a cooldown it holds until an event
-        else if (m_CastItem && !m_spellInfo->HasAttribute(SPELL_ATTR_COOLDOWN_ON_EVENT))
-            return SPELL_FAILED_ITEM_NOT_READY;
         else
             return SPELL_FAILED_NOT_READY;
     }
@@ -5444,23 +5441,11 @@ SpellCastResult Spell::CheckCast(bool strict)
 
     if (Unit* target = m_targets.getUnitTarget())
     {
-        if (m_spellInfo->IsSpellAppliesAura() && !m_spellInfo->IsAreaOfEffectSpell())
-        {
-            // A more powerful spell is already active
-            if (m_spellInfo->IsPositiveSpell() && target->HasMorePowerfulSpellActive(m_spellInfo))
-                return SPELL_FAILED_AURA_BOUNCED;
+        // A more powerful spell is already active
+        if (m_spellInfo->IsSpellAppliesAura() && !m_spellInfo->IsAreaOfEffectSpell() && m_spellInfo->IsPositiveSpell() && target->HasMorePowerfulSpellActive(m_spellInfo))
+            return SPELL_FAILED_AURA_BOUNCED;
 
-            // Not castable on shapeshifted targets
-            if (m_spellInfo->HasAuraInterruptFlag(AURA_INTERRUPT_SHAPESHIFTING_CANCELS) && target->IsShapeShifted())
-                return SPELL_FAILED_BAD_TARGETS;
-
-            // Not castable on mounted targets
-            if (m_spellInfo->HasAuraInterruptFlag(AURA_INTERRUPT_MOUNT_CANCELS) && target->IsMounted())
-                return SPELL_FAILED_BAD_TARGETS;
-        }
-
-        if (!m_IsTriggeredSpell && m_spellInfo->IsDeathOnlySpell() && target->IsAlive() &&
-            IsExplicitlySelectedUnitTarget(m_spellInfo->EffectImplicitTargetA[0]))
+        if (!m_IsTriggeredSpell && m_spellInfo->IsDeathOnlySpell() && target->IsAlive())
             return SPELL_FAILED_TARGET_NOT_DEAD;
 
         // Check spell min target level
@@ -5507,7 +5492,7 @@ SpellCastResult Spell::CheckCast(bool strict)
 
                 // auto selection spell rank implemented in WorldSession::HandleCastSpellOpcode
                 // this case can be triggered if rank not found (too low-level target for first rank)
-                if (m_caster->IsPlayer() && !m_CastItem && !m_spellInfo->HasAttribute(SPELL_ATTR_EX2_ALLOW_LOW_LEVEL_BUFF))
+                if (m_caster->IsPlayer() && !m_CastItem)
                 {
                     // spell expected to be auto-downranking in cast handle, so must be same
                     if (m_spellInfo != sSpellMgr.SelectAuraRankForLevel(m_spellInfo, target->GetLevel()))
@@ -5688,7 +5673,7 @@ SpellCastResult Spell::CheckCast(bool strict)
         // check LOS for ground targeted AOE spells like Blizzard, Flamestrike ...
         if (m_caster->IsPlayer() && (m_targets.m_targetMask & TARGET_FLAG_DEST_LOCATION) &&
             m_targets.m_destX && m_targets.m_destY && m_targets.m_destZ &&
-            !m_spellInfo->HasAttribute(SPELL_ATTR_EX2_IGNORE_LINE_OF_SIGHT) &&
+            !m_spellInfo->HasAttribute(SPELL_ATTR_EX2_IGNORE_LINE_OF_SIGHT) && !m_IsTriggeredSpell &&
             !m_caster->IsWithinLOS(m_targets.m_destX, m_targets.m_destY, m_targets.m_destZ))
         {
             return SPELL_FAILED_LINE_OF_SIGHT;
@@ -5697,6 +5682,12 @@ SpellCastResult Spell::CheckCast(bool strict)
 
     if (m_casterUnit)
     {
+        // a caster out of control fails silently, unless the spell gives an immunity
+        if (!m_IsTriggeredSpell && !m_spellInfo->HasAura(SPELL_AURA_SCHOOL_IMMUNITY) && !m_spellInfo->HasAura(SPELL_AURA_MECHANIC_IMMUNITY) &&
+            !m_spellInfo->HasAura(SPELL_AURA_MECHANIC_IMMUNITY_MASK) &&
+            m_casterUnit->HasUnitState(UNIT_STATE_ISOLATED | UNIT_STATE_STUNNED | UNIT_STATE_PENDING_STUNNED | UNIT_STATE_CONFUSED | UNIT_STATE_FLEEING))
+            return SPELL_FAILED_DONT_REPORT;
+
         // zone check
         SpellCastResult locRes = sSpellMgr.GetSpellAllowedInLocationError(m_spellInfo, m_casterUnit, m_casterUnit->GetCharmerOrOwnerPlayerOrPlayerItself());
         if (locRes != SPELL_CAST_OK)
@@ -5769,30 +5760,6 @@ SpellCastResult Spell::CheckCast(bool strict)
 
         if (!m_targets.getUnitTarget()->HasAuraState(AURA_STATE_HEALTHLESS_20_PERCENT))
             return SPELL_FAILED_BAD_TARGETS;
-    }
-
-    if (m_spellInfo->HasAttribute(SPELL_ATTR_EX2_SPECIAL_TAMING_FLAG))
-    {
-        Player* pPlayer = m_caster->ToPlayer();
-        if (!pPlayer)
-            return SPELL_FAILED_BAD_TARGETS;
-
-        PetTameFailureReason result = CheckTamingSpell(pPlayer, false);
-        if (result != PETTAME_NONE)
-        {
-            pPlayer->SendPetTameFailure(result);
-            return SPELL_FAILED_DONT_REPORT;
-        }
-
-        auto const& auras = m_targets.getUnitTarget()->GetSpellAuraHolderMap();
-        for (auto const& itr : auras)
-        {
-            if (itr.second->IsDeleted())
-                continue;
-
-            if (itr.second->GetSpellProto()->HasAttribute(SPELL_ATTR_EX2_SPECIAL_TAMING_FLAG))
-                return SPELL_FAILED_ALREADY_BEING_TAMED;
-        }
     }
 
     for (uint8 i = 0; i < MAX_EFFECT_INDEX; ++i)
@@ -6179,24 +6146,28 @@ SpellCastResult Spell::CheckCast(bool strict)
             }
             // Don't make this check for SPELL_EFFECT_SUMMON_CRITTER, SPELL_EFFECT_SUMMON_WILD or SPELL_EFFECT_SUMMON_GUARDIAN.
             // These won't show up in m_caster->GetPetGUID()
-            case SPELL_EFFECT_SUMMON_POSSESSED:
-                if (m_casterUnit && m_casterUnit->GetCharmGuid())
-                    return SPELL_FAILED_ALREADY_HAVE_CHARM;
-                break;
             case SPELL_EFFECT_SUMMON:
             case SPELL_EFFECT_SUMMON_PHANTASM:
             case SPELL_EFFECT_SUMMON_DEMON:
+                if (m_casterUnit && m_casterUnit->GetPetGuid())
+                    return SPELL_FAILED_ALREADY_HAVE_SUMMON;
+                // no break
+            case SPELL_EFFECT_SUMMON_POSSESSED:
+                if (m_casterUnit && m_casterUnit->GetCharmGuid())
+                    return SPELL_FAILED_ALREADY_HAVE_CHARM;
+
+                if (m_casterUnit && m_casterUnit->GetTransport())
+                    return SPELL_FAILED_NOT_ON_TRANSPORT;
+                break;
             case SPELL_EFFECT_SUMMON_PET:
             {
                 if (m_casterUnit)
                 {
                     // In Vanilla old pets were unsummoned as soon as you began summoning a new one.
-                    if (!m_casterUnit->UnsummonOldPetBeforeNewSummon(m_spellInfo->EffectMiscValue[i], m_spellInfo->HasAttribute(SPELL_ATTR_EX_DISMISS_PET_FIRST)))
+                    if (!m_casterUnit->UnsummonOldPetBeforeNewSummon(m_spellInfo->EffectMiscValue[i], true))
                         return SPELL_FAILED_ALREADY_HAVE_SUMMON;
 
-                    if (m_spellInfo->HasAttribute(SPELL_ATTR_EX_DISMISS_PET_FIRST))
-                        m_casterUnit->Uncharm();
-                    else if (m_casterUnit->GetCharmGuid())
+                    if (m_casterUnit->GetCharmGuid())
                         return SPELL_FAILED_ALREADY_HAVE_CHARM;
 
                     if (m_casterUnit->GetTransport())
@@ -6369,8 +6340,17 @@ SpellCastResult Spell::CheckCast(bool strict)
             }
             case SPELL_AURA_MOD_CHARM:
             {
-                if (!m_casterUnit)
+                if (!m_casterUnit || m_targets.getUnitTarget() == m_casterUnit)
                     return SPELL_FAILED_BAD_TARGETS;
+
+                if (m_casterUnit->GetPetGuid())
+                    return SPELL_FAILED_ALREADY_HAVE_SUMMON;
+
+                if (m_casterUnit->GetCharmGuid())
+                    return SPELL_FAILED_ALREADY_HAVE_CHARM;
+
+                if (m_casterUnit->GetCharmerGuid())
+                    return SPELL_FAILED_CHARMED;
 
                 if (!IsScriptTarget(m_spellInfo->EffectImplicitTargetA[i]))
                 {
@@ -6387,26 +6367,6 @@ SpellCastResult Spell::CheckCast(bool strict)
                     if (int32(m_targets.getUnitTarget()->GetLevel()) > CalculateDamage(SpellEffectIndex(i), m_targets.getUnitTarget()))
                         return SPELL_FAILED_HIGHLEVEL;
                 }
-
-                if (Pet* pPet = m_casterUnit->GetPet())
-                {
-                    if (m_spellInfo->HasAttribute(SPELL_ATTR_EX_DISMISS_PET_FIRST))
-                        pPet->Unsummon(PET_SAVE_NOT_IN_SLOT);
-                    else
-                        return SPELL_FAILED_ALREADY_HAVE_SUMMON;
-                }
-
-                if (m_spellInfo->HasAttribute(SPELL_ATTR_EX_DISMISS_PET_FIRST))
-                    m_casterUnit->Uncharm();
-                else if (m_casterUnit->GetCharmGuid())
-                    return SPELL_FAILED_ALREADY_HAVE_CHARM;
-
-                if (m_casterUnit->GetCharmerGuid())
-#if SUPPORTED_CLIENT_BUILD >= CLIENT_BUILD_1_11_2
-                    return SPELL_FAILED_CHARMED;
-#else
-                    return SPELL_FAILED_FIZZLE;
-#endif
 
                 break;
             }
@@ -6706,10 +6666,7 @@ SpellCastResult Spell::CheckCasterAuras() const
     else if ((unitflag & UNIT_FLAG_POSSESSED) && !(mechanic_immune & (1 << (MECHANIC_CHARM - 1u))) && m_isClientStarted)
         prevented_reason = SPELL_FAILED_CHARMED;
 #endif
-    // Silence check seems to only be performed if not stunned.
-    // Mages can blink out of stun even when silenced.
-    // https://www.youtube.com/watch?v=NiWibn2GdbA
-    else if (m_spellInfo->PreventionType == SPELL_PREVENTION_TYPE_SILENCE && !(unitflag & UNIT_FLAG_STUNNED) &&
+    else if (m_spellInfo->PreventionType == SPELL_PREVENTION_TYPE_SILENCE &&
             ((unitflag & UNIT_FLAG_SILENCED) || m_casterUnit->CheckLockout(m_spellInfo->GetSpellSchoolMask()))) // Nostalrius : fix counterspell for mobs.
         prevented_reason = SPELL_FAILED_SILENCED;
     else if ((unitflag & UNIT_FLAG_PACIFIED) && m_spellInfo->PreventionType == SPELL_PREVENTION_TYPE_PACIFY)
@@ -7375,10 +7332,6 @@ SpellCastResult Spell::CheckItems()
         if (!m_targets.getItemTarget()->IsFitToSpellRequirements(m_spellInfo))
             return m_IsTriggeredSpell  && !(m_targets.m_targetMask & TARGET_FLAG_TRADE_ITEM)
                    ? SPELL_FAILED_DONT_REPORT : SPELL_FAILED_EQUIPPED_ITEM_CLASS;
-
-        if (m_spellInfo->HasAttribute(SPELL_ATTR_HELD_ITEM_ONLY) && m_targets.getItemTarget()->GetSlot() != EQUIPMENT_SLOT_MAINHAND)
-            return m_IsTriggeredSpell && !(m_targets.m_targetMask & TARGET_FLAG_TRADE_ITEM)
-                   ? SPELL_FAILED_DONT_REPORT : SPELL_FAILED_MAINHAND_EMPTY;
     }
     // if not item target then required item must be equipped (for triggered case not report error)
     else if (Player* pPlayer = m_caster->ToPlayer())
@@ -7510,9 +7463,6 @@ SpellCastResult Spell::CheckItems()
                 // Not allow enchant in trade slot for some enchant type
                 if (targetItem->GetOwner() != m_caster)
                 {
-                    if (m_spellInfo->HasAttribute(SPELL_ATTR_EX2_ENCHANT_OWN_ITEM_ONLY))
-                        return SPELL_FAILED_NOT_TRADEABLE;
-
                     uint32 enchant_id = m_spellInfo->EffectMiscValue[i];
                     SpellItemEnchantmentEntry const* pEnchant = sSpellItemEnchantmentStore.LookupEntry(enchant_id);
                     if (!pEnchant)
@@ -7534,9 +7484,6 @@ SpellCastResult Spell::CheckItems()
                 // Not allow enchant in trade slot for some enchant type
                 if (item->GetOwner() != m_caster)
                 {
-                    if (m_spellInfo->HasAttribute(SPELL_ATTR_EX2_ENCHANT_OWN_ITEM_ONLY))
-                        return SPELL_FAILED_NOT_TRADEABLE;
-
                     uint32 enchant_id = m_spellInfo->EffectMiscValue[i];
                     SpellItemEnchantmentEntry const* pEnchant = sSpellItemEnchantmentStore.LookupEntry(enchant_id);
                     if (!pEnchant)
