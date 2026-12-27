@@ -101,7 +101,7 @@ REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
 ('1138006','11380','0','6','0','100','0','0','0','0','0','1138006','0','0','Jin\'do the Hexxer - dead: his Shades gone, done (11)');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1138031','11380','0','0','0','100','1','10000','20000','10000','30000','1138031','0','0','Jin\'do the Hexxer - the Brain Wash Totem, first at 10-20 s, then every 10-30 s');
+('1138031','11380','0','0','0','100','1','10000','20000','500','500','1138031','0','0','Jin\'do the Hexxer - the Brain Wash Totem, first at 10-20 s, then 10-30 s after a cast, every 500 ms while refused or nobody else is on his list');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
 ('1138032','11380','309660','0','0','100','1','20000','30000','20000','30000','1138032','0','0','Jin\'do the Hexxer - Powerful Healing Ward, if none stands within 200 yd');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
@@ -1381,6 +1381,11 @@ REPLACE INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`da
 ('3091086','0','0','107','0','0','0','0','35','1028','136','16','0','0','0','0','0','0','0','0','10309652','High Priest Thekal - the farthest moving threat-list player 5-35 yd off remembered'),
 ('3091086','0','1','29','8','0','0','0','0','0','131','16','0','0','0','0','-100','0','0','0','309766','High Priest Thekal - every threat wiped'),
 ('3091086','0','2','15','24408','0','0','0','0','0','131','16','0','0','0','0','0','0','0','0','309766','High Priest Thekal - Charge');
+DELETE FROM `generic_scripts` WHERE `id`='3091094';
+REPLACE INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
+('3091094','0','2','115','1138031','10000','0','30000','0','0','0','16','0','0','0','0','0','0','0','0','0','Jin\'do the Hexxer - totem cast: next in 10-30 s'),
+('3091094','0','1','15','24262','0','0','0','0','0','0','28','0','0','0','0','0','0','0','0','0','Jin\'do the Hexxer - Summon Brain Wash Totem'),
+('3091094','0','0','107','0','0','0','0','0','0','2','24','0','0','0','0','0','0','0','0','0','Jin\'do the Hexxer - a second unit on his list: the totem is worth calling');
 DELETE FROM `generic_scripts` WHERE `id`='3091100';
 REPLACE INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 ('3091100','0','19','114','0','0','0','0','0','0','0','16','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - not watching at the pull (object data 0 = 0)'),
