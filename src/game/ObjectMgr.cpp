@@ -50,6 +50,7 @@
 #include "GossipDef.h"
 #include "Mail.h"
 #include "Formulas.h"
+#include "Geometry.h"
 #include "InstanceData.h"
 #include "CharacterDatabaseCache.h"
 #include "Conditions.h"
@@ -7047,7 +7048,8 @@ void ObjectMgr::LoadAreaTriggerTeleports()
 }
 
 /*
- * Searches for the areatrigger which teleports players out of the given map (only direct to continent)
+ * Searches for the areatrigger which teleports players out of the given map (only direct to continent).
+ * A map with several exits gives the one nearest to its ghost entrance.
  */
 AreaTriggerTeleport const* ObjectMgr::GetGoBackTrigger(uint32 map_id) const
 {
@@ -7055,16 +7057,26 @@ AreaTriggerTeleport const* ObjectMgr::GetGoBackTrigger(uint32 map_id) const
     if (!mapEntry || !mapEntry->IsDungeon())
         return nullptr;
 
+    AreaTriggerTeleport const* closest = nullptr;
+    float closestDist = 0.0f;
     for (const auto& itr : m_AreaTriggerTeleportMap)
     {
         if (itr.second.destination.mapId == uint32(mapEntry->ghostEntranceMap))
         {
             AreaTriggerEntry const* atEntry = GetAreaTrigger(itr.first);
-            if (atEntry && atEntry->map_id == map_id)
-                return &itr.second;
+            if (!atEntry || atEntry->map_id != map_id)
+                continue;
+
+            float const dist = Geometry::GetDistance2D(itr.second.destination.x, itr.second.destination.y,
+                                                       mapEntry->ghostEntranceX, mapEntry->ghostEntranceY);
+            if (!closest || dist < closestDist)
+            {
+                closest = &itr.second;
+                closestDist = dist;
+            }
         }
     }
-    return nullptr;
+    return closest;
 }
 
 /**
