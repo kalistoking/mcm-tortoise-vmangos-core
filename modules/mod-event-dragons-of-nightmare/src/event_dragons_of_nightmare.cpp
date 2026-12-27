@@ -78,6 +78,8 @@ void boss_dragon_of_nightmareAI::UpdateAI(const uint32 uiDiff)
         m_uiAuraOfNatureTimer -= uiDiff;
 
     EnterEvadeIfOutOfHomeArea();
+    if (!m_creature->GetVictim())                           // it evaded: no special on the way home
+        return;
 
     if (m_creature->GetHealthPercent() < 100.0f - m_uiEventCounter * 25.0f && DoSpecialAbility())
         ++m_uiEventCounter;

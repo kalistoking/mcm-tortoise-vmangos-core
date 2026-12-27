@@ -20,3 +20,8 @@ Taken from the core:
   start): the names find no script, and the core gives the creatures their `ai_name`.
 
 Split out of the core by script.
+
+## Deliberate departures from Tortoise
+
+- A dragon that evades outside its home area ends its update there. Tortoise goes on and, below 75 % health, casts the
+  special once on the way home (a missing `return`). The rows do not cast it either.
