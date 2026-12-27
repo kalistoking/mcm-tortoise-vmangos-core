@@ -10873,7 +10873,17 @@ void Player::SetVisibleItemSlot(uint8 slot, Item const* pItem)
         SetGuidValue(PLAYER_VISIBLE_ITEM_1_CREATOR + (slot * MAX_VISIBLE_ITEM_OFFSET), pItem->GetGuidValue(ITEM_FIELD_CREATOR));
 
         int VisibleBase = PLAYER_VISIBLE_ITEM_1_0 + (slot * MAX_VISIBLE_ITEM_OFFSET);
-        SetUInt32Value(VisibleBase + 0, McmVisibleItemEntry(pItem, pItem->GetEntry()));
+        uint32 shownEntry = pItem->GetEntry();
+        if (McmHookWanted(MCM_HOOK_SHOWN_ITEM_ENTRY))
+        {
+            McmHookShownItemEntry hook;
+            McmHookInit(hook, MCM_HOOK_SHOWN_ITEM_ENTRY);
+            hook.item = pItem;
+            hook.entry = shownEntry;
+            McmFireHook(hook);
+            shownEntry = hook.entry;
+        }
+        SetUInt32Value(VisibleBase + 0, shownEntry != pItem->GetEntry() ? shownEntry : McmVisibleItemEntry(pItem, shownEntry));
 
         for (int i = 0; i < MAX_INSPECTED_ENCHANTMENT_SLOT; ++i)
             SetUInt32Value(VisibleBase + 1 + i, pItem->GetEnchantmentId(EnchantmentSlot(i)));
@@ -19016,6 +19026,18 @@ bool Player::BuyItemFromVendor(ObjectGuid vendorGuid, uint32 item, uint8 count, 
         sLog.Out(LOG_BASIC, LOG_LVL_DEBUG, "WORLD: BuyItemFromVendor - %s not found or you can't interact with him.", vendorGuid.GetString().c_str());
         SendBuyError(BUY_ERR_DISTANCE_TOO_FAR, nullptr, item, 0);
         return false;
+    }
+
+    if (McmHookWanted(MCM_HOOK_VENDOR_BUY))
+    {
+        McmHookVendorBuy hook;
+        McmHookInit(hook, MCM_HOOK_VENDOR_BUY);
+        hook.player = this;
+        hook.creature = pCreature;
+        hook.item = item;
+        McmFireHook(hook);
+        if (hook.refused)
+            return false;
     }
 
     VendorItemData const* vItems = pCreature->GetVendorItems();

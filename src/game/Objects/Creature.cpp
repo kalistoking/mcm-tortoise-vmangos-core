@@ -1929,8 +1929,20 @@ void Creature::InitStatsForLevel(float percentHealth, float percentMana)
 
     // health
     float const healthMod = _GetHealthMod(rank);
-    uint32 const health = std::max(1u, uint32(roundf(healthMod * pCLS->health * pCLS->Multiplier(cinfo->health_multiplier))));
-    uint32 const baseHealth = std::max(1u, uint32(roundf(healthMod * pCLS->base_health)));
+    uint32 health = std::max(1u, uint32(roundf(healthMod * pCLS->health * pCLS->Multiplier(cinfo->health_multiplier))));
+    uint32 baseHealth = std::max(1u, uint32(roundf(healthMod * pCLS->base_health)));
+
+    if (McmHookWanted(MCM_HOOK_CREATURE_HEALTH))
+    {
+        McmHookCreatureHealth hook;
+        McmHookInit(hook, MCM_HOOK_CREATURE_HEALTH);
+        hook.creature = this;
+        hook.health = health;
+        hook.base_health = baseHealth;
+        McmFireHook(hook);
+        health = std::max(1u, hook.health);
+        baseHealth = std::max(1u, hook.base_health);
+    }
 
     SetCreateHealth(baseHealth);
     SetMaxHealth(health);

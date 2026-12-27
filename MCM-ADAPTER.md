@@ -102,6 +102,8 @@ Loot distance (minor 94): `MCM_HOOK_LOOT_DISTANCE` (228) lets a module set how f
 
 Guild rank removal (minor 95): `MCM_HOOK_GUILD_DEL_RANK` (229) fires in `Guild::DelRank` before the lowest rank leaves the list, so a module that stores ranks (`mod-guild-bank`: the minimum rank of a tab) can move them up.
 
+Single seams for modules (minor 96): `MCM_HOOK_PLAYER_PLAYED_TIME` (230) fires after /played was answered; `MCM_HOOK_ADDON_KEY` (231) gives the public key of a custom addon (network thread); `MCM_HOOK_ADDON_MESSAGE` (232) sees every addon message with its chat type before the core delivers it and may keep it (any chat thread); `MCM_HOOK_VENDOR_FIRST_ITEM` (233) puts one row before a vendor's goods; `MCM_HOOK_VENDOR_BUY` (234) refuses a sale; `MCM_HOOK_MOUNT_DISPLAY` (235) changes the display of a mount before the core checks it; `MCM_HOOK_CREATURE_HEALTH` (236) changes the health a creature gets from its level; `MCM_HOOK_SHOWN_ITEM_ENTRY` (237) changes the item others see in a slot and wins over `McmRegisterVisibleItemEntry`. Without a module nothing changes.
+
 ## Extension registries
 Script commands and conditions use ids from 1000 up (`McmRegisterScriptCommand`, `McmRegisterCondition`, `McmRegisterScriptLoader`). Command id 9999 is reserved: the core marks a script row it disabled at load with it (`SCRIPT_COMMAND_DISABLED`), so `McmRegisterScriptCommand(9999, ...)` is refused with a log line. A duplicate id is refused, the first registration stands. The registries are sealed after the first world start hook; later registrations are refused with a log line.
 
