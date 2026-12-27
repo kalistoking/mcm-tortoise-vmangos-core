@@ -224,18 +224,18 @@ static constexpr uint32 soulweaverSpawnMs[NUM_UNDEAD_SPAWNS] =
     300000,
 };
 
-// the lab scale (.debug timescale) runs a phase-1 time from the pull at the world-wide factor, as the rows' timers do
-static uint32 KtTestScaled(uint32 ms)
+// the lab scale (.debug timescale) runs a phase-1 time from the pull at the factor of its map instance, as the rows' timers do
+static uint32 KtTestScaled(Map const* map, uint32 ms)
 {
-    return LabScaled(ms, LabScale::Factor());
+    return LabScaled(ms, LabScale::Factor(map));
 }
 
 
 // phase-two and phase-three cooldowns: the rows' repeat timers shorten at the lab factor, so these do too;
 // read when each timer is armed, which happens at the phase start and on every cast, never in Reset
-static uint32 KtCd(uint32 ms)
+static uint32 KtCd(Map const* map, uint32 ms)
 {
-    return KtTestScaled(ms);
+    return KtTestScaled(map, ms);
 }
 
 static constexpr uint32 NUM_WINDOW_PORTALS = 4;
@@ -494,20 +494,20 @@ struct boss_kelthuzadAI : public ScriptedAI
 
 
         events.ScheduleEvent(EVENT_DESPAWN_PORTAL,  Seconds(7));
-        events.ScheduleEvent(EVENT_PUT_IN_COMBAT,   KtTestScaled(20000));   // on the same ratio as the adds' tables, so the first add still falls due after the threat list has a target
+        events.ScheduleEvent(EVENT_PUT_IN_COMBAT,   KtTestScaled(m_creature->GetMap(), 20000));   // on the same ratio as the adds' tables, so the first add still falls due after the threat list has a target
         // the lab test knob: the intro (5:20), the two add tables and the Berserk (19 min, then 5 min) on one ratio; the
         // portal, the skeleton cadence and phase 2 stay real; Reset armed the Berserk's literal
-        enrageTimer = KtTestScaled(1000 * 60 * 19);
-        events.ScheduleEvent(EVENT_PHASE_TWO_INTRO, KtTestScaled(320000));
+        enrageTimer = KtTestScaled(m_creature->GetMap(), 1000 * 60 * 19);
+        events.ScheduleEvent(EVENT_PHASE_TWO_INTRO, KtTestScaled(m_creature->GetMap(), 320000));
 
-        p1Timer = KtTestScaled(320000);
+        p1Timer = KtTestScaled(m_creature->GetMap(), 320000);
         events.ScheduleEvent(EVENT_SKELETON, Seconds(20));
         //events.ScheduleEvent(EVENT_SOUL_WEAVER, Seconds(35));
         //events.ScheduleEvent(EVENT_ABOMINATION, Seconds(43));
         for (uint32 i : abominationSpawnMs)
-            events.ScheduleEvent(EVENT_ABOMINATION, KtTestScaled(i));
+            events.ScheduleEvent(EVENT_ABOMINATION, KtTestScaled(m_creature->GetMap(), i));
         for (uint32 i : soulweaverSpawnMs)
-            events.ScheduleEvent(EVENT_SOUL_WEAVER, KtTestScaled(i));
+            events.ScheduleEvent(EVENT_SOUL_WEAVER, KtTestScaled(m_creature->GetMap(), i));
 
         auto const& pList = m_creature->GetMap()->GetPlayers();
         for (auto const& itr : pList)
@@ -675,12 +675,12 @@ struct boss_kelthuzadAI : public ScriptedAI
             case EVENT_PHASE_TWO_START:
                 // engage!
                 events.Reset();
-                events.ScheduleEvent(EVENT_FROSTBOLT,        KtCd(10000));
-                events.ScheduleEvent(EVENT_SHADOW_FISSURE,   KtCd(14000));
-                events.ScheduleEvent(EVENT_DETONATE_MANA,    KtCd(20000));
-                events.ScheduleEvent(EVENT_FROSTBOLT_VOLLEY, KtCd(30000));
-                events.ScheduleEvent(EVENT_FROST_BLAST,      KtCd(50000));
-                events.ScheduleEvent(EVENT_CHAINS,           KtCd(60000));
+                events.ScheduleEvent(EVENT_FROSTBOLT,        KtCd(m_creature->GetMap(), 10000));
+                events.ScheduleEvent(EVENT_SHADOW_FISSURE,   KtCd(m_creature->GetMap(), 14000));
+                events.ScheduleEvent(EVENT_DETONATE_MANA,    KtCd(m_creature->GetMap(), 20000));
+                events.ScheduleEvent(EVENT_FROSTBOLT_VOLLEY, KtCd(m_creature->GetMap(), 30000));
+                events.ScheduleEvent(EVENT_FROST_BLAST,      KtCd(m_creature->GetMap(), 50000));
+                events.ScheduleEvent(EVENT_CHAINS,           KtCd(m_creature->GetMap(), 60000));
                 m_creature->RemoveAurasDueToSpell(SPELL_VISUAL_CHANNEL);
                 m_creature->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_PLAYER | UNIT_FLAG_NOT_SELECTABLE);
                 m_creature->InterruptNonMeleeSpells(true);
@@ -711,7 +711,7 @@ struct boss_kelthuzadAI : public ScriptedAI
         //1608240687469	1608240687.4690	Thu Dec 17 23:31:27 UTC 2020	Kel'Thuzad	Chains of Kel'Thuzad 75
         //1608240766469	1608240766.4690	Thu Dec 17 23:32:46 UTC 2020	Kel'Thuzad	Chains of Kel'Thuzad 79
 
-        events.Repeat(KtCd(1000 * urand(60, 90)));
+        events.Repeat(KtCd(m_creature->GetMap(), 1000 * urand(60, 90)));
     }
     void UpdateP2P3(uint32 diff)
     {
@@ -790,7 +790,7 @@ struct boss_kelthuzadAI : public ScriptedAI
                     1608240742172    1608240742.1720    Thu Dec 17 23 : 32 : 22 UTC 2020    Kel'Thuzad    Frostbolt 47
                     1608240757985    1608240757.9850    Thu Dec 17 23 : 32 : 38 UTC 2020    Kel'Thuzad    Frostbolt 16*/
 
-                    events.Repeat(KtCd(1000 * urand(15, 45))); // from naxx sniffs
+                    events.Repeat(KtCd(m_creature->GetMap(), 1000 * urand(15, 45))); // from naxx sniffs
                     timeSinceLastAEFrostBolt = 0;
                 }
                 else
@@ -818,7 +818,7 @@ struct boss_kelthuzadAI : public ScriptedAI
                 {
                     if (DoCastSpellIfCan(pUnit, SPELL_FROST_BLAST) == CAST_OK)
                     {
-                        events.Repeat(KtCd(1000 * urand(30, 60)));
+                        events.Repeat(KtCd(m_creature->GetMap(), 1000 * urand(30, 60)));
                         timeSinceLastFrostBlast = 0;
                         if (urand(0, 1))
                             DoScriptText(SAY_FROST_BLAST, m_creature);
@@ -861,7 +861,7 @@ struct boss_kelthuzadAI : public ScriptedAI
                 1608240811391	1608240811.3910	Thu Dec 17 23 : 33 : 31 UTC 2020	Kel'Thuzad	Frostbolt 20
                 1608240818672	1608240818.6720	Thu Dec 17 23 : 33 : 39 UTC 2020	Kel'Thuzad	Frostbolt 8*/
 
-                events.Repeat(KtCd(1000 * urand(5, 20))); 
+                events.Repeat(KtCd(m_creature->GetMap(), 1000 * urand(5, 20))); 
                 DoCastSpellIfCan(m_creature->GetVictim(), SPELL_FROST_BOLT);
                 break;
             }
@@ -902,7 +902,7 @@ struct boss_kelthuzadAI : public ScriptedAI
                         1608240802891    1608240802.8910    Thu Dec 17 23:33 : 23 UTC 2020    Kel'Thuzad    Shadow Fissure 15
                         1608240815031    1608240815.0310    Thu Dec 17 23 : 33 : 35 UTC 2020    Kel'Thuzad    Shadow Fissure 12*/
 
-                        events.Repeat(KtCd(1000 * urand(10, 30)));
+                        events.Repeat(KtCd(m_creature->GetMap(), 1000 * urand(10, 30)));
                         timeSinceLastShadowFissure = 0;
                     }
                     else
@@ -932,7 +932,7 @@ struct boss_kelthuzadAI : public ScriptedAI
                 1608240774985    1608240774.9850    Thu Dec 17 23 : 32 : 55 UTC 2020    Kel'Thuzad    Detonate Mana 21
                 1608240806531    1608240806.5310    Thu Dec 17 23 : 33 : 27 UTC 2020    Kel'Thuzad    Detonate Mana 32*/
 
-                events.Repeat(KtCd(1000 * urand(20, 30)));
+                events.Repeat(KtCd(m_creature->GetMap(), 1000 * urand(20, 30)));
                 if(Unit* pUnit = m_creature->SelectAttackingTarget(ATTACKING_TARGET_RANDOM, 0, SPELL_MANA_DETONATION, SELECT_FLAG_POWER_MANA|SELECT_FLAG_PLAYER))
                 {
                     if (DoCastSpellIfCan(pUnit, SPELL_MANA_DETONATION) == CAST_OK)
@@ -976,7 +976,7 @@ struct boss_kelthuzadAI : public ScriptedAI
         if (enrageTimer < diff)
         {
             m_creature->CastSpell(m_creature, SPELL_BERSERK, true);
-            enrageTimer = LabScaled(300000, LabScale::Factor());
+            enrageTimer = LabScaled(300000, LabScale::Factor(m_creature->GetMap()));
         }
         else
             enrageTimer -= diff;

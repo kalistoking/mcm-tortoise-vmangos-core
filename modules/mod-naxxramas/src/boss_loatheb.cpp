@@ -215,7 +215,7 @@ struct boss_loathebAI : public ScriptedAI
         events.ScheduleEvent(EVENT_SUMMON_SPORE,    Seconds(13));
         events.ScheduleEvent(EVENT_CORRUPTED_MIND,  Seconds(5));
         events.ScheduleEvent(EVENT_POISON_AURA,     Seconds(5));
-        events.ScheduleEvent(EVENT_INEVITABLE_DOOM, LabScaled(2 * MINUTE * IN_MILLISECONDS, LabScale::Factor()));
+        events.ScheduleEvent(EVENT_INEVITABLE_DOOM, LabScaled(2 * MINUTE * IN_MILLISECONDS, LabScale::Factor(m_creature->GetMap())));
         events.ScheduleEvent(EVENT_REMOVE_CURSE,    Seconds(5));
         if (m_pInstance)
             m_pInstance->SetData(TYPE_LOATHEB, IN_PROGRESS);
@@ -436,9 +436,9 @@ struct boss_loathebAI : public ScriptedAI
                     // after 7 dooms, or 5 minutes into the fight,
                     // the doom timer becomes 15 instead of 30 seconds.
                     if (numDooms > 6)
-                        events.Repeat(LabScaled(15 * IN_MILLISECONDS, LabScale::Factor()));
+                        events.Repeat(LabScaled(15 * IN_MILLISECONDS, LabScale::Factor(m_creature->GetMap())));
                     else
-                        events.Repeat(LabScaled(30 * IN_MILLISECONDS, LabScale::Factor()));
+                        events.Repeat(LabScaled(30 * IN_MILLISECONDS, LabScale::Factor(m_creature->GetMap())));
                 }
                 else
                     events.Repeat(Milliseconds(100));

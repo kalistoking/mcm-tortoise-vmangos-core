@@ -4,10 +4,10 @@
 
 #include "Mcm/McmLab.h"
 
-// The world-wide timer scale of the lab (`.debug timescale`), read from the core's lab seam; 1.0 outside a lab.
+// The timer scale of the lab (`.debug timescale`), read from the core's lab seam: the map instance's own, else the global one; 1.0 outside a lab.
 namespace LabScale
 {
-    inline float Factor() { return McmLabScale(); }
+    inline float Factor(Map const* map) { return McmLabScaleFor(map); }
 }
 
 // ms / scale: a timer at scale 10 runs ten times faster; scale 1.0 or a scale that is not a positive number returns ms unchanged.

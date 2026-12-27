@@ -761,7 +761,7 @@ struct boss_thaddiusAI : public ScriptedAI
                 }
 
                 // the lab test knob (naxxramas.h): the 5 min enrage only, Polarity Shift and Chain Lightning stay retail
-                m_events.ScheduleEvent(EVENT_BERSERK, LabScaled(ENRAGE_TIMER, LabScale::Factor()));
+                m_events.ScheduleEvent(EVENT_BERSERK, LabScaled(ENRAGE_TIMER, LabScale::Factor(m_creature->GetMap())));
                 m_events.ScheduleEvent(EVENT_SHIFT, PolarityShiftTimer(true));
                 m_events.ScheduleEvent(EVENT_CHAIN, ChainLightningTimer());
 

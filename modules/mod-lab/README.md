@@ -48,7 +48,7 @@ Opt-in GM commands that bring a character into a state no ordinary command reach
 - `here` on a continent scopes the whole continent, for every player on it.
 - An empty dungeon that unloads and is recreated under the same saved id is a new instance for the lab: its knob is gone, issue `here` again.
 - `.lab pick force <entry> <name> [here]`: a player whose name is `Here` is read as the word, not as the name.
-- The C++ boss timers of mod-naxxramas and mod-stratholme (`LabScale.h` in each module) still follow the global scale only; creature event AI, script delays, the script schedule and the mod-tortoise-db-scripts script commands follow the instance scale.
+- Creature event AI, script delays, the script schedule, the mod-tortoise-db-scripts script commands and the C++ boss timers of mod-naxxramas and mod-stratholme (`LabScale.h` in each module) follow the instance scale.
 - The core resets the lab hooks when `mod-lab` is unloaded while the server runs; loading it again installs them again.
 - After `module unload mod-lab` the core keeps the scales that were set (global and per instance) and keeps applying them, but the `.debug timescale` and `.lab` commands are gone until the module is loaded again.
 
