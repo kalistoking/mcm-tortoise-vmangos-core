@@ -4,6 +4,7 @@ mod-arena	*	module has no counterpart in the reference: our own platform module
 mod-bg-queue	*	module has no counterpart in the reference: our own platform module
 mod-cartographer	*	module has no counterpart in the reference: our own platform module
 mod-challenge-modes	*	module has no counterpart in the reference: our own platform module
+mod-client-commands	*	module has no counterpart in the reference: our own platform module
 mod-chat-channels	*	module has no counterpart in the reference: our own platform module
 mod-collection-mount	*	module has no counterpart in the reference: our own platform module
 mod-collection-pet	*	module has no counterpart in the reference: our own platform module

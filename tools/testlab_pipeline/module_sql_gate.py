@@ -25,7 +25,7 @@ from unbuilt_script_names import REGISTER, module_names
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # Modules that are not content: the installers' spell, system and infrastructure lists.
-NOT_CONTENT = re.compile(r"^mod-(spells-.*|arena|bg-queue|cartographer|challenge-modes|chat-channels|collection-.*|custom-.*|"
+NOT_CONTENT = re.compile(r"^mod-(spells-.*|arena|bg-queue|cartographer|challenge-modes|chat-channels|client-commands|collection-.*|custom-.*|"
                          r"daily-quest-timer|dynamic-visibility|generic-spell-ai|gm-ticket-template|hardcore|honor-rules|"
                          r"miscellaneous|object-scaling|phase-quest|player-state|quest-cast-objective|shell-coin|shop|"
                          r"skill-race-class-mod|spell-tw-tables|sunnyglade|threat-meter|titles|transmog|waypoint-straight-path|"

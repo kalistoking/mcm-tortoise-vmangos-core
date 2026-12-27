@@ -63,6 +63,7 @@ Origin classes:
 - `mod-gnomeregan` — Tortoise WoW, copied.
 - `mod-guild-bank` — Tortoise WoW, copied. The guild bank of the TW_GUILDBANK addon protocol.
 - `mod-hardcore` — MCM: hardcore mode entry; the script is based on the Tortoise WoW `npc_mysterious_stranger`, the spawns on Tortoise `sql/tools/restore_deprecated_npcs.sql`.
+- `mod-client-commands` — MCM: written for this core to provide a Tortoise WoW feature.
 - `mod-threat-meter` — MCM: written for this core to provide a Tortoise WoW feature.
 - `mod-hateforge-quarry` — Tortoise WoW, copied.
 - `mod-honor-rules` — MCM: written for this core to provide a Tortoise WoW feature.
