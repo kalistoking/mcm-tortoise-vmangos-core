@@ -51,7 +51,7 @@ C++:
 The save layout does not carry the runes across a switch (the C++ saves them at positions 10-16, the rows at
 slots 16-22).
 
-Rows: `data/sql/world/2026_12_27_10_rows_corrections.rows.sql` keeps the Lava Annihilator and Firelord spawns on their own template.
+Rows: `data/sql/world/2026_12_27_10_rows_corrections.rows.sql` lets each Lava Annihilator and Firelord spawn take either of the two entries, as the C++ does.
 
 Split out of the core by script; the remaining files were moved by hand.
 
