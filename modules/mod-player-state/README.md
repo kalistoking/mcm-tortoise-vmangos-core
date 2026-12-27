@@ -10,7 +10,9 @@ TortoiseWoW keeps per-character variables (`character_variables`) and four saved
   `SaveTalentSpec`, `ActivateTalentSpec`, and the `PlayerVariables` ids of Tortoise.
 - Free respec: the variable `FreeTalentResets` (4) greater than 0 makes the talent reset free through the core hook
   `MCM_HOOK_PLAYER_RESPEC_COST`; each such reset takes one off (`OnTalentsReset`).
-- `mod-player-state.Enable = 0`: nothing is registered, variables are not saved, no free respec.
+- `/played` also shows `Death counter: N | Quests completed: N` (`MCM_HOOK_PLAYER_PLAYED_TIME`); the deaths are the
+  core's `characters.total_deaths`.
+- `mod-player-state.Enable = 0`: nothing is registered, variables are not saved, no free respec, no counters.
 - The tables are created at registration if missing (`data/sql/characters`).
 
 A saved spec at the highest level that spent fewer talent points than the character has is dropped at login, with a
