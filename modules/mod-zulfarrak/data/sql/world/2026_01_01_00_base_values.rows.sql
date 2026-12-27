@@ -407,3 +407,5 @@ INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`val
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (7604,7607,7788,7796,62496,62497,62498) AND `ai_name`='';
 UPDATE `creature_template` SET `gossip_menu_id`=760400 WHERE `entry` IN (7604) AND `gossip_menu_id`=0;
 UPDATE `creature_template` SET `gossip_menu_id`=760700 WHERE `entry` IN (7607) AND `gossip_menu_id`=0;
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(309321,1044,0,0,0,0,0);

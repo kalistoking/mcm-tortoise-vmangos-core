@@ -840,3 +840,5 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
 (230126,1025,2,100,0,0,0),
 (230130,1025,1,0,0,0,0);
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(469196,1091,0,0,0,0,0);

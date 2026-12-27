@@ -535,3 +535,5 @@ UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (4484,12717,
 UPDATE `quest_template` SET `StartScript`=6544 WHERE `entry` IN (6544) AND `StartScript`=0;
 UPDATE `quest_template` SET `StartScript`=6641 WHERE `entry` IN (6641) AND `StartScript`=0;
 UPDATE `quest_template` SET `StartScript`=976 WHERE `entry` IN (976) AND `StartScript`=0;
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(230130,1025,1,0,0,0,0);

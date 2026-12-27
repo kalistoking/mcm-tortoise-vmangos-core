@@ -3205,3 +3205,14 @@ INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`val
 (429072,34,15,3,0,0,0),
 (429074,34,15,4,0,0,0),
 (429076,34,15,5,0,0,0);
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(229241,34,9,1,0,0,0),
+(229242,34,9,2,0,0,0),
+(230211,-1,43001,33004,0,0,0),
+(9028005,-1,1000,9028004,0,0,0);
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(9028004,-2,9028001,9028002,9028003,0,1);
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(9028001,31,46,262144,0,0,0),
+(9028002,31,46,4194304,0,0,0),
+(9028003,31,46,8388608,0,0,0);

@@ -1494,3 +1494,7 @@ UPDATE `quest_template` SET `CompleteScript`=8613 WHERE `entry` IN (8613) AND `C
 UPDATE `quest_template` SET `CompleteScript`=8614 WHERE `entry` IN (8614) AND `CompleteScript`=0;
 UPDATE `quest_template` SET `CompleteScript`=8615 WHERE `entry` IN (8615) AND `CompleteScript`=0;
 UPDATE `quest_template` SET `CompleteScript`=8616 WHERE `entry` IN (8616) AND `CompleteScript`=0;
+DELETE FROM `gossip_menu` WHERE `entry` IN (5503614);
+INSERT INTO `gossip_menu` (`entry`,`text_id`,`script_id`,`condition_id`) VALUES
+(5503614,8526,0,5502350),
+(5503614,8527,0,0);

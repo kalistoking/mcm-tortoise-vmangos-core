@@ -1015,3 +1015,5 @@ INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`val
 (531312,1071,3,1,0,0,2),
 (5501434,1106,0,0,0,0,1);
 UPDATE `creature_template` SET `ai_name`='EventAI' WHERE `entry` IN (3640,16136,16382,16383,16394,16431,16531,20099,20100) AND `ai_name`='';
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(531040,1038,7,3,0,0,0);

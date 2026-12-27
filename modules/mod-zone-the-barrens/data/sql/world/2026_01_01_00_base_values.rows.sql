@@ -718,3 +718,5 @@ UPDATE `quest_template` SET `StartScript`=4021 WHERE `entry` IN (4021) AND `Star
 UPDATE `quest_template` SET `StartScript`=863 WHERE `entry` IN (863) AND `StartScript`=0;
 UPDATE `quest_template` SET `StartScript`=898 WHERE `entry` IN (898) AND `StartScript`=0;
 DELETE FROM `areatrigger_involvedrelation` WHERE `id`=522 AND `quest`=1719;
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(230130,1025,1,0,0,0,0);

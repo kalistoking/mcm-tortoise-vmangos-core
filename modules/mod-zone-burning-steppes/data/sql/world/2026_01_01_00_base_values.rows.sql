@@ -322,3 +322,5 @@ INSERT INTO `spell_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datal
 (14250,0,0,39,9420020,0,0,0,0,0,0,1,100,0,0,0,0,0,0,0,9420013,'Capture Grark - Grark at 25 % or less submits (npc_grark_lorkrub)');
 UPDATE `creature_template` SET `gossip_menu_id`=4600001 WHERE `entry` IN (14529) AND `gossip_menu_id`=0;
 UPDATE `quest_template` SET `StartScript`=4121 WHERE `entry` IN (4121) AND `StartScript`=0;
+INSERT IGNORE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
+(230130,1025,1,0,0,0,0);
