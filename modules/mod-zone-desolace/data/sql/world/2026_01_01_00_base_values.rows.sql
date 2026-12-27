@@ -592,7 +592,7 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (5501012,1,1,4,147,2,1,0,0,0,0,2560,0,0,0,0,0,0,0,0,0,'Dalinda Malem - a quest giver again (ScriptedEscortAI.cpp:278)'),
 (5501012,1,2,34,2,0,0,0,0,0,0,2560,0,0,0,0,0,0,0,0,0,'Dalinda Malem - her home her spawn point'),
 (5501012,1,3,18,0,0,0,0,0,0,0,2560,0,0,0,0,0,0,0,0,0,'Dalinda Malem - gone until her respawn (ScriptedEscortAI.cpp:279)'),
-(5501013,2000,0,79,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Cork Gizelton - out of the group of his last run before joining again'),
+(5501013,2000,0,79,0,0,0,0,0,0,0,512,0,0,0,0,0,0,0,0,0,'Cork Gizelton - out of the group of his last run before joining again'),
 (5501013,2001,0,114,0,0,0,0,0,0,0,512,0,0,0,0,0,0,0,0,0,'Cork Gizelton - no ambusher yet'),
 (5501013,2001,1,114,1,551000,0,0,0,0,0,512,0,0,0,0,0,0,0,0,0,'Cork Gizelton - no member summoned yet (desolace.cpp:772)'),
 (5501013,2001,2,2,147,0,0,0,0,0,0,512,0,0,0,0,0,0,0,0,0,'Cork Gizelton - no npc flags while escorting (desolace.cpp:1125, ScriptedEscortAI.cpp:517)'),
