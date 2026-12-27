@@ -324,7 +324,7 @@ struct boss_sapphironAI : public ScriptedAI
             m_pInstance->SetData(TYPE_SAPPHIRON, IN_PROGRESS);
 
         // the lab test knob (naxxramas.h): Berserk's 15 minutes and its 5 minute repeat, the air cycle stays retail
-        berserkTimer = LabScaled(900000, LabScale::Factor());
+        berserkTimer = LabScaled(900000, LabScale::Factor(m_creature->GetMap()));
 
         events.ScheduleEvent(EVENT_LIFEDRAIN, Seconds(12));
         events.ScheduleEvent(EVENT_BLIZZARD, Seconds(10));
@@ -649,7 +649,7 @@ struct boss_sapphironAI : public ScriptedAI
             if (DoCastSpellIfCan(m_creature, SPELL_BESERK) == CAST_OK)
             {
                 DoScriptText(EMOTE_ENRAGE, m_creature);
-                berserkTimer = LabScaled(300000, LabScale::Factor());
+                berserkTimer = LabScaled(300000, LabScale::Factor(m_creature->GetMap()));
             }
         }
         else

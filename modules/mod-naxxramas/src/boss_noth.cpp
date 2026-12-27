@@ -142,7 +142,7 @@ struct boss_nothAI : public ScriptedAI
     // x3.33, so the second wave still comes before the teleport down (its first wave stays 5-7 s)
     uint32 Scaled(uint32 seconds) const
     {
-        return LabScaled(seconds * IN_MILLISECONDS, std::min(LabScale::Factor(), 10.0f / 3.0f));
+        return LabScaled(seconds * IN_MILLISECONDS, std::min(LabScale::Factor(m_creature->GetMap()), 10.0f / 3.0f));
     }
 
     void Reset() override

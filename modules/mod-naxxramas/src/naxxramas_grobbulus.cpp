@@ -86,7 +86,7 @@ struct boss_grobbulusAI : public ScriptedAI
         m_events.ScheduleEvent(EVENT_POISON_CLOUD, POISONCLOUD_CD());
         m_events.ScheduleEvent(EVENT_SLIME_SPRAY, SLIMESPRAY_CD(true));
         // the lab test knob (naxxramas.h): the Berserk only
-        m_events.ScheduleEvent(EVENT_BERSERK, LabScaled(BERSERK_TIMER, LabScale::Factor()));
+        m_events.ScheduleEvent(EVENT_BERSERK, LabScaled(BERSERK_TIMER, LabScale::Factor(m_creature->GetMap())));
     }
 
     void JustDied(Unit* /*pKiller*/) override

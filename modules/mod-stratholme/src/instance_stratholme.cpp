@@ -450,7 +450,7 @@ struct instance_stratholme : public ScriptedInstance
                     case IN_PROGRESS:
                         if (m_auiEncounter[TYPE_BARON_RUN] == IN_PROGRESS || m_auiEncounter[TYPE_BARON_RUN] == FAIL)
                             break;
-                        m_labScale = LabScale::Factor();
+                        m_labScale = LabScale::Factor(instance);
                         m_uiBaronRun_Timer = LabScaled(45*MINUTE*IN_MILLISECONDS, m_labScale);
                         m_uiBaronRunStart = WorldTimer::getMSTime();
                         m_phaseBaron = 0;

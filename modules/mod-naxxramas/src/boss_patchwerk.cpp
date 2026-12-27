@@ -118,9 +118,9 @@ struct boss_patchwerkAI : public ScriptedAI
             m_pInstance->SetData(TYPE_PATCHWERK, IN_PROGRESS);
             
         // the lab test knob (naxxramas.h): Berserk and the Slimebolt defined from it, together
-        m_events.ScheduleEvent(EVENT_BERSERK, LabScaled(BERSERK_TIMER, LabScale::Factor()));
+        m_events.ScheduleEvent(EVENT_BERSERK, LabScaled(BERSERK_TIMER, LabScale::Factor(m_creature->GetMap())));
         m_events.ScheduleEvent(EVENT_HATEFULSTRIKE, HATEFUL_CD);
-        m_events.ScheduleEvent(EVENT_SLIMEBOLT, LabScaled(SLIMEBOLT_INITIAL, LabScale::Factor()));
+        m_events.ScheduleEvent(EVENT_SLIMEBOLT, LabScaled(SLIMEBOLT_INITIAL, LabScale::Factor(m_creature->GetMap())));
     }
 
     void DoHatefulStrike()

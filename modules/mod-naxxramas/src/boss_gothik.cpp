@@ -142,8 +142,8 @@ struct boss_gothikAI : public ScriptedAI
     {
         m_uiSideHeadcount = uint32(sConfig.GetIntDefault("mod-naxxramas.Gothik.SideHeadcount", 10));
         // the speeches and the first wave follow the world lab factor, read at the pull as the rows read it at the fight start
-        m_uiSpeechTimer = LabScaled(5000, LabScale::Factor());
-        m_uiSummonTimer = LabScaled(4000, LabScale::Factor());
+        m_uiSpeechTimer = LabScaled(5000, LabScale::Factor(m_creature->GetMap()));
+        m_uiSummonTimer = LabScaled(4000, LabScale::Factor(m_creature->GetMap()));
 
         m_creature->SetInCombatWithZone();
 
@@ -440,7 +440,7 @@ struct boss_gothikAI : public ScriptedAI
                         return;
                     }
 
-                    m_uiSpeechTimer = LabScaled(5000, LabScale::Factor());
+                    m_uiSpeechTimer = LabScaled(5000, LabScale::Factor(m_creature->GetMap()));
                     ++m_uiSpeechCount;
 
                     switch (m_uiSpeechCount)
@@ -522,7 +522,7 @@ struct boss_gothikAI : public ScriptedAI
                     if (auiSummonData[m_uiSummonCount][2])
                         SummonAdds(true, auiSummonData[m_uiSummonCount][2]);
 
-                    m_uiSummonTimer += LabScaled(auiSummonData[m_uiSummonCount][3], LabScale::Factor());
+                    m_uiSummonTimer += LabScaled(auiSummonData[m_uiSummonCount][3], LabScale::Factor(m_creature->GetMap()));
                     if (m_uiSummonTimer <= uiDiff)
                         m_uiSummonTimer = 0;
                     else
