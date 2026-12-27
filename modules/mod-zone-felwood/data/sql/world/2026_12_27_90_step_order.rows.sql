@@ -1,0 +1,3 @@
+-- Rows of this module: steps of the same moment run in the order Tortoise runs them. The inserts in the files before
+-- this one number some of these steps differently. Idempotent.
+UPDATE `quest_start_scripts` SET `priority` = CASE WHEN `datalong` = 230121 AND `command` = 32 THEN 0 WHEN `datalong` = 999 AND `command` = 32 THEN 1 WHEN `datalong` = 5500402 AND `command` = 32 THEN 2 WHEN `datalong` = 147 AND `command` = 2 THEN 3 WHEN `datalong` = 5500428 AND `command` = 61 THEN 4 WHEN `datalong` = 0 AND `command` = 25 THEN 5 WHEN `datalong` = 2 AND `command` = 60 THEN 6 WHEN `datalong` = 113 AND `command` = 22 THEN 7 WHEN `datalong` = 0 AND `command` = 0 THEN 8 WHEN `datalong` = 5500462 AND `command` = 115 THEN 9 ELSE `priority` END WHERE `id` = 4261 AND `delay` = 0;
