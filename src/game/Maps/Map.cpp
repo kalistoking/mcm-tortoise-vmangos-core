@@ -1796,6 +1796,7 @@ namespace
 
 void Map::UnloadAll(bool pForce)
 {
+    ServerTrace::MapTag const mapTag(this);                 // errors of the units this removes name their map
     m_unloading = true;
     RemoveCorpses(true);
 
