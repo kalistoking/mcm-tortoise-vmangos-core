@@ -2,6 +2,8 @@
 // What every battleground uses: spirit guides, faction banners and the flag click spell of the neutral banners.
 #include "scriptPCH.h"
 #include "Player.h"
+#include "BattleGround.h"
+#include "ObjectMgr.h"
 #include "ScriptObjects.h"
 #include "Mcm/McmHooks.h"
 #include <map>
@@ -79,6 +81,33 @@ namespace
         std::mutex m_lock;
         std::map<ObjectGuid, uint32> m_shards;
     };
+
+    // The losing team gets its mark however short the battle was; the core gives it only after ten minutes.
+    class ModBgCommonLoserMark : public AllBattlegroundScript
+    {
+    public:
+        ModBgCommonLoserMark() : AllBattlegroundScript("mod_bg_common_loser_mark") {}
+
+        void OnBattlegroundEnd(BattleGround* bg, uint32 winner) override
+        {
+            if (!bg || bg->GetStartTime() > 10 * MINUTE * IN_MILLISECONDS)
+                return;
+
+            for (auto const& itr : bg->GetPlayers())
+            {
+                Player* player = sObjectMgr.GetPlayer(itr.first);
+                if (!player)
+                    continue;
+
+                Team team = itr.second.playerTeam;
+                if (!team)
+                    team = player->GetTeam();
+
+                if (uint32(team) != winner)
+                    bg->RewardMark(player, false);
+            }
+        }
+    };
 }
 
 void Addmod_bg_commonScripts()
@@ -90,6 +119,7 @@ void Addmod_bg_commonScripts()
     }
     AddSC_battleground();
     new ModBgCommonLeaving();
+    new ModBgCommonLoserMark();
     McmWantHook(MCM_HOOK_BG_OBJECT_REFUSED);
     new ModBgCommonImmunityFlag();
 }

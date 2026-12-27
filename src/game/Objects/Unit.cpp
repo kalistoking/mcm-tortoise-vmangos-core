@@ -1010,28 +1010,29 @@ uint32 Unit::DealDamage(Unit* pVictim, uint32 damage, CleanDamage const* cleanDa
                         }
                     }
                 }
-            }
 
-            if (Spell* spell = pVictim->m_currentSpells[CURRENT_CHANNELED_SPELL])
-            {
-                if (spell->getState() == SPELL_STATE_CASTING)
+                if (Spell* spell = pVictim->m_currentSpells[CURRENT_CHANNELED_SPELL])
                 {
-                    if (spell->m_spellInfo->HasChannelInterruptFlag(AURA_INTERRUPT_DAMAGE_CHANNEL_DURATION))
+                    if (spell->getState() == SPELL_STATE_CASTING)
                     {
-                        if (pVictim != this)                //don't shorten the duration of channeling if you damage yourself
-                            spell->DelayedChannel();
+                        if (spell->m_spellInfo->HasChannelInterruptFlag(AURA_INTERRUPT_DAMAGE_CHANNEL_DURATION))
+                        {
+                            if (pVictim != this)                //don't shorten the duration of channeling if you damage yourself
+                                spell->DelayedChannel();
+                        }
+                        else if (spell->m_spellInfo->HasChannelInterruptFlag(AURA_INTERRUPT_DAMAGE_CANCELS) ||
+                                 spell->m_spellInfo->HasChannelInterruptFlag(AURA_INTERRUPT_UNDER_WATER_CANCELS))
+                        {
+                            sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "Spell %u canceled at damage!", spell->m_spellInfo->Id);
+                            pVictim->InterruptSpell(CURRENT_CHANNELED_SPELL);
+                        }
                     }
-                    else if (spell->m_spellInfo->HasChannelInterruptFlag(AURA_INTERRUPT_DAMAGE_CANCELS))
+                    else if (spell->getState() == SPELL_STATE_DELAYED)
+                        // break channeled spell in delayed state on damage
                     {
                         sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "Spell %u canceled at damage!", spell->m_spellInfo->Id);
                         pVictim->InterruptSpell(CURRENT_CHANNELED_SPELL);
                     }
-                }
-                else if (spell->getState() == SPELL_STATE_DELAYED)
-                    // break channeled spell in delayed state on damage
-                {
-                    sLog.Out(LOG_BASIC, LOG_LVL_DETAIL, "Spell %u canceled at damage!", spell->m_spellInfo->Id);
-                    pVictim->InterruptSpell(CURRENT_CHANNELED_SPELL);
                 }
             }
         }
@@ -3194,12 +3195,7 @@ float Unit::GetTotalAuraModifier(AuraType auratype) const
     {
         // Hidden trap detection must not count as stealth detection (spell_extra_flag)
         if (!(i->GetSpellProto()->Extra & SPELL_EXTRA_NOT_IN_AURA_TOTALS))
-        {
-            if (auratype == SPELL_AURA_MOD_STEALTH)
-                modifier = std::max (modifier, i->GetModifier()->m_amount);
-            else
-                modifier += i->GetModifier()->m_amount;
-        }
+            modifier += i->GetModifier()->m_amount;
     }
 
 

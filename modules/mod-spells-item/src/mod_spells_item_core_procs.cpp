@@ -70,34 +70,6 @@ struct spell_item_restless_strength_charm : public AuraScript
     }
 };
 
-struct spell_item_zandalarian_unstable_power : public AuraScript
-{
-    optional<SpellAuraProcResult> OnProc(Unit* owner, Unit*, uint32, int32, Aura* aura, SpellEntry const* procSpell, uint32, uint32, uint32) override
-    {
-        if (aura->GetModifier()->m_auraname != SPELL_AURA_MOD_DAMAGE_DONE)
-            return {};
-
-        // the aura school mask must match the spell school; melee hits and spells that are neither
-        // direct damage, healing, periodic damage nor a damage or healing totem use no charge
-        if (!procSpell || !(GetSchoolMask(procSpell->School) & aura->GetModifier()->m_miscvalue))
-            return SPELL_AURA_PROC_FAILED;
-
-        if (!procSpell->IsDirectDamageSpell() &&
-                !procSpell->IsHealSpell() &&
-                !procSpell->HasAura(SPELL_AURA_PERIODIC_DAMAGE) &&
-                !procSpell->HasAura(SPELL_AURA_PERIODIC_LEECH) &&
-                !procSpell->HasAura(SPELL_AURA_PERIODIC_HEALTH_FUNNEL) &&
-                !(procSpell->SpellVisual == 319 && procSpell->SpellIconID == 1647) && // Healing Stream Totem
-                !(procSpell->SpellVisual == 221 && procSpell->SpellIconID == 680) &&  // Searing Totem
-                !(procSpell->SpellVisual == 369 && procSpell->SpellIconID == 37) &&   // Magma Totem
-                !(procSpell->SpellVisual == 221 && procSpell->SpellIconID == 33))     // Fire Nova Totem
-            return SPELL_AURA_PROC_FAILED;
-
-        owner->RemoveAuraHolderFromStack(24659);
-        return SPELL_AURA_PROC_OK;
-    }
-};
-
 // Justice Bearer's Pauldrons
 struct spell_item_obsidian_armor : public AuraScript
 {
@@ -276,7 +248,6 @@ void RegisterItemCoreProcs()
 {
     RegisterAuraScript("spell_item_unstable_power_charm", &GetAuraScript<spell_item_unstable_power_charm>);
     RegisterAuraScript("spell_item_restless_strength_charm", &GetAuraScript<spell_item_restless_strength_charm>);
-    RegisterAuraScript("spell_item_zandalarian_unstable_power", &GetAuraScript<spell_item_zandalarian_unstable_power>);
     RegisterAuraScript("spell_item_obsidian_armor", &GetAuraScript<spell_item_obsidian_armor>);
     RegisterAuraScript("spell_item_adaptive_warding", &GetAuraScript<spell_item_adaptive_warding>);
     RegisterAuraScript("spell_item_mana_drain_trigger", &GetAuraScript<spell_item_mana_drain_trigger>);

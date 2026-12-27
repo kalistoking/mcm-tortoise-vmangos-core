@@ -1979,9 +1979,9 @@ bool Player::TeleportTo(uint32 mapId, float x, float y, float z, float orientati
     if (!(options & TELE_TO_NOT_LEAVE_TRANSPORT) || !m_transport)
         m_movementInfo.RemoveMovementFlag(MOVEFLAG_ONTRANSPORT);
 
-    // Interrupt channeled spells before teleport.
+    // Always interrupt the channeled spell before teleport.
     // This fixes pet spells being lost if channeling Eye of Kilrogg during teleport.
-    InterruptSpellsWithChannelFlags(AURA_INTERRUPT_MOVING_CANCELS | AURA_INTERRUPT_TURNING_CANCELS);
+    InterruptSpell(CURRENT_CHANNELED_SPELL, true);
 
     // Near teleport, let it happen immediately since we remain in the same map
     if (FindMap() && (GetMapId() == mapId) && (!m_transport) && !(options & TELE_TO_FORCE_MAP_CHANGE))
@@ -2016,6 +2016,9 @@ bool Player::TeleportTo(uint32 mapId, float x, float y, float z, float orientati
             ScheduleDelayedOperation(DELAYED_CAST_HONORLESS_TARGET);
             CombatStop();
         }
+
+        if (!IsWithinDist3d(x, y, z, GetMap()->GetVisibilityDistance()))
+            RemoveAurasWithInterruptFlags(AURA_INTERRUPT_ENTER_WORLD_CANCELS);
 
         // this will be used instead of the current location in SaveToDB
         m_teleportDest = WorldLocation(mapId, x, y, z, orientation);
@@ -8320,7 +8323,7 @@ void Player::SendLoot(ObjectGuid guid, LootType lootType, Player const* pVictim)
 
     // add 'this' player as one of the players that are looting 'loot'
     if (permission != NONE_PERMISSION)
-        loot->AddLooter(GetObjectGuid());
+        loot->AddLooter(this);
 
     if (lootType == LOOT_CORPSE && !guid.IsItem())
         SetFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_LOOTING);
@@ -15898,10 +15901,10 @@ bool Player::IsAllowedToLoot(Creature const* creature)
         case FREE_FOR_ALL:
             return true;
         case MASTER_LOOT:
-            // All group members may open the loot. With Master Loot, items below the
-            // threshold are directly lootable; items at/above threshold are protected
-            // at take-time in LootHandler (master-looter assignment only).
-            return true;
+            // everyone may see the items over the threshold
+            if (loot->hasOverThresholdItem())
+                return true;
+            // the rest is round robin
         case ROUND_ROBIN:
             // may only loot if the player is the loot roundrobin player
             // or if there are free/quest/conditional item for the player

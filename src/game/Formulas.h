@@ -163,7 +163,9 @@ namespace MaNGOS
                 xp_gain *= 0.75f;
 
             xp_gain *= pCreature->GetCreatureInfo()->xp_multiplier;
-            xp_gain *= pCreature->GetXPModifierDueToDamageOrigin();
+            // In a dungeon the share of damage dealt by non-players does not lower the XP
+            if (!pCreature->GetMap()->IsDungeon())
+                xp_gain *= pCreature->GetXPModifierDueToDamageOrigin();
             xp_gain *= mcmMultiplier;
             xp_gain *= killRate;
 

@@ -197,17 +197,16 @@ void PetAI::UpdateAI(uint32 const diff)
     if (!m_creature->IsAlive() || !m_creature->GetCharmInfo() || m_creature->HasUnitState(UNIT_STATE_CAN_NOT_REACT))
         return;
 
-    // Guardians cast from their creature spell list, other pets their autocast spells once per batch.
+    // Once per batch: guardians cast from their creature spell list, other pets their autocast spells.
     bool autocast = false;
-    if (m_creature->IsPet() && static_cast<Pet*>(m_creature)->GetPetType() == GUARDIAN_PET)
+    if (m_uiCastingDelay >= BATCHING_INTERVAL)
     {
-        if (!m_CreatureSpells.empty())
-            UpdateSpellsList(diff);
-    }
-    else if (m_uiCastingDelay >= BATCHING_INTERVAL)
-    {
+        if (m_creature->IsPet() && static_cast<Pet*>(m_creature)->GetPetType() == GUARDIAN_PET)
+            DoSpellsListCasts(BATCHING_INTERVAL);
+        else
+            autocast = !m_creature->IsNonMeleeSpellCasted(false);
+
         m_uiCastingDelay -= BATCHING_INTERVAL;
-        autocast = !m_creature->IsNonMeleeSpellCasted(false);
     }
     else
         m_uiCastingDelay += diff;

@@ -135,3 +135,4 @@ None. `spell_item_aq40_battle_tank` uses the hook `SpellScript::OnCheckMount` of
 Release build of the module library against this branch; each struct is the Tortoise text with only the shims
 above. No server run.
 
+`data/sql/world/2026_12_27_00_spells_item_unstable_power_unbind.sql` takes `spell_item_zandalarian_unstable_power` off Unstable Power (24659): the core uses up the charm's charges.

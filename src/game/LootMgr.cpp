@@ -695,6 +695,43 @@ QuestItemList* Loot::FillNonQuestNonFFAConditionalLoot(Player const* player)
 
 //===================================================
 
+void Loot::AddLooter(Player* player)
+{
+    // nobody is looting any more: the leader of an earlier group must not keep the loot for it
+    if (m_playersLooting.empty())
+        groupLeaderGuid = ObjectGuid();
+
+    if (player->GetGroup() && groupLeaderGuid.IsEmpty())
+        groupLeaderGuid = player->GetGroup()->GetLeaderGuid();
+
+    m_playersLooting.insert(player->GetObjectGuid());
+}
+
+void Loot::RemoveLooter(Player* player)
+{
+    bool reassignLeader = false;
+    if (player->GetGroup() && player->GetGroup()->GetLeaderGuid() == groupLeaderGuid)
+    {
+        groupLeaderGuid = ObjectGuid();
+        reassignLeader = true;
+    }
+
+    m_playersLooting.erase(player->GetObjectGuid());
+
+    if (reassignLeader)
+    {
+        for (ObjectGuid const& guid : m_playersLooting)
+        {
+            Player* looter = ObjectAccessor::FindPlayer(guid);
+            if (looter && looter->GetGroup())
+            {
+                groupLeaderGuid = looter->GetGroup()->GetLeaderGuid();
+                break;
+            }
+        }
+    }
+}
+
 void Loot::NotifyItemRemoved(uint8 lootIndex)
 {
     // notify all players that are looting this that the item was removed

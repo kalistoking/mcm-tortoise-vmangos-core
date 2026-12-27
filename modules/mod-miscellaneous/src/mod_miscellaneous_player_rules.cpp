@@ -3,6 +3,7 @@
 #include "Player.h"
 #include "ScriptObjects.h"
 #include "Mcm/McmHooks.h"
+#include "Pet.h"
 #include "Spell.h"
 #include "WorldSession.h"
 
@@ -59,12 +60,45 @@ public:
         for (int i = 0; i < MAX_EFFECT_INDEX; ++i)
         {
             uint32 const effect = spell->m_spellInfo->Effect[i];
+            // without a dead pet the core gives its own reason
+            if (effect == SPELL_EFFECT_SUMMON_DEAD_PET && (!spell->m_casterUnit->GetPet() || spell->m_casterUnit->GetPet()->IsAlive()))
+                continue;
+
             if (effect == SPELL_EFFECT_SUMMON_DEAD_PET || effect == SPELL_EFFECT_SUMMON_DEMON || effect == SPELL_EFFECT_SUMMON_POSSESSED)
             {
                 hook->result = SPELL_FAILED_NOT_ON_TRANSPORT;
                 return true;
             }
         }
+        return false;
+    }
+};
+
+// Boarding a ship or a zeppelin sends the player's pet away (its reagents come back) and the companion pet too.
+class MiscellaneousBoardingPets : public WorldScript
+{
+public:
+    MiscellaneousBoardingPets() : WorldScript("mod_miscellaneous_boarding_pets") {}
+
+    bool OnMcmHook(uint32 id, McmHookArgs const* args) override
+    {
+        if (!args || id != MCM_HOOK_PLAYER_GRACE_EVENT || args->size < sizeof(McmHookPlayerGraceEvent))
+            return false;
+
+        // fired for each movement on a transport; the player is not its passenger yet only at the one that boards it
+        auto const* hook = static_cast<McmHookPlayerGraceEvent const*>(args);
+        Player* player = static_cast<Player*>(hook->player);
+        if (hook->stage != 1 || !player || player->GetTransport())
+            return false;
+
+        ObjectGuid const& transportGuid = player->m_movementInfo.GetTransportGuid();
+        if (!transportGuid.IsMOTransport() || !player->GetMap()->GetTransport(transportGuid))
+            return false;
+
+        if (Pet* pet = player->GetPet())
+            pet->Unsummon(PET_SAVE_REAGENTS, player);
+        if (Pet* companion = player->GetMiniPet())
+            companion->Unsummon(PET_SAVE_AS_DELETED, player);
         return false;
     }
 };
@@ -167,10 +201,72 @@ public:
     }
 };
 
+// Two commands of the pet bar: attack does not pull through walls and gates, dismiss gives the summon's reagents back.
+class MiscellaneousPetCommands : public ServerScript
+{
+public:
+    MiscellaneousPetCommands() : ServerScript("mod_miscellaneous_pet_commands", { SERVERHOOK_CAN_PACKET_RECEIVE }) {}
+
+    bool CanPacketReceive(WorldSession* session, WorldPacket const& packet) override
+    {
+        if (packet.GetOpcode() != CMSG_PET_ACTION || packet.size() < 20)
+            return true;
+
+        Player* player = session->GetPlayer();
+        if (!player || !player->IsInWorld() || player->IsCharmed())
+            return true;
+
+        ObjectGuid petGuid;
+        ObjectGuid targetGuid;
+        uint32 action;
+        WorldPacket data(packet);
+        data >> petGuid >> action >> targetGuid;
+        if (UNIT_ACTION_BUTTON_TYPE(action) != ACT_COMMAND)
+            return true;
+
+        // whatever the core refuses by itself is left to it
+        Unit* unit = player->GetMap()->GetUnit(petGuid);
+        if (!unit || !unit->IsAlive() || unit->GetCharmerOrOwnerGuid() != player->GetObjectGuid() ||
+            !unit->GetCharmInfo() || !unit->GetCharmInfo()->IsEnabled())
+            return true;
+
+        switch (UNIT_ACTION_BUTTON_ACTION(action))
+        {
+            case COMMAND_ATTACK:
+            {
+                Unit* target = targetGuid.IsEmpty() ? nullptr : player->GetMap()->GetUnit(targetGuid);
+                return !target || !PullsThroughWall(player, unit, target);
+            }
+            case COMMAND_DISMISS:
+            {
+                // hunter pets are dismissed with a spell
+                Pet* pet = unit->ToPet();
+                if (!pet || pet->GetPetType() == HUNTER_PET)
+                    return true;
+
+                pet->SendPetDismissSound();
+                pet->Unsummon(PET_SAVE_REAGENTS, player);
+                return false;
+            }
+            default:
+                return true;
+        }
+    }
+
+private:
+    static bool PullsThroughWall(Player* player, Unit* pet, Unit* target)
+    {
+        return player->GetMap()->IsDungeon() && !target->IsInCombat() &&
+               player->IsValidAttackTarget(target) && !player->HasAuraType(SPELL_AURA_MOD_PACIFY) &&
+               pet->GetTransport() == target->GetTransport() &&
+               !player->IsWithinLOSInMap(target) && !pet->IsWithinLOSInMap(target);
+    }
+};
+
 class MiscellaneousPlayerRules : public PlayerScript
 {
 public:
-    MiscellaneousPlayerRules() : PlayerScript("mod_miscellaneous_player_rules", { PLAYERHOOK_ON_LOGIN, PLAYERHOOK_ON_PLAYER_RELEASED_GHOST, PLAYERHOOK_ON_CREATURE_KILL }) {}
+    MiscellaneousPlayerRules() : PlayerScript("mod_miscellaneous_player_rules", { PLAYERHOOK_ON_LOGIN, PLAYERHOOK_ON_PLAYER_RELEASED_GHOST, PLAYERHOOK_ON_CREATURE_KILL, PLAYERHOOK_ON_MAP_CHANGED }) {}
 
     // A character of a staff account knows the staff tool spells (checked at every login).
     void OnLogin(Player* player) override
@@ -181,6 +277,13 @@ public:
         for (uint32 spell : { 56043, 56044, 56045, 56046, 56047, 46028, 46012, 46001, 11, 7 })
             if (sSpellMgr.GetSpellEntry(spell) && !player->HasSpell(spell))
                 player->LearnSpell(spell, true);
+    }
+
+    // Entering a raid cancels a pending group invite, so it cannot be accepted inside to get round a raid reset.
+    void OnMapChanged(Player* player) override
+    {
+        if (player->GetMap()->IsRaid())
+            player->UninviteFromGroup();
     }
 
     // A raid member whose kill counts for no quest is told why.
@@ -245,8 +348,11 @@ void AddSC_miscellaneous_player_rules()
     new MiscellaneousPlayerRules();
     new MiscellaneousInsigniaCancel();
     new MiscellaneousBankBoundItems();
+    new MiscellaneousPetCommands();
     McmWantHook(MCM_HOOK_SPELL_CHECK_CAST);
     new MiscellaneousTransportSummons();
+    McmWantHook(MCM_HOOK_PLAYER_GRACE_EVENT);
+    new MiscellaneousBoardingPets();
     new MiscellaneousJollyHollyDrink();
 
 }

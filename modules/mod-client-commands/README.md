@@ -5,6 +5,9 @@ What the interface of the TortoiseWoW 1.18.1 client and its addons ask of the se
 Chat commands, as TortoiseWoW has them:
 
 - `.queststatuses` (player): the ids of the turned-in quests, as addon messages `TWQUEST\t<id> <id> ... `. Quest addons ask at login.
+- `.copy <name>` (player, takes an Appearance Change Token 80699): the face of the named character of the same race.
+- `.guildname "<name>"` (guild master, takes a Guild Name Change Token 80499): renames the guild.
+- `.petname` (hunter, takes a Pet Name Change Token 80555): the current pet can be renamed again.
 - `.radio 1|2` (player): plays music 60401 or 60423.
 - `.account email <old> <new> <new>` (player): changes the e-mail of the own account.
 - `.guild leader [name]` (developer): makes the named or selected member the leader of their guild.

@@ -1135,22 +1135,6 @@ struct spell_hunter_eyes_of_the_beast : public AuraScript
 };
 }
 
-// Aspect of the Cheetah and Aspect of the Pack
-struct spell_hunter_aspect_dazed : public AuraScript
-{
-    optional<SpellAuraProcResult> OnProc(Unit*, Unit*, uint32 damage, int32, Aura* aura, SpellEntry const*, uint32, uint32, uint32) override
-    {
-        if (aura->GetModifier()->m_auraname != SPELL_AURA_PROC_TRIGGER_SPELL)
-            return {};
-
-        // no daze from non damaging spells, the amount is 1 for those when they hit
-        if (damage <= 1)
-            return SPELL_AURA_PROC_FAILED;
-
-        return {};
-    }
-};
-
 } // namespace mod_spells_hunter
 
 namespace
@@ -1445,5 +1429,4 @@ void Addmod_spells_hunterScripts()
     new HunterWorldBossImmunity();
     new mod_spells_hunter::HunterPetOverspentTraining();
     sLog.outString("[mod-spells-hunter] Tortoise hunter spell scripts registered from the module");
-    RegisterAuraScript("spell_hunter_aspect_dazed", &GetAuraScript<spell_hunter_aspect_dazed>);
 }

@@ -44,6 +44,7 @@ The core's own `spell_priest_touch_of_weakness` stays registered (the Tortoise w
 | `AddPrecastSpell`, `AddTriggeredSpell`, `Aura::GetInitialAbsorbAmount` | power_word_shield, holy_nova |
 | `OnCheckCast`, `OnAfterHit`, `OnHit`, `OnEffectExecute`, `OnCast` | existing hooks |
 | aura `OnCheckProc`, `OnProc`, `OnAfterApply`, `OnHolderInit` | existing hooks |
+| core hook `MCM_HOOK_ABSORB_BONUS` | Power Word: Shield: a tenth of the healing bonus, and a quarter of the absorb as threat for the priest (Tortoise `Aura::HandleSchoolAbsorb`; Divine Protection 27779 gives none) |
 
 ## Checks
 

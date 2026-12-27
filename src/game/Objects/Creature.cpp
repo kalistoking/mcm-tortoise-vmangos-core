@@ -30,6 +30,8 @@
 #include "SpellMgr.h"
 #include "GossipDef.h"
 #include "Player.h"
+#include "Pet.h"
+#include "WorldSession.h"
 #include "Group.h"
 #include "Item.h"
 #include "Mail.h"
@@ -3537,6 +3539,37 @@ void Creature::LockOutSpells(SpellSchoolMask schoolMask, uint32 duration)
 {
     if (GetCreatureInfo()->mechanic_immune_mask & (1 << (MECHANIC_SILENCE - 1)))
         return;
+
+    // the pet bar shows the locked school as cooling down
+    if (IsPet())
+    {
+        if (Player* owner = GetOwnerPlayer())
+        {
+            TimePoint const lockoutExpireTime = std::chrono::milliseconds(duration) + sWorld.GetCurrentClockTime();
+            auto packet = std::make_unique<WorldPackets::Spell::SpellCooldown>();
+            packet->casterGuid = GetObjectGuid();
+
+            for (auto const& itr : static_cast<Pet*>(this)->m_petSpells)
+            {
+                if (itr.second.state == PETSPELL_REMOVED)
+                    continue;
+
+                SpellEntry const* spellEntry = sSpellMgr.GetSpellEntry(itr.first);
+                if (!spellEntry || spellEntry->HasAttribute(SPELL_ATTR_COOLDOWN_ON_EVENT))
+                    continue;
+
+                TimePoint expireTime;
+                bool isPermanent;
+                bool const onCooldown = GetExpireTime(spellEntry, expireTime, isPermanent);
+
+                if ((schoolMask & spellEntry->GetSpellSchoolMask()) && (!onCooldown || expireTime < lockoutExpireTime))
+                    packet->cooldownEntries.emplace_back(itr.first, duration);
+            }
+
+            if (!packet->cooldownEntries.empty())
+                owner->GetSession()->SendPacket(std::move(packet));
+        }
+    }
 
     SpellCaster::LockOutSpells(schoolMask, duration);
 }

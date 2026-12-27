@@ -43,3 +43,5 @@ on an older core that part does nothing.
 24 of 24 ported (5 of them replace a script of the same name that the core registers itself in
 `src/scripts/spells/spell_hunter.cpp`: readiness, refocus, mongoose_bite, counterattack,
 frost_trap_aura). None blocked.
+
+`data/sql/world/2026_12_27_00_spells_hunter_aspect_dazed_unbind.sql` takes `spell_hunter_aspect_dazed` off its spells: Aspect of the Cheetah and of the Pack daze on any hit.

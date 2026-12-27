@@ -2133,30 +2133,9 @@ ObjectGuid Unit::EffectSummonPet(uint32 spellId, uint32 petEntry, uint32 petLeve
         return ObjectGuid();
     }
 
-    // Check database for current pet before attempting to load
-    if (GetTypeId() == TYPEID_PLAYER && !petEntry)
-    {
-        Player* player = (Player*)this;
-        CharacterPetCache* currentPet = sCharacterDatabaseCache.GetCharacterPetByOwner(player->GetGUIDLow());
-
-        if (!currentPet)
-        {
-            // No pet at all
-            player->SendPetTameFailure(PETTAME_NOPETAVAILABLE);
-            return ObjectGuid();
-        }
-
-        if (currentPet->currentHealth == 0)
-        {
-            // Pet is dead
-            player->SendPetTameFailure(PETTAME_DEAD);
-            return ObjectGuid();
-        }
-    }
-
     Pet* newSummon = new Pet;
 
-    // petEntry==0 for hunter "call pet" (current pet summoned if any)
+    // petEntry==0 for hunter "call pet" (current pet summoned if any; a dead one comes as a corpse to revive)
     if (GetTypeId() == TYPEID_PLAYER && newSummon->LoadPetFromDB((Player*)this, petEntry))
     {
         if (newSummon->GetPetType() == SUMMON_PET)
@@ -3575,31 +3554,25 @@ void Spell::EffectSummonDeadPet(SpellEffectIndex /*effIdx*/)
     if (!player)
         return;
 
-    // Load pet from database (corpse already despawned in CheckCast)
-    CharacterPetCache* currentPet = sCharacterDatabaseCache.GetCharacterPetByOwner(player->GetGUIDLow());
-    if (!currentPet)
+    Pet* pet = player->GetPet();
+    if (!pet || pet->IsAlive())
         return;
-
-    Pet* newPet = new Pet;
-    if (!newPet->LoadPetFromDB(player, currentPet->entry, currentPet->id))
-    {
-        delete newPet;
-        return;
-    }
 
     if (damage < 0)
         return;
 
-    // Transition pet from dead to alive state
-    newPet->SetUInt32Value(UNIT_DYNAMIC_FLAGS, UNIT_DYNFLAG_NONE);
-    newPet->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SKINNABLE);
-    newPet->SetDeathState(ALIVE);
-    newPet->ClearUnitState(UNIT_STATE_ALL_DYN_STATES);
-    newPet->SetHealth(uint32(newPet->GetMaxHealth() * damage / 100));
+    // the pet stands up at the player's location
+    pet->NearTeleportTo(player->GetPosition(), 0);
+    pet->SetUInt32Value(UNIT_DYNAMIC_FLAGS, UNIT_DYNFLAG_NONE);
+    pet->RemoveFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_SKINNABLE);
+    pet->SetDeathState(ALIVE);
+    pet->ClearUnitState(UNIT_STATE_ALL_DYN_STATES);
+    pet->SetHealth(uint32(pet->GetMaxHealth() * (float(damage) / 100)));
 
-    newPet->AIM_Initialize();
+    pet->AIM_Initialize();
 
-    newPet->SavePetToDB(PET_SAVE_AS_CURRENT);
+    // the action bar is not removed at death, so it is not sent again
+    pet->SavePetToDB(PET_SAVE_AS_CURRENT);
 }
 
 void Spell::EffectDestroyAllTotems(SpellEffectIndex /*effIdx*/)

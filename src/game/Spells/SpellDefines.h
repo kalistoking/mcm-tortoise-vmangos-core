@@ -1104,6 +1104,7 @@ enum SpellTraits : uint32
     SPELL_TRAIT_TARGETS_EDIBLE_CORPSE       = 0x00800000,   // finds an edible corpse around the caster as its target
     SPELL_TRAIT_CLEAR_COOLDOWN_ON_FAIL      = 0x01000000,   // the client is told to clear the cooldown of a failed cast
     SPELL_TRAIT_PASSES_CREATURE_TYPE        = 0x02000000,   // an aura: its owner passes every creature type check
+    SPELL_TRAIT_CAST_OUT_OF_CONTROL         = 0x04000000,   // may be cast while stunned, confused or fleeing, as an immunity spell may
 };
 
 // SpellEntry::ClassTraits: what a class (or item) mechanic asks of the generic spell code for one spell. No data table holds

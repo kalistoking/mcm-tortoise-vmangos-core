@@ -6,6 +6,7 @@
 #include "ScriptedAI.h"
 #include "GridSearchers.h"
 #include "Map.h"
+#include "Mcm/McmHookCall.h"
 #include "Utilities/Random.h"
 
 ScriptedAI::ScriptedAI(Creature* pCreature) : BasicAI(pCreature),
@@ -29,6 +30,19 @@ void ScriptedAI::MoveInLineOfSight(Unit* pWho)
         return;
     if (!m_creature->IsWithinDistInMap(pWho, m_creature->GetAttackDistance(pWho), true, SizeFactor::None))
         return;
+
+    // a module may refuse the unit (the hardcore immunity), as BasicAI asks
+    if (McmHookWanted(MCM_HOOK_CREATURE_CAN_AGGRO))
+    {
+        McmHookCreatureCanAggro mcmHook;
+        McmHookInit(mcmHook, MCM_HOOK_CREATURE_CAN_AGGRO);
+        mcmHook.creature = m_creature;
+        mcmHook.target = pWho;
+        mcmHook.stage = 0;
+        McmFireHook(mcmHook);
+        if (mcmHook.result)
+            return;
+    }
 
     if (m_creature->CanInitiateAttack() && pWho->IsTargetable(true, m_creature->IsCharmerOrOwnerPlayerOrPlayerItself()) && m_creature->IsHostileTo(pWho))
     {

@@ -15,7 +15,7 @@ struct spell_darkmoon_cannon_prep : public AuraScript
             return;
 
         if (GameObject* cannon = ToGameObject(aura->GetRealCaster()))
-            cannon->m_Events.AddLambdaEventAtOffset([cannon]() { cannon->SendGameObjectCustomAnim(); }, 3600);
+            cannon->m_Events.AddLambdaEventAtOffset([cannon]() { cannon->SendGameObjectCustomAnim(); }, 3200);
     }
 
     void OnPeriodicTrigger(Aura* aura, Unit* /*caster*/, Unit* /*target*/, WorldObject* /*targetObject*/, SpellEntry const*& spellInfo) override

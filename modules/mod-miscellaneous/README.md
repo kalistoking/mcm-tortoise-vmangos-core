@@ -43,6 +43,22 @@ Quest 50328 asks the player to get drunk and then dance with Holly Tallhair. `mo
 the drink (70010) on `MCM_HOOK_SPELL_HIT_UNIT` for any spell with an inebriate effect a player casts; `npc_chihkoa`
 credits the dance (70011). Alcohol a creature puts on the player (Booze Spit) is not credited: the hook is for player casts.
 
+## Pets on ships and zeppelins
+
+A player who boards a ship or a zeppelin loses the pet (as if dismissed, its reagents come back) and the companion pet:
+`mod_miscellaneous_player_rules.cpp` on `MCM_HOOK_PLAYER_GRACE_EVENT`, stage 1. Elevators and the tram are not included.
+
+## Pet bar commands and raid invites
+
+`mod_miscellaneous_player_rules.cpp` reads `CMSG_PET_ACTION` before the core: in a dungeon or raid the attack command does
+nothing when the target is out of combat and neither the player nor the pet sees it; dismissing a summoned pet gives its
+reagents (the soul shard) back. Entering a raid cancels a pending group invite (`PLAYERHOOK_ON_MAP_CHANGED`).
+
+## Rallying Cry of the Dragonslayer
+
+The attack power of the buff (22888) counts for ranged attacks too: aura script `spell_rallying_cry_of_the_dragonslayer` in
+`mod_miscellaneous_auras.cpp`, bound by `data/sql/world/2026_12_27_00_miscellaneous_rallying_cry.sql`.
+
 ## The switch
 
 - **loaded**: its C++ runs, as before;

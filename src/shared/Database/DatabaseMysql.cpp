@@ -413,8 +413,18 @@ bool MySQLConnection::RollbackTransaction()
 
 unsigned long MySQLConnection::escape_string(char* to, char const* from, unsigned long length)
 {
-    if (!mMysql || !to || !from || !length)
+    if (!to || !from)
         return 0;
+
+    if (!length)
+    {
+        to[0] = 0;
+        return 0;
+    }
+
+    // The connection can be lost; the caller still needs an escaped string.
+    if (!mMysql)
+        return mysql_escape_string(to, from, length);
 
     return mysql_real_escape_string(mMysql, to, from, length);
 }

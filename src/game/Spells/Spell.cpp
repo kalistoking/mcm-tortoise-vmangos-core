@@ -5647,7 +5647,7 @@ SpellCastResult Spell::CheckCast(bool strict)
                 return SPELL_FAILED_TARGET_AURASTATE;
 
         //Must be behind the target.
-        if (m_spellInfo->IsFromBehindOnlySpell() && m_casterUnit && !m_casterUnit->IsBehindTarget(target, strict))
+        if (m_spellInfo->IsFromBehindOnlySpell() && m_casterUnit && target->HasInArc(m_caster))
         {
             SendInterrupted(2);
             return SPELL_FAILED_NOT_BEHIND;
@@ -5684,7 +5684,7 @@ SpellCastResult Spell::CheckCast(bool strict)
     {
         // a caster out of control fails silently, unless the spell gives an immunity
         if (!m_IsTriggeredSpell && !m_spellInfo->HasAura(SPELL_AURA_SCHOOL_IMMUNITY) && !m_spellInfo->HasAura(SPELL_AURA_MECHANIC_IMMUNITY) &&
-            !m_spellInfo->HasAura(SPELL_AURA_MECHANIC_IMMUNITY_MASK) &&
+            !(m_spellInfo->Traits & SPELL_TRAIT_CAST_OUT_OF_CONTROL) &&
             m_casterUnit->HasUnitState(UNIT_STATE_ISOLATED | UNIT_STATE_STUNNED | UNIT_STATE_PENDING_STUNNED | UNIT_STATE_CONFUSED | UNIT_STATE_FLEEING))
             return SPELL_FAILED_DONT_REPORT;
 
@@ -5894,8 +5894,7 @@ SpellCastResult Spell::CheckCast(bool strict)
                 if (!m_casterUnit)
                     return SPELL_FAILED_DONT_REPORT;
 
-                if (m_casterUnit->HasUnitState(UNIT_STATE_ROOT | UNIT_STATE_PENDING_ROOT) ||
-                    m_casterUnit->IsPlayer() && static_cast<Player*>(m_casterUnit)->IsBeingTeleported())
+                if (m_casterUnit->HasUnitState(UNIT_STATE_ROOT | UNIT_STATE_PENDING_ROOT))
                     return SPELL_FAILED_ROOTED;
 
                 // No path available?
@@ -5964,11 +5963,6 @@ SpellCastResult Spell::CheckCast(bool strict)
                 if (!m_caster->IsPlayer())  // only players can open locks, gather etc.
                     return SPELL_FAILED_BAD_TARGETS;
 
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_7_1
-                if (m_caster->HasFlag(PLAYER_FLAGS, PLAYER_FLAGS_NO_PLAY_TIME))
-                    return SPELL_FAILED_PLAY_TIME;
-#endif
-
                 // we need a go target in case of TARGET_GAMEOBJECT (for other targets acceptable GO and items)
                 if (m_spellInfo->EffectImplicitTargetA[i] == TARGET_GAMEOBJECT)
                 {
@@ -6013,20 +6007,19 @@ SpellCastResult Spell::CheckCast(bool strict)
                     // check if its in use only when cast is finished (called from spell::cast() with strict = false)
                     if (!strict && go->GetGoType() == GAMEOBJECT_TYPE_CHEST && go->loot.HasPlayersLooting())
                     {
-                        // the group that is looting a chest may open it together
-                        bool sameGroup = false;
-                        if (Player* player = m_caster->ToPlayer())
+                        // the group that opened the chest may loot it together, also after its leader changed
+                        // or when it was formed with the chest already open
+                        Group* group = static_cast<Player*>(m_caster)->GetGroup();
+                        bool sameGroup = group && group->GetLeaderGuid() == go->loot.groupLeaderGuid;
+                        if (group && !sameGroup)
                         {
-                            if (Group* group = player->GetGroup())
+                            for (ObjectGuid const& guid : go->loot.GetLootingPlayers())
                             {
-                                for (ObjectGuid const& guid : go->loot.GetLootingPlayers())
+                                Player const* looter = ObjectAccessor::FindPlayer(guid);
+                                if (looter && looter->GetGroup() == group)
                                 {
-                                    Player const* looter = ObjectAccessor::FindPlayer(guid);
-                                    if (looter && looter->GetGroup() == group)
-                                    {
-                                        sameGroup = true;
-                                        break;
-                                    }
+                                    sameGroup = true;
+                                    break;
                                 }
                             }
                         }
@@ -6101,46 +6094,16 @@ SpellCastResult Spell::CheckCast(bool strict)
             }
             case SPELL_EFFECT_SUMMON_DEAD_PET:
             {
+                // the corpse is needed: a dead pet whose corpse is gone comes back as a corpse with Call Pet
                 Creature* pet = m_casterUnit ? m_casterUnit->GetPet() : nullptr;
-                Player* player = m_caster->ToPlayer();
-
-                if (pet)
-                {
-                    if (pet->IsAlive())
-                    {
-                        if (player)
-                            player->SendPetTameFailure(PETTAME_ANOTHERSUMMONACTIVE);
-                        return SPELL_FAILED_DONT_REPORT;
-                    }
-
-                    // Remove dead pet corpse before revive
-                    if (Pet* petObj = pet->ToPet())
-                        petObj->Unsummon(PET_SAVE_AS_CURRENT, player);
-
-                    break;
-                }
-
-                // No active pet - check database
-                if (player)
-                {
-                    CharacterPetCache* currentPet = sCharacterDatabaseCache.GetCharacterPetByOwner(player->GetGUIDLow());
-                    if (!currentPet)
-                    {
-                        player->SendPetTameFailure(PETTAME_NOPETAVAILABLE);
-                        return SPELL_FAILED_DONT_REPORT;
-                    }
-
-                    if (currentPet->currentHealth > 0)
-                    {
-                        player->SendPetTameFailure(PETTAME_NOTDEAD);
-                        return SPELL_FAILED_DONT_REPORT;
-                    }
-                    // Pet is dead in DB - allow revive
-                }
-                else
-                {
+                if (!pet)
                     return SPELL_FAILED_NO_PET;
-                }
+
+                if (pet->IsAlive())
+                    return SPELL_FAILED_ALREADY_HAVE_SUMMON;
+
+                if (m_casterUnit->GetTransport())
+                    return SPELL_FAILED_NOT_ON_TRANSPORT;
 
                 break;
             }
@@ -6240,18 +6203,10 @@ SpellCastResult Spell::CheckCast(bool strict)
             }
             case SPELL_EFFECT_DUEL:
             {
-                if (!m_caster->IsPlayer())
-                    return SPELL_FAILED_BAD_TARGETS;
-
-                Player* target = ToPlayer(m_targets.getUnitTarget());
-                if (!target)
-                    return SPELL_FAILED_BAD_TARGETS;
-
-                if (target->GetTransport() != m_caster->GetTransport())
+                // a busy target is refused by the effect
+                Unit* target = m_targets.getUnitTarget();
+                if (target && target->GetTransport() != m_caster->GetTransport())
                     return SPELL_FAILED_NOT_ON_TRANSPORT;
-
-                if (target->m_duel)
-                    return SPELL_FAILED_TARGET_DUELING;
 
                 break;
             }
@@ -6352,21 +6307,23 @@ SpellCastResult Spell::CheckCast(bool strict)
                 if (m_casterUnit->GetCharmerGuid())
                     return SPELL_FAILED_CHARMED;
 
-                if (!IsScriptTarget(m_spellInfo->EffectImplicitTargetA[i]))
+                if (!m_targets.getUnitTarget())
                 {
-                    if (!m_targets.getUnitTarget())
-                        return SPELL_FAILED_BAD_IMPLICIT_TARGETS;
+                    // a script target is searched for after this check (Control Shredder of the Portable Shredder Unit)
+                    if (IsScriptTarget(m_spellInfo->EffectImplicitTargetA[i]))
+                        break;
+                    return SPELL_FAILED_BAD_IMPLICIT_TARGETS;
+                }
 
-                    if (m_targets.getUnitTarget()->GetCharmerGuid())
+                if (m_targets.getUnitTarget()->GetCharmerGuid())
 #if SUPPORTED_CLIENT_BUILD >= CLIENT_BUILD_1_11_2
-                        return SPELL_FAILED_CHARMED;
+                    return SPELL_FAILED_CHARMED;
 #else
-                        return SPELL_FAILED_FIZZLE;
+                    return SPELL_FAILED_FIZZLE;
 #endif
 
-                    if (int32(m_targets.getUnitTarget()->GetLevel()) > CalculateDamage(SpellEffectIndex(i), m_targets.getUnitTarget()))
-                        return SPELL_FAILED_HIGHLEVEL;
-                }
+                if (int32(m_targets.getUnitTarget()->GetLevel()) > CalculateDamage(SpellEffectIndex(i), m_targets.getUnitTarget()))
+                    return SPELL_FAILED_HIGHLEVEL;
 
                 break;
             }
@@ -6426,8 +6383,7 @@ SpellCastResult Spell::CheckCast(bool strict)
                     if (InstanceData const* instanceData = casterMap->GetInstanceData())
                         mountAllowedByInstance = instanceData->AllowsMountAt(m_casterUnit);
 
-                // Ignore map check if spell have AreaId. AreaId already checked and this prevent special mount spells
-                if (!mountAllowedByScript && !mountAllowedByInstance && !sSpellMgr.GetRequiredAreaForSpell(m_spellInfo->Id) && m_casterUnit->IsPlayer() &&
+                if (!mountAllowedByScript && !mountAllowedByInstance && m_casterUnit->IsPlayer() &&
                     !sMapStorage.LookupEntry<MapEntry>(m_casterUnit->GetMapId())->IsMountAllowed() && !m_IsTriggeredSpell)
                     return SPELL_FAILED_NO_MOUNTS_ALLOWED;
 
@@ -6579,14 +6535,15 @@ SpellCastResult Spell::CheckPetCast(Unit* target)
         Unit* _target = m_targets.getUnitTarget();
 
         // for target dead/target not valid
-        if (_target && IsExplicitlySelectedUnitTarget(m_spellInfo->EffectImplicitTargetA[0]))
+        if (_target)
         {
-            bool const positive = m_spellInfo->IsPositiveSpell(m_caster, _target);
-            if (!_target->IsTargetableBy(m_casterUnit, false, true, positive))
+            // a helpful spell reaches a friend who is stealthed, feigns death or is otherwise no target for an attack
+            bool const helpful = m_spellInfo->HasEffect(SPELL_EFFECT_DISPEL) ? m_casterUnit->IsFriendlyTo(_target) : m_spellInfo->IsPositiveSpell();
+            if (!_target->IsTargetableBy(m_casterUnit, false, true, helpful))
                 return SPELL_FAILED_BAD_TARGETS;            // guessed error
 
             // SPELL_EFFECT_DISPEL -> Positive or negative depending on the target
-            if (positive)
+            if (m_spellInfo->IsPositiveSpell() && !m_spellInfo->HasEffect(SPELL_EFFECT_DISPEL))
             {
                 if (m_casterUnit->IsHostileTo(_target))
                     return SPELL_FAILED_BAD_TARGETS;
@@ -6661,11 +6618,6 @@ SpellCastResult Spell::CheckCasterAuras() const
         prevented_reason = SPELL_FAILED_CONFUSED;
     else if ((unitflag & UNIT_FLAG_FLEEING) && !(mechanic_immune & (1 << (MECHANIC_FEAR - 1u))))
         prevented_reason = SPELL_FAILED_FLEEING;
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_10_2
-    // While charmed client shouldn't be able to cast anything except spells that remove the charm.
-    else if ((unitflag & UNIT_FLAG_POSSESSED) && !(mechanic_immune & (1 << (MECHANIC_CHARM - 1u))) && m_isClientStarted)
-        prevented_reason = SPELL_FAILED_CHARMED;
-#endif
     else if (m_spellInfo->PreventionType == SPELL_PREVENTION_TYPE_SILENCE &&
             ((unitflag & UNIT_FLAG_SILENCED) || m_casterUnit->CheckLockout(m_spellInfo->GetSpellSchoolMask()))) // Nostalrius : fix counterspell for mobs.
         prevented_reason = SPELL_FAILED_SILENCED;
@@ -6701,14 +6653,6 @@ SpellCastResult Spell::CheckCasterAuras() const
                     // That is needed when your casting is prevented by multiple states and you are only immune to some of them.
                     switch (aura->GetModifier()->m_auraname)
                     {
-#if SUPPORTED_CLIENT_BUILD > CLIENT_BUILD_1_10_2
-                        case SPELL_AURA_MOD_POSSESS:
-                        case SPELL_AURA_MOD_CHARM:
-                        case SPELL_AURA_AOE_CHARM:
-                            if (!(mechanic_immune & (1 << (MECHANIC_CHARM - 1u))))
-                                return SPELL_FAILED_CHARMED;
-                            break;
-#endif
                         case SPELL_AURA_MOD_STUN:
                             if (!(mechanic_immune & (1 << (MECHANIC_STUN - 1u))))
                                 return SPELL_FAILED_STUNNED;

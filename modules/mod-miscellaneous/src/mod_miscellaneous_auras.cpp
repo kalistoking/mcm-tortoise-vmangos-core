@@ -38,6 +38,18 @@ struct spell_curse_of_mending : public AuraScript
     }
 };
 
+// Rallying Cry of the Dragonslayer: its attack power counts for ranged attacks too
+struct spell_rallying_cry_of_the_dragonslayer : public AuraScript
+{
+    void OnAfterApply(Aura* aura, bool apply) override
+    {
+        if (aura->GetModifier()->m_auraname != SPELL_AURA_MOD_ATTACK_POWER)
+            return;
+
+        aura->GetTarget()->HandleAttackPowerModifier(RANGED_AP_MODS, aura->IsPositive() ? AP_MOD_POSITIVE_FLAT : AP_MOD_NEGATIVE_FLAT, aura->GetModifier()->m_amount, apply);
+    }
+};
+
 template <class T>
 AuraScript* GetAuraScript(SpellEntry const*)
 {
@@ -55,5 +67,9 @@ void AddSC_miscellaneous_auras()
     script1->Name = "spell_curse_of_mending";
     script1->GetAuraScript = &GetAuraScript<spell_curse_of_mending>;
     script1->RegisterSelf();
+    Script* script2 = new Script;
+    script2->Name = "spell_rallying_cry_of_the_dragonslayer";
+    script2->GetAuraScript = &GetAuraScript<spell_rallying_cry_of_the_dragonslayer>;
+    script2->RegisterSelf();
 }
 }

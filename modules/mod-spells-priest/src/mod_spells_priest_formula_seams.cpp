@@ -4,11 +4,28 @@
 #include "ScriptObjects.h"
 #include "Player.h"
 #include "SpellAuras.h"
+#include "HostileRefManager.h"
+#include "ThreatManager.h"
 
 namespace mod_spells_priest
 {
 namespace
 {
+// Shares the threat of a helpful spell among all that hate its caster, as the core's HostileRefManager::threatAssist
+void AssistThreat(Unit* caster, float threat, SpellEntry const* spell)
+{
+    if (spell->HasAttribute(SPELL_ATTR_EX4_NO_HELPFUL_THREAT))
+        return;
+
+    HostileRefManager& haters = caster->GetHostileRefManager();
+    if (haters.isEmpty())
+        return;
+
+    float const share = threat / haters.getSize();
+    for (HostileReference* ref = haters.getFirst(); ref; ref = ref->next())
+        ref->getSource()->addThreat(caster, share, false, spell->GetSpellSchoolMask(), spell, true);
+}
+
 class SpellsPriestFormulaSeams : public WorldScript
 {
 public:
@@ -29,7 +46,17 @@ public:
         {
             // Power Word: Shield gains a tenth of the healing bonus
             if (spell->IsFitToFamilyMask<CF_PRIEST_POWER_WORD_SHIELD>())
-                h->value = static_cast<Unit*>(h->caster)->SpellBaseHealingBonusDone(spell->GetSpellSchoolMask()) * 0.1f;
+            {
+                Unit* caster = static_cast<Unit*>(h->caster);
+                h->value = caster->SpellBaseHealingBonusDone(spell->GetSpellSchoolMask()) * 0.1f;
+
+                // and half the threat of a heal of the same amount; not the free shield of Divine Protection
+                if (spell->Id != 27779)
+                {
+                    float const absorb = std::trunc(aura->GetModifier()->m_amount + std::trunc(h->value * caster->CalculateLevelPenalty(spell)));
+                    AssistThreat(caster, absorb * 0.25f, spell);
+                }
+            }
         }
         // Starshards grows with its ticks
         else if (spell->IsFitToFamily<SPELLFAMILY_PRIEST, CF_PRIEST_STARSHARDS>())

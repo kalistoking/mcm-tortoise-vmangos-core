@@ -52,6 +52,8 @@ among what is not rows) has his aggro, home, death and spawn events, Poison Shoc
 trigger, and nothing for the frost-hit count, the slow, the freeze or the shatter. The AQ40 rows are the two spell
 scripts' flags, not this hook.
 
+Rows: `data/sql/world/2026_12_27_10_rows_corrections.rows.sql` keeps the Qiraji Mindslayer and Slayer spawns on their own template, the Mindslayer without a mana bar.
+
 Split out of the core by script; the remaining files were moved by hand.
 
 ## Rebinding after the rows package

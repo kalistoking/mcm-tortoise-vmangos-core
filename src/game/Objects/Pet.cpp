@@ -437,6 +437,32 @@ bool Pet::LoadPetFromDB(Player* owner, uint32 petEntry, uint32 petNumber, bool c
         owner->m_petSpell = GetUInt32Value(UNIT_CREATED_BY_SPELL);
     }
 
+    // a pet that has spent more training points than its level allows forgets all its spells
+    if (GetPetType() == HUNTER_PET && m_petSpells.size() > 1)
+    {
+        CharmInfo* charmInfo = GetCharmInfo();
+
+        if (charmInfo && m_totalUsedTP > GetLevel() * (BEST_FRIEND - 1))
+        {
+            for (PetSpellMap::iterator itr = m_petSpells.begin(); itr != m_petSpells.end();)
+            {
+                uint32 const spellId = itr->first;
+                ++itr;
+                UnlearnSpell(spellId, false);
+            }
+
+            SetTP(GetLevel() * (GetLoyaltyLevel() - 1));
+
+            for (int i = 0; i < MAX_UNIT_ACTION_BAR_INDEX; ++i)
+                if (UnitActionBarEntry const* ab = charmInfo->GetActionBarEntry(i))
+                    if (ab->GetAction() && ab->IsActionBarForSpell())
+                        charmInfo->SetActionBar(i, 0, ACT_DISABLED);
+
+            LearnPetPassives();
+            owner->PetSpellInitialize();
+        }
+    }
+
     sAuraRemovalMgr.RemoveForbiddenAuras(GetMapId(), this, owner->GetTeam());
 
     m_pTmpCache = nullptr;

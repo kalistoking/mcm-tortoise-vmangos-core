@@ -15,4 +15,6 @@ Taken from the core:
 - **unloaded** (`module unload mod-event-stormwind-rendezvous` on a running server, or `mod-event-stormwind-rendezvous.Enable = 0` for the next
   start): the names find no script, and the core gives the creatures their `ai_name`.
 
+Rows: `data/sql/world/2026_12_27_95_start_only_from_windsor.rows.sql` starts the masquerade from Windsor only, not from a shared quest; `2026_12_27_96_accept_steps_one_clock.rows.sql` times the accept steps of quests 6403 and 5503003 on one clock.
+
 Split out of the core by script.

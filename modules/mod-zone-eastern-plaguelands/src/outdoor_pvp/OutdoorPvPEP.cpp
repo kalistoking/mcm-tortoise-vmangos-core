@@ -1025,26 +1025,32 @@ void OutdoorPvPEP::OnPlayerLeave(Player* pPlayer)
 
 void OutdoorPvPEP::BuffTeams()
 {
+    uint32 const allianceSpellId = m_AllianceTowersControlled && m_AllianceTowersControlled < 5 ? EP_AllianceBuffs[m_AllianceTowersControlled - 1] : 0;
     for (auto const& guid : m_players[0])
     {
         if (Player* pPlayer = GetMap()->GetPlayer(guid))
         {
             for (uint32 i : EP_AllianceBuffs)
-                pPlayer->RemoveAurasDueToSpell(i);
+                if (i != allianceSpellId)
+                    pPlayer->RemoveAurasDueToSpell(i);
 
-            if (m_AllianceTowersControlled && m_AllianceTowersControlled < 5)
-                pPlayer->CastSpell(pPlayer, EP_AllianceBuffs[m_AllianceTowersControlled - 1], true);
+            // a buff already held stays as it is, it is not cast again
+            if (allianceSpellId && !pPlayer->HasAura(allianceSpellId))
+                pPlayer->CastSpell(pPlayer, allianceSpellId, true);
         }
     }
+    uint32 const hordeSpellId = m_HordeTowersControlled && m_HordeTowersControlled < 5 ? EP_HordeBuffs[m_HordeTowersControlled - 1] : 0;
     for (auto const& guid : m_players[1])
     {
         if (Player* pPlayer = GetMap()->GetPlayer(guid))
         {
             for (uint32 i : EP_HordeBuffs)
-                pPlayer->RemoveAurasDueToSpell(i);
+                if (i != hordeSpellId)
+                    pPlayer->RemoveAurasDueToSpell(i);
 
-            if (m_HordeTowersControlled && m_HordeTowersControlled < 5)
-                pPlayer->CastSpell(pPlayer, EP_HordeBuffs[m_HordeTowersControlled - 1], true);
+            // a buff already held stays as it is, it is not cast again
+            if (hordeSpellId && !pPlayer->HasAura(hordeSpellId))
+                pPlayer->CastSpell(pPlayer, hordeSpellId, true);
         }
     }
 }

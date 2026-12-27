@@ -32,7 +32,7 @@ data), the Sunnyglade battleground NPCs (need a core battleground) and the boss 
 | `spell_activate_mg_turret` | 25026 (1) | spell_special.cpp:345 | replaces core |
 | `spell_flamethrower` | 25027 (1) | spell_special.cpp:345 | replaces core |
 | `spell_shadowmeld` | 20580 (1) | spell_special.cpp:364 | replaces core |
-| `spell_stoneform` | 20594 (1) | spell_special.cpp:379 | replaces core |
+| `spell_stoneform` | 20594 (1) | spell_special.cpp:379 | replaces core; the cast while out of control (Tortoise Spell.cpp names the id) is the row `spell_extra_flag.traits` 0x4000000 |
 | `spell_controlling_steam_tonk` | 24937 (1) | spell_special.cpp:416 | replaces core |
 | `spell_battleground_banner_open` | 21651 (1) | spell_special.cpp:441 | ported |
 | `spell_decoy_place_loot` | 25720 (1) | spell_special.cpp:498 | ported |

@@ -47,6 +47,21 @@ namespace
 
     SpellScript* GetScript(SpellEntry const*) { return new spell_turtle_toy_collection(); }
 
+    // The collection teaches Hearthstone (8690) as a spell. Cast from the spellbook it has no item, so it would only get the spell's
+    // own 30 minute category cooldown; Tortoise (Player::TeleportToHomebind) gives it the cooldown of the Hearthstone item (6948).
+    struct spell_turtle_hearthstone_cooldown : public SpellScript
+    {
+        bool OnEffectExecute(Spell* spell, SpellEffectIndex /*effIdx*/) const override
+        {
+            Player* player = spell->GetUnitTarget() ? spell->GetUnitTarget()->ToPlayer() : nullptr;
+            if (player && !player->IsTaxiFlying())
+                player->AddCooldown(spell->m_spellInfo, sObjectMgr.GetItemPrototype(6948));
+            return true;
+        }
+    };
+
+    SpellScript* GetHearthstoneScript(SpellEntry const*) { return new spell_turtle_hearthstone_cooldown(); }
+
     class CollectionWorld : public WorldScript
     {
     public:
@@ -61,5 +76,10 @@ void Addmod_collection_toyScripts()
     Script* script = new Script;
     script->Name = "spell_turtle_toy_collection";
     script->GetSpellScript = &GetScript;
+    script->RegisterSelf();
+
+    script = new Script;
+    script->Name = "spell_turtle_hearthstone_cooldown";
+    script->GetSpellScript = &GetHearthstoneScript;
     script->RegisterSelf();
 }

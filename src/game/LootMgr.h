@@ -272,6 +272,7 @@ struct Loot
     uint32 gold;
     uint8 unlootedCount;
     uint64 roundRobinPlayer;
+    ObjectGuid groupLeaderGuid;                             // leader of the group that is looting, its members may open a chest in use
     LootType loot_type;                                     // required for for proper item loot finish (store internal loot types in different from 3.x version, in fact this meaning that it send same loot types for interesting cases like 3.x version code, skip pre-3.x client loot type limitaitons)
 
     Loot(WorldObject const* lootTarget, uint32 _gold = 0) :
@@ -339,8 +340,8 @@ struct Loot
     void NotifyItemRemoved(uint8 lootIndex);
     void NotifyQuestItemRemoved(uint8 questIndex);
     void NotifyMoneyRemoved();
-    void AddLooter(ObjectGuid guid) { m_playersLooting.insert(guid); }
-    void RemoveLooter(ObjectGuid guid) { m_playersLooting.erase(guid); }
+    void AddLooter(Player* player);
+    void RemoveLooter(Player* player);
     std::set<ObjectGuid> const& GetLootingPlayers() const { return m_playersLooting; }
     bool HasPlayersLooting() const { return !m_playersLooting.empty(); }
 

@@ -1231,8 +1231,6 @@ void Group::CountTheRoll(Rolls::iterator& rollI)
                                            roll->lootedTargetGUID.IsGameObject(), item->freeforall);
                         player->OnReceivedItem(newItem);
                     }
-                    if (roll->getLoot()->isLooted())
-                        player->GetSession()->DoLootRelease(roll->getLoot()->GetLootTarget()->GetObjectGuid());
                 }
                 else
                 {
@@ -1288,8 +1286,6 @@ void Group::CountTheRoll(Rolls::iterator& rollI)
                                            roll->lootedTargetGUID.IsGameObject(), item->freeforall);
                         player->OnReceivedItem(newItem);
                     }
-                    if (roll->getLoot()->isLooted())
-                        player->GetSession()->DoLootRelease(roll->getLoot()->GetLootTarget()->GetObjectGuid());
                 }
                 else
                 {

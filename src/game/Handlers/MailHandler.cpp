@@ -471,8 +471,8 @@ void WorldSession::HandleSendMailCallback(WorldSession::AsyncMailSendRequest* re
     }
 
     // default delay for mails is one hour in WoW Classic https://eu.battle.net/support/de/article/98485
-    // mails which only contain a text message will arrive instantly
-    uint32 deliver_delay = (!req->itemGuid && req->money == 0) ? 0 : sWorld.getConfig(CONFIG_UINT32_MAIL_DELIVERY_DELAY);
+    // mails without an item (text or money only) arrive instantly
+    uint32 deliver_delay = !req->itemGuid ? 0 : sWorld.getConfig(CONFIG_UINT32_MAIL_DELIVERY_DELAY);
 
     if (!item && req->COD)
     {

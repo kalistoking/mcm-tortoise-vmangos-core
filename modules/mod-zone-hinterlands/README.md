@@ -14,4 +14,6 @@ Taken from the core:
 - **unloaded** (`module unload mod-zone-hinterlands` on a running server, or `mod-zone-hinterlands.Enable = 0` for the next
   start): the names find no script, and the core gives the creatures their `ai_name`.
 
+Rows: `data/sql/world/2026_12_27_20_kheyna_attack.rows.sql` lifts Kheyna's "immune to NPC" around her two attack steps.
+
 Split out of the core by script.
