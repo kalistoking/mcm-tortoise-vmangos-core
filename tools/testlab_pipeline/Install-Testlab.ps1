@@ -2703,8 +2703,17 @@ function Assert-ClientDataVersion {
 
 function Test-DataLayoutCounts {
     param([string]$Path)
+    # extract_all.ps1 leaves work\<step>.running behind for a step that did not finish: right counts can hide a cut file
+    if (@(Get-ChildItem -Path (Join-Path $Path "work\*.running") -File -ErrorAction SilentlyContinue).Count -gt 0) { return $false }
     return ((Get-FileCount -Path (Join-Path $Path "dbc")) -eq 158 -and (Get-FileCount -Path (Join-Path $Path "maps")) -eq 2805 -and
             (Get-FileCount -Path (Join-Path $Path "vmaps")) -eq 6940 -and (Get-FileCount -Path (Join-Path $Path "mmaps")) -eq 2043)
+}
+
+function Assert-DataLayoutComplete {
+    param([string]$Path)
+    if (-not (Test-DataLayoutCounts -Path $Path)) {
+        throw ("Client data in {0} is not complete (expected dbc=158 maps=2805 vmaps=6940 mmaps=2043 and no unfinished extraction step, work\*.running). Finish it with tools\extract_all.ps1 -SkipExisting." -f $Path)
+    }
 }
 
 # Removes ONLY the link (junction) itself: Directory.Delete(path, $false) on a reparse point never follows it, so nothing of the target is deleted.
@@ -2789,12 +2798,16 @@ function Invoke-Extraction {
     }
     if (-not $Context.ExtractEnabled) {
         Write-StepSkipped -StepName "08a: Client Data Extraction" -Reason "extract.enabled=false, the existing data layout is verified"
-        if (Test-Path -LiteralPath $Context.DataDir -PathType Container) { Assert-ClientDataVersion -Context $Context -Path $Context.DataDir }
+        if (Test-Path -LiteralPath $Context.DataDir -PathType Container) {
+            Assert-DataLayoutComplete -Path $Context.DataDir
+            Assert-ClientDataVersion -Context $Context -Path $Context.DataDir
+        }
         return
     }
     if ($Context.NoExtract) {
         Write-StepSkipped -StepName "08a: Client Data Extraction" -Reason "-NoExtract"
         if (Test-Path -LiteralPath $Context.DataDir -PathType Container) {
+            Assert-DataLayoutComplete -Path $Context.DataDir
             Assert-ClientDataVersion -Context $Context -Path $Context.DataDir
             Complete-DataLayout -Context $Context
         } else {
@@ -2804,15 +2817,7 @@ function Invoke-Extraction {
     }
     Write-PipelineHeader -StepName "08a: Client Data Extraction"
     $expected = [ordered]@{ dbc = 158; maps = 2805; vmaps = 6940; mmaps = 2043 }
-    $allMatch = $true
-    foreach ($key in @("dbc", "maps", "vmaps", "mmaps")) {
-        $actualCount = Get-FileCount -Path (Join-Path $Context.DataDir $key)
-        if ($actualCount -ne [int]$expected[$key]) {
-            $allMatch = $false
-        }
-    }
-
-    if ($allMatch) {
+    if (Test-DataLayoutCounts -Path $Context.DataDir) {
         Write-Ok "Extraction output already has the expected counts (dbc=158 maps=2805 vmaps=6940 mmaps=2043); skipping extract_all.ps1."
     } else {
         $extractorScript = Join-Path $Context.SourceDir "tools\extract_all.ps1"
@@ -2846,6 +2851,7 @@ function Invoke-Extraction {
         }
     }
 
+    Assert-DataLayoutComplete -Path $Context.DataDir
     Assert-ClientDataVersion -Context $Context -Path $Context.DataDir
     Complete-DataLayout -Context $Context
     $counts = @{}
