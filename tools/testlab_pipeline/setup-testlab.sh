@@ -2015,10 +2015,20 @@ data_counts_exact() {
     maps="$(count_files "$CFG_DATA_DIR/maps")"
     vmaps="$(count_files "$CFG_DATA_DIR/vmaps")"
     mmaps="$(count_files "$CFG_DATA_DIR/mmaps")"
-    if [[ "$dbc" == "158" && "$maps" == "2805" && "$vmaps" == "6940" && "$mmaps" == "2043" ]]; then
+    if [[ "$dbc" == "158" && "$maps" == "2805" && "$vmaps" == "6940" && "$mmaps" == "2043" ]] && ! extraction_unfinished "$CFG_DATA_DIR"; then
         return 0
     fi
     return 1
+}
+
+# extract_all.ps1 leaves work/<step>.running behind for a step that did not finish: right counts can hide a cut file
+extraction_unfinished() {
+    compgen -G "$1/work/*.running" >/dev/null
+}
+
+assert_data_layout_complete() {
+    data_counts_exact_at "$1" ||
+        die "Client data in $1 is not complete (expected dbc=158 maps=2805 vmaps=6940 mmaps=2043 and no unfinished extraction step, work/*.running). Finish it with tools/extract_all.ps1 -SkipExisting."
 }
 
 # Removes ONLY the link itself (unlink of a symlink never follows it). Refuses anything that is not a symlink.
@@ -2043,7 +2053,7 @@ assert_client_data_version() {
 
 data_counts_exact_at() {
     local base="$1"
-    [[ "$(count_files "$base/dbc")" == "158" && "$(count_files "$base/maps")" == "2805" && "$(count_files "$base/vmaps")" == "6940" && "$(count_files "$base/mmaps")" == "2043" ]]
+    [[ "$(count_files "$base/dbc")" == "158" && "$(count_files "$base/maps")" == "2805" && "$(count_files "$base/vmaps")" == "6940" && "$(count_files "$base/mmaps")" == "2043" ]] && ! extraction_unfinished "$base"
 }
 
 install_data_from_source() {
@@ -2141,12 +2151,16 @@ run_extraction() {
     fi
     if [[ "$CFG_EXTRACT_ENABLED" != "1" ]]; then
         step_skipped "08a: Client Data Extraction" "extract.enabled=false, the existing data layout is verified"
-        if [[ -d "$CFG_DATA_DIR" ]]; then assert_client_data_version "$CFG_DATA_DIR"; fi
+        if [[ -d "$CFG_DATA_DIR" ]]; then
+            assert_data_layout_complete "$CFG_DATA_DIR"
+            assert_client_data_version "$CFG_DATA_DIR"
+        fi
         return 0
     fi
     if [[ "$NO_EXTRACT" == "1" ]]; then
         step_skipped "08a: Client Data Extraction" "--no-extract"
         if [[ -d "$CFG_DATA_DIR" ]]; then
+            assert_data_layout_complete "$CFG_DATA_DIR"
             assert_client_data_version "$CFG_DATA_DIR"
             ensure_data_layout
             note "Verified 5875 data layout under $CFG_DATA_DIR."
@@ -2164,6 +2178,9 @@ run_extraction() {
         if [[ ! -d "$extractor_dir" ]]; then
             die "Extractor directory not found: $extractor_dir"
         fi
+        # an interrupted extraction is resumed: extract_all.ps1 refuses a used folder without -SkipExisting
+        local resume=()
+        if extraction_unfinished "$CFG_DATA_DIR"; then resume=(-SkipExisting); fi
         note "Running extraction via tools/extract_all.ps1..."
         CMD_PROBE=probe_extract CMD_SHOW_OUTPUT=1
         if ! cmd_logged pwsh -NoLogo -NoProfile -NonInteractive \
@@ -2172,12 +2189,13 @@ run_extraction() {
             -OutputDir "$CFG_DATA_DIR" \
             -Flags "$CFG_EXTRACT_FLAGS" \
             -Threads "$CFG_EXTRACT_THREADS" \
-            -ExtractorDir "$extractor_dir"; then
+            -ExtractorDir "$extractor_dir" ${resume[@]+"${resume[@]}"}; then
             CMD_PROBE="" CMD_SHOW_OUTPUT=0
             die "Extraction failed"
         fi
         CMD_PROBE="" CMD_SHOW_OUTPUT=0
     fi
+    assert_data_layout_complete "$CFG_DATA_DIR"
     assert_client_data_version "$CFG_DATA_DIR"
     ensure_data_layout
     local dbc maps vmaps mmaps

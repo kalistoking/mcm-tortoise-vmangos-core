@@ -2839,6 +2839,10 @@ function Invoke-Extraction {
             "-Threads", [string]$Context.ExtractThreads,
             "-ExtractorDir", $effectiveExtractorDir
         )
+        # an interrupted extraction is resumed: extract_all.ps1 refuses a used folder without -SkipExisting
+        if (@(Get-ChildItem -Path (Join-Path $Context.DataDir "work\*.running") -File -ErrorAction SilentlyContinue).Count -gt 0) {
+            $extractArgs += "-SkipExisting"
+        }
         $dataDirForProbe = $Context.DataDir
         $extractProbeFn = ${function:Get-ExtractProbeText}
         $extractProbe = { param($hb) & $extractProbeFn -Hb $hb -DataDir $dataDirForProbe -Totals $expected }.GetNewClosure()
