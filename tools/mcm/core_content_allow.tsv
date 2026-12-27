@@ -9,7 +9,7 @@ class	src/game/Objects/Item.cpp	4	f34d7d3d54d2	client item system: which class e
 class	src/game/Objects/Player.cpp	2	09621ac5ebc5	client protocol: character list shows the pet of pet classes; pet-skill unlearn gossip needs a hunter's trainer row
 class	src/game/Objects/Unit.cpp	16	322d9112d2a9	character stat formulas: health and mana regeneration per spirit, per class
 class	src/game/StatSystem.cpp	25	e0acd6789fa8	character stat formulas: attack power, crit, dodge and parry per class
-coordinate	src/game/Maps/MapManager.cpp	172	8d3cde928134	engine threading data: border polygons that cut the continents into update partitions
+coordinate	src/game/Maps/MapManager.cpp	195	e1378679ca16	engine threading data: border polygons that cut the continents into update partitions
 coordinate	src/game/Objects/Player.cpp	1	8f323fb01962	engine fallback: the client's GM island, where a character with no valid place is put
 coordinate	src/game/World.cpp	6	5c8fec542dd5	startup self-check that map files of the start areas are present
 family	src/game/Objects/Unit.cpp	2	ffaa6d2a9ae0	generic data matching: aura lookup by a family and mask the caller passes; proc masks from spell_proc_event rows
