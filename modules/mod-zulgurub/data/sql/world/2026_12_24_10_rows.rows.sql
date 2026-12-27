@@ -1,8 +1,12 @@
 -- Rows of this module: what stands in for its C++ where the module's C++ switch is off (the installer applies
 -- *.rows.sql only there). Idempotent.
+-- 309966: Mandokir's victim under 50 %, within 5 yd in combat reach (309965) and in sight, what the C++ checks before it casts Mortal
+-- Strike. A strike the spell itself then refuses counts as cast, as in the C++: the next try is 15 s later.
 REPLACE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
 (16000000,34,13,29,2,0,0),
-(16000001,-1,329152,329152,0,0,0);
+(16000001,-1,329152,329152,0,0,0),
+(309965,1038,5,2,20,0,0),
+(309966,-1,70043,309965,189002,0,0);
 UPDATE `conditions` SET `value4`='469181' WHERE `condition_entry`='309681';
 REPLACE INTO `broadcast_text` (`entry`,`male_text`,`female_text`,`chat_type`,`sound_id`,`language_id`,`emote_id1`,`emote_id2`,`emote_id3`,`emote_delay1`,`emote_delay2`,`emote_delay3`) VALUES
 ('309101','Ssserenity..at lassst!','Ssserenity..at lassst!','1','0','0','0','0','0','0','0','0');
@@ -147,7 +151,7 @@ REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
 ('1138236','11382','16000001','0','0','100','9','20000','20000','18000','18000','1138236','0','0','Bloodlord Mandokir - Whirlwind');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
-('1138237','11382','70043','0','0','100','9','1000','1000','15000','15000','1138237','0','0','Bloodlord Mandokir - Mortal Strike on a victim under 50 %');
+('1138237','11382','309966','0','0','100','133','1000','1000','15000','15000','1138237','0','0','Bloodlord Mandokir - Mortal Strike on a victim under 50 %');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
 ('1138238','11382','309634','10','0','100','1','1','40','1000','1000','1138238','0','0','Bloodlord Mandokir - unlocked, a player in sight within 40 yd: attacked');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
@@ -650,7 +654,7 @@ REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`
 ('1138236','0','0','15','13736','0','0','0','0','0','0','12','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - Whirlwind');
 DELETE FROM `creature_ai_scripts` WHERE `id`='1138237';
 REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-('1138237','0','0','15','16856','0','0','0','0','0','1','8','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - Mortal Strike');
+('1138237','0','0','15','16856','0','0','0','0','0','1','0','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - Mortal Strike');
 DELETE FROM `creature_ai_scripts` WHERE `id`='1138238';
 REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 ('1138238','0','0','26','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','Bloodlord Mandokir - on the player in sight');
