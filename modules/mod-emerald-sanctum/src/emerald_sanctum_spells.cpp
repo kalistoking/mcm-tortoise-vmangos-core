@@ -23,7 +23,7 @@ public:
             case 56510: counterpartAura = 56511; break;
             case 56512: counterpartAura = 56513; break;
             case 56514: counterpartAura = 56515; break;
-            case 56516: counterpartAura = 56517; break;
+            // 56516 Emerald Instability leaves nothing: its counterpart 56517 is a damage spell without an aura
             default: break;
         }
 
