@@ -352,14 +352,6 @@ struct ScourgeInvasion_RandomAttackerAI : public ScriptedAI
         }
         _guards.insert(who->GetObjectGuid());
     }
-
-    void OnRemoveFromWorld() override
-    {
-        for (const auto& guid : _guards)
-            if (Creature* c = m_creature->GetMap()->GetCreature(guid))
-                if (!c->IsInCombat())
-                    c->AddObjectToRemoveList();
-    }
 };
 
 
@@ -471,7 +463,6 @@ struct PallidHorrorAI : public ScourgeInvasion_RandomAttackerAI
         for (const auto& guid : _flameshockers)
             if (Creature* c = m_creature->GetMap()->GetCreature(guid))
                 c->AddObjectToRemoveList();
-        ScourgeInvasion_RandomAttackerAI::OnRemoveFromWorld();
     }
 
     void JustDied(Unit* killer) override
