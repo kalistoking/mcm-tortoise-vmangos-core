@@ -557,7 +557,7 @@ struct ScriptInfo
         struct                                              // SCRIPT_COMMAND_TALK (0)
         {
             uint32 chatType;                                // datalong
-            uint32 unused1;                                 // datalong2
+            uint32 speakerEntry;                            // datalong2: creature_template entry whose name is the sender name of a zone yell or zone say
             uint32 unused2;                                 // datalong3
             uint32 unused3;                                 // datalong4
             uint32 unused4;                                 // data_flags

@@ -736,6 +736,21 @@ void ScriptMgr::LoadScripts(ScriptMapMap& scripts, char const* tablename)
                     continue;
                 }
 
+                // datalong2 names the speaker of a zone yell or zone say (a module's own TALK reads its row itself)
+                if (tmp.talk.speakerEntry && !McmScriptCommandOverride(tmp.command))
+                {
+                    if (tmp.talk.chatType != CHAT_TYPE_ZONE_YELL && tmp.talk.chatType != CHAT_TYPE_ZONE_SAY)
+                    {
+                        sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `%s` has a speaker entry (datalong2 = %u) with CHAT_TYPE_ %u in SCRIPT_COMMAND_TALK for script id %u, only a zone yell or zone say names a speaker", tablename, tmp.talk.speakerEntry, tmp.talk.chatType, tmp.id);
+                        continue;
+                    }
+                    if (!sObjectMgr.GetCreatureTemplate(tmp.talk.speakerEntry))
+                    {
+                        sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `%s` has unknown speaker entry (datalong2 = %u) in SCRIPT_COMMAND_TALK for script id %u", tablename, tmp.talk.speakerEntry, tmp.id);
+                        continue;
+                    }
+                }
+
                 if (tmp.talk.textId[0] == 0)
                 {
                     sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `%s` has invalid talk text id (dataint = %i) in SCRIPT_COMMAND_TALK for script id %u", tablename, tmp.talk.textId[0], tmp.id);
@@ -3435,6 +3450,11 @@ void DoScriptText(int32 textId, WorldObject* pSource, Unit* pTarget, int32 chatT
 
 void DoScriptText(int32 textId, WorldObject* pSource, Unit* pTarget, int32 chatTypeOverride, float rangeOverride)
 {
+    DoScriptText(textId, pSource, pTarget, chatTypeOverride, rangeOverride, 0);
+}
+
+void DoScriptText(int32 textId, WorldObject* pSource, Unit* pTarget, int32 chatTypeOverride, float rangeOverride, uint32 speakerEntry)
+{
     if (!pSource)
     {
         sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "DoScriptText entry %i, invalid Source pointer.", textId);
@@ -3505,6 +3525,20 @@ void DoScriptText(int32 textId, WorldObject* pSource, Unit* pTarget, int32 chatT
             ((Unit*)pSource)->HandleEmoteCommand(emoteId);
         else
             sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "DoScriptText entry %i tried to process emote for invalid TypeId (%u).", textId, pSource->GetTypeId());
+    }
+
+    // the source's guid speaks under another creature's name; like MonsterSendTextToZone's senderName, in the default locale
+    if (speakerEntry && (chatType == CHAT_TYPE_ZONE_YELL || chatType == CHAT_TYPE_ZONE_SAY))
+    {
+        if (CreatureInfo const* pSpeaker = sObjectMgr.GetCreatureTemplate(speakerEntry))
+        {
+            char const* text = textId > 0 ? sObjectMgr.GetBroadcastText(textId, DB_LOCALE_enUS, pSource->GetGender()) : sObjectMgr.GetMangosString(textId, DB_LOCALE_enUS);
+            if (text && *text)
+                pSource->MonsterSendTextToZone(text, chatType == CHAT_TYPE_ZONE_YELL ? CHAT_MSG_MONSTER_YELL : CHAT_MSG_MONSTER_SAY, static_cast<::Language>(languageId), pTarget, pSpeaker->name.c_str());
+            else
+                sLog.Out(LOG_BASIC, LOG_LVL_ERROR, "DoScriptText entry %i has no text for a named zone chat (speaker entry %u).", textId, speakerEntry);
+            return;
+        }
     }
 
     switch (chatType)

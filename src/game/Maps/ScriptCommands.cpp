@@ -69,7 +69,7 @@ bool Map::ScriptCommand_Talk(ScriptInfo const& script, WorldObject* source, Worl
         textId = script.talk.textId[rand() % i];
     }
 
-    DoScriptText(textId, pSource, unitTarget, script.talk.chatType > 0 ? script.talk.chatType : -1);
+    DoScriptText(textId, pSource, unitTarget, script.talk.chatType > 0 ? script.talk.chatType : -1, 0.0f, script.talk.speakerEntry);
 
     return false;
 }

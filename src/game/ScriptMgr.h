@@ -95,6 +95,8 @@ extern ScriptMapMap sSpellScripts;
 void DoScriptText(int32 textId, WorldObject* pSource, Unit* pTarget = nullptr, int32 chatTypeOverride = -1);
 // rangeOverride > 0: the radius of a text or boss emote (0 = the configured listen range)
 void DoScriptText(int32 textId, WorldObject* pSource, Unit* pTarget, int32 chatTypeOverride, float rangeOverride);
+// speakerEntry: a zone yell or zone say goes out under this creature_template entry's name
+void DoScriptText(int32 textId, WorldObject* pSource, Unit* pTarget, int32 chatTypeOverride, float rangeOverride, uint32 speakerEntry);
 void DoOrSimulateScriptTextForMap(int32 textId, uint32 creatureId, Map* pMap, Creature* pSource = nullptr, Unit* pTarget = nullptr);
 
 // Returns a target based on the type specified.
