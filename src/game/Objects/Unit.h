@@ -731,6 +731,7 @@ class Unit : public SpellCaster
         void RemoveAurasDueToSpell(uint32 spellId, SpellAuraHolder const* except = nullptr, AuraRemoveMode mode = AURA_REMOVE_BY_DEFAULT);
         void RemoveAurasDueToItemSpell(Item const* castItem, uint32 spellId);
         void RemoveAurasByCasterSpell(uint32 spellId, ObjectGuid casterGuid, AuraRemoveMode mode = AURA_REMOVE_BY_DEFAULT);
+        void RemoveAurasByChannelEnd(uint32 spellId, ObjectGuid casterGuid, bool interrupted);
         void RemoveAurasDueToSpellByCancel(uint32 spellId);
         void RemoveSingleAuraDueToSpellByCancel(uint32 spellId, Unit const* user);
 

@@ -192,6 +192,11 @@ class SpellAuraHolder
         int32 GetAuraMaxDuration() const { return m_maxDuration; }
         void SetAuraMaxDuration(int32 duration);
         int32 GetAuraDuration() const { return m_duration; }
+        // a channel that ran out expires its auras; only a cut channel removes them by channel
+        AuraRemoveMode GetChannelEndRemoveMode(bool interrupted) const
+        {
+            return !interrupted && !m_permanent && !m_duration ? AURA_REMOVE_BY_EXPIRE : AURA_REMOVE_BY_CHANNEL;
+        }
         void SetAuraDuration(int32 duration) { m_duration = duration; };
 
         uint8 GetAuraSlot() const { return m_auraSlot; }

@@ -4769,7 +4769,7 @@ void Spell::SendChannelUpdate(uint32 time, bool interrupted)
             if (!holder->IsDeleted())
             {
                 if (Unit* unit = holder->GetTarget())
-                    unit->RemoveSpellAuraHolder(holder, AURA_REMOVE_BY_CHANNEL);
+                    unit->RemoveSpellAuraHolder(holder, holder->GetChannelEndRemoveMode(interrupted));
             }
         }
 
@@ -4777,7 +4777,7 @@ void Spell::SendChannelUpdate(uint32 time, bool interrupted)
 
         // Remove single target auras on caster now if they expired
         if (m_casterUnit)
-            m_casterUnit->RemoveAurasByCasterSpell(m_spellInfo->Id, m_casterUnit->GetObjectGuid(), AURA_REMOVE_BY_CHANNEL);
+            m_casterUnit->RemoveAurasByChannelEnd(m_spellInfo->Id, m_casterUnit->GetObjectGuid(), interrupted);
 
         ObjectGuid target_guid = m_casterUnit ? m_casterUnit->GetChannelObjectGuid() : ObjectGuid();
         if (target_guid != m_caster->GetObjectGuid() && target_guid.IsUnit())
@@ -4785,7 +4785,7 @@ void Spell::SendChannelUpdate(uint32 time, bool interrupted)
             if (Unit* target = ObjectAccessor::GetUnit(*m_caster, target_guid))
             {
                 // Remove single target auras on target now if they expired
-                target->RemoveAurasByCasterSpell(m_spellInfo->Id, m_caster->GetObjectGuid(), AURA_REMOVE_BY_CHANNEL);
+                target->RemoveAurasByChannelEnd(m_spellInfo->Id, m_caster->GetObjectGuid(), interrupted);
             }
         }
 

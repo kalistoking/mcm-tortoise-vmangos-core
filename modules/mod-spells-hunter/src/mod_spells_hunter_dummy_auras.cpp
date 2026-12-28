@@ -15,7 +15,7 @@ struct spell_hunter_tame_quest : public AuraScript
         if (apply || !target->IsAlive())
             return false;
 
-        if (aura->GetRemoveMode() != AURA_REMOVE_BY_CHANNEL)
+        if (aura->GetRemoveMode() != AURA_REMOVE_BY_EXPIRE)
             return true;
 
         Unit* caster = aura->GetCaster();
