@@ -16,5 +16,6 @@ Taken from the core:
 
 Split out of the core by script.
 
-`npc_car_controller` (50529, 50531) and `npc_landing_site` (50537) have no rows form (a guid told to the AI; a check
-of the player's mount display), so they are registered and bound whether the C++ switch is on or off.
+With the C++ switch off, `npc_car_controller` (50529, 50531) and `npc_landing_site` (50537) are database rows
+(`*_car_controller_landing_site.rows.sql`). The race cars' engine hooks (pet bar cast, players as targets, no
+`.dismount`) have no rows form and run with the switch on and off.

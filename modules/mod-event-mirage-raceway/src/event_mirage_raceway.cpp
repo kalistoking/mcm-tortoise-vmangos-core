@@ -694,12 +694,6 @@ void AddSC_mirage_raceway()
     newscript->Name = "npc_race_sheep";
     newscript->GetAI = GetAI_npc_race_sheep;
     newscript->RegisterSelf();
-}
-
-// The scripts no rows can say: registered whatever the C++ switch says.
-void AddSC_mirage_raceway_without_rows()
-{
-    Script* newscript;
 
     newscript = new Script;
     newscript->Name = "npc_car_controller";

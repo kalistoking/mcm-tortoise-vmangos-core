@@ -1,3 +1,5 @@
 # Scripts with no rows form: registered with the C++ switch off too, so rows keeps their script names.
+# The egg item and the Egg Hunter stay C++: a per-player ledger of what each egg gave, shop coins in the login
+# database and an item-use spell script.
 item_easter_egg
 npc_egg_hunter
