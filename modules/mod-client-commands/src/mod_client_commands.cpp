@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The chat commands and addon requests of the TortoiseWoW 1.18.1 client: .queststatuses, .radio, .unstuck, .account email, .guild leader,
+// The chat commands and addon requests of the TortoiseWoW 1.18.1 client: .queststatuses, .radio, .start, .unstuck, .account email, .guild leader,
 // .copy, .guildname and .petname (the shop's tokens), .character diffitems, TW_BUFF, TW_CHAT_MSG_WHISPER, TW_TIME and TW_UI, and the key of the client's own addons. The commands and the whisper follow the TortoiseWoW server; TW_TIME and TW_UI follow
 // what the client's own Lua sends and reads. See README.md.
 #include "scriptPCH.h"
@@ -176,12 +176,26 @@ namespace
         return true;
     }
 
-    // ---- unstuck ----
+    // ---- start and unstuck ----
 
     enum : uint32
     {
         SPELL_UNDYING_SOUL = 20939,         // dummy aura of .unstuck; its script is in mod-miscellaneous
     };
+
+    bool HandleStart(ChatHandler* handler, char* /*args*/)
+    {
+        Player* player = handler->GetSession()->GetPlayer();
+        if (player->IsTaxiFlying() || player->IsInCombat())
+        {
+            handler->SendSysMessage(player->IsTaxiFlying() ? LANG_YOU_IN_FLIGHT : LANG_YOU_IN_COMBAT);
+            Args::SentError(handler);
+            return false;
+        }
+
+        player->CastSpell(player, 7355, false);     // Stuck
+        return true;
+    }
 
     bool HandleUnstuck(ChatHandler* handler, char* /*args*/)
     {
@@ -763,6 +777,7 @@ namespace
                 Row("petname", SEC_PLAYER, &HandlePetName, "Syntax: .petname\r\nAllow to rename your pet (Pet Name Change Token)."),
                 Row("queststatuses", SEC_PLAYER, &HandleQuestStatuses, "Syntax: .queststatuses\r\nSend the turned-in quests to your addons."),
                 Row("radio", SEC_PLAYER, &HandleRadio, "Syntax: .radio 1|2\r\nPlay a radio station."),
+                Row("start", SEC_PLAYER, &HandleStart, ""),
                 Row("unstuck", SEC_PLAYER, &HandleUnstuck, ""),
                 ChatCommand("account", SEC_PLAYER, false, nullptr, "", account),
                 ChatCommand("character", SEC_MODERATOR, true, nullptr, "", character),

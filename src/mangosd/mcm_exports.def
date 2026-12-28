@@ -2874,7 +2874,6 @@ EXPORTS
     ?HandleStableRevivePet@WorldSession@@QEAAXAEBVNullClientPacket@@@Z
     ?HandleStableSwapPet@WorldSession@@QEAAXAEBVStableSwapPet@Npc@WorldPackets@@@Z
     ?HandleStandStateChangeOpcode@WorldSession@@QEAAXAEBVStandStateChange@Misc@WorldPackets@@@Z
-    ?HandleStartCommand@ChatHandler@@IEAA_NPEAD@Z
     ?HandleStatModifier@Unit@@QEAA_NW4UnitMods@@W4UnitModifierType@@M_N@Z
     ?HandleStealthedUnitsDetection@Player@@AEAAXXZ
     ?HandleSummonResponseOpcode@WorldSession@@QEAAXAEBVSummonResponse@Misc@WorldPackets@@@Z

@@ -19,7 +19,6 @@ family	src/game/Spells/SpellMgr.cpp	4	c941b429e5e8	generic data matching: family
 family	src/game/Spells/SpellModifier.cpp	1	d83ceed9d40d	generic data matching: the mask of a spell modifier against the spell
 id-call	src/game/Commands/CreatureCommands.cpp	1	efeb73dd8524	GM command: runs only when staff types it; no rule a player meets on their own
 id-call	src/game/Commands/DebugCommands.cpp	4	07c28fd3336b	debug commands: draw waypoints and paths with marker creatures
-id-call	src/game/Commands/TeleportCommands.cpp	1	5870856e02d9	GM command: runs only when staff types it; no rule a player meets on their own
 id-call	src/game/Commands/UnitCommands.cpp	5	077dbbac40e9	GM command: runs only when staff types it; no rule a player meets on their own
 id-call	src/game/Handlers/MiscHandler.cpp	1	d37ed54b8296	logout handling refuses while the GM freeze aura is on
 id-call	src/game/Handlers/NPCHandler.cpp	1	a3635a0d0356	client innkeeper protocol: the bind spell the client expects

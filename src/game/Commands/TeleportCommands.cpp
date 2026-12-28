@@ -1037,30 +1037,6 @@ bool ChatHandler::HandleGoRelativeCommand(char* args)
     return true;
 }
 
-bool ChatHandler::HandleStartCommand(char* /*args*/)
-{
-    Player* chr = m_session->GetPlayer();
-
-    if (chr->IsTaxiFlying())
-    {
-        SendSysMessage(LANG_YOU_IN_FLIGHT);
-        SetSentErrorMessage(true);
-        return false;
-    }
-
-    if (chr->IsInCombat())
-    {
-        SendSysMessage(LANG_YOU_IN_COMBAT);
-        SetSentErrorMessage(true);
-        return false;
-    }
-
-    // cast spell Stuck
-    chr->CastSpell(chr, 7355, false);
-    return true;
-}
-
-
 // Teleport player to last position
 bool ChatHandler::HandleRecallCommand(char* args)
 {
