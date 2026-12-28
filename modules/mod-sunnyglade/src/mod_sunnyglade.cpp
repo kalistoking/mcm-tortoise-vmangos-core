@@ -433,8 +433,9 @@ namespace mod_sunnyglade
 
             void SendStartMessage(int32 textId) override
             {
+                // the texts are mangos_string rows; SendMessageToAll() reads broadcast_text
                 if (textId)
-                    SendMessageToAll(textId, CHAT_MSG_BG_SYSTEM_NEUTRAL);
+                    PSendMessageToAll(textId, CHAT_MSG_BG_SYSTEM_NEUTRAL, nullptr);
             }
 
             void Update(uint32 diff) override
