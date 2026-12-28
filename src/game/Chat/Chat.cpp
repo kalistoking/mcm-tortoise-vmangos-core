@@ -379,6 +379,7 @@ ChatCommand * ChatHandler::getCommandTable()
     {
         { "gostate",        SEC_GAMEMASTER,     false, &ChatHandler::HandleGameObjectSetGoStateCommand,"", nullptr },
         { "lootstate",      SEC_GAMEMASTER,     false, &ChatHandler::HandleGameObjectSetLootStateCommand,"", nullptr },
+        { "respawntime",    SEC_DEVELOPER,      false, &ChatHandler::HandleGameObjectSetRespawnTimeCommand,"", nullptr },
         { nullptr,          0,                  false, nullptr,                                        "", nullptr }
     };
 

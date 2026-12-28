@@ -494,6 +494,7 @@ class ChatHandler
         bool HandleGameObjectUseCommand(char* args);
         bool HandleGameObjectSetGoStateCommand(char* args);
         bool HandleGameObjectSetLootStateCommand(char* args);
+        bool HandleGameObjectSetRespawnTimeCommand(char* args);
         bool HandleGameObjectSendCustomAnimCommand(char* args);
         bool HandleGameObjectSendSpawnAnimCommand(char* args);
         bool HandleGameObjectSendDespawnAnimCommand(char* args);
