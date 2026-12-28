@@ -25,6 +25,8 @@ namespace mod_titles
     constexpr uint32 LOREKEEPER_QUESTS = 1700;
     constexpr uint32 SEEKER_QUESTS = 2800;
     constexpr int32 BROADCAST_SEEKER_OF_KNOWLEDGE = 50305;
+    constexpr uint32 CAT_PETS[] = { 10673, 10674, 10675, 10676, 10677, 10678, 10679, 15648, 49513, 30152, 49503 };
+    constexpr uint32 FROG_PETS[] = { 10701, 10703, 10702, 10704, 23811, 57200, 57201, 57202, 57203, 57204, 57205, 57207, 57208 };
 
     struct TitleState
     {
@@ -126,7 +128,8 @@ namespace mod_titles
         SendEarnedTitles(player);
     }
 
-    bool KnowsAll(Player const* player, std::initializer_list<uint32> spells)
+    template <size_t N>
+    bool KnowsAll(Player const* player, uint32 const (&spells)[N])
     {
         for (uint32 spell : spells)
             if (!player->HasSpell(spell))
@@ -181,14 +184,8 @@ namespace mod_titles
             return player->GetReputationRank(576) == REP_EXALTED && player->GetReputationRank(609) == REP_EXALTED &&
                    player->GetReputationRank(59) == REP_EXALTED;
         });
-        check(TITLE_CRAZY_CAT_LADY, [&]
-        {
-            return KnowsAll(player, { 10673, 10674, 10675, 10676, 10677, 10678, 10679, 15648, 49513, 30152, 49503 });
-        });
-        check(TITLE_GRAND_FROGUS, [&]
-        {
-            return KnowsAll(player, { 10701, 10703, 10702, 10704, 23811, 57200, 57201, 57202, 57203, 57204, 57205, 57207, 57208 });
-        });
+        check(TITLE_CRAZY_CAT_LADY, [&] { return KnowsAll(player, CAT_PETS); });
+        check(TITLE_GRAND_FROGUS, [&] { return KnowsAll(player, FROG_PETS); });
         check(TITLE_BLOODTHIRSTY, [&] { return player->GetHonorMgr().GetStoredHK() >= 250000; });
         check(TITLE_THE_WANDERER, [&] { return atMaxLevelWith(CHALLENGE_VAGRANT_MODE); });
         check(TITLE_CRAFTMASTER, [&] { return atMaxLevelWith(CHALLENGE_CRAFTMASTER); });
@@ -199,7 +196,7 @@ namespace mod_titles
     class TitlesPlayer : public PlayerScript
     {
     public:
-        TitlesPlayer() : PlayerScript("mod-titles_player", { PLAYERHOOK_ON_LOGIN, PLAYERHOOK_ON_LEVEL_CHANGED, PLAYERHOOK_ON_UPDATE, PLAYERHOOK_ON_ADDON_MESSAGE, PLAYERHOOK_ON_DELETE }) {}
+        TitlesPlayer() : PlayerScript("mod-titles_player", { PLAYERHOOK_ON_LOGIN, PLAYERHOOK_ON_LEVEL_CHANGED, PLAYERHOOK_ON_UPDATE, PLAYERHOOK_ON_ADDON_MESSAGE, PLAYERHOOK_ON_DELETE, PLAYERHOOK_ON_LEARN_SPELL }) {}
 
         void OnLogin(Player* player) override
         {
@@ -217,6 +214,14 @@ namespace mod_titles
         void OnLevelChanged(Player* player, uint8 /*oldLevel*/) override
         {
             CheckEarnedTitles(player);
+        }
+
+        // the last companion of a collection gives its title at once, as Tortoise's companion item does
+        void OnLearnSpell(Player* player, uint32 spellId) override
+        {
+            if (std::find(std::begin(CAT_PETS), std::end(CAT_PETS), spellId) != std::end(CAT_PETS) ||
+                std::find(std::begin(FROG_PETS), std::end(FROG_PETS), spellId) != std::end(FROG_PETS))
+                CheckEarnedTitles(player);
         }
 
         void OnUpdate(Player* player, uint32 diff) override
@@ -277,7 +282,7 @@ namespace mod_titles
 
 namespace mod_titles
 {
-    // .modify title <id> -- gives the selected player a title (Tortoise HandleModifyTitleCommand)
+    // .modify title <id> -- gives the selected player a title, -<id> takes it away (Tortoise HandleModifyTitleCommand)
     bool HandleModifyTitle(ChatHandler* handler, char* args)
     {
         // the selected player, the GM without a selection
@@ -289,7 +294,11 @@ namespace mod_titles
             handler->PSendSysMessage("You must select a player.");
             return false;
         }
-        AwardTitle(target, uint8(atoi(args)));
+        int const title = atoi(args);
+        if (title < 0)
+            RemoveTitle(target, uint8(-title));
+        else
+            AwardTitle(target, uint8(title));
         return true;
     }
 
