@@ -54,6 +54,14 @@ REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type
 ('1144163','11441','0','0','254','100','9','6000','6000','3000','8000','1144163','0','0','Gordok Brute - Bruising Blow above 30 %');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
 ('1144164','11441','0','13','254','100','9','8000','10000','0','0','1144164','0','0','Gordok Brute - Pummel at a victim that casts, above 30 %');
+-- Gordok Brute: Bruising Blow and Pummel only above 30 % health, as the C++. Gated by phase alone, a blow due in the
+-- tick his health fell under 30 % started before the Enrage cast, which then failed.
+INSERT INTO `conditions` (`condition_entry`, `type`, `value1`, `value2`, `value3`, `value4`, `flags`)
+SELECT 429150, 41, 29, 2, 0, 0, 3 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `conditions` WHERE `condition_entry` = 429150)
+AND NOT EXISTS (SELECT 1 FROM `conditions` WHERE `type` = 41 AND `value1` = 29 AND `value2` = 2 AND `value3` = 0 AND `value4` = 0 AND `flags` = 3);
+UPDATE `creature_ai_events` SET `condition_id` = (SELECT `condition_entry` FROM `conditions` WHERE `type` = 41 AND `value1` = 29 AND `value2` = 2 AND `value3` = 0 AND `value4` = 0 AND `flags` = 3 LIMIT 1)
+WHERE `id` IN (1144163, 1144164) AND `creature_id` = 11441;
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
 ('1144165','11441','0','0','0','100','9','0','0','6000','10000','1144165','0','0','Gordok Brute - Uppercut');
 REPLACE INTO `creature_ai_events` (`id`,`creature_id`,`condition_id`,`event_type`,`event_inverse_phase_mask`,`event_chance`,`event_flags`,`event_param1`,`event_param2`,`event_param3`,`event_param4`,`action1_script`,`action2_script`,`action3_script`,`comment`) VALUES
