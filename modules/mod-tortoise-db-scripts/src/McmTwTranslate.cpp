@@ -84,26 +84,21 @@ namespace
         return entry;
     }
 
-    // The boot report's counts: every row the translator sees, by table, and what in it nothing here runs (see ReportScriptBoot)
-    struct BootRowCounts { uint32 rows = 0, inertFlags = 0, inertCommand = 0, arrivalScript = 0; };
+    // The boot report's counts: every row the translator sees, by table, and its MOVE_TO rows with an arrival script (see ReportScriptBoot)
+    struct BootRowCounts { uint32 rows = 0, arrivalScript = 0; };
     std::map<std::string, BootRowCounts>& BootBootRowCounts()
     {
         static std::map<std::string, BootRowCounts> stats;
         return stats;
     }
-    bool InertCommand(uint32 cmd) { return cmd == 95 || cmd == 98 || cmd == 109 || cmd == 110; }   // UnitState, ThreatStore, SetBaseDamage, SetLootBlock
 
     void TranslateScriptRow(char const* table, ScriptInfo& row)
     {
         {
             BootRowCounts& s = BootBootRowCounts()[table ? table : "?"];
             ++s.rows;
-            if (row.raw.data[4] & 0x40)
-                ++s.inertFlags;                                 // 0x40: no handler reads it (0x20, 0x1000 and 0x4000 are read by the core scheduler)
-            if (InertCommand(row.command))
-                ++s.inertCommand;
             if (row.command == 3 && (row.raw.data[3] & 0x8))
-                ++s.arrivalScript;                              // MOVE_TO with an arrival script: SetMoveArrivalScript is a shim
+                ++s.arrivalScript;                              // MOVE_TO with an arrival script
         }
         // SUMMON_OBJECT with datalong 0 (the entry comes from the source's object data, dataint2): the core's loader refuses entry 0,
         // so the row carries an existing template as a placeholder and data_flags 0x8000; the handler reads the flag, not the entry.
@@ -186,9 +181,9 @@ namespace McmTw
     // generic_scripts also shows how many of its rows the core's loader kept (the difference was refused: see the DB errors above).
     void ReportScriptBoot()
     {
-        sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "[mod-tortoise-db-scripts] script rows: table | seen | inert flags | inert command | move_to arrival");
+        sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "[mod-tortoise-db-scripts] script rows: table | seen | move_to arrival");
         for (auto const& entry : BootBootRowCounts())
-            sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "[mod-tortoise-db-scripts]   %-28s %7u %6u %6u %6u", entry.first.c_str(), entry.second.rows, entry.second.inertFlags, entry.second.inertCommand, entry.second.arrivalScript);
+            sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "[mod-tortoise-db-scripts]   %-28s %7u %6u", entry.first.c_str(), entry.second.rows, entry.second.arrivalScript);
         uint32 loaded = 0;
         for (auto const& script : sGenericScripts)
             loaded += uint32(script.second.size());
