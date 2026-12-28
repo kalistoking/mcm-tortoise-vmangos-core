@@ -25,6 +25,7 @@ class CoreDataTables
         std::vector<GhostForm> const& GetGhostForms() const { return m_ghostForms; }
         std::vector<uint32> const& GetRaceChangeSpells(uint8 classId, uint8 race) const;    // by slot, 0 = none
         RaceCapital const* GetRaceCapital(uint8 race) const;
+        uint8 GetOppositeRace(uint8 race) const;                                            // race_opposite, 0: none
         bool IsDiscountFaction(uint32 factionId) const { return m_discountFactions.count(factionId) != 0; }
         bool ItemKeepsAuras(uint32 itemId) const { return m_keptAuraItems.count(itemId) != 0; }
         std::vector<CasterRule> const& GetCasterRules() const { return m_casterRules; }
@@ -37,6 +38,7 @@ class CoreDataTables
         std::vector<GhostForm> m_ghostForms;
         std::map<std::pair<uint8, uint8>, std::vector<uint32>> m_raceChangeSpells;
         std::map<uint8, RaceCapital> m_raceCapitals;
+        std::map<uint8, uint8> m_oppositeRaces;
         std::set<uint32> m_discountFactions;
         std::set<uint32> m_keptAuraItems;
         std::vector<CasterRule> m_casterRules;

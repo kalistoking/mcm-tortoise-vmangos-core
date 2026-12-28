@@ -33,6 +33,7 @@ void CoreDataTables::Load()
     m_ghostForms.clear();
     m_raceChangeSpells.clear();
     m_raceCapitals.clear();
+    m_oppositeRaces.clear();
     m_discountFactions.clear();
     m_keptAuraItems.clear();
     m_casterRules.clear();
@@ -61,6 +62,10 @@ void CoreDataTables::Load()
     {
         m_raceCapitals[f[0].GetUInt8()] = { f[1].GetUInt32(), f[2].GetUInt32(), f[3].GetUInt32(),
                                             f[4].GetFloat(), f[5].GetFloat(), f[6].GetFloat(), f[7].GetFloat() };
+    });
+    count += ForEachRow("SELECT `race`, `opposite_race` FROM `race_opposite`", [this](Field* f)
+    {
+        m_oppositeRaces[f[0].GetUInt8()] = f[1].GetUInt8();
     });
     count += ForEachRow("SELECT `faction_id` FROM `vendor_discount_faction`", [this](Field* f)
     {
@@ -116,6 +121,12 @@ CoreDataTables::RaceCapital const* CoreDataTables::GetRaceCapital(uint8 race) co
 {
     auto const itr = m_raceCapitals.find(race);
     return itr != m_raceCapitals.end() ? &itr->second : nullptr;
+}
+
+uint8 CoreDataTables::GetOppositeRace(uint8 race) const
+{
+    auto const itr = m_oppositeRaces.find(race);
+    return itr != m_oppositeRaces.end() ? itr->second : 0;
 }
 
 uint32 CoreDataTables::GetPetDismissModel(uint32 summonSpellId) const

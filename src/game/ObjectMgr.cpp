@@ -21,6 +21,7 @@
 
 #include <sstream>
 #include "ObjectMgr.h"
+#include "CoreDataTables.h"
 #include "Mcm/McmExtensions.h"
 #include "Database/DatabaseEnv.h"
 #include "Database/DatabaseImpl.h"
@@ -11448,27 +11449,7 @@ uint32 ObjectMgr::GetRandomMountForRace(Races race) const
 
 Races ObjectMgr::GetOppositeRace(Races origRace) const
 {
-    switch (origRace)
-    {
-        case RACE_HUMAN:
-            return RACE_ORC;
-        case RACE_ORC:
-            return RACE_HUMAN;
-        case RACE_DWARF:
-            return RACE_TROLL;
-        case RACE_NIGHTELF:
-            return RACE_UNDEAD;
-        case RACE_UNDEAD:
-            return RACE_NIGHTELF;
-        case RACE_TAUREN:
-            return RACE_TAUREN;
-        case RACE_GNOME:
-            return RACE_TAUREN;
-        case RACE_TROLL:
-            return RACE_DWARF;
-        default:
-            return RACE_GOBLIN;
-    }
+    return Races(sCoreDataTables.GetOppositeRace(origRace));
 }
 
 void ObjectMgr::LoadConditions()
