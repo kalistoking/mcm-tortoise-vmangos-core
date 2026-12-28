@@ -6515,9 +6515,7 @@ SpellCastResult Spell::CheckPetCast(Unit* target)
         // for target dead/target not valid
         if (_target)
         {
-            // a helpful spell reaches a friend who is stealthed, feigns death or is otherwise no target for an attack
-            bool const helpful = m_spellInfo->HasEffect(SPELL_EFFECT_DISPEL) ? m_casterUnit->IsFriendlyTo(_target) : m_spellInfo->IsPositiveSpell();
-            if (!_target->IsTargetableBy(m_casterUnit, false, true, helpful))
+            if (!_target->IsTargetable(true, m_casterUnit->IsCharmerOrOwnerPlayerOrPlayerItself()))
                 return SPELL_FAILED_BAD_TARGETS;            // guessed error
 
             // SPELL_EFFECT_DISPEL -> Positive or negative depending on the target
