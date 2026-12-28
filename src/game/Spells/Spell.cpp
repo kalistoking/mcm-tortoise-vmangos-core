@@ -5999,23 +5999,9 @@ SpellCastResult Spell::CheckCast(bool strict)
                     // check if its in use only when cast is finished (called from spell::cast() with strict = false)
                     if (!strict && go->GetGoType() == GAMEOBJECT_TYPE_CHEST && go->loot.HasPlayersLooting())
                     {
-                        // the group that opened the chest may loot it together, also after its leader changed
-                        // or when it was formed with the chest already open
+                        // only the group of the recorded leader may join, as on Tortoise
                         Group* group = static_cast<Player*>(m_caster)->GetGroup();
-                        bool sameGroup = group && group->GetLeaderGuid() == go->loot.groupLeaderGuid;
-                        if (group && !sameGroup)
-                        {
-                            for (ObjectGuid const& guid : go->loot.GetLootingPlayers())
-                            {
-                                Player const* looter = ObjectAccessor::FindPlayer(guid);
-                                if (looter && looter->GetGroup() == group)
-                                {
-                                    sameGroup = true;
-                                    break;
-                                }
-                            }
-                        }
-                        if (!sameGroup)
+                        if (!group || group->GetLeaderGuid() != go->loot.groupLeaderGuid)
                             return SPELL_FAILED_CHEST_IN_USE;
                     }
 

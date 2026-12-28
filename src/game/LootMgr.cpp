@@ -697,10 +697,6 @@ QuestItemList* Loot::FillNonQuestNonFFAConditionalLoot(Player const* player)
 
 void Loot::AddLooter(Player* player)
 {
-    // nobody is looting any more: the leader of an earlier group must not keep the loot for it
-    if (m_playersLooting.empty())
-        groupLeaderGuid = ObjectGuid();
-
     if (player->GetGroup() && groupLeaderGuid.IsEmpty())
         groupLeaderGuid = player->GetGroup()->GetLeaderGuid();
 
