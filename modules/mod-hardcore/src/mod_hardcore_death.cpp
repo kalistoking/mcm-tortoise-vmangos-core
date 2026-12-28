@@ -402,14 +402,15 @@ namespace mod_hardcore
         }
 
         // Auctions without a bidder are taken off the houses (world thread: the houses change only there);
-        // mail the character sent is deleted, the letters of the mode stay.
+        // mail the character sent is deleted. Only player mail: the sender of auction and creature
+        // mail is a house or a creature entry, which can equal this GUID.
         uint32 const guidLow = player->GetGUIDLow();
         sWorld.GetMessager().AddMessage([guidLow](World* /*world*/)
         {
             sAuctionMgr.RemoveOwnerAuctions(guidLow);
         });
-        CharacterDatabase.PExecute("DELETE FROM `mail_items` WHERE `mail_id` IN (SELECT `id` FROM `mail` WHERE `sender_guid` = %u AND `sender_guid` <> 51550)", guidLow);
-        CharacterDatabase.PExecute("DELETE FROM `mail` WHERE `sender_guid` = %u AND `sender_guid` <> 51550", guidLow);
+        CharacterDatabase.PExecute("DELETE FROM `mail_items` WHERE `mail_id` IN (SELECT `id` FROM `mail` WHERE `message_type` = 0 AND `sender_guid` = %u)", guidLow);
+        CharacterDatabase.PExecute("DELETE FROM `mail` WHERE `message_type` = 0 AND `sender_guid` = %u", guidLow);
 
         sLog.Player(player->GetSession(), LOG_CHAR, LOG_LVL_MINIMAL, "%s turned on Hardcore mode.", player->GetGuidStr().c_str());
 
