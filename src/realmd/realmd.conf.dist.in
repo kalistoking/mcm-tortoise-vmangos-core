@@ -238,3 +238,10 @@ MaxSessionDuration = 300
 
 WrongPass.MaxAttempts = 10
 WrongPass.ThrottleWindowDurationSec = 60
+
+#    Autoban on the account's counted failures; a successful login clears the count.
+#    WrongPass.MaxCount: failures before the ban (0 = off). WrongPass.BanTime: seconds.
+#    WrongPass.BanType: 0 bans the IP, 1 the account.
+WrongPass.MaxCount = 10
+WrongPass.BanTime = 300
+WrongPass.BanType = 0

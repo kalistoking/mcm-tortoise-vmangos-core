@@ -871,7 +871,7 @@ void AuthSocket::_HandleLogonProof__PostRecv(std::shared_ptr<sAuthLogonProof_C c
             K_hex.insert(0, 80 - K_hex.size(), '0');
         // Why it must be sync: The new network implementation is so fast that the async db cant execute the UPDATE statement before the client tries to reach mangosd
         // If it is async there would be a race condition
-        bool result = LoginDatabase.PExecute(DbExecMode::MustBeSync, "UPDATE `account` SET `sessionkey` = '%s', `last_ip` = '%s', `last_login` = NOW(), `locale` = '%u', `os` = '%s', `platform` = '%s' WHERE `username` = '%s'",
+        bool result = LoginDatabase.PExecute(DbExecMode::MustBeSync, "UPDATE `account` SET `sessionkey` = '%s', `last_ip` = '%s', `last_login` = NOW(), `locale` = '%u', `failed_logins` = 0, `os` = '%s', `platform` = '%s' WHERE `username` = '%s'",
                                              K_hex.c_str(), GetRemoteIpString().c_str(), GetLocaleByName(m_localizationName), m_os.c_str(), m_platform.c_str(), m_safelogin.c_str() );
         // how often the account logged in from each address, for the account analyser
         LoginDatabase.PExecute("INSERT INTO `account_ip_logins` (`account_id`, `account_ip`, `login_count`) "
@@ -899,6 +899,34 @@ void AuthSocket::_HandleLogonProof__PostRecv(std::shared_ptr<sAuthLogonProof_C c
 
         // Record the failure for the in-memory brute-force guard.
         RecordWrongPasswordAttempt(GetRemoteIpString());
+
+        // Autoban: the account counts its failures, and from WrongPass.MaxCount on each one bans the IP or the account.
+        uint32 const maxWrongPassCount = sConfig.GetIntDefault("WrongPass.MaxCount", 0);
+        if (maxWrongPassCount > 0)
+        {
+            LoginDatabase.DirectPExecute("UPDATE `account` SET `failed_logins` = `failed_logins` + 1 WHERE `username` = '%s'", m_safelogin.c_str());
+            std::unique_ptr<QueryResult> loginFail = LoginDatabase.PQuery("SELECT `id`, `failed_logins` FROM `account` WHERE `username` = '%s'", m_safelogin.c_str());
+            if (loginFail && loginFail->Fetch()[1].GetUInt32() >= maxWrongPassCount)
+            {
+                uint32 const banTime = sConfig.GetIntDefault("WrongPass.BanTime", 600);
+                bool const banAccount = sConfig.GetBoolDefault("WrongPass.BanType", false);
+                if (banAccount)
+                    LoginDatabase.PExecute("INSERT INTO `account_banned` (`id`, `bandate`, `unbandate`, `bannedby`, `banreason`, `active`, `realm`) "
+                        "VALUES (%u, UNIX_TIMESTAMP(), UNIX_TIMESTAMP() + %u, 'MaNGOS realmd', 'Failed login autoban', 1, 1)",
+                        loginFail->Fetch()[0].GetUInt32(), banTime);
+                else
+                {
+                    std::string ip = GetRemoteIpString();
+                    LoginDatabase.escape_string(ip);
+                    // `ip` alone is the key here: an expired ban left in the table would refuse the new one
+                    LoginDatabase.PExecute("DELETE FROM `ip_banned` WHERE `ip` = '%s' AND `unbandate` <= UNIX_TIMESTAMP() AND `unbandate` <> `bandate`", ip.c_str());
+                    LoginDatabase.PExecute("INSERT INTO `ip_banned` VALUES ('%s', UNIX_TIMESTAMP(), UNIX_TIMESTAMP() + %u, 'MaNGOS realmd', 'Failed login autoban')",
+                        ip.c_str(), banTime);
+                }
+                sLog.Out(LOG_BASIC, LOG_LVL_BASIC, "[AuthChallenge] %s of account '%s' using IP '%s' banned for %u seconds after failed logins",
+                    banAccount ? "Account" : "IP", m_login.c_str(), GetRemoteIpString().c_str(), banTime);
+            }
+        }
 
         auto pkt = std::make_shared<ByteBuffer>();
         *pkt << (uint8) CMD_AUTH_LOGON_PROOF;
