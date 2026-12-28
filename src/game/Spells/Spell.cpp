@@ -6539,7 +6539,7 @@ SpellCastResult Spell::CheckPetCast(Unit* target)
             }
         }
         // cooldown
-        if (!m_caster->IsSpellReady(m_spellInfo))
+        if (m_casterUnit->HasSpellCooldown(m_spellInfo->Id) || m_casterUnit->HasSpellCategoryCooldown(m_spellInfo->Category))
             return SPELL_FAILED_NOT_READY;
     }
 

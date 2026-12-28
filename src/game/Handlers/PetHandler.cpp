@@ -513,7 +513,7 @@ void WorldSession::HandlePetCastSpellOpcode(WorldPackets::Pet::PetCastSpell cons
         return;
     }
 
-    if (!pet->IsSpellReady(spellInfo))
+    if (pet->HasGCD(spellInfo))
         return;
 
     // do not cast not learned spells
