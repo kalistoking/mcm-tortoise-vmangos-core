@@ -1,0 +1,7 @@
+# enum<TAB>name<TAB>reason. Names of SpellAttributesCustom that exist here only; a value the reference also defines is never allowed to differ.
+SpellAttributesCustom	SPELL_CUSTOM_APPLY_WITH_FULL_STACK	own bit above the reference range, for rows
+SpellAttributesCustom	SPELL_CUSTOM_PERIODIC_TICKS_AT_ONCE	own bit above the reference range, for rows
+SpellAttributesCustom	SPELL_CUSTOM_KEEP_HEALTH_PERCENT	own bit above the reference range, for rows
+SpellAttributesCustom	SPELL_CUSTOM_HEARTBEAT_RESIST	own bit above the reference range, for rows
+SpellAttributesCustom	SPELL_CUSTOM_AREA_REACHES_ENSLAVED_DEMON	own bit above the reference range, for rows
+SpellAttributesCustom	SPELL_CUSTOM_REMOVED_BY_CONTROL	own bit above the reference range, for rows
