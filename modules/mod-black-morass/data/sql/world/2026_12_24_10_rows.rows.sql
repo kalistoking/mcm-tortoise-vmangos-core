@@ -802,7 +802,7 @@ REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`
 ('6512406','0','0','0','0','0','0','0','0','0','0','0','269045','0','0','0','0','0','0','0','0','Mossheart - says "I failed..."');
 DELETE FROM `creature_ai_scripts` WHERE `id`='6512407';
 REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-('6512407','0','0','74','8148','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','26917','Mossheart - Thorns');
+('6512407','0','0','74','8148','0','0','0','0','0','0','4','0','0','0','0','0','0','0','0','26917','Mossheart - Thorns');
 DELETE FROM `creature_ai_scripts` WHERE `id`='6512408';
 REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 ('6512408','0','0','15','20664','0','0','0','0','0','0','12','0','0','0','0','0','0','0','0','0','Mossheart - Rejuvenation');
