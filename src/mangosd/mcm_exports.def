@@ -3754,6 +3754,7 @@ EXPORTS
     ?McmSpellListTurtleTiming@@YA_NXZ
     ?McmSpellTargetAllowed@@YA_NPEBVSpell@@PEBVUnit@@I@Z
     ?McmStoreRelease@@YAXAEAPEAX@Z
+    ?McmTargetStepSource@@YAPEAVWorldObject@@XZ
     ?McmTargetTypeCheck@@YA_NEIIPEBDI@Z
     ?McmTargetTypeKnown@@YA_NE@Z
     ?McmTranslateConditionRow@@YAXIAEAVConditionEntry@@@Z

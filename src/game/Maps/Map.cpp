@@ -3055,11 +3055,13 @@ bool Map::FindScriptFinalTargets(WorldObject*& source, WorldObject*& target, Scr
     if (script.target_type)
     {
         McmSetTargetStep(&script);                          // MCM: a module's target type may read the step
+        McmSetTargetStepSource(source);
         McmSetPickedTargets(picked);                        // and leaves out the units picked earlier
         // MCM: SF_GENERAL_SEARCH_FROM_TARGET runs the search from the provided target (the source when there is none)
         WorldObject* const searchFrom = ((script.raw.data[4] & SF_GENERAL_SEARCH_FROM_TARGET) && target) ? target : source;
         target = GetTargetByType(searchFrom, target, this, script.target_type, script.target_param1, script.target_param2);
         McmSetTargetStep(nullptr);
+        McmSetTargetStepSource(nullptr);
         McmSetPickedTargets(nullptr);
         if (pickedOut && target)
             *pickedOut = target->GetObjectGuid();

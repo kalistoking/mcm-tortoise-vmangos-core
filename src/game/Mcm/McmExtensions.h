@@ -82,6 +82,10 @@ void McmRegisterTargetType(uint8 id, McmTargetResolveFn resolve, McmTargetCheckF
 typedef WorldObject* (*McmTargetResolveStepFn)(WorldObject* source, WorldObject* target, Map* map, uint32 param1, uint32 param2, SpellEntry const* spell, ScriptInfo const* step);
 void McmRegisterTargetTypeStep(uint8 id, McmTargetResolveStepFn resolve, McmTargetCheckFn check = nullptr);
 void McmSetTargetStep(ScriptInfo const* step);
+// The step's own source during that search. The resolver's source is where the search runs from, which is the provided target
+// for a SF_GENERAL_SEARCH_FROM_TARGET step. Null outside a step's search.
+void McmSetTargetStepSource(WorldObject* source);
+WorldObject* McmTargetStepSource();
 // The units a SF_GENERAL_DISTINCT_TARGETS step leaves out. The core brackets the step's target search with McmSetPickedTargets;
 // its random picks and a module's resolver ask McmIsPickedTarget.
 void McmSetPickedTargets(std::vector<ObjectGuid> const* picked);

@@ -321,7 +321,8 @@ namespace McmTw
                     return nullptr;
                 pLeftOut = u->GetVictim();
             }
-            WorldObject* const pConditionSource = ((param2 & UPC_STEP_SOURCE_CONDITION) && source) ? source : pSource;
+            WorldObject* const stepSource = McmTargetStepSource();   // not `source`: that is where the search runs from
+            WorldObject* const pConditionSource = ((param2 & UPC_STEP_SOURCE_CONDITION) && stepSource) ? stepSource : pSource;
             std::vector<std::pair<Unit*, float> > passing;
             CollectUnitsPassingCondition(pSource, map, param1, param2, step->condition, pConditionSource, CONDITION_FROM_DBSCRIPTS, passing);
             uint32 const keep = (param2 & UPC_COUNT_MASK) >> UPC_COUNT_SHIFT;
