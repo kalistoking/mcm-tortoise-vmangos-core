@@ -10,7 +10,7 @@ listings, the dungeon queue, the role check and the offer, over `TW_LFG` addon m
 - Listings are kept in `lft_user_groups` (world database).
 
 Differences from Tortoise: a request is answered on the next world tick, because this core handles guild and party chat
-off the world thread. The bots module does not reach the queue: its `LFT/LFTMgr.h` is an empty stand-in
-(`cmake/compat/tortoisebots`). Bots in a party still answer the role check by themselves.
+off the world thread. Other modules (the bots) reach the queue through
+`src/mod_group_finder_api.h`.
 
 `mod-group-finder.Enable = 0`: nothing is registered.

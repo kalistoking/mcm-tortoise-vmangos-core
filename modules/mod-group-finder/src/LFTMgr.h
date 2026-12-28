@@ -10,6 +10,7 @@
 
 #include "Common.h"
 #include "ObjectGuid.h"
+#include "mod_group_finder_api.h"
 
 class Group;
 class Player;
@@ -67,19 +68,7 @@ class LFTManager
         bool AcceptOffer(Player* player);
         bool AcceptOffer(ObjectGuid const& guid);
 
-        struct QueuedInfo
-        {
-            ObjectGuid guid;
-            std::string name;
-            std::string className;
-            uint32 level = 0;
-            uint32 team = 0;
-            bool isHardcore = false;
-            std::vector<std::string> instances;
-            uint8 roleMask = 0;
-            uint8 assignedRole = 0;
-            time_t joinTime = 0;
-        };
+        using QueuedInfo = mod_group_finder::QueuedInfo;
         // World-thread only. Copy of current queue for module policy decisions.
         std::vector<QueuedInfo> GetQueuedPlayers() const;
 

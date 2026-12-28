@@ -56,6 +56,16 @@ namespace mod_group_finder
             hook->handled = 1;
     }
 
+    ApiTable const API =
+    {
+        [](Player* player, std::vector<std::string> const& instances, uint8 roleMask) { return sLFTMgr.QueuePlayer(player, instances, roleMask); },
+        [](ObjectGuid const& guid) { return sLFTMgr.LeaveQueue(guid); },
+        [](ObjectGuid const& guid) { return sLFTMgr.IsQueued(guid); },
+        [](ObjectGuid const& guid) { return sLFTMgr.IsInOffer(guid); },
+        [](ObjectGuid const& guid) { return sLFTMgr.AcceptOffer(guid); },
+        []() { return sLFTMgr.GetQueuedPlayers(); },
+    };
+
     class GroupFinderWorld : public WorldScript
     {
     public:
@@ -79,6 +89,8 @@ namespace mod_group_finder
         {
             if (id == MCM_HOOK_ADDON_MESSAGE && args && args->size >= sizeof(McmHookAddonMessage))
                 OnAddonMessage(static_cast<McmHookAddonMessage*>(const_cast<McmHookArgs*>(args)));
+            else if (id == MOD_GROUP_FINDER_API_HOOK && args && args->size >= sizeof(ApiQuery))
+                static_cast<ApiQuery*>(const_cast<McmHookArgs*>(args))->table = &API;
             return false;
         }
     };
