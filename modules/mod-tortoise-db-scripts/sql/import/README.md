@@ -17,5 +17,5 @@ Apply on a pristine vmangos base (the six tables of `../module_tables.sql` first
     python apply.py --db <database> --package-dir <database repository>/sql/rows_package [--host ..] [--port ..] [--user ..] [--password ..]
 
 `--package-dir` (or the environment variable `MCM_ROWS_PACKAGE_DIR`) is required. The order of the files is the list `FILES` in `apply.py`
-(the module's files and the package's files interleaved by their NN prefix). The generators in `../../tools/` write the content into that
-directory (`--out` or `MCM_ROWS_PACKAGE_DIR`) and `00_schema` / `90_state` here (`--mechanism-out`, default this folder).
+(the module's files and the package's files interleaved by their NN prefix). The content of both folders is committed ready to
+apply: `apply.py` only reads it, and no Turtle database is needed.
