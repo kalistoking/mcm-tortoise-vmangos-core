@@ -2617,14 +2617,14 @@ void AddSC_silithus()
         pNewScript->Name = "npc_creeping_doom";
         pNewScript->GetAI = &GetAI_npc_creeping_doom;
         pNewScript->RegisterSelf();
-    }
 
-    pNewScript = new Script;
-    pNewScript->Name = "go_scarab_gong";
-    pNewScript->GOGetAI = &GetAIscarab_gong;
-    pNewScript->pQuestRewardedGO = &QuestRewarded_scarab_gong;
-    pNewScript->pGOGossipHello = &GOHello_scarab_gong;
-    pNewScript->RegisterSelf();
+        pNewScript = new Script;
+        pNewScript->Name = "go_scarab_gong";
+        pNewScript->GOGetAI = &GetAIscarab_gong;
+        pNewScript->pQuestRewardedGO = &QuestRewarded_scarab_gong;
+        pNewScript->pGOGossipHello = &GOHello_scarab_gong;
+        pNewScript->RegisterSelf();
+    }
 }
 
 } // namespace mod_zone_silithus
