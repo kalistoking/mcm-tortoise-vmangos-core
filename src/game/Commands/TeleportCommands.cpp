@@ -1061,48 +1061,6 @@ bool ChatHandler::HandleStartCommand(char* /*args*/)
 }
 
 
-enum : uint32
-{
-    SPELL_UNDYING_SOUL = 20939, // Dummy aura used for Unstuck command
-};
-
-bool ChatHandler::HandleUnstuckCommand(char* /*args*/)
-{
-    Player* pPlayer = m_session->GetPlayer();
-
-    if (!pPlayer)
-        return false;
-
-    SpellEntry const* pSpellEntry = sSpellMgr.GetSpellEntry(SPELL_UNDYING_SOUL);
-    if (pPlayer->IsInCombat() || pPlayer->InBattleGround() || pPlayer->IsTaxiFlying() || !pPlayer->IsSpellReady(pSpellEntry) || (pPlayer->GetDeathState() == CORPSE) || (pPlayer->GetLevel() < 10))
-    {
-        SendSysMessage(LANG_UNSTUCK_UNAVAILABLE);
-        return false;
-    }
-
-    if (pPlayer->IsAlive())
-    {
-        pPlayer->CastSpell(pPlayer, SPELL_UNDYING_SOUL, false);
-        SendSysMessage(LANG_UNSTUCK_ALIVE);
-    }
-    else
-    {
-        pPlayer->AddAura(SPELL_ID_PASSIVE_RESURRECTION_SICKNESS); // Add Resurrection Sickness
-        if (pSpellEntry)
-            pPlayer->AddCooldown(pSpellEntry, nullptr, false, HOUR * IN_MILLISECONDS); // Trigger 1 Hour Cooldown
-        // Get nearest graveyard.
-        WorldSafeLocsEntry const* pClosestGrave = sObjectMgr.GetClosestGraveYard(pPlayer->GetPositionX(), pPlayer->GetPositionY(), pPlayer->GetPositionZ(), pPlayer->GetMapId(), pPlayer->GetTeam());
-        if (!pClosestGrave) // No nearby graveyards (stuck in void?). Send ally to Westfall, Horde to Barrens.
-            pClosestGrave = pPlayer->GetTeamId() == TEAM_HORDE ? McmWorldSafeLocOnMap(10, 1) : McmWorldSafeLocOnMap(4, 0);
-        if (pClosestGrave)
-            pPlayer->TeleportTo(pClosestGrave->map_id, pClosestGrave->x, pClosestGrave->y, pClosestGrave->z, sObjectMgr.GetWorldSafeLocFacing(pClosestGrave->ID), 0);
-        SendSysMessage(LANG_UNSTUCK_DEAD);
-    }
-
-    sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Player %s (guid %u) used unstuck command at map %u (%f, %f, %f).", pPlayer->GetName(), pPlayer->GetGUIDLow(), pPlayer->GetMapId(), pPlayer->GetPositionX(), pPlayer->GetPositionY(), pPlayer->GetPositionZ());
-    return true;
-}
-
 // Teleport player to last position
 bool ChatHandler::HandleRecallCommand(char* args)
 {

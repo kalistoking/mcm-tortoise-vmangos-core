@@ -2955,7 +2955,6 @@ EXPORTS
     ?HandleUnlearnSkillOpcode@WorldSession@@QEAAXAEBVUnlearnSkill@Skill@WorldPackets@@@Z
     ?HandleUnmuteCommand@ChatHandler@@IEAA_NPEAD@Z
     ?HandleUnstablePet@WorldSession@@QEAAXAEBVUnstablePet@Npc@WorldPackets@@@Z
-    ?HandleUnstuckCommand@ChatHandler@@IEAA_NPEAD@Z
     ?HandleUpdateAccountData@WorldSession@@QEAAXAEBVUpdateAccountData@Misc@WorldPackets@@@Z
     ?HandleUseItemOpcode@WorldSession@@QEAAXAEBVUseItem@Spell@WorldPackets@@@Z
     ?HandleVariableCommand@ChatHandler@@IEAA_NPEAD@Z

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// The chat commands and addon requests of the TortoiseWoW 1.18.1 client: .queststatuses, .radio, .account email, .guild leader,
+// The chat commands and addon requests of the TortoiseWoW 1.18.1 client: .queststatuses, .radio, .unstuck, .account email, .guild leader,
 // .copy, .guildname and .petname (the shop's tokens), .character diffitems, TW_BUFF, TW_CHAT_MSG_WHISPER, TW_TIME and TW_UI, and the key of the client's own addons. The commands and the whisper follow the TortoiseWoW server; TW_TIME and TW_UI follow
 // what the client's own Lua sends and reads. See README.md.
 #include "scriptPCH.h"
@@ -9,6 +9,8 @@
 #include "Guild.h"
 #include "GuildMgr.h"
 #include "World.h"
+#include "DBCStructure.h"
+#include "ObjectMgr.h"
 #include "WorldSession.h"
 #include "Mcm/McmExtensions.h"
 #include "Mcm/McmHooks.h"
@@ -174,6 +176,51 @@ namespace
         return true;
     }
 
+    // ---- unstuck ----
+
+    enum : uint32
+    {
+        SPELL_UNDYING_SOUL = 20939,         // dummy aura of .unstuck; its script is in mod-miscellaneous
+    };
+
+    bool HandleUnstuck(ChatHandler* handler, char* /*args*/)
+    {
+        Player* player = handler->GetSession()->GetPlayer();
+        if (!player)
+            return false;
+
+        SpellEntry const* spell = sSpellMgr.GetSpellEntry(SPELL_UNDYING_SOUL);
+        if (player->IsInCombat() || player->InBattleGround() || player->IsTaxiFlying() || !player->IsSpellReady(spell) ||
+                player->GetDeathState() == CORPSE || player->GetLevel() < 10)
+        {
+            handler->SendSysMessage(LANG_UNSTUCK_UNAVAILABLE);
+            return false;
+        }
+
+        if (player->IsAlive())
+        {
+            player->CastSpell(player, SPELL_UNDYING_SOUL, false);
+            handler->SendSysMessage(LANG_UNSTUCK_ALIVE);
+        }
+        else
+        {
+            player->AddAura(SPELL_ID_PASSIVE_RESURRECTION_SICKNESS);
+            if (spell)
+                player->AddCooldown(spell, nullptr, false, HOUR * IN_MILLISECONDS);
+            WorldSafeLocsEntry const* grave = sObjectMgr.GetClosestGraveYard(player->GetPositionX(), player->GetPositionY(),
+                player->GetPositionZ(), player->GetMapId(), player->GetTeam());
+            if (!grave)     // none near: Horde to the Barrens, Alliance to Westfall
+                grave = player->GetTeamId() == TEAM_HORDE ? McmWorldSafeLocOnMap(10, 1) : McmWorldSafeLocOnMap(4, 0);
+            if (grave)
+                player->TeleportTo(grave->map_id, grave->x, grave->y, grave->z, sObjectMgr.GetWorldSafeLocFacing(grave->ID), 0);
+            handler->SendSysMessage(LANG_UNSTUCK_DEAD);
+        }
+
+        sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "Player %s (guid %u) used unstuck command at map %u (%f, %f, %f).",
+            player->GetName(), player->GetGUIDLow(), player->GetMapId(), player->GetPositionX(), player->GetPositionY(), player->GetPositionZ());
+        return true;
+    }
+
     // ---- shop tokens ----
 
     // sold by mod-shop (80699 also comes with a race change); each command takes one
@@ -286,7 +333,7 @@ namespace
             chr = wchar_t(std::towlower(chr));
         if (Utf8FitTo(player->GetName(), part))
             return Fail(handler, "You must specify a name of a character different than yourself!");
-        if (player->IsInCombat() || player->InBattleGround() || player->HasSpellCooldown(20939) ||
+        if (player->IsInCombat() || player->InBattleGround() || player->HasSpellCooldown(SPELL_UNDYING_SOUL) ||
                 player->GetDeathState() == CORPSE || player->IsBeingTeleported())
             return Fail(handler, "You can not change your appearance yet.");
 
@@ -716,6 +763,7 @@ namespace
                 Row("petname", SEC_PLAYER, &HandlePetName, "Syntax: .petname\r\nAllow to rename your pet (Pet Name Change Token)."),
                 Row("queststatuses", SEC_PLAYER, &HandleQuestStatuses, "Syntax: .queststatuses\r\nSend the turned-in quests to your addons."),
                 Row("radio", SEC_PLAYER, &HandleRadio, "Syntax: .radio 1|2\r\nPlay a radio station."),
+                Row("unstuck", SEC_PLAYER, &HandleUnstuck, ""),
                 ChatCommand("account", SEC_PLAYER, false, nullptr, "", account),
                 ChatCommand("character", SEC_MODERATOR, true, nullptr, "", character),
                 ChatCommand("guild", SEC_DEVELOPER, false, nullptr, "", guild),

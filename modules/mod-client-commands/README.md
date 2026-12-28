@@ -11,6 +11,9 @@ Chat commands, as TortoiseWoW has them:
 - `.server info` (player): no core revision and no queue numbers, and the server's date and time (staff get the time, then the
   core's lines).
 - `.radio 1|2` (player): plays music 60401 or 60423.
+- `.unstuck` (player, level 10+, not in combat, in a battleground or on a taxi): alive, casts Undying Soul 20939
+  (`mod-miscellaneous` scripts its aura); as a ghost, Resurrection Sickness, a one hour cooldown and a teleport to the nearest
+  graveyard (without one: WorldSafeLocs 4 on map 0 for the Alliance, 10 on map 1 for the Horde).
 - `.account email <old> <new> <new>` (player): changes the e-mail of the own account.
 - `.guild leader [name]` (developer): makes the named or selected member the leader of their guild.
 - `.character diffitems <name>` (moderator, also from the console): the items the character got and no longer owns,
