@@ -72,15 +72,16 @@ namespace
         sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, ">> mcm_drop_legacy_script: %u creature templates freed from %u upstream script names, now EventAI", dropped, (unsigned)names.size());
     }
 
-    // MCM condition SCRIPT_REGISTERED (type 1300): value1 = a creature entry; true when that template's script_name is served by a loaded
-    // module (a CreatureScript registered under its script id). With the C++ module absent the name is unregistered (or freed by
-    // DropLegacyScripts) and the condition is false, so rows gated on its reverse fire only then: one database, C++ present runs C++, absent runs rows.
+    // MCM condition SCRIPT_REGISTERED (type 1300): value1 = a creature entry; true when C++ serves that template's script_name, a Script
+    // or a database-bound script object of the core or of a loaded module (the test condition 1062 makes). With no C++ under the name (the
+    // module absent, or the name freed by DropLegacyScripts) it is false, so rows gated on its reverse fire only then: one database,
+    // C++ present runs C++, absent runs rows.
     constexpr int32 MCM_COND_SCRIPT_REGISTERED = MCM_CONDITION_BASE + 300;
 
     bool ScriptRegisteredMeets(ConditionEntry const& cond, WorldObject const*, Map const*, WorldObject const*)
     {
         CreatureInfo const* info = sObjectMgr.GetCreatureTemplate(uint32(cond.McmValue(1)));
-        return info && info->script_id && ScriptRegistry<CreatureScript>::GetScriptById(info->script_id);
+        return info && sScriptMgr.IsScriptRegistered(info->script_id);
     }
 
     bool ScriptRegisteredValid(ConditionEntry const& cond)
