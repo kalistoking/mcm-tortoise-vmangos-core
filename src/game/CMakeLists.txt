@@ -63,6 +63,7 @@ set (game_SRCS
     AI/PetAI.cpp
     AI/PetEventAI.cpp
     AI/PlayerAI.cpp
+    AI/ReactorAI.cpp
     AI/ScriptedAI.cpp
     AI/ScriptedEscortAI.cpp
     AI/ScriptedFollowerAI.cpp
@@ -301,6 +302,7 @@ set (game_SRCS
     AI/PetAI.h
     AI/PetEventAI.h
     AI/PlayerAI.h
+    AI/ReactorAI.h
     AI/ScriptedAI.h
     AI/ScriptedEscortAI.h
     AI/ScriptedFollowerAI.h

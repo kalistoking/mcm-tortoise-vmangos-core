@@ -24,6 +24,10 @@ BasicAI::BasicAI(Creature* c) : CreatureAI(c), m_bCanSummonGuards(c->CanSummonGu
 
 int BasicAI::Permissible(Creature const* creature)
 {
+    // a defensive creature of a faction which is not neutral to all belongs to ReactorAI
+    if (creature->HasExtraFlag(CREATURE_FLAG_EXTRA_NO_AGGRO) && !creature->IsNeutralToAll())
+        return PERMIT_BASE_NO;
+
     return PERMIT_BASE_NORMAL;
 }
 

@@ -258,6 +258,7 @@ enum Permitions
 {
     PERMIT_BASE_NO                 = -1,
     PERMIT_BASE_IDLE               = 1,
+    PERMIT_BASE_REACTIVE           = 50,
     PERMIT_BASE_NORMAL             = 100,
     PERMIT_BASE_SPECIAL            = 200
 };
