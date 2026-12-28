@@ -304,12 +304,12 @@ void AddSC_dragons_of_nightmare()
         pNewScript->Name = "boss_dragon_of_nightmare";
         pNewScript->GetAI = &GetAI_boss_dragon_of_nightmare;
         pNewScript->RegisterSelf();
-    }
 
-    pNewScript = new Script;
-    pNewScript->Name = "go_putrid_shroom";
-    pNewScript->GOGetAI = &GetAI_go_putrid_shroom;
-    pNewScript->RegisterSelf();
+        pNewScript = new Script;
+        pNewScript->Name = "go_putrid_shroom";
+        pNewScript->GOGetAI = &GetAI_go_putrid_shroom;
+        pNewScript->RegisterSelf();
+    }
 }
 
 } // namespace mod_event_dragons_of_nightmare
