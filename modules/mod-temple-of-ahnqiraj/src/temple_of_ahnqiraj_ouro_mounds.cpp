@@ -270,12 +270,12 @@ void AddSC_temple_of_ahnqiraj_ouro_mounds()
         pNewScript->Name = "npc_ouro_scarab";
         pNewScript->GetAI = &GetAI_npc_ouro_scarab;
         pNewScript->RegisterSelf();
-    }
 
-    pNewScript = new Script;
-    pNewScript->Name = "go_sandworm_base";
-    pNewScript->GOGetAI = &GetAIgo_sandworm_base;
-    pNewScript->RegisterSelf();
+        pNewScript = new Script;
+        pNewScript->Name = "go_sandworm_base";
+        pNewScript->GOGetAI = &GetAIgo_sandworm_base;
+        pNewScript->RegisterSelf();
+    }
 }
 
 } // namespace mod_temple_of_ahnqiraj
