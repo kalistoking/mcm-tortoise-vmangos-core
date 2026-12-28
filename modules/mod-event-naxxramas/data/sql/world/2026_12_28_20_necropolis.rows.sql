@@ -5,8 +5,10 @@ UPDATE `creature_template` SET `ai_name` = 'EventAI' WHERE `ai_name` = '' AND `e
 UPDATE `creature_template` SET `flags_extra` = `flags_extra` | 512 WHERE `entry` IN (16136,16172,16386);
 UPDATE `gameobject_template` SET `script_name` = 'go_necropolis' WHERE `script_name` = '' AND `entry` IN (181215,181223,181373,181374);
 
+-- 229532 is the same row in every module that uses it; unique_conditions allows its content once.
+DELETE FROM `conditions` WHERE `condition_entry`=5507001;
 REPLACE INTO `conditions` (`condition_entry`,`type`,`value1`,`value2`,`value3`,`value4`,`flags`) VALUES
-(5507001,1071,0,1,1,0,0),
+(229532,1071,0,1,1,0,0),
 (5507002,1071,0,0,2,0,0);
 
 DELETE FROM `creature_ai_events` WHERE `id` IN (1638601,1638602,1638603,1638604,1639801);
@@ -23,7 +25,7 @@ INSERT INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,
 (1638603,0,0,114,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Relay: one more shard'),
 (1638604,0,0,89,0,0,0,0,181223,30,13,18,0,0,0,0,0,0,0,0,0,'Necropolis: animation for the dead shard'),
 (1638604,0,1,114,0,-1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Relay: one shard less'),
-(1638604,0,2,89,0,0,0,0,181223,30,13,18,0,0,0,0,0,0,0,0,5507001,'Necropolis: animation, shards remain'),
+(1638604,0,2,89,0,0,0,0,181223,30,13,18,0,0,0,0,0,0,0,0,229532,'Necropolis: animation, shards remain'),
 (1638604,0,3,89,0,1,0,0,181223,30,13,18,0,0,0,0,0,0,0,0,5507002,'Necropolis: despawn animation, the last shard'),
 (1638604,0,4,39,5507001,0,0,0,0,0,0,4,100,0,0,0,0,0,0,0,5507002,'Relay: gone in 20 s'),
 (1639801,0,0,15,28373,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,'Proxy: casts 28373');
