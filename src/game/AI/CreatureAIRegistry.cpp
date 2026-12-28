@@ -41,6 +41,7 @@ void Initialize()
 {
     (new CreatureAIFactory<NullCreatureAI>("NullAI"))->RegisterSelf();
     (new CreatureAIFactory<BasicAI>("BasicAI"))->RegisterSelf();
+    (new CreatureAIFactory<BasicAI>("AggressorAI"))->RegisterSelf();   // the name data rows use, as on Tortoise
     (new CreatureAIFactory<CritterAI>("CritterAI"))->RegisterSelf();
     (new CreatureAIFactory<GuardAI>("GuardAI"))->RegisterSelf();
     (new CreatureAIFactory<PetAI>("PetAI"))->RegisterSelf();
