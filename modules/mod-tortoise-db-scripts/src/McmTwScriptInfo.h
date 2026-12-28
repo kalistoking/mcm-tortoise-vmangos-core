@@ -428,6 +428,7 @@ struct TwScriptInfo
         {
             uint32 spellId;                                 // datalong
             uint32 cooldown;                                // datalong2
+            uint32 noClientPacket;                          // datalong3, 1 = server side only, as a script's AddCooldown
         } addCooldown;
 
         struct                                              // SCRIPT_COMMAND_REMOVE_SPELL_COOLDOWN (58)

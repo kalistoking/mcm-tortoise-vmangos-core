@@ -377,6 +377,12 @@ void AddSC_event_darkmoon_faire()
     newscript->Name = "npc_steam_tonk";
     newscript->GetAI = &GetAI_npc_steam_tonk;
     newscript->RegisterSelf();
+}
+
+// Sayge's gossip has a rows form, so the loader registers it only with the C++ switch on.
+void AddSC_npc_sayge()
+{
+    Script* newscript;
 
     newscript = new Script;
     newscript->Name = "npc_sayge";

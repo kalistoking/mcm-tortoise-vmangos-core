@@ -1997,7 +1997,8 @@ bool Map::ScriptCommand_AddSpellCooldown(const TwScriptInfo& script, WorldObject
     }
 
     McmTw::AddSpellCooldown(pSource, script.addCooldown.spellId, 0, time(nullptr) + script.addCooldown.cooldown);
-    if (Player* pPlayer = pSource->ToPlayer())
+    Player* pPlayer = pSource->ToPlayer();
+    if (pPlayer && !script.addCooldown.noClientPacket)
         pPlayer->SendSpellCooldown(script.addCooldown.spellId, Milliseconds(script.addCooldown.cooldown * IN_MILLISECONDS), pPlayer->GetObjectGuid());
 
     return false;
