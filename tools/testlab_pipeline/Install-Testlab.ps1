@@ -2768,7 +2768,10 @@ function Install-DataFromSource {
     # copy: never copy through a link left by an earlier link run (that would write into data_source)
     if (Test-IsLink -Path $dst) { Remove-LinkOnly -Path $dst }
     New-Item -ItemType Directory -Force -Path $dst | Out-Null
-    $top = @(Get-ChildItem -LiteralPath $src -Force | Where-Object { ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -eq 0 })
+    # the four data folders may be junctions into a shared data set: they are followed (robocopy copies the files behind the one it
+    # is given; /XJ only skips junctions found further down). Any other top-level link is left out.
+    $top = @(Get-ChildItem -LiteralPath $src -Force | Where-Object {
+            ($_.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -eq 0 -or @("dbc", "maps", "vmaps", "mmaps") -contains $_.Name })
     $n = 0
     foreach ($entry in $top) {
         $n++
@@ -4386,8 +4389,21 @@ function Invoke-StartServers {
 
     try {
         $realmdProc = Start-Process -FilePath $realmdExe -ArgumentList @("-c", "..\etc\realmd.conf") -WorkingDirectory $serverBin -RedirectStandardOutput $realmdLog -RedirectStandardError $realmdErrLog -PassThru
+        $null = $realmdProc.Handle
         [void]$script:StartedProcesses.Add([pscustomobject]@{ Name = "realmd"; Process = $realmdProc })
-        $mangosdProc = Start-Process -FilePath $mangosdExe -ArgumentList @("-c", "..\etc\mangosd.conf") -WorkingDirectory $serverBin -RedirectStandardOutput $mangosdLog -RedirectStandardError $mangosdErrLog -PassThru
+        # Without a console on stdin (scheduled task, CI, closed or piped input) the world's console reads end of input and shuts
+        # the world down. It is then started from a copy of the config with the console off; mangosd.conf itself keeps it on.
+        $mangosdConf = "..\etc\mangosd.conf"
+        if ([Console]::IsInputRedirected) {
+            $etc = Join-Path $Context.ServerDir "etc"
+            $confLines = [System.IO.File]::ReadAllLines((Join-Path $etc "mangosd.conf"))
+            Write-Utf8Lines -Path (Join-Path $etc "mangosd.noconsole.conf") -Lines @(Set-ConfigLines -Lines $confLines -Key "Console.Enable" -Value "0")
+            $mangosdConf = "..\etc\mangosd.noconsole.conf"
+            Write-Sub "no console on stdin: mangosd starts with Console.Enable = 0 (etc\mangosd.noconsole.conf)"
+        }
+        $mangosdProc = Start-Process -FilePath $mangosdExe -ArgumentList @("-c", $mangosdConf) -WorkingDirectory $serverBin -RedirectStandardOutput $mangosdLog -RedirectStandardError $mangosdErrLog -PassThru
+        # without the handle opened now, ExitCode of an exited process reads empty in Windows PowerShell 5.1
+        $null = $mangosdProc.Handle
         [void]$script:StartedProcesses.Add([pscustomobject]@{ Name = "mangosd"; Process = $mangosdProc })
 
         $serverLogPath = Join-Path $serverLogs "Server.log"

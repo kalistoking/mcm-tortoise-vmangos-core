@@ -855,7 +855,8 @@ count_files() {
         printf '0'
         return 0
     fi
-    find "$dir" -type f 2>/dev/null | wc -l | tr -d '[:space:]'
+    # the trailing slash makes find follow a folder that is itself a link
+    find "$dir/" -type f 2>/dev/null | wc -l | tr -d '[:space:]'
 }
 
 redact_stream() {
@@ -2086,13 +2087,20 @@ install_data_from_source() {
         remove_link_only "$dst"
     fi
     mkdir -p -- "$dst"
-    total="$(find "$src" -mindepth 1 -maxdepth 1 ! -type l | wc -l | tr -d '[:space:]')"
+    # the four data folders may be links into a shared data set: they are followed. Any other top-level link is left out.
+    local top=(-mindepth 1 -maxdepth 1 '(' ! -type l -o -name dbc -o -name maps -o -name vmaps -o -name mmaps ')')
+    total="$(find "$src/" "${top[@]}" | wc -l | tr -d '[:space:]')"
     while IFS= read -r entry; do
         name="$(basename -- "$entry")"
         n=$((n + 1))
         sub "copying $name ($n/$total) ..."
-        cp -r -- "$entry" "$dst/" || die "Copy of $entry failed"
-    done < <(find "$src" -mindepth 1 -maxdepth 1 ! -type l | sort)
+        if [[ -d "$entry" ]]; then
+            # "$entry/." copies what is behind a linked folder, not the link
+            mkdir -p -- "$dst/$name" && cp -r -- "$entry/." "$dst/$name/" || die "Copy of $entry failed"
+        else
+            cp -r -- "$entry" "$dst/" || die "Copy of $entry failed"
+        fi
+    done < <(find "$src/" "${top[@]}" | sort)
     if ! data_counts_exact_at "$dst"; then
         die "The copy in $dst does not have the expected counts (dbc=158 maps=2805 vmaps=7126 mmaps=2145)."
     fi
