@@ -146,7 +146,6 @@ void AddSC_mod_naxxramas_apply_auras();
 
 namespace mod_naxxramas
 {
-void AddSC_mod_naxxramas_aura_seams();
 }
 
 void Addmod_naxxramasScripts()
@@ -207,5 +206,4 @@ void Addmod_naxxramasScripts()
     McmWantHook(MCM_HOOK_SPELL_CHECK_CAST);
     new NaxxramasCorruptedMind();
     sLog.outString("[mod-naxxramas] Naxxramas's scripts registered from the module");
-    mod_naxxramas::AddSC_mod_naxxramas_aura_seams();
 }
