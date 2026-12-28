@@ -55,7 +55,7 @@ INSERT INTO `generic_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`dat
 (1233929,0,0,78,7,0,0,0,0,0,0,0,0,0,0,0,3,0,0,5.19589,0,'Scarlet Trooper 9 - place 9 of the formation');
 DELETE FROM `creature_movement_scripts` WHERE `id` IN (1233901,1233902);
 INSERT INTO `creature_movement_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
-(1233901,0,0,18,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1233901,'Demetria - gone when a trooper already lives within 60 yd'),
+(1233901,0,0,18,500,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1233901,'Demetria - gone when a trooper already lives within 60 yd'),
 (1233901,0,1,31,12352,60,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,'Demetria - and nothing more of the start'),
 (1233901,0,2,78,7,0,0,0,0,0,0,4,0,0,0,0,0,0,0,0,0,'Demetria - leads her own formation'),
 (1233901,0,3,10,12352,0,0,0,0,0,0,0,0,1233921,-1,8,1631.6381,-5490.6615,100.728,1.0873,0,'Demetria - Scarlet Trooper 1 of 9'),
