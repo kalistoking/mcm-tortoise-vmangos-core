@@ -19,8 +19,8 @@ void Addmod_zone_hillsbrad_foothillsScripts()
         sLog.outString("[mod-zone-hillsbrad-foothills] disabled by mod-zone-hillsbrad-foothills.Enable -- no script registered");
         return;
     }
-    // Neither script has a rows form (rows_cpp_names.txt), so both are registered with mod-zone-hillsbrad-foothills.Cpp on or off.
-    mod_zone_hillsbrad_foothills::AddSC_hillsbrad_foothills();
+    if (ModuleCppEnabled("mod-zone-hillsbrad-foothills"))
+        mod_zone_hillsbrad_foothills::AddSC_hillsbrad_foothills();
     sLog.outString("[mod-zone-hillsbrad-foothills] Hillsbrad Foothills's scripts registered from the module%s",
-        ModuleCppEnabled("mod-zone-hillsbrad-foothills") ? "" : " (C++ off, but they have no rows form)");
+        ModuleCppEnabled("mod-zone-hillsbrad-foothills") ? "" : " (C++ off: the quest end rows answer)");
 }
