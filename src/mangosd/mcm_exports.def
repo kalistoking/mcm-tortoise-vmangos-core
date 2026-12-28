@@ -900,6 +900,7 @@ EXPORTS
     ?DoRespawnGameObject@ScriptedInstance@@QEAAX_KI@Z
     ?DoScriptText@@YAXHPEAVWorldObject@@PEAVUnit@@H@Z
     ?DoScriptText@@YAXHPEAVWorldObject@@PEAVUnit@@HM@Z
+    ?DoScriptText@@YAXHPEAVWorldObject@@PEAVUnit@@HMI@Z
     ?DoSpawnCreature@ScriptedAI@@QEAAPEAVCreature@@IMII@Z
     ?DoSpawnCreature@ScriptedAI@@QEAAPEAVCreature@@IMMMMII@Z
     ?DoSpellHitOnUnit@Spell@@IEAAXPEAVUnit@@I@Z
