@@ -99,11 +99,6 @@ struct instance_karazhan_crypt : public ScriptedInstance
 
     void OnCreatureEnterCombat(Creature* pCreature) override
     {
-        // The core flags the creature in combat before this hook runs (Creature::OnEnterCombat), so an
-        // IsInCombat() test here would never let the zone pull through.
-        if (pCreature->IsAlive())
-            pCreature->SetInCombatWithZone();
-
         switch (pCreature->GetEntry())
         {
         case 92935: // Guard Captain Gort

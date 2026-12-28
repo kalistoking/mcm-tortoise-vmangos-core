@@ -2,6 +2,13 @@
 
 Tortoise behaviour is the target. Each entry below is a clear Tortoise bug that is fixed here on purpose.
 
+## Crescent Grove and Karazhan Crypt: no whole-zone pull
+
+The instance scripts of both dungeons on Tortoise hold a call that would pull every creature of the instance into each
+fight. A combat test in front of it never passes, so it never runs there. Here the call is left out, in the modules'
+C++ (`mod-crescent-grove`, `mod-karazhan-crypt`) and in their rows: what a player meets is what Tortoise plays, the
+source of the script is what differs. Do not restore the pull by dropping that test.
+
 ## Escort NPC running off after it respawns
 
 On Tortoise an escort NPC that ended an escort dead can be sent towards the place of its last fight when its area

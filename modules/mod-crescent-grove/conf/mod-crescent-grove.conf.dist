@@ -5,7 +5,7 @@
 [ModuleConf]
 
 # mod-crescent-grove.Enable
-#     Register Crescent Grove's scripts -- the instance script -- every creature pulling the zone into its fight, the four bosses' aggro and death yells.
+#     Register Crescent Grove's scripts -- the instance script -- the four bosses' aggro and death yells.
 #     1: the module is on. 0: the module is disabled, its content is gone.
 #     On an installed server change it with tools/testlab_pipeline/module_state.py
 #     (--set mod-crescent-grove=disabled|on|rows), which also changes the world data,
