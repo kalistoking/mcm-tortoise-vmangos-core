@@ -13,6 +13,8 @@ Chat commands, as TortoiseWoW has them:
 - `.radio 1|2` (player): plays music 60401 or 60423.
 - `.account email <old> <new> <new>` (player): changes the e-mail of the own account.
 - `.guild leader [name]` (developer): makes the named or selected member the leader of their guild.
+- `.character diffitems <name>` (moderator, also from the console): the items the character got and no longer owns,
+  compared with `character_inventory_copy` (the inventories at the last honor maintenance).
 
 Addon requests (`SendAddonMessage(prefix, text, "GUILD")`):
 

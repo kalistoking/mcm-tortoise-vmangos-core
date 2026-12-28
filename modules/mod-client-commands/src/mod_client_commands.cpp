@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // The chat commands and addon requests of the TortoiseWoW 1.18.1 client: .queststatuses, .radio, .account email, .guild leader,
-// .copy, .guildname and .petname (the shop's tokens), TW_BUFF, TW_CHAT_MSG_WHISPER, TW_TIME and TW_UI, and the key of the client's own addons. The commands and the whisper follow the TortoiseWoW server; TW_TIME and TW_UI follow
+// .copy, .guildname and .petname (the shop's tokens), .character diffitems, TW_BUFF, TW_CHAT_MSG_WHISPER, TW_TIME and TW_UI, and the key of the client's own addons. The commands and the whisper follow the TortoiseWoW server; TW_TIME and TW_UI follow
 // what the client's own Lua sends and reads. See README.md.
 #include "scriptPCH.h"
 #include "ScriptObjects.h"
@@ -28,7 +28,9 @@
 #include <ctime>
 #include <cwctype>
 #include <fstream>
+#include <map>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -314,6 +316,71 @@ namespace
         player->SetDisplayId(DISPLAY_INVISIBLE);
         player->m_Events.AddLambdaEventAtOffset([player]() { player->DeMorph(); }, 250);
         handler->PSendSysMessage("Appearance successfully changed to player %s. Please log out and back in.", name.c_str());
+        return true;
+    }
+
+    // ---- staff commands ----
+
+    using ItemEntries = std::map<uint32 /*guid*/, uint32 /*entry*/>;
+
+    ItemEntries LoadItemEntries(char const* table, uint32 guidLow)
+    {
+        ItemEntries items;
+        std::unique_ptr<QueryResult> result(CharacterDatabase.PQuery("SELECT `item`, `item_template` FROM `%s` WHERE `guid`=%u", table, guidLow));
+        if (result)
+        {
+            do
+            {
+                Field* fields = result->Fetch();
+                items.insert({ fields[0].GetUInt32(), fields[1].GetUInt32() });
+            } while (result->NextRow());
+        }
+        return items;
+    }
+
+    // the items of `items` that `others` lacks
+    void SendMissingItems(ChatHandler* handler, ItemEntries const& items, ItemEntries const& others)
+    {
+        for (auto const& item : items)
+        {
+            if (others.find(item.first) != others.end())
+                continue;
+
+            ItemPrototype const* proto = sObjectMgr.GetItemPrototype(item.second);
+            if (!proto)
+                handler->PSendSysMessage("%u - [UNKNOWN]", item.second);
+            else if (handler->GetSession())
+            {
+                std::ostringstream link;
+                link << "|c" << std::hex << ItemQualityColors[proto->Quality] << "|Hitem:" << std::to_string(proto->ItemId)
+                     << ":0:0:0:0:0:0:0|h[" << proto->Name1 << "]|h|r";
+                handler->PSendSysMessage("%u - %s", item.second, link.str().c_str());
+            }
+            else
+                handler->PSendSysMessage("%u - %s", item.second, proto->Name1);
+        }
+    }
+
+    // against `character_inventory_copy`, the inventories as the last honor maintenance left them
+    bool HandleCharacterDiffItems(ChatHandler* handler, char* args)
+    {
+        char* nameArg = Args::Literal(handler, &args);
+        if (!nameArg)
+            return false;
+
+        Player* target = nullptr;
+        ObjectGuid guid;
+        std::string name;
+        if (!Args::PlayerTarget(handler, &nameArg, &target, &guid, &name))
+            return false;
+
+        ItemEntries const current = LoadItemEntries("character_inventory", guid.GetCounter());
+        ItemEntries const copied = LoadItemEntries("character_inventory_copy", guid.GetCounter());
+
+        handler->PSendSysMessage("Newly obtained items for %s:", name.c_str());
+        SendMissingItems(handler, current, copied);
+        handler->PSendSysMessage("No longer owned items for %s:", name.c_str());
+        SendMissingItems(handler, copied, current);
         return true;
     }
 
@@ -635,6 +702,13 @@ namespace
                 Row("leader", SEC_DEVELOPER, &HandleGuildLeader, "Syntax: .guild leader [$playerName]\r\nMake the named or selected player the leader of their guild."),
                 End()
             };
+            static ChatCommand character[] =
+            {
+                ChatCommand("diffitems", SEC_MODERATOR, true, nullptr,
+                    "Syntax: .character diffitems $name\r\nList the items the character got and lost since the last inventory copy.", nullptr),
+                End()
+            };
+            character[0].ModuleHandler = &HandleCharacterDiffItems;
             return
             {
                 Row("copy", SEC_PLAYER, &HandleCopy, "Syntax: .copy $name\r\nTake the appearance of your character of that name (Appearance Change Token)."),
@@ -643,6 +717,7 @@ namespace
                 Row("queststatuses", SEC_PLAYER, &HandleQuestStatuses, "Syntax: .queststatuses\r\nSend the turned-in quests to your addons."),
                 Row("radio", SEC_PLAYER, &HandleRadio, "Syntax: .radio 1|2\r\nPlay a radio station."),
                 ChatCommand("account", SEC_PLAYER, false, nullptr, "", account),
+                ChatCommand("character", SEC_MODERATOR, true, nullptr, "", character),
                 ChatCommand("guild", SEC_DEVELOPER, false, nullptr, "", guild),
             };
         }
