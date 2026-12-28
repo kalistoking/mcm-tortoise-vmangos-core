@@ -65,11 +65,19 @@ ALIAS = re.compile(r"\busing\s+(\w+)\s*=\s*(?:::)?([\w:]+)\s*;|\btypedef\s+(?:(?
 
 PLAYER_CLASS = r"(?:WARRIOR|PALADIN|HUNTER|ROGUE|PRIEST|SHAMAN|MAGE|WARLOCK|DRUID)\b"
 NUMBER = r"(?:0x[0-9a-fA-F]{2,}|\d{2,})[uUlL]*"
+# a content id behind a name; the two continents are the engine's own maps
+NAMED_ID = r"(?:NPC|SPELL|ITEM|GO|QUEST|AREA|ZONE|BOSS)_\w+"
+NAMED_MAP = r"MAP_(?!EASTERN_KINGDOMS\b|KALIMDOR\b)\w+"
+# the arguments of a call, with casts up to two brackets deep
+ARGUMENTS = r"(?:[^()]|\((?:[^()]|\([^()]*\))*\))*?"
 RULES = {
     "id-compare": re.compile(
         r"(?:\b(?:\w*(?:[Ee]ntry|[Ss]pell_?[Ii][Dd]|[Aa]rea_?[Ii][Dd]|[Zz]one_?[Ii][Dd]|[Ii]tem_?[Ii][Dd]|[Qq]uest_?[Ii][Dd])"
         r"(?:\(\))?|Id|GetId\(\)|entry|zone|area|subzone|Category)\s*[!=]=\s*" + NUMBER + r"\b)|(?:\b" + NUMBER +
-        r"\s*[!=]=\s*(?:\w+(?:->|\.))*\w*(?:[Ee]ntry|[Ss]pellId|[Aa]reaId|[Zz]oneId)(?:\(\))?(?!\w))"),
+        r"\s*[!=]=\s*(?:\w+(?:->|\.))*\w*(?:[Ee]ntry|[Ss]pellId|[Aa]reaId|[Zz]oneId)(?:\(\))?(?!\w))"
+        r"|(?:\b\w*(?:[Ee]ntry|[Ss]pell_?[Ii][Dd]|[Aa]rea_?[Ii][Dd]|[Zz]one_?[Ii][Dd]|[Ii]tem_?[Ii][Dd]|[Qq]uest_?[Ii][Dd])"
+        r"(?:\(\))?|\bId|\bGetId\(\))\s*[!=]=\s*" + NAMED_ID +
+        r"|\bGetMapId\(\)\s*[!=]=\s*(?:\d{2,}\b|" + NAMED_MAP + r")|\bcase\s+" + NAMED_MAP + r"\s*:"),
     "id-case": re.compile(r"\bcase\s+\d{3,}[uUlL]*\s*:"),
     "id-constant": re.compile(
         r"(?:\b(?:constexpr|const)\s+[\w:]+\s+|#\s*define\s+)(?:SPELL|NPC|ITEM|GO|QUEST|AREA|ZONE|FACTION|AURA|BOSS)_\w+"
@@ -78,7 +86,7 @@ RULES = {
     "id-call": re.compile(
         r"\b(?:HasSpell|HasAura|CastSpell|CastCustomSpell|LearnSpell|AddSpell|RemoveSpell|RemoveAurasDueToSpell|GetSpellEntry|"
         r"AddItem|HasItemCount|GetQuestRewardStatus|GetQuestStatus|SummonCreature|SummonGameObject|FindNearestCreature|"
-        r"FindNearestGameObject|PlayDirectSound|PlayDistanceSound)\s*\((?:[^()]|\([^()]*\))*?(?<![\w.])\d{3,}[uU]?(?![\w.])"),
+        r"FindNearestGameObject|PlayDirectSound|PlayDistanceSound)\s*\(" + ARGUMENTS + r"(?<![\w.])\d{3,}[uU]?(?![\w.])"),
     "name": re.compile(
         r"[Nn]ame\w*(?:\(\))?\s*[!=]=\s*\"[A-Z][^\"]*\"|\bstrn?i?cmp\w*\s*\([^;]*[Nn]ame[^;]*\"[A-Z][a-z]+"),
     "coordinate": re.compile(r"-?\b\d{2,}\.\d+f?\s*,\s*-?\d{2,}\.\d+f?"),

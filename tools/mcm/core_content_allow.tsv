@@ -28,7 +28,7 @@ id-call	src/game/Movement/WaypointMovementGenerator.cpp	1	48cd6e078938	engine Pv
 id-call	src/game/ObjectMgr.cpp	4	71c7ec71d318	GM premade templates: dual wield before the template's gear is put on
 id-call	src/game/Objects/GameObject.cpp	1	717382663f32	client fishing protocol: the splash sound of a bobber
 id-call	src/game/Objects/Object.h	2	8af5b7fc2fa1	declarations; the numbers are default despawn times
-id-call	src/game/Objects/Player.cpp	11	412cf2904535	engine systems: PvP and battleground auras, GM gear tooling, hearthstone cooldown, viewpoint marker, upgrade of pre-1.12 riding skills
+id-call	src/game/Objects/Player.cpp	12	6513a02e76a4	engine systems: PvP and battleground auras, GM gear tooling, hearthstone cooldown, viewpoint marker, upgrade of pre-1.12 riding skills, the spirit healer's cast on the player it speaks to
 id-call	src/game/Objects/Unit.cpp	1	485d883c831e	a despawn time; the creature entry is a parameter
 id-call	src/game/Spells/SpellEffects.cpp	2	1334901fc167	battleground resurrection protocol: the spirit healer wait aura
 id-call	src/game/vmap/GameObjectModel.cpp	2	25379c8b6c2e	debug markers that draw model bounds
@@ -36,6 +36,7 @@ id-case	src/game/Anticheat/WardenAnticheat/WardenWin.cpp	5	8ab67ce703b1	antichea
 id-case	src/game/Commands/CharacterCommands.cpp	10	b6db9612ece2	GM command: runs only when staff types it; no rule a player meets on their own
 id-case	src/game/Spells/SpellAuras.cpp	1	eb9162789771	a mount skill value (150), not an id
 id-compare	src/game/Objects/Item.h	1	6155d8005c27	client guild protocol: the guild charter item
+id-compare	src/game/Objects/Player.cpp	1	c542ea35434d	GM mute feature: the visual of a muted player
 id-compare	src/game/Objects/ItemPrototype.h	1	a44eac3361aa	item data test by class and stack size
 id-compare	src/game/Objects/SpellCaster.cpp	3	1b2a30b1c58f	client protocol: spell category 351 marks auto repeat shots
 id-compare	src/game/Objects/Unit.cpp	1	39176515eb61	client protocol: spell category 351 marks auto repeat shots

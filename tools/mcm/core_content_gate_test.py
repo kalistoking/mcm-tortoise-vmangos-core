@@ -48,13 +48,17 @@ class CoreContentGate(unittest.TestCase):
 
     def test_rules_by_id(self):
         for text in ("if (c->GetEntry() == 12017) {}", "if (12017 == entry) {}", "if (subzone == 11) {}",
-                     "if (info->Id == 15268) {}"):
+                     "if (info->Id == 15268) {}",
+                     "if (c->GetEntry() == NPC_X) {}", "if (info->Id == SPELL_X) {}", "if (m->GetMapId() == 533) {}",
+                     "if (m->GetMapId() != MAP_NAXXRAMAS) {}", "case MAP_NAXXRAMAS:"):
             self.fails("src/game/A.cpp", text + "\n", "by id-compare")
         self.fails("src/game/A.cpp", "case 20424:\n", "by id-case")
         self.fails("src/game/A.cpp", "constexpr uint32 SPELL_X = 23397;\n", "by id-constant")
         self.fails("src/game/A.cpp", "#define NPC_X 11502\n", "by id-constant")
         self.fails("src/game/A.cpp", "uint32 ids[] = {15268, 15323};\n", "by id-list")
         self.fails("src/game/A.cpp", "player->CastSpell(player, 23397, true);\n", "by id-call")
+        self.fails("src/game/A.cpp", "((Creature*)s)->CastSpell(((Creature*)s), 17251, true);\n", "by id-call")
+        self.passes("src/game/A.cpp", "if (m->GetMapId() == MAP_KALIMDOR || m->GetMapId() > 1) {}\n")
 
     def test_rules_by_name_place_and_sql(self):
         self.fails("src/game/A.cpp", 'if (name == "Ragnaros") {}\n', "by name")
