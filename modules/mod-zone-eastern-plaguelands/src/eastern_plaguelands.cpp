@@ -1974,10 +1974,13 @@ void AddSC_eastern_plaguelands()
     }
 
     //Alita
-    newscript = new Script;
-    newscript->Name = "npc_demetria";
-    newscript->GetAI = &GetAI_npc_demetria;
-    newscript->RegisterSelf();
+    if (ModuleCppEnabled("mod-zone-eastern-plaguelands"))
+    {
+        newscript = new Script;
+        newscript->Name = "npc_demetria";
+        newscript->GetAI = &GetAI_npc_demetria;
+        newscript->RegisterSelf();
+    }
 
     if (ModuleCppEnabled("mod-zone-eastern-plaguelands"))
     {
