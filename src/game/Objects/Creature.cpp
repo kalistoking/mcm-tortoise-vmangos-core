@@ -3532,7 +3532,11 @@ void Creature::LockOutSpells(SpellSchoolMask schoolMask, uint32 duration)
                 bool const onCooldown = GetExpireTime(spellEntry, expireTime, isPermanent);
 
                 if ((schoolMask & spellEntry->GetSpellSchoolMask()) && (!onCooldown || expireTime < lockoutExpireTime))
+                {
                     packet->cooldownEntries.emplace_back(itr.first, duration);
+                    // saved with the pet, so dismissing it does not end the lockout
+                    m_cooldownMap.AddCooldown(sWorld.GetCurrentClockTime(), spellEntry, duration);
+                }
             }
 
             if (!packet->cooldownEntries.empty())
