@@ -259,7 +259,7 @@ struct spell_item_impending_doom : public AuraScript
         owner->RemoveAurasByCasterSpell(spellInfo->Id, aura->GetCasterGuid());
 
         CleanDamage cleanDamage(0, BASE_ATTACK, MELEE_HIT_NORMAL, absorb, resist);
-        caster->DealDamage(owner, finalDamage, &cleanDamage, SPELL_DIRECT_DAMAGE, spellInfo->GetSpellSchoolMask(), spellInfo, false, nullptr, true);
+        caster->DealDamage(owner, finalDamage, &cleanDamage, SPELL_DIRECT_DAMAGE, spellInfo->GetSpellSchoolMask(), spellInfo, false);
         return SPELL_AURA_PROC_OK;
     }
 };
