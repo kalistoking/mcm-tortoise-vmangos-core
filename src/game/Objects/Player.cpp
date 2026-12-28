@@ -275,6 +275,7 @@ Player::Player(WorldSession* session) : Unit(),
     m_petEntry = 0;
     m_petSpell = 0;
     m_areaCheckTimer = 0;
+    ClearScheduledStandState();
     m_skippedUpdateTime = 0;
     m_detectInvisibilityTimer = 1 * IN_MILLISECONDS;
 
@@ -1409,6 +1410,22 @@ void Player::Update(uint32 update_diff, uint32 p_time)
             }
             else
                 m_areaCheckTimer -= p_time;
+        }
+
+        if (m_standStateTimer)
+        {
+            if (m_standStateTimer <= p_time)
+            {
+                if (m_newStandState < MAX_UNIT_STAND_STATE)
+                {
+                    if (IsAlive())
+                        SetStandState(m_newStandState);
+                    m_newStandState = MAX_UNIT_STAND_STATE;
+                }
+                m_standStateTimer = 0;
+            }
+            else
+                m_standStateTimer -= p_time;
         }
 
         // Anticheat sanction
@@ -18975,6 +18992,22 @@ void Player::SendDismountResult(UnitDismountResult result) const
     auto packet = std::make_unique<WorldPackets::Misc::DismountResult>();
     packet->result = result;
     GetSession()->SendPacket(std::move(packet));
+}
+
+bool Player::IsStandingUpForProc() const
+{
+    if (m_newStandState < MAX_UNIT_STAND_STATE)
+        return m_newStandState == UNIT_STAND_STATE_STAND;
+
+    return Unit::IsStandingUpForProc();
+}
+
+void Player::ScheduleStandStateChange(uint8 state)
+{
+    if (!m_standStateTimer)
+        m_standStateTimer = 200;
+
+    m_newStandState = state;
 }
 
 void Player::InitDataForForm(bool reapplyMods)

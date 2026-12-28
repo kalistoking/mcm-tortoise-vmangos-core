@@ -457,7 +457,8 @@ void WorldSession::HandleStandStateChangeOpcode(WorldPackets::Misc::StandStateCh
 
     _player->InterruptSpellsWithChannelFlags(AURA_INTERRUPT_ANIM_CANCELS);
     _player->RemoveAurasWithInterruptFlags(AURA_INTERRUPT_ANIM_CANCELS);
-    _player->SetStandState(packet.animState);
+    // applied 200 ms later: a crit taken while spamming the sit key can still proc (e.g. Reckoning)
+    _player->ScheduleStandStateChange(packet.animState);
 }
 
 void WorldSession::HandleFriendListOpcode(NullClientPacket const& /*packet*/)

@@ -108,7 +108,7 @@ Entrances and pet skill (minor 96): `MCM_HOOK_AREATRIGGER_TELEPORT` (240) fires 
 
 Mount forms (minor 97): `MCM_HOOK_UNIT_MOUNT_FORM` (245) fires at the start of `Unit::IsInDisallowedMountForm` (mount spell cast check, mounting without a spell, taxi): `allow` = 1 lets the unit mount whatever its form or display; the module may demorph it first. Without a module nothing changes.
 
-No spell batching (minor 98): spell updates, procs and effects run at once, so the exports below are gone and `Unit`, `Player` and `SpellCaster` lost the members of the delay; modules are rebuilt for this core.
+No spell batching (minor 98): spell updates, procs and effects run at once, so the exports below are gone and `Unit`, `Player` and `SpellCaster` lost the members of the delay; modules are rebuilt for this core. The same build adds the 200 ms stand/sit delay: a virtual `Unit::IsStandingUpForProc` and new `Player` members.
 
 ## Extension registries
 Script commands and conditions use ids from 1000 up (`McmRegisterScriptCommand`, `McmRegisterCondition`, `McmRegisterScriptLoader`). Command id 9999 is reserved: the core marks a script row it disabled at load with it (`SCRIPT_COMMAND_DISABLED`), so `McmRegisterScriptCommand(9999, ...)` is refused with a log line. A duplicate id is refused, the first registration stands. The registries are sealed after the first world start hook; later registrations are refused with a log line.

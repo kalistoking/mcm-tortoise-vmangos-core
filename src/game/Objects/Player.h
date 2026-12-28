@@ -789,6 +789,11 @@ class Player final: public Unit
         void Update(uint32 update_diff, uint32 time) override;
         void Heartbeat() override;
 
+        // the client's own stand state change, applied by Update after a delay
+        void ScheduleStandStateChange(uint8 state);
+        void ClearScheduledStandState() { m_newStandState = MAX_UNIT_STAND_STATE; m_standStateTimer = 0; }
+        bool IsStandingUpForProc() const override;
+
         static bool BuildEnumData(const std::unique_ptr<QueryResult>& result,  WorldPacket* pData);
 
         /**
@@ -1645,6 +1650,8 @@ class Player final: public Unit
         bool m_bHasDelayedTeleport;
         bool m_bHasBeenAliveAtDelayedTeleport;
         uint32 m_areaCheckTimer; // Trigger call to UpdateTerainEnvironmentFlags/CheckAreaExploreAndOutdoor
+        uint32 m_standStateTimer;
+        uint8 m_newStandState;
 
         // to fix an 1.12 client problem with transports
         // sometimes they need a refresh before being usable
