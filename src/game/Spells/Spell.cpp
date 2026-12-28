@@ -6477,8 +6477,7 @@ SpellCastResult Spell::CheckPetCast(Unit* target)
     if (m_casterUnit->IsNonMeleeSpellCasted(false))
         return SPELL_FAILED_SPELL_IN_PROGRESS;
 
-    if (m_casterUnit->IsInCombat() && m_spellInfo->IsNonCombatSpell() &&
-        (!m_spellScript || !m_spellScript->OnCanCastNonCombatSpellInCombat(this)))
+    if (m_casterUnit->IsInCombat() && m_spellInfo->IsNonCombatSpell())
         return SPELL_FAILED_AFFECTING_COMBAT;
 
     if (m_casterUnit->IsCreature() && (((Creature*)m_casterUnit)->IsPet() || m_casterUnit->IsCharmed()))
