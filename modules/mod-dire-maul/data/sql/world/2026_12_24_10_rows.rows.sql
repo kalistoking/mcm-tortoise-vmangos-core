@@ -527,7 +527,7 @@ DELETE FROM `creature_ai_scripts` WHERE `id`='1144167';
 REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
 ('1144167','0','0','19','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','Gordok Brute - club away'),
 ('1144167','0','1','0','2','0','0','0','0','0','0','4','4295220','0','0','0','0','0','0','0','0','Gordok Brute - puts his club away and begins swinging wildly'),
-('1144167','0','2','15','15716','0','0','0','0','0','0','4','0','0','0','0','0','0','0','0','0','Gordok Brute - Enrage'),
+('1144167','0','2','15','15716','2','0','0','0','0','0','4','0','0','0','0','0','0','0','0','0','Gordok Brute - Enrage'),
 ('1144167','0','3','44','1','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','0','Gordok Brute - swinging wildly (phase 1)');
 DELETE FROM `creature_ai_scripts` WHERE `id`='1144168';
 REPLACE INTO `creature_ai_scripts` (`id`,`delay`,`priority`,`command`,`datalong`,`datalong2`,`datalong3`,`datalong4`,`target_param1`,`target_param2`,`target_type`,`data_flags`,`dataint`,`dataint2`,`dataint3`,`dataint4`,`x`,`y`,`z`,`o`,`condition_id`,`comments`) VALUES
