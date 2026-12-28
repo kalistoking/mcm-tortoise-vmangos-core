@@ -1818,7 +1818,7 @@ void ScriptMgr::LoadScripts(ScriptMapMap& scripts, char const* tablename)
             }
             case SCRIPT_COMMAND_FOLLOW_ESCORT:
             {
-                if (tmp.followEscort.doFollow > 1)
+                if (tmp.followEscort.doFollow > 1 && !McmScriptCommandOverride(tmp.command))   // MCM: a module reads 93 as its own command (datalong = amount)
                 {
                     sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "Table `%s` using non-boolean value in datalong (%u) in SCRIPT_COMMAND_FOLLOW_ESCORT for script id %u",
                         tablename, tmp.followEscort.doFollow, tmp.id);
