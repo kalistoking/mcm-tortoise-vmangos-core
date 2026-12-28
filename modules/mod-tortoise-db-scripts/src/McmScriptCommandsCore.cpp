@@ -449,7 +449,7 @@ bool Map::ScriptCommand_Talk(const TwScriptInfo& script, WorldObject* source, Wo
         return false;
     }
 
-    DoScriptText(textId, pSource, unitTarget, script.talk.chatType > 0 ? script.talk.chatType : -1);
+    DoScriptText(textId, pSource, unitTarget, script.talk.chatType > 0 ? script.talk.chatType : -1, 0.0f, script.talk.speakerEntry);
 
     return false;
 }
