@@ -29,9 +29,11 @@ void Addmod_event_darkmoon_faireScripts()
     }
     mod_event_darkmoon_faire::AddSC_spell_effects();
     mod_event_darkmoon_faire::AddSC_mod_event_darkmoon_faire_periodic_auras();
-    mod_event_darkmoon_faire::AddSC_event_darkmoon_faire();
     if (ModuleCppEnabled("mod-event-darkmoon-faire"))
+    {
+        mod_event_darkmoon_faire::AddSC_event_darkmoon_faire();
         mod_event_darkmoon_faire::AddSC_npc_sayge();
+    }
     if (mod_event_darkmoon_faire::AddDarkmoonFaireScheduler())
         sLog.Out(LOG_BASIC, LOG_LVL_MINIMAL, "[mod-event-darkmoon-faire] Darkmoon Faire's scripts and scheduler registered from the module");
     else

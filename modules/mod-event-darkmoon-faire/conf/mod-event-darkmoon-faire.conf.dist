@@ -14,6 +14,6 @@
 mod-event-darkmoon-faire.Enable = 1
 
 # mod-event-darkmoon-faire.Cpp
-#     The C++ switch every content module has. Off, Sayge's gossip runs on the module's rows. The scheduler,
-#     the spell scripts and the other scripts run in C++ with either value.
+#     The C++ switch every content module has. Off, the music object, the Steam Tonk creatures and Sayge run
+#     on the module's rows. The scheduler and the spell scripts run in C++ with either value.
 mod-event-darkmoon-faire.Cpp = 1
