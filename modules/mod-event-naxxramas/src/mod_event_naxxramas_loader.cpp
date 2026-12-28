@@ -9,6 +9,7 @@
 namespace mod_event_naxxramas
 {
     void AddSC_world_event_naxxramas();
+    void AddSC_go_necropolis();
 }
 
 void Addmod_event_naxxramasScripts()
@@ -19,6 +20,7 @@ void Addmod_event_naxxramasScripts()
         sLog.outString("[mod-event-naxxramas] disabled by mod-event-naxxramas.Enable -- no script registered");
         return;
     }
+    mod_event_naxxramas::AddSC_go_necropolis();
     if (ModuleCppEnabled("mod-event-naxxramas"))
     {
         mod_event_naxxramas::AddSC_world_event_naxxramas();

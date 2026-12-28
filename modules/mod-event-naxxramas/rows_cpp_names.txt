@@ -1,0 +1,3 @@
+# Scripts with no rows form: registered with the C++ switch off too, so rows keeps their script names.
+# go_necropolis: a game object's sight range has no row form.
+go_necropolis

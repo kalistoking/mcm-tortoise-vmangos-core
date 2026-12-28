@@ -871,6 +871,7 @@ struct TwScriptInfo
         struct                                              // SCRIPT_COMMAND_PLAY_CUSTOM_ANIM (89)
         {
             uint32 animId;                                  // datalong
+            uint32 despawnAnim;                             // datalong2, the despawn animation instead; the object stays
         } playCustomAnim;
 
         struct                                              // SCRIPT_COMMAND_LOAD_CREATURE_SPAWN (91)

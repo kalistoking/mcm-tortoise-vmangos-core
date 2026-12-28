@@ -2673,7 +2673,10 @@ bool Map::ScriptCommand_PlayCustomAnim(TwScriptInfo const& script, WorldObject* 
         return ShouldAbortScript(script);
     }
 
-    pGo->SendGameObjectCustomAnim(script.playCustomAnim.animId);
+    if (script.playCustomAnim.despawnAnim)
+        pGo->SendObjectDeSpawnAnim();
+    else
+        pGo->SendGameObjectCustomAnim(script.playCustomAnim.animId);
     return false;
 }
 

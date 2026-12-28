@@ -1160,6 +1160,15 @@ bool GossipHello_npc_argent_emissary(Player* player, Creature* creature)
 }
 
 
+// The necropolis's sight range has no row form, so it is registered with the module's C++ off too.
+void AddSC_go_necropolis()
+{
+    Script* newscript = new Script;
+    newscript->Name = "go_necropolis";
+    newscript->GOGetAI = &GetAI_go_necropolis;
+    newscript->RegisterSelf();
+}
+
 void AddSC_world_event_naxxramas()
 {
     Script* newscript;
@@ -1219,11 +1228,6 @@ void AddSC_world_event_naxxramas()
     newscript = new Script;
     newscript->Name = "npc_shadow_of_doom";
     newscript->GetAI = &GetAI_ShadowOfDoom;
-    newscript->RegisterSelf();
-
-    newscript = new Script;
-    newscript->Name = "go_necropolis";
-    newscript->GOGetAI = &GetAI_go_necropolis;
     newscript->RegisterSelf();
 
     newscript = new Script;
