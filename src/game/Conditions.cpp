@@ -163,6 +163,11 @@ bool inline ConditionEntry::Evaluate(WorldObject const* target, Map const* map, 
     {
         case CONDITION_NOT:
         {
+            // Third and fourth condition are optional: either one met makes this one met
+            if (m_value3 && sConditionStorage.LookupEntry<ConditionEntry>(m_value3)->Meets(target, map, source, conditionSourceType))
+                return true;
+            if (m_value4 && sConditionStorage.LookupEntry<ConditionEntry>(m_value4)->Meets(target, map, source, conditionSourceType))
+                return true;
             // Checked on load
             return !sConditionStorage.LookupEntry<ConditionEntry>(m_value1)->Meets(target, map, source, conditionSourceType);
         }
@@ -785,6 +790,11 @@ bool ConditionEntry::IsValid()
             if (!condition1)
             {
                 sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "CONDITION_NOT (entry %u, type %i) has value1 %i without proper condition, skipped", m_entry, m_condition, m_value1);
+                return false;
+            }
+            if ((m_value3 && !sConditionStorage.LookupEntry<ConditionEntry>(m_value3)) || (m_value4 && !sConditionStorage.LookupEntry<ConditionEntry>(m_value4)))
+            {
+                sLog.Out(LOG_DBERROR, LOG_LVL_MINIMAL, "CONDITION_NOT (entry %u, type %i) has value3 %i or value4 %i without proper condition, skipped", m_entry, m_condition, m_value3, m_value4);
                 return false;
             }
             break;

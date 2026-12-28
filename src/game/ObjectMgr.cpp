@@ -11483,6 +11483,10 @@ void ObjectMgr::LoadConditions()
         {
             case CONDITION_NOT:
                 out[count++] = uint32(condition.McmValue(1));
+                if (condition.McmValue(3))
+                    out[count++] = uint32(condition.McmValue(3));
+                if (condition.McmValue(4))
+                    out[count++] = uint32(condition.McmValue(4));
                 break;
             case CONDITION_AND:
             case CONDITION_OR:

@@ -719,7 +719,7 @@ struct spell_priest_enlighten : public AuraScript
         uint32 const finalDamage = damageAmount + bonus <= malus ? 0 : damageAmount + bonus - malus;
 
         CleanDamage cleanDamage(0, BASE_ATTACK, MELEE_HIT_NORMAL, absorb, resist);
-        owner->DealDamage(tutored, finalDamage, &cleanDamage, SPELL_DIRECT_DAMAGE, damageSpell->GetSpellSchoolMask(), damageSpell, false, nullptr, false);
+        owner->DealDamageWithoutThreat(tutored, finalDamage, &cleanDamage, SPELL_DIRECT_DAMAGE, damageSpell->GetSpellSchoolMask(), damageSpell, false, nullptr, false);
 
         if (tutored->GetObjectGuid() == owner->GetObjectGuid())
             owner->CastSpell(owner, SPELL_PRIEST_ENLIGHTENED_SELF, true, nullptr, aura);
