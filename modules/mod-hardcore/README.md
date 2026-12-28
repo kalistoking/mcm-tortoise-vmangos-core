@@ -27,7 +27,7 @@ The whole mode is here; the core only fires neutral hooks (`Mcm/McmHooks.h`):
   - Rewarding quest 80388: the stranger talks and the module's `EnterMode` runs: money 0,
     equipped items worth more than 1 silver, backpack (except the hearthstone), bags (quivers
     keep their ammunition), bank, bank bags, buyback and received mail (except sender 51550)
-    are gone, the group is left, and the status becomes Alive (`.pinfo` shows it).
+    are gone (cash-shop items in backpack, bags and bank stay), the group is left, and the status becomes Alive (`.pinfo` shows it).
 - `data/sql/world/2026_12_17_00_hardcore.sql` restores the eight start-zone spawns of 81030
   that Tortoise removed on 2026-09-01 (`sql/tools/restore_deprecated_npcs.sql`), with
   `movement_type` 0 instead of 2: no waypoint rows exist for them.

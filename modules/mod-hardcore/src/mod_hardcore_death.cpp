@@ -11,6 +11,7 @@
 #include <cstdarg>
 #include <sstream>
 #include <memory>
+#include <unordered_set>
 
 namespace mod_hardcore
 {
@@ -32,6 +33,29 @@ namespace mod_hardcore
 
         // `characters`.`custom_flags`: the letter that starts the Inferno attunement was sent
         constexpr uint32 CUSTOM_FLAG_SENT_INFERNO_INVITE = 0x02;
+
+        // The cash-shop items the way into the mode does not destroy: every item the shop of this server
+        // sells (its region, with a price and a known category; no race change on a PvP realm).
+        std::unordered_set<uint32> LoadShopItems()
+        {
+            std::unordered_set<uint32> items;
+            bool const sea = sWorld.getConfig(CONFIG_BOOL_SEA_NETWORK);
+            if (sea)
+                items = { 91790, 91794, 91793, 91791, 19054, 19026, 9318, 9315, 9313, 9312 };
+
+            std::unique_ptr<QueryResult> result(WorldDatabase.PQuery("SELECT i.`item` FROM `shop_items` i JOIN `shop_categories` c ON c.`id` = i.`category` WHERE i.`region_locked` IN (0, %u) AND i.`price` > 0", sea ? 2u : 1u));
+            if (!result)
+                return items;
+
+            do
+            {
+                uint32 const item = result->Fetch()[0].GetUInt32();
+                bool const raceChange = item >= 50603 && item <= 50613 && item != 50611;
+                if (!raceChange || !sWorld.IsPvPRealm())
+                    items.insert(item);
+            } while (result->NextRow());
+            return items;
+        }
 
         // "A tragedy has occurred. Hardcore character %s (level %u) %s." for everyone whose message
         // level (default 40) is reached; Inferno deaths go to GMs.
@@ -282,8 +306,9 @@ namespace mod_hardcore
         }
     }
 
-    // ---- the way in: money, items (equipped ones worth up to a silver, the hearthstone and quivers'
-    // ammunition stay), received mail, auctions, sent mail and the group are dropped ----
+    // ---- the way in: money, items (equipped ones worth up to a silver, the hearthstone, quivers'
+    // ammunition and cash-shop items stay), received mail, auctions, sent mail and the group are dropped.
+    // A shop item inside a bag that is destroyed loses its bag; the next login mails it back ----
     bool EnterMode(Player* player)
     {
         if (IsHc(player))
@@ -302,6 +327,9 @@ namespace mod_hardcore
 
         player->SetMoney(0);
 
+        std::unordered_set<uint32> const shopItems = LoadShopItems();
+        auto const isShopItem = [&shopItems](Item const* item) { return shopItems.count(item->GetEntry()) != 0; };
+
         for (uint8 i = EQUIPMENT_SLOT_START; i < EQUIPMENT_SLOT_END; ++i)
         {
             if (Item* item = player->GetItemByPos(INVENTORY_SLOT_BAG_0, i))
@@ -318,7 +346,7 @@ namespace mod_hardcore
 
         for (uint8 i = INVENTORY_SLOT_ITEM_START; i < INVENTORY_SLOT_ITEM_END; ++i)
             if (Item* item = player->GetItemByPos(INVENTORY_SLOT_BAG_0, i))
-                if (item->GetEntry() != ITEM_HEARTHSTONE)
+                if (item->GetEntry() != ITEM_HEARTHSTONE && !isShopItem(item))
                     player->DestroyItem(INVENTORY_SLOT_BAG_0, i, true);
 
         for (uint8 i = INVENTORY_SLOT_BAG_START; i < INVENTORY_SLOT_BAG_END; ++i)
@@ -331,16 +359,17 @@ namespace mod_hardcore
             Bag* bag = static_cast<Bag*>(bagItem);
             for (uint32 j = 0; j < bag->GetBagSize(); ++j)
                 if (Item* item = bag->GetItemByPos(j))
-                    if (!isQuiver || item->GetProto()->Class != ITEM_CLASS_PROJECTILE)
+                    if ((!isQuiver || item->GetProto()->Class != ITEM_CLASS_PROJECTILE) && !isShopItem(item))
                         player->DestroyItem(i, j, true);
 
-            if (!isQuiver)
+            if (!isQuiver && !isShopItem(bagItem))
                 player->DestroyItem(INVENTORY_SLOT_BAG_0, i, true);
         }
 
         for (uint8 i = BANK_SLOT_ITEM_START; i < BANK_SLOT_ITEM_END; ++i)
-            if (player->GetItemByPos(INVENTORY_SLOT_BAG_0, i))
-                player->DestroyItem(INVENTORY_SLOT_BAG_0, i, true);
+            if (Item* item = player->GetItemByPos(INVENTORY_SLOT_BAG_0, i))
+                if (!isShopItem(item))
+                    player->DestroyItem(INVENTORY_SLOT_BAG_0, i, true);
 
         for (uint8 i = BANK_SLOT_BAG_START; i < BANK_SLOT_BAG_END; ++i)
         {
@@ -350,8 +379,9 @@ namespace mod_hardcore
 
             Bag* bag = static_cast<Bag*>(bagItem);
             for (uint32 j = 0; j < bag->GetBagSize(); ++j)
-                if (bag->GetItemByPos(j))
-                    player->DestroyItem(i, j, true);
+                if (Item* item = bag->GetItemByPos(j))
+                    if (!isShopItem(item))
+                        player->DestroyItem(i, j, true);
             player->DestroyItem(INVENTORY_SLOT_BAG_0, i, true);
         }
 
