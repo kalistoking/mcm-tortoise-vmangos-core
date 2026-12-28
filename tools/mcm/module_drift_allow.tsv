@@ -58,3 +58,308 @@ mod-blackwing-lair	blackwing_lair_test_scale.h	lab-only scaled-constant header l
 mod-temple-of-ahnqiraj	ahnqiraj_test_scale.h	lab-only scaled-constant header left out (GAP)
 mod-event-april-fools	*	module has no counterpart in the reference: the event lives in its core
 mod-group-finder	*	module has no counterpart in the reference: the group finder lives in its core (src/game/LFT)
+mod-miscellaneous	LootHelperAI.h	port of the reference npc_loothelper.h to the module layer
+mod-miscellaneous	npc_loothelper.cpp	reference src/scripts/miscellaneous/npc_loothelper.cpp as a module file (same gossip)
+mod-miscellaneous	mod_loothelper_command.cpp	reference core .loothelper command as a module command (port to MCM API)
+mod-miscellaneous	miscellaneous_ids.h	ids of the module only (MCM layout)
+mod-miscellaneous	chronoboon_world_buffs.cpp	reference Player world-buff suspension in the module (port to MCM API); restores auras without the offline-time cut, deletes by player guid
+mod-miscellaneous	chronoboon_world_buffs.h	header of the chronoboon port
+mod-miscellaneous	honor_rank_display.cpp	reference HonorMgr ignore-titles rule as a module hook (port to MCM API)
+mod-miscellaneous	mod_miscellaneous_auras.cpp	reference aura/proc rules as aura scripts (port to MCM API)
+mod-miscellaneous	mod_miscellaneous_periodic_auras.cpp	reference periodic aura cases as aura scripts (port to MCM API)
+mod-miscellaneous	mod_miscellaneous_player_auras.cpp	reference player aura cases on module hooks (port to MCM API)
+mod-miscellaneous	feature_gardening.cpp	adds the reference LootHandler gardening harvest as a module hook (port to MCM API)
+mod-miscellaneous	gameobject_scripts.cpp	go_silithyste lives in mod-zone-silithus; go_mark_of_detonation registered here instead of the zone module
+mod-miscellaneous	mod_miscellaneous_loader.cpp	registers the module files that stand for reference core code
+mod-miscellaneous	ptr.cpp	reads the PTR config key in place of the reference CONFIG_BOOL_PTR (port to MCM API)
+mod-miscellaneous	random_scripts_0.cpp	port to MCM API; training dummy and Jaina stop the attacker's attack (own crash fix, the reference leaves a freed victim)
+mod-miscellaneous	random_scripts_1.cpp	port to MCM API; guids in place of stored pointers; some scripts live in other modules
+mod-miscellaneous	random_scripts_2.cpp	port to MCM API (string cast)
+mod-miscellaneous	random_scripts_3.cpp	port to MCM API; guids in place of stored pointers; game object lockout via the compat shim
+mod-black-morass	black_morass_fall.cpp	the -250 fall limit the reference core sets in Player::UpdateZone, done from the module
+mod-black-morass	mod_black_morass_loader.cpp	registers the fall limit for C++ and rows; rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-crescent-grove	mod_crescent_grove_loader.cpp	rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-event-elemental-invasions	elemental_invasions_ids.h	moved from the reference core into the module (ids)
+mod-event-elemental-invasions	elemental_invasions_scheduler.cpp	moved from the reference core into the module (HardcodedEvents)
+mod-event-elemental-invasions	mod_X_elemental_invasions_loader.cpp	registers the scheduler moved from the reference core; rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-event-lord-kazzak	lord_kazzak_auras.cpp	moved from the reference core into the module
+mod-event-lord-kazzak	mod_X_lord_kazzak_apply_auras.cpp	moved from the reference core into the module
+mod-event-lord-kazzak	mod_X_lord_kazzak_loader.cpp	registers the parts moved from the reference core; rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-event-love-is-in-the-air	*	no reference module: the Amorous gossip of the reference core (LoveIsInTheAir.h, SpellAuras) as a module, same creature table
+mod-event-ostarius	boss_ostarius.cpp	port to the MCM API (Script::pGOOpen)
+mod-event-ostarius	mod_X_ostarius_loader.cpp	rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-event-turtlhu	mod_X_turtlhu_loader.cpp	rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-event-war-effort	event_wareffort.cpp	port to the MCM API (IsTargetableBy)
+mod-event-war-effort	mod_X_war_effort_loader.cpp	registers the parts moved from the reference core; rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-event-war-effort	war_effort_commands.cpp	moved from the reference core into the module (GM commands)
+mod-event-war-effort	war_effort_ids.h	moved from the reference core into the module (ids)
+mod-event-war-effort	war_effort_scheduler.cpp	moved from the reference core into the module (HardcodedEvents), settings read from the module conf
+mod-event-war-effort	war_effort_state.cpp	moved from the reference core into the module (scripts/events), ported to our world state API
+mod-event-war-effort	war_effort_state.h	moved from the reference core into the module (scripts/events), ported to our world state API
+mod-event-war-effort	war_effort_world_states.cpp	MCM hook for the world states moved from the reference core
+mod-guild-bank	*	no reference module: the guild bank is part of the reference core; the departures are ruled (guild bank deposit and swap guards)
+mod-naxxramas	boss_anubrekhan.cpp	lab knob reads the factor of the creature's map (lab-only code)
+mod-naxxramas	boss_four_horsemen.cpp	port to the MCM API (IsTargetableBy, SPELL_CAST_OK, CastCustomSpell without addThreat, default true there); own guards (dynamic_cast; no boss AI for Mograine off map 533, where the reference AI returns early from every override)
+mod-naxxramas	boss_gluth.cpp	lab knob reads the factor of the creature's map (lab-only code); rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-naxxramas	boss_gothik.cpp	lab knob reads the factor of the creature's map (lab-only code); own crash guard: dynamic_cast instead of a blind cast of the creature AI
+mod-naxxramas	boss_heigan.cpp	rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-naxxramas	boss_kelthuzad.cpp	lab knob reads the factor of the creature's map (lab-only code); own crash guard: dynamic_cast instead of a blind cast of the creature AI; rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-naxxramas	boss_loatheb.cpp	lab knob reads the factor of the creature's map (lab-only code); own crash guard: dynamic_cast instead of a blind cast of the creature AI; rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-naxxramas	boss_maexxna.cpp	own crash guard: dynamic_cast instead of a blind cast of the creature AI; rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-naxxramas	boss_noth.cpp	lab knob reads the factor of the creature's map (lab-only code); rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-naxxramas	boss_patchwerk.cpp	lab knob reads the factor of the creature's map (lab-only code); port to the MCM API (IsTargetableBy)
+mod-naxxramas	boss_razuvious.cpp	own crash guard: dynamic_cast instead of a blind cast of the creature AI
+mod-naxxramas	boss_sapphiron.cpp	lab knob reads the factor of the creature's map (lab-only code); rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-naxxramas	boss_thaddius.cpp	lab knob reads the factor of the creature's map (lab-only code); own crash guard: dynamic_cast instead of a blind cast of the creature AI; rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-naxxramas	instance_naxxramas.cpp	data slots from 15 up for the rows; lab "instance done" hook; rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-naxxramas	mod_naxxramas_apply_auras.cpp	moved from the reference core into the module
+mod-naxxramas	mod_naxxramas_periodic_auras.cpp	moved from the reference core into the module
+mod-naxxramas	mod_naxxramas_spell_effects.cpp	moved from the reference core into the module
+mod-naxxramas	naxxramas.h	data slots for the rows
+mod-naxxramas	naxxramas_grobbulus.cpp	lab knob reads the factor of the creature's map (lab-only code)
+mod-stormwrought-ruins	mod_stormwrought_ruins_loader.cpp	rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-stormwrought-ruins	stormwrought_ruins.h	extra unused enum names only, no behaviour
+mod-wailing-caverns	mod_wailing_caverns_loader.cpp	rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-zone-balor	mod_zone_balor_loader.cpp	rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-zone-eastern-plaguelands	OutdoorPvPEP.cpp	moved from the reference core into the module (src/game/OutdoorPvP), ported to our OutdoorPvP API
+mod-zone-eastern-plaguelands	OutdoorPvPEP.h	moved from the reference core into the module (src/game/OutdoorPvP), ported to our OutdoorPvP API
+mod-zone-eastern-plaguelands	eastern_plaguelands.cpp	go_mark_of_detonation lives in mod-miscellaneous (same body as the reference); rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-zone-eastern-plaguelands	mod_zone_eastern_plaguelands_loader.cpp	registers the parts moved from the reference core
+mod-zone-eastern-plaguelands	mod_zone_eastern_plaguelands_spell_effects.cpp	moved from the reference core into the module
+mod-zone-eastern-plaguelands	register.cpp	registers the outdoor PvP moved from the reference core
+mod-zone-elwynn-forest	mod_zone_elwynn_forest_loader.cpp	rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-zone-hillsbrad-foothills	mod_zone_hillsbrad_foothills_loader.cpp	rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-zone-moonglade	mod_zone_moonglade_loader.cpp	full resist of Noxious Breath moved from the reference core; rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-zone-moonwhisper-coast	mod_zone_moonwhisper_coast_loader.cpp	rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-zone-searing-gorge	mod_zone_searing_gorge_loader.cpp	rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-zone-teldrassil	mod_zone_teldrassil_loader.cpp	rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-zone-thunder-bluff	mod_zone_thunder_bluff_loader.cpp	rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-zone-thunder-bluff	thunder_bluff.cpp	the dropped EnterEvadeIfOutOfCombatArea has no case for Cairne in the reference: it only logs an error
+mod-zone-undercity	mod_zone_undercity_loader.cpp	rows/C++ switch: the C++ registrations are gated by ModuleCppEnabled
+mod-zone-undercity	undercity.cpp	own crash guard (WorldObjectRef in timed says); the dropped EnterEvadeIfOutOfCombatArea never evades Sylvanas in the reference
+mod-blackwing-lair	boss_broodlord_lashlayer.cpp	port: inline form of EnterEvadeIfOutOfCombatArea for Broodlord (same 2.5 s cadence, same z 448.60)
+mod-blackwing-lair	boss_nefarian.cpp	port: rows/C++ switch
+mod-blackwing-lair	boss_victor_nefarius.cpp	port: this core needs immune-to-players dropped to attack; in UBRS the instance script sets the unselectable flag
+mod-blackwing-lair	instance_blackwing_lair.cpp	port: lab encounter entry goes through the MCM hook instead of a core virtual (lab only)
+mod-blackwing-lair	mod_blackwing_lair_charge_auras.cpp	port: Burning Adrenaline, core SpellAuras case in the reference
+mod-blackwing-lair	mod_blackwing_lair_loader.cpp	port: MCM hooks for the DoT full resist and Time Lapse, core cases in the reference
+mod-blackwing-lair	mod_blackwing_lair_periodic_auras.cpp	port: Brood Affliction Bronze, core SpellAuras case in the reference
+mod-event-bloody-coins	mod_X_bloody_coins_loader.cpp	port: the loader registers C++ behind the module C++/rows switch (ModuleCppEnabled) and the MCM logging; same scripts as the reference
+mod-event-fireworks-show	event_fireworks_show.cpp	port: McmLabLocalTime is this core's lab decision clock (reference LabClock::Local)
+mod-event-fireworks-show	event_fireworks_show_scheduler.cpp	port: McmLabLocalTime is this core's lab decision clock (reference LabClock::Local)
+mod-event-fireworks-show	event_toasting_goblets.cpp	port: McmLabLocalTime is this core's lab decision clock (reference LabClock::Local)
+mod-event-fireworks-show	mod_X_fireworks_show_loader.cpp	port: rows/C++ switch; only the log wording differs
+mod-event-rares	mod_X_rares_loader.cpp	port: the loader registers C++ behind the module C++/rows switch (ModuleCppEnabled) and the MCM logging; same scripts as the reference
+mod-event-stormwind-rendezvous	mod_X_stormwind_rendezvous_loader.cpp	port: the loader registers C++ behind the module C++/rows switch (ModuleCppEnabled) and the MCM logging; same scripts as the reference
+mod-event-stormwind-rendezvous	quest_stormwind_rendezvous.cpp	file header and include only
+mod-event-stormwind-rendezvous	quest_stormwind_rendezvous.h	file header and include only
+mod-gnomeregan	mod_gnomeregan_loader.cpp	port: the loader registers C++ behind the module C++/rows switch (ModuleCppEnabled) and the MCM logging; same scripts as the reference
+mod-lab	lab_roll.cpp	lab only: forced rolls scoped to one instance, locked for map threads, through the MCM lab seam
+mod-lab	lab_roll.h	lab only: instance-scoped forced rolls
+mod-lab	lab_trace.cpp	lab only: outdoor maps traced, instance-scoped cast failures, this core's cast result type and flags
+mod-lab	lab_trace.h	lab only: instance-scoped cast failures
+mod-lab	lab_trace_test.cpp	lab only: this core's creature flag and line-of-sight signature; comment wording
+mod-lower-karazhan-halls	boss_brood_queen_araxxna.cpp	port: inline form of the Karazhan 120 yd leash in EnterEvadeIfOutOfCombatArea
+mod-lower-karazhan-halls	boss_clawlord_howlfang.cpp	port: inline form of the Karazhan 120 yd leash in EnterEvadeIfOutOfCombatArea
+mod-lower-karazhan-halls	boss_grizikil.cpp	port: inline form of the Karazhan 120 yd leash in EnterEvadeIfOutOfCombatArea
+mod-lower-karazhan-halls	boss_moroes.cpp	port: inline form of the Karazhan 120 yd leash in EnterEvadeIfOutOfCombatArea
+mod-lower-karazhan-halls	mod_lower_karazhan_halls_loader.cpp	port: the loader registers C++ behind the module C++/rows switch (ModuleCppEnabled) and the MCM logging; same scripts as the reference
+mod-razorfen-kraul	mod_razorfen_kraul_loader.cpp	port: the loader registers C++ behind the module C++/rows switch (ModuleCppEnabled) and the MCM logging; same scripts as the reference
+mod-shadowfang-keep	mod_shadowfang_keep_loader.cpp	port: registers the ported spell effect and the rows/C++ switch
+mod-shadowfang-keep	mod_shadowfang_keep_spell_effects.cpp	port: Arugal dimensional portal, core SpellEffects case in the reference
+mod-stratholme	LabScale.h	lab only: timer scale of the lab, not active outside it
+mod-stratholme	boss_sc_attunement.cpp	Tortoise casts Holy Strike without CF_FORCE_CAST (penqle/1181dev boss_sc_attunement.cpp:138); the reference module's force flag is not Tortoise
+mod-stratholme	instance_stratholme.cpp	lab only: the lab time scale is read per map instance
+mod-stratholme	mod_stratholme_loader.cpp	port: registers the ported spell effect and the rows/C++ switch
+mod-stratholme	mod_stratholme_spell_effects.cpp	port: Atiesh Breath of Sargeras, core SpellEffects case in the reference
+mod-stratholme	stratholme.cpp	port: this core names the gameobject-open member pGOOpen
+mod-stratholme	stratholme_aurius_phantoms.cpp	port: rows/C++ switch; the loop equals HostileRefManager::deleteReferences
+mod-zone-arathi-highlands	mod_zone_arathi_highlands_loader.cpp	port: the loader registers C++ behind the module C++/rows switch (ModuleCppEnabled) and the MCM logging; same scripts as the reference
+mod-zone-azshara	mod_zone_azshara_dummy_auras.cpp	port: Mark of Frost, core SpellAuras case in the reference
+mod-zone-azshara	mod_zone_azshara_loader.cpp	port: registers the ported spell scripts and the rows/C++ switch
+mod-zone-azshara	mod_zone_azshara_spell_effects.cpp	port: Azuregos spell effects, core SpellEffects cases in the reference
+mod-zone-desolace	desolace.cpp	own fix: a respawned caravan leaves its last run's group before forming the new one
+mod-zone-desolace	mod_zone_desolace_loader.cpp	port: the loader registers C++ behind the module C++/rows switch (ModuleCppEnabled) and the MCM logging; same scripts as the reference
+mod-zone-dun-morogh	mod_zone_dun_morogh_loader.cpp	port: the loader registers C++ behind the module C++/rows switch (ModuleCppEnabled) and the MCM logging; same scripts as the reference
+mod-zone-feralas	mod_zone_feralas_loader.cpp	port: registers the ported spell effects and the rows/C++ switch
+mod-zone-feralas	mod_zone_feralas_spell_effects.cpp	port: muisek, screecher and Gordunni trap spell effects, core SpellEffects cases in the reference
+mod-zone-hinterlands	mod_zone_hinterlands_loader.cpp	port: the loader registers C++ behind the module C++/rows switch (ModuleCppEnabled) and the MCM logging; same scripts as the reference
+mod-zone-orgrimmar	mod_zone_orgrimmar_loader.cpp	port: the loader registers C++ behind the module C++/rows switch (ModuleCppEnabled) and the MCM logging; same scripts as the reference
+mod-zone-swamp-of-sorrows	mod_zone_swamp_of_sorrows_loader.cpp	port: the loader registers C++ behind the module C++/rows switch (ModuleCppEnabled) and the MCM logging; same scripts as the reference
+mod-zone-tirisfal-glades	mod_zone_tirisfal_glades_loader.cpp	port: the loader registers C++ behind the module C++/rows switch (ModuleCppEnabled) and the MCM logging; same scripts as the reference
+mod-zone-western-plaguelands	mod_zone_western_plaguelands_loader.cpp	port: MCM hooks refusing .npc add/delete of Taelan Fordring, core Commands cases in the reference
+mod-zone-winterspring	mod_zone_winterspring_loader.cpp	port: registers the ported spell effects and the rows/C++ switch
+mod-zone-winterspring	mod_zone_winterspring_spell_effects.cpp	port: Ranshalla spell effects, core SpellEffects cases in the reference
+mod-molten-core	boss_incindis.cpp	rows/C++ switch
+mod-molten-core	boss_majordomo_executus.cpp	damage range derived as this core does (no dmg_min/max in creature_template); lab seam
+mod-molten-core	boss_ragnaros.cpp	switch; only the in-progress cast failure is not logged, retry as Tortoise
+mod-molten-core	boss_twin_golems.cpp	own crash fix: null killer guard
+mod-molten-core	instance_molten_core.cpp	lab seam moved to the lab encounter hook; same coordinates
+mod-molten-core	mod_molten_core_dummy_auras.cpp	module-owned spell scripts for cases Tortoise hardcodes in the core; same behaviour
+mod-molten-core	mod_molten_core_loader.cpp	loader adds the rows/C++ switch and MCM hook registrations; hooks match Tortoise core cases; corpse trigger is patch-gated off
+mod-molten-core	mod_molten_core_spell_effects.cpp	module-owned spell scripts for cases Tortoise hardcodes in the core; same behaviour
+mod-temple-of-ahnqiraj	boss_cthun.cpp	port to this core API; own fix: grid unload must not start phase 2
+mod-temple-of-ahnqiraj	boss_skeram.cpp	port to this core API (renamed unit state)
+mod-temple-of-ahnqiraj	boss_viscidus.cpp	port to this core; evade rule same as Tortoise
+mod-temple-of-ahnqiraj	instance_temple_of_ahnqiraj.cpp	lab-only seam
+mod-temple-of-ahnqiraj	mob_anubisath_sentinel.cpp	lab roll scope only
+mod-temple-of-ahnqiraj	mod_temple_of_ahnqiraj_apply_auras.cpp	module-owned spell scripts for cases Tortoise hardcodes in the core; same behaviour
+mod-temple-of-ahnqiraj	mod_temple_of_ahnqiraj_dummy_auras.cpp	module-owned spell scripts for cases Tortoise hardcodes in the core; same behaviour
+mod-temple-of-ahnqiraj	mod_temple_of_ahnqiraj_loader.cpp	loader adds the rows/C++ switch and MCM hook registrations; hooks match Tortoise core cases
+mod-temple-of-ahnqiraj	mod_temple_of_ahnqiraj_periodic_auras.cpp	module-owned spell scripts for cases Tortoise hardcodes in the core; same behaviour
+mod-temple-of-ahnqiraj	mod_temple_of_ahnqiraj_spell_effects.cpp	module-owned spell scripts for cases Tortoise hardcodes in the core; same behaviour
+mod-temple-of-ahnqiraj	temple_of_ahnqiraj_ouro_mounds.cpp	rows/C++ switch
+mod-temple-of-ahnqiraj	temple_of_ahnqiraj_viscidus_freeze.cpp	module-owned spell scripts for cases Tortoise hardcodes in the core; same behaviour
+mod-ruins-of-ahnqiraj	mod_ruins_of_ahnqiraj_loader.cpp	loader adds the rows/C++ switch and MCM hook registrations; hooks match Tortoise core cases
+mod-ruins-of-ahnqiraj	mod_ruins_of_ahnqiraj_periodic_auras.cpp	module-owned spell scripts for cases Tortoise hardcodes in the core; same behaviour
+mod-ruins-of-ahnqiraj	mod_ruins_of_ahnqiraj_spell_effects.cpp	module-owned spell scripts for cases Tortoise hardcodes in the core; same behaviour
+mod-ruins-of-ahnqiraj	ruins_of_ahnqiraj.cpp	module-owned spell scripts for cases Tortoise hardcodes in the core; same behaviour
+mod-blackrock-spire	boss_mother_smolderweb.cpp	never registered (Tortoise deleted it as dead code)
+mod-blackrock-spire	mod_blackrock_spire_loader.cpp	loader adds the rows/C++ switch and MCM hook registrations; hooks match Tortoise core cases
+mod-blackrock-spire	mod_blackrock_spire_spell_effects.cpp	module-owned spell scripts for cases Tortoise hardcodes in the core; same behaviour
+mod-event-scourge-invasion	event_naxxramas.h	same as Tortoise core scripts/events header, moved into the module
+mod-event-scourge-invasion	event_scourge_invasion.cpp	port to this core API
+mod-event-scourge-invasion	mod_X_scourge_invasion_loader.cpp	loader registers the scheduler and world states Tortoise keeps in the core; classic driver is an off-by-default conf option
+mod-event-scourge-invasion	scourge_invasion_classic.h	classic driver, opt-in by conf, default is the Tortoise necropolis driver
+mod-event-scourge-invasion	scourge_invasion_classic_scheduler.cpp	classic driver, opt-in by conf, default is the Tortoise necropolis driver
+mod-event-scourge-invasion	scourge_invasion_ids.h	ids for the module files
+mod-event-scourge-invasion	scourge_invasion_scheduler.cpp	Tortoise HardcodedEvents scheduler moved into the module
+mod-upper-karazhan-halls	boss_kruul.cpp	port to this core API (attack state signature, damage range)
+mod-upper-karazhan-halls	mod_upper_karazhan_halls_loader.cpp	loader adds the rows/C++ switch and MCM hook registrations; hooks match Tortoise core cases
+mod-upper-karazhan-halls	upper_karazhan_halls_spells.cpp	module-owned spell scripts for cases Tortoise hardcodes in the core; same behaviour
+mod-scarlet-monastery	boss_azshir_the_sleepless.cpp	never registered (Tortoise deleted it as dead code)
+mod-scarlet-monastery	boss_headless_horseman.cpp	never registered (Tortoise deleted it as dead code)
+mod-scarlet-monastery	instance_scarlet_monastery.cpp	unused text constants only
+mod-scarlet-monastery	mod_scarlet_monastery_loader.cpp	loader adds the rows/C++ switch and MCM hook registrations; hooks match Tortoise core cases
+mod-scarlet-monastery	mod_scarlet_monastery_spell_effects.cpp	module-owned spell scripts for cases Tortoise hardcodes in the core; same behaviour
+mod-zone-ironforge	ironforge.cpp	own crash fix: player guard; dropped call had no definition for Magni
+mod-zone-ironforge	mod_zone_ironforge_loader.cpp	loader adds the rows/C++ switch and MCM hook registrations; hooks match Tortoise core cases
+mod-zone-westfall	mod_zone_westfall_loader.cpp	loader adds the rows/C++ switch and MCM hook registrations; hooks match Tortoise core cases
+mod-zone-westfall	westfall_events.cpp	lab clock API
+mod-sunken-temple	mod_sunken_temple_dummy_auras.cpp	module-owned spell scripts for cases Tortoise hardcodes in the core; same behaviour
+mod-sunken-temple	mod_sunken_temple_loader.cpp	loader adds the rows/C++ switch and MCM hook registrations; hooks match Tortoise core cases
+mod-zone-silverpine-forest	mod_zone_silverpine_forest_loader.cpp	loader adds the rows/C++ switch and MCM hook registrations; hooks match Tortoise core cases
+mod-zone-silverpine-forest	mod_zone_silverpine_forest_spell_effects.cpp	module-owned spell scripts for cases Tortoise hardcodes in the core; same behaviour
+mod-hateforge-quarry	hateforge_quarry_trash.cpp	no forced cast: refused on power, as the original Tortoise cast
+mod-hateforge-quarry	mod_hateforge_quarry_loader.cpp	loader adds the rows/C++ switch and MCM hook registrations; hooks match Tortoise core cases
+mod-blackfathom-deeps	mod_blackfathom_deeps_loader.cpp	loader adds the rows/C++ switch and MCM hook registrations; hooks match Tortoise core cases
+mod-event-dark-reaver	mod_X_dark_reaver_loader.cpp	loader adds the rows/C++ switch and MCM hook registrations; hooks match Tortoise core cases
+mod-event-snowball	mod_X_snowball_loader.cpp	loader adds the rows/C++ switch and MCM hook registrations; hooks match Tortoise core cases
+mod-guards	*	system module of Tortoise GuardMgr; hardcore refusal is in mod-hardcore; vmangos part only before patch 1.7
+mod-titles	*	Tortoise core titles as a module; same conditions and addon protocol
+mod-zone-ashenvale	mod_zone_ashenvale_loader.cpp	loader adds the rows/C++ switch and MCM hook registrations; hooks match Tortoise core cases
+mod-zone-durotar	mod_zone_durotar_loader.cpp	loader adds the rows/C++ switch and MCM hook registrations; hooks match Tortoise core cases
+mod-zone-loch-modan	mod_zone_loch_modan_loader.cpp	loader adds the rows/C++ switch and MCM hook registrations; hooks match Tortoise core cases
+mod-zone-redridge-mountains	mod_zone_redridge_mountains_loader.cpp	loader adds the rows/C++ switch and MCM hook registrations; hooks match Tortoise core cases
+mod-zone-tanaris	mod_zone_tanaris_loader.cpp	loader adds the rows/C++ switch and MCM hook registrations; hooks match Tortoise core cases
+mod-bg-arathi-basin	*	Tortoise's core battleground as a module; honor, weekend reputation and graveyard ids from mod-honor-rules and mod-world-safe-locs
+mod-blackrock-depths	mod_blackrock_depths_loader.cpp	rows/C++ switch and registration of the pieces moved out of the core
+mod-blackrock-depths	mod_blackrock_depths_spell_effects.cpp	Tortoise's core spell/aura case as a module spell script
+mod-deadmines	mod_deadmines_loader.cpp	rows/C++ switch and registration of the pieces moved out of the core
+mod-emerald-sanctum	emerald_sanctum.h	extra declarations nothing uses
+mod-emerald-sanctum	emerald_sanctum_spells.cpp	56517 has no aura: the dropped case only logged an error
+mod-emerald-sanctum	mod_emerald_sanctum_loader.cpp	rows/C++ switch and registration of the pieces moved out of the core
+mod-event-darkmoon-faire	darkmoon_faire_scheduler.cpp	port to the module API, same behaviour as Tortoise
+mod-event-darkmoon-faire	event_darkmoon_faire.cpp	port to the module API, same behaviour as Tortoise
+mod-event-darkmoon-faire	mod_X_darkmoon_faire_loader.cpp	rows/C++ switch and registration of the pieces moved out of the core
+mod-event-darkmoon-faire	mod_X_darkmoon_faire_periodic_auras.cpp	Tortoise's core spell/aura case as a module spell script
+mod-event-darkmoon-faire	mod_X_darkmoon_faire_spell_effects.cpp	Tortoise's core spell/aura case as a module spell script
+mod-event-dragons-of-nightmare	boss_emeriss.cpp	port to the module API, same behaviour as Tortoise
+mod-event-dragons-of-nightmare	boss_lethon.cpp	port to the module API, same behaviour as Tortoise
+mod-event-dragons-of-nightmare	boss_taerar.cpp	port to the module API, same behaviour as Tortoise
+mod-event-dragons-of-nightmare	boss_ysondre.cpp	port to the module API, same behaviour as Tortoise
+mod-event-dragons-of-nightmare	event_dragons_of_nightmare.h	port to the module API, same behaviour as Tortoise
+mod-event-dragons-of-nightmare	mod_X_dragons_of_nightmare_dummy_auras.cpp	Tortoise's core spell/aura case as a module spell script
+mod-event-dragons-of-nightmare	mod_X_dragons_of_nightmare_loader.cpp	rows/C++ switch and registration of the pieces moved out of the core
+mod-event-dragons-of-nightmare	mod_X_dragons_of_nightmare_periodic_auras.cpp	Tortoise's core spell/aura case as a module spell script
+mod-event-dragons-of-nightmare	mod_X_dragons_of_nightmare_spell_effects.cpp	Tortoise's core spell/aura case as a module spell script
+mod-event-nerubian-overseer	mod_X_nerubian_overseer_loader.cpp	rows/C++ switch and registration of the pieces moved out of the core
+mod-frostmane-hollow	mod_frostmane_hollow_loader.cpp	rows/C++ switch and registration of the pieces moved out of the core
+mod-item-restore	*	Tortoise's core item restore as a module; GM list command ported in the patch
+mod-onyxias-lair	boss_axelus.cpp	port to the module API, same behaviour as Tortoise
+mod-onyxias-lair	mod_onyxias_lair_loader.cpp	rows/C++ switch and registration of the pieces moved out of the core
+mod-scholomance	mod_scholomance_loader.cpp	rows/C++ switch and registration of the pieces moved out of the core
+mod-scholomance	mod_scholomance_spell_effects.cpp	Tortoise's core spell/aura case as a module spell script
+mod-scholomance	scholomance_herald_blackwood_door.cpp	port to the module API, same behaviour as Tortoise
+mod-stormwind-vaults	GenericSpellAI.cpp	local copy of the generic AI; its one user (93107) has no template spells on either side
+mod-stormwind-vaults	GenericSpellAI.h	header of the local generic AI copy
+mod-stormwind-vaults	boss_arctiras.cpp	port to the module API, same behaviour as Tortoise
+mod-stormwind-vaults	boss_damian_the_ripper.cpp	port to the module API, same behaviour as Tortoise
+mod-stormwind-vaults	boss_volkan_cruelblade.cpp	port to the module API, same behaviour as Tortoise
+mod-stormwind-vaults	mod_stormwind_vaults_loader.cpp	rows/C++ switch and registration of the pieces moved out of the core
+mod-stormwind-vaults	vault_helpers.h	IsFacing/GetPointBehindObject copies; ground height instead of water level (not exported to modules)
+mod-uldaman	mod_uldaman_loader.cpp	rows/C++ switch and registration of the pieces moved out of the core
+mod-uldaman	uldaman.cpp	port to the module API, same behaviour as Tortoise
+mod-windhorn-canyon	mod_windhorn_canyon_loader.cpp	rows/C++ switch and registration of the pieces moved out of the core
+mod-zone-blasted-lands	mod_zone_blasted_lands_loader.cpp	rows/C++ switch and registration of the pieces moved out of the core
+mod-zone-blasted-lands	mod_zone_blasted_lands_spell_effects.cpp	Tortoise's core spell/aura case as a module spell script
+mod-zone-burning-steppes	mod_zone_burning_steppes_loader.cpp	rows/C++ switch and registration of the pieces moved out of the core
+mod-zone-felwood	mod_zone_felwood_loader.cpp	rows/C++ switch and registration of the pieces moved out of the core
+mod-zone-mulgore	mod_zone_mulgore_loader.cpp	rows/C++ switch and registration of the pieces moved out of the core
+mod-zone-silithus	OutdoorPvPSI.cpp	Tortoise's core outdoor PvP moved to the module; module API differences only, mount/stealth flag drop as in core
+mod-zone-silithus	OutdoorPvPSI.h	Tortoise's core outdoor PvP header moved to the module
+mod-zone-silithus	defines.h	same ids and coordinates as Tortoise, gate pairs the two defines.h by name
+mod-zone-silithus	location.h	local Location overload; same MovePoint arguments
+mod-zone-silithus	mod_zone_silithus_loader.cpp	rows/C++ switch and registration of the pieces moved out of the core
+mod-zone-silithus	mod_zone_silithus_spell_effects.cpp	Tortoise's core spell/aura case as a module spell script
+mod-zone-silithus	npc_hiveregal_hunterkiller.h	port to the module API, same behaviour as Tortoise
+mod-zone-silithus	npc_hivezora_abomination.cpp	port to the module API, same behaviour as Tortoise
+mod-zone-silithus	npc_hivezora_abomination.h	port to the module API, same behaviour as Tortoise
+mod-zone-silithus	npc_janela_stouthammer.cpp	port to the module API, same behaviour as Tortoise
+mod-zone-silithus	npc_krug_skullsplit.h	port to the module API, same behaviour as Tortoise
+mod-zone-silithus	register.cpp	Tortoise's OutdoorPvP registration; also gated on patch 1.12
+mod-zone-silithus	silithus.cpp	port to the module API, same behaviour as Tortoise
+mod-zone-silithus	silithus_ids.h	ids of the module
+mod-zone-silithus	silithyst.cpp	Tortoise's GOHello and spell_silithyst moved to the module
+mod-zone-silithus	trigger_field_duty_alliance.cpp	port to the module API, same behaviour as Tortoise
+mod-zone-stonetalon-mountains	mod_zone_stonetalon_mountains_loader.cpp	rows/C++ switch and registration of the pieces moved out of the core
+mod-zone-stranglethorn-vale	mod_zone_stranglethorn_vale_loader.cpp	rows/C++ switch and registration of the pieces moved out of the core
+mod-zone-stranglethorn-vale	mod_zone_stranglethorn_vale_spell_effects.cpp	Tortoise's core spell/aura case as a module spell script
+mod-zone-the-barrens	mod_zone_the_barrens_loader.cpp	rows/C++ switch and registration of the pieces moved out of the core
+mod-zone-wetlands	mod_zone_wetlands_fishing.cpp	port to the module API, same behaviour as Tortoise
+mod-zone-wetlands	mod_zone_wetlands_loader.cpp	rows/C++ switch and registration of the pieces moved out of the core
+mod-zone-wetlands	mod_zone_wetlands_spell_effects.cpp	Tortoise's core spell/aura case as a module spell script
+mod-bg-common	*	no mod-bg-common in the reference: its scripts and leave/mark/immunity rules are in the reference core (src/scripts/battlegrounds, Player, BattleGround)
+mod-dire-maul	mod_dire_maul_loader.cpp	C++/rows switch: registration behind ModuleCppEnabled
+mod-dragonmaw-retreat	dragonmaw_retreat.h	extra enum constants only, no code change
+mod-dragonmaw-retreat	mod_dragonmaw_retreat_loader.cpp	C++/rows switch: registration behind ModuleCppEnabled
+mod-event-easter	event_easter.cpp	port to the MCM API: the loot ledger, shop price and item walk that the reference core holds live in the module
+mod-event-easter	mod_X_easter_loader.cpp	C++/rows switch: these scripts have no rows form, log line says so
+mod-event-mirage-raceway	event_mirage_raceway.cpp	API port (QueryResult owner); npc_car_controller and npc_landing_site are in upstream Tortoise, the reference dropped them as dead
+mod-event-mirage-raceway	mod_X_mirage_raceway_loader.cpp	C++/rows switch; race car engine lines of the reference core ported as MCM hooks
+mod-event-naxxramas	event_naxxramas.cpp	A-D134: a Horde reward giver stays Horde; go_necropolis registered apart for the C++/rows switch
+mod-event-naxxramas	event_naxxramas.h	same content as the reference core header src/scripts/events/event_naxxramas.h
+mod-event-naxxramas	mod_X_naxxramas_loader.cpp	C++/rows switch; go_necropolis stays registered with C++ off
+mod-event-pompa	mod_X_pompa_loader.cpp	C++/rows switch: registration behind ModuleCppEnabled
+mod-gilneas-city	mod_gilneas_city_loader.cpp	C++/rows switch: registration behind ModuleCppEnabled
+mod-karazhan-crypt	mod_karazhan_crypt_loader.cpp	C++/rows switch: registration behind ModuleCppEnabled
+mod-maraudon	mod_maraudon_loader.cpp	C++/rows switch; the Larva Spewer case of the reference core ported as an MCM hook
+mod-razorfen-downs	mod_razorfen_downs_dummy_auras.cpp	port to the MCM API: aura case 12774 of the reference core as a module script
+mod-razorfen-downs	mod_razorfen_downs_loader.cpp	C++/rows switch; core-taken aura script registered on both
+mod-scarlet-citadel	boss_mariella.cpp	A-D109 item 9: the sacrifice softlock is fixed although Tortoise has it
+mod-scarlet-citadel	mod_scarlet_citadel_loader.cpp	C++/rows switch: registration behind ModuleCppEnabled
+mod-zone-alahthalas	mod_zone_alahthalas_loader.cpp	C++/rows switch: registration behind ModuleCppEnabled
+mod-zone-darkshore	mod_zone_darkshore_loader.cpp	C++/rows switch: registration behind ModuleCppEnabled
+mod-zone-duskwood	duskwood.cpp	port to the MCM API: hardcore flag asked from mod-hardcore
+mod-zone-duskwood	mod_zone_duskwood_loader.cpp	C++/rows switch: registration behind ModuleCppEnabled
+mod-zone-dustwallow-marsh	mod_zone_dustwallow_marsh_loader.cpp	C++/rows switch: registration behind ModuleCppEnabled
+mod-zone-grim-reaches	mod_zone_grim_reaches_loader.cpp	C++/rows switch: registration behind ModuleCppEnabled
+mod-zone-northwind	mod_zone_northwind_loader.cpp	C++/rows switch: registration behind ModuleCppEnabled
+mod-zone-stormwind-city	mod_zone_stormwind_city_loader.cpp	C++/rows switch: registration behind ModuleCppEnabled
+mod-zone-thousand-needles	mod_zone_thousand_needles_loader.cpp	C++/rows switch: registration behind ModuleCppEnabled
+mod-zone-ungoro-crater	mod_zone_ungoro_crater_loader.cpp	C++/rows switch; core-taken spell script registered on both
+mod-zone-ungoro-crater	mod_zone_ungoro_crater_spell_effects.cpp	port to the MCM API: spell 16032 case of the reference core as a module script
+mod-zulfarrak	instance_zulfarrak.cpp	case order only, no behaviour change
+mod-zulfarrak	mod_zulfarrak_loader.cpp	C++/rows switch: registration behind ModuleCppEnabled
+mod-zulfarrak	zulfarrak.cpp	port to the MCM API: Script member is pGOOpen
+mod-zulgurub	boss_arlokk.cpp	port to the MCM API: default damage comes from GetDefaultDamageRange (no dmg_min in creature info)
+mod-zulgurub	boss_marli.cpp	port to the MCM API: default damage comes from GetDefaultDamageRange (no dmg_min in creature info)
+mod-zulgurub	boss_thekal.cpp	port to the MCM API: GetDefaultDamageRange; DEBUG_UNIT debug output goes to the debug log
+mod-zulgurub	mod_zulgurub_apply_auras.cpp	port to the MCM API: tranquilizing poison removal case of the reference core as a module script
+mod-zulgurub	mod_zulgurub_dummy_auras.cpp	port to the MCM API: aura case 24324 of the reference core as a module script
+mod-zulgurub	mod_zulgurub_loader.cpp	C++/rows switch; core-taken spell scripts registered on both
+mod-zulgurub	mod_zulgurub_spell_effects.cpp	port to the MCM API: Hakkar spell cases of the reference core as module scripts
+mod-zone-dustwallow-marsh	dustwallow_marsh.cpp	director 2026-12-28: keep our AttackStop at Balos surrender (crash fix)
+mod-scarlet-citadel	boss_ardaeus.cpp	director 2026-12-28: keep our despawn of the called helpers on reset
+mod-event-dragons-of-nightmare	dragons_of_nightmare_scheduler.cpp	director 2026-12-28: keep our round end; unloaded dragons count as alive
+mod-bg-alterac-valley	*	battleground module of the core code; its kill reputation matches the reference (Group.cpp RewardGroupAtKill)
