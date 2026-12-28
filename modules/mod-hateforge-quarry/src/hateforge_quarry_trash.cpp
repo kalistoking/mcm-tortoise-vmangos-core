@@ -190,9 +190,8 @@ public:
         {
             if (Unit* pFriendlyTarget{ m_creature->SelectRandomFriendlyTarget(nullptr, 10.f) })
             {
-                // the Fireblade has no mana; CanCastSpell's power check would refuse 56524 though Spell::CheckPower
-                // lets a mana-less caster cast it. Force past CanCastSpell; Spell::CheckCast still runs.
-                if (DoCastSpellIfCan(pFriendlyTarget, nsFireblade::SPELL, CF_FORCE_CAST) == CanCastResult::CAST_OK)
+                // he has no mana: CanCastSpell's power check refuses 56524, so it is never cast (as on Turtle)
+                if (DoCastSpellIfCan(pFriendlyTarget, nsFireblade::SPELL) == CanCastResult::CAST_OK)
                 {
                     m_bSpellAlreadyCastedOnce = true;
                 }

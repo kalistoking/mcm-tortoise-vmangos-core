@@ -124,16 +124,13 @@ public:
         }
     }
 
-    // Holy Strike 17284 costs 75 mana and Dathrohan has none (creature_template 2000092 mana 0).
-    // CreatureAI::CanCastSpell refuses it on power (CAST_FAIL_POWER), where Spell::CheckPower lets a creature
-    // without mana cast. A creature without mana therefore skips the AI's pre-check (CF_FORCE_CAST);
-    // Spell::CheckCast still checks range, LOS and his state. A failed cast waits the 10 s.
+    // Holy Strike 17284 costs 75 mana and Dathrohan has none: CreatureAI::CanCastSpell refuses it on power
+    // (CAST_FAIL_POWER), so he never casts it (as on Turtle). A failed cast waits the 10 s.
     void DoHolyStrike(const uint32& uiDiff, const uint32& uiTimer)
     {
         if (m_uiHolyStrike_Timer < uiDiff)
         {
-            const uint32 castFlags{ m_creature->GetCreateMana() ? 0u : uint32(CF_FORCE_CAST) };
-            if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_HOLY_STRIKE, castFlags) == CAST_OK)
+            if (DoCastSpellIfCan(m_creature->GetVictim(), SPELL_HOLY_STRIKE) == CAST_OK)
             {
                 m_uiHolyStrike_Timer = uiTimer;
             }
