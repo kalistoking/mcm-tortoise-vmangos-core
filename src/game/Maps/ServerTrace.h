@@ -14,6 +14,7 @@
 
 #include <atomic>
 #include <cstdio>
+#include <cstring>
 #include <ctime>
 #include <mutex>
 #include <string>
@@ -108,7 +109,22 @@ namespace ServerTrace
     inline void OnConfig() { if (ITraceSink* s = Sink()) s->OnConfig(); }
     extern thread_local bool t_stepFailed;                       // the running script step failed (set in ScriptCommands, read by Map)
     inline Ref MakeRef(WorldObject const* o) { ITraceSink* s = Sink(); return s ? s->MakeRef(o) : Ref{}; }
-    inline uint8 TableOf(char const* n) { ITraceSink* s = Sink(); return s ? s->TableOf(n) : 0; }
+    // Named here, not by the sink: the script tables load before a module installs one. The order is the sink's words.
+    inline uint8 TableOf(char const* name)
+    {
+        if (!name)
+            return 11;
+        // 0 is code (built in C++); the script tables follow in this order
+        static char const* const names[] =
+        {
+            "gameobject_scripts", "quest_end_scripts", "quest_start_scripts", "spell_scripts", "generic_scripts", "event_scripts",
+            "creature_spells_scripts", "gossip_scripts", "creature_movement_scripts", "creature_ai_scripts"
+        };
+        for (uint8 i = 0; i < sizeof(names) / sizeof(names[0]); ++i)
+            if (std::strcmp(name, names[i]) == 0)
+                return uint8(i + 1);
+        return 11;                                              // other
+    }
     inline void Step(Map* map, Ref const& who, Ref const& whom, ScriptInfo const& script, char const* result, bool queue) { if (ITraceSink* s = Sink()) s->Step(map, who, whom, script, result, queue); }
     inline void EventAI(Creature* c, WorldObject* invoker, CreatureEventAIHolder const& holder, char const* outcome, int chosen, uint8 phaseAtFire) { if (ITraceSink* s = Sink()) s->EventAI(c, invoker, holder, outcome, chosen, phaseAtFire); }
     inline void EventAITimer(Creature* c, uint32 eventId, uint32 ms, bool chain) { if (ITraceSink* s = Sink()) s->EventAITimer(c, eventId, ms, chain); }
