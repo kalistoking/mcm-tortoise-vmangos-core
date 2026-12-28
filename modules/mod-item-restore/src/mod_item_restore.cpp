@@ -5,8 +5,11 @@
 #include "ScriptObjects.h"
 #include "Database/DatabaseEnv.h"
 #include "World.h"
+#include "Chat.h"
+#include "Language.h"
 
 #include <memory>
+#include <sstream>
 #include <unordered_set>
 
 namespace
@@ -154,10 +157,87 @@ namespace
             CharacterDatabase.PExecute("DELETE FROM `character_destroyed_items` WHERE `player_guid`=%u", guid.GetCounter());
         }
     };
+
+    // .list destroyeditems <name>: what the character can still buy back
+    bool HandleListDestroyedItems(ChatHandler* handler, char* args)
+    {
+        // ChatHandler::SetSentErrorMessage is protected; its member pointer is reachable through a derived class
+        struct ChatAccess : ChatHandler
+        {
+            static void MarkErrorSent(ChatHandler* handler)
+            {
+                void (ChatHandler::*mark)(bool) = &ChatAccess::SetSentErrorMessage;
+                (handler->*mark)(true);
+            }
+        };
+
+        std::string const typed = args;
+        std::string name = typed;
+        normalizePlayerName(name);
+        ObjectGuid const guid = sObjectMgr.GetPlayerGuidByName(name);
+        if (guid.IsEmpty())
+        {
+            handler->SendSysMessage(LANG_PLAYER_NOT_FOUND);
+            ChatAccess::MarkErrorSent(handler);
+            return false;
+        }
+
+        std::unique_ptr<QueryResult> result(CharacterDatabase.PQuery("SELECT `item_entry`, `stack_count`, `time` FROM `character_destroyed_items` WHERE `player_guid`=%u ORDER BY `time` LIMIT 128", guid.GetCounter()));
+        if (!result)
+        {
+            handler->SendSysMessage(LANG_COMMAND_NOITEMFOUND);
+            ChatAccess::MarkErrorSent(handler);
+            return false;
+        }
+
+        handler->PSendSysMessage("Destroyed items for %s:\n", typed.c_str());
+        do
+        {
+            Field* fields = result->Fetch();
+            uint32 const itemId = fields[0].GetUInt32();
+            uint32 const stackCount = fields[1].GetUInt32();
+            time_t const destroyedTime = fields[2].GetUInt64();
+
+            std::string const stacks = stackCount > 1 ? " x " + std::to_string(stackCount) : "";
+            std::string const age = secsToTimeString(sWorld.GetGameTime() - destroyedTime, true);
+
+            ItemPrototype const* proto = sObjectMgr.GetItemPrototype(itemId);
+            if (!proto)
+                handler->PSendSysMessage("%u - [UNKNOWN]%s (%s ago)", itemId, stacks.c_str(), age.c_str());
+            else if (handler->GetSession())
+            {
+                std::ostringstream link;
+                link << "|c" << std::hex << ItemQualityColors[proto->Quality] << "|Hitem:" << std::to_string(proto->ItemId) << ":0:0:0:0:0:0:0|h[" << proto->Name1 << "]|h|r";
+                handler->PSendSysMessage("%u - %s%s (%s ago)", itemId, link.str().c_str(), stacks.c_str(), age.c_str());
+            }
+            else
+                handler->PSendSysMessage("%u - %s%s (%s ago)", itemId, std::string(proto->Name1).c_str(), stacks.c_str(), age.c_str());
+        }
+        while (result->NextRow());
+
+        return true;
+    }
+
+    class ItemRestoreCommands : public CommandScript
+    {
+    public:
+        ItemRestoreCommands() : CommandScript("mod_item_restore_commands") {}
+        std::vector<ChatCommand> GetCommands() const override
+        {
+            static ChatCommand listTable[] =
+            {
+                { "destroyeditems", SEC_TICKETMASTER, true, nullptr, "Syntax: .list destroyeditems <name>\nShows the items the character destroyed and can still buy back.", nullptr },
+                { nullptr, 0, false, nullptr, "", nullptr }
+            };
+            listTable[0].ModuleHandler = &HandleListDestroyedItems;
+            return { ChatCommand("list", SEC_TICKETMASTER, true, nullptr, "", listTable) };
+        }
+    };
 }
 
 void Addmod_item_restoreScripts()
 {
     new ItemRestoreWorld();
     new ItemRestorePlayer();
+    new ItemRestoreCommands();
 }
